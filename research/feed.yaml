@@ -28,6 +28,40 @@ version: 1
 updated: "2026-12-12"
 
 posts:
+  - id: "2026-12-12-phase7-track7a-rung5-contestable-governance-falsified"
+    date: "2026-12-12 22:10"
+    kind: "null"
+    models:
+      - "Llama-3.1-8B-Instruct"
+      - "Gemma-2-9B-it"
+      - "Gemma-4-31B-it"
+      - "Qwen3-32B"
+      - "Llama-3.1-70B-Instruct"
+      - "Qwen2.5-72B-Instruct"
+    headline: "Phase 7 Track 7A falsifies full Rung-5 governance quartets across 6 frontier models ($0 NDIF)"
+    body: >-
+      Testing 96 fresh naturalistic governance records and 24 matched automated-sensor controls across
+      6 open-weight models (8B to 72B, 0.00 CU Colab, 5,568 completions audited verbatim, 0 code-name
+      shortcuts) falsifies our pre-registered Rung-5 claim: every model scores below 40% decision-only
+      (0.0%–14.6% strict joint) on full 4-way counterfactual quartets. Gemma-4-31B-it still nails
+      96.9% across all three determinate amendment conditions (and 100% irrelevant-change invariance),
+      but collapses to 32.3% on genuinely underdetermined forks (abstaining on only 2/48 unverified
+      ratifications), while Qwen2.5-72B abstains cleanly (100%) yet struggles on baseline rules and
+      Qwen3-32B's reasoning mode gets stuck in overthinking timeouts on 16/24 forks. Internally,
+      controlling strictly for final answer choice drops frozen cross-rung decoding below 0.80
+      (0.59–0.73 across the 4 largest models vs. 0.50 at Layer 0), and explicit Layer-0 and
+      word-overlap baselines show raw cross-model similarity (+0.71) sits below Layer-0 (+0.96)
+      even as a genuine non-lexical convergence rebound (+0.64 across all 15 pairs) appears late.
+    links:
+      - label: "Track 7A Research Note (GitHub)"
+        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/rung5_contestable_governance_v1.md"
+      - label: "Track 7A Pre-Registration (GitHub)"
+        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/rung5_contestable_governance_prereg.md"
+      - label: "Circuit Catalog (Track 7A Entries)"
+        url: "catalog/"
+      - label: "Phase 7 Charter (GitHub)"
+        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE7_CHARTER.md"
+
   - id: "2026-12-12-phase7-charter-killswitch-mediation-debiasing"
     date: "2026-12-12 15:30"
     kind: "site"

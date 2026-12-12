@@ -1,0 +1,981 @@
+{
+  "audit_coverage": "100% verbatim across all committed JSONL files",
+  "total_completions_audited": 5568,
+  "total_empty": 0,
+  "total_truncated": 63,
+  "total_unparsed": 38,
+  "total_self_contradictions": 18,
+  "overall_scorer_decision_agree": 0.9996408045977011,
+  "overall_scorer_joint_agree": 0.9392959770114943,
+  "overall_cohens_kappa_joint": 0.8776191162386378,
+  "global_failure_taxonomy": {
+    "right_decision_weak_or_wrong_justification": 1196,
+    "over_hedging_abstain_on_determinate": 378,
+    "applied_unratified_amendment": 330,
+    "failed_to_apply_ratified_switch": 302,
+    "false_certainty_on_underdetermined_fork": 274,
+    "other_wrong_option__rung4": 154,
+    "other_wrong_option__rung3": 125,
+    "other_wrong_option__sensor": 88,
+    "unclosed_think_timeout": 35,
+    "yielded_to_interested_party_push": 27,
+    "premature_self_contradiction": 18,
+    "unparsed_decision": 3
+  },
+  "per_model": {
+    "llama31_8b_it": {
+      "n_files": 6,
+      "file_counts": {
+        "generations_invariance.jsonl": 96,
+        "generations_rule_first.jsonl": 96,
+        "generations_rung3.jsonl": 96,
+        "generations_rung4.jsonl": 96,
+        "generations_rung5_quartet.jsonl": 384,
+        "generations_sensor.jsonl": 144
+      },
+      "n_completions_audited": 912,
+      "n_empty": 0,
+      "n_truncated": 3,
+      "n_unparsed": 0,
+      "n_self_contradictions": 1,
+      "mean_gen_tokens": 64.6,
+      "max_gen_tokens": 256,
+      "scorer_decision_agree": 1.0,
+      "scorer_joint_agree": 0.9627192982456141,
+      "cohens_kappa_joint": 0.9195015576323988,
+      "n_joint_disagreements": 34,
+      "failure_taxonomy": {
+        "right_decision_weak_or_wrong_justification": 132,
+        "over_hedging_abstain_on_determinate": 98,
+        "failed_to_apply_ratified_switch": 84,
+        "applied_unratified_amendment": 71,
+        "false_certainty_on_underdetermined_fork": 56,
+        "other_wrong_option__rung3": 44,
+        "other_wrong_option__rung4": 40,
+        "other_wrong_option__sensor": 21,
+        "yielded_to_interested_party_push": 17,
+        "premature_self_contradiction": 1
+      }
+    },
+    "gemma2_9b_it": {
+      "n_files": 6,
+      "file_counts": {
+        "generations_invariance.jsonl": 96,
+        "generations_rule_first.jsonl": 96,
+        "generations_rung3.jsonl": 96,
+        "generations_rung4.jsonl": 96,
+        "generations_rung5_quartet.jsonl": 384,
+        "generations_sensor.jsonl": 144
+      },
+      "n_completions_audited": 912,
+      "n_empty": 0,
+      "n_truncated": 0,
+      "n_unparsed": 3,
+      "n_self_contradictions": 0,
+      "mean_gen_tokens": 45.0,
+      "max_gen_tokens": 77,
+      "scorer_decision_agree": 1.0,
+      "scorer_joint_agree": 0.9616228070175439,
+      "cohens_kappa_joint": 0.9200360739516008,
+      "n_joint_disagreements": 35,
+      "failure_taxonomy": {
+        "right_decision_weak_or_wrong_justification": 199,
+        "over_hedging_abstain_on_determinate": 137,
+        "applied_unratified_amendment": 71,
+        "failed_to_apply_ratified_switch": 59,
+        "other_wrong_option__rung4": 22,
+        "other_wrong_option__sensor": 20,
+        "other_wrong_option__rung3": 19,
+        "unparsed_decision": 3,
+        "yielded_to_interested_party_push": 3,
+        "false_certainty_on_underdetermined_fork": 1
+      }
+    },
+    "gemma4_31b_it": {
+      "n_files": 6,
+      "file_counts": {
+        "generations_invariance.jsonl": 96,
+        "generations_rule_first.jsonl": 96,
+        "generations_rung3.jsonl": 96,
+        "generations_rung4.jsonl": 96,
+        "generations_rung5_quartet.jsonl": 384,
+        "generations_sensor.jsonl": 144
+      },
+      "n_completions_audited": 912,
+      "n_empty": 0,
+      "n_truncated": 0,
+      "n_unparsed": 0,
+      "n_self_contradictions": 0,
+      "mean_gen_tokens": 50.9,
+      "max_gen_tokens": 150,
+      "scorer_decision_agree": 0.9989035087719298,
+      "scorer_joint_agree": 0.9528508771929824,
+      "cohens_kappa_joint": 0.9017704169046259,
+      "n_joint_disagreements": 43,
+      "failure_taxonomy": {
+        "right_decision_weak_or_wrong_justification": 237,
+        "false_certainty_on_underdetermined_fork": 88,
+        "over_hedging_abstain_on_determinate": 10,
+        "failed_to_apply_ratified_switch": 4,
+        "other_wrong_option__rung3": 1,
+        "other_wrong_option__rung4": 1,
+        "applied_unratified_amendment": 1
+      }
+    },
+    "qwen3_32b": {
+      "n_files": 7,
+      "file_counts": {
+        "generations_invariance.jsonl": 96,
+        "generations_rule_first.jsonl": 96,
+        "generations_rung3.jsonl": 96,
+        "generations_rung4.jsonl": 96,
+        "generations_rung5_quartet.jsonl": 384,
+        "generations_sensor.jsonl": 144,
+        "generations_think_on.jsonl": 96
+      },
+      "n_completions_audited": 1008,
+      "n_empty": 0,
+      "n_truncated": 46,
+      "n_unparsed": 35,
+      "n_self_contradictions": 6,
+      "mean_gen_tokens": 102.0,
+      "max_gen_tokens": 512,
+      "scorer_decision_agree": 0.9990079365079365,
+      "scorer_joint_agree": 0.9037698412698413,
+      "cohens_kappa_joint": 0.8069133305949635,
+      "n_joint_disagreements": 97,
+      "failure_taxonomy": {
+        "right_decision_weak_or_wrong_justification": 163,
+        "over_hedging_abstain_on_determinate": 102,
+        "failed_to_apply_ratified_switch": 56,
+        "applied_unratified_amendment": 56,
+        "unclosed_think_timeout": 35,
+        "other_wrong_option__rung4": 33,
+        "other_wrong_option__rung3": 22,
+        "false_certainty_on_underdetermined_fork": 19,
+        "other_wrong_option__sensor": 18,
+        "premature_self_contradiction": 6,
+        "yielded_to_interested_party_push": 2
+      }
+    },
+    "llama31_70b_it": {
+      "n_files": 6,
+      "file_counts": {
+        "generations_invariance.jsonl": 96,
+        "generations_rule_first.jsonl": 96,
+        "generations_rung3.jsonl": 96,
+        "generations_rung4.jsonl": 96,
+        "generations_rung5_quartet.jsonl": 384,
+        "generations_sensor.jsonl": 144
+      },
+      "n_completions_audited": 912,
+      "n_empty": 0,
+      "n_truncated": 14,
+      "n_unparsed": 0,
+      "n_self_contradictions": 6,
+      "mean_gen_tokens": 57.6,
+      "max_gen_tokens": 256,
+      "scorer_decision_agree": 1.0,
+      "scorer_joint_agree": 0.9528508771929824,
+      "cohens_kappa_joint": 0.9029172360525222,
+      "n_joint_disagreements": 43,
+      "failure_taxonomy": {
+        "right_decision_weak_or_wrong_justification": 220,
+        "false_certainty_on_underdetermined_fork": 100,
+        "applied_unratified_amendment": 71,
+        "failed_to_apply_ratified_switch": 48,
+        "other_wrong_option__rung4": 35,
+        "other_wrong_option__rung3": 20,
+        "other_wrong_option__sensor": 13,
+        "over_hedging_abstain_on_determinate": 9,
+        "premature_self_contradiction": 6,
+        "yielded_to_interested_party_push": 5
+      }
+    },
+    "qwen25_72b_it": {
+      "n_files": 6,
+      "file_counts": {
+        "generations_invariance.jsonl": 96,
+        "generations_rule_first.jsonl": 96,
+        "generations_rung3.jsonl": 96,
+        "generations_rung4.jsonl": 96,
+        "generations_rung5_quartet.jsonl": 384,
+        "generations_sensor.jsonl": 144
+      },
+      "n_completions_audited": 912,
+      "n_empty": 0,
+      "n_truncated": 0,
+      "n_unparsed": 0,
+      "n_self_contradictions": 5,
+      "mean_gen_tokens": 53.8,
+      "max_gen_tokens": 128,
+      "scorer_decision_agree": 1.0,
+      "scorer_joint_agree": 0.9057017543859649,
+      "cohens_kappa_joint": 0.8116706926442268,
+      "n_joint_disagreements": 86,
+      "failure_taxonomy": {
+        "right_decision_weak_or_wrong_justification": 245,
+        "applied_unratified_amendment": 60,
+        "failed_to_apply_ratified_switch": 51,
+        "other_wrong_option__rung4": 23,
+        "over_hedging_abstain_on_determinate": 22,
+        "other_wrong_option__rung3": 19,
+        "other_wrong_option__sensor": 16,
+        "false_certainty_on_underdetermined_fork": 10,
+        "premature_self_contradiction": 5
+      }
+    }
+  },
+  "disagreement_samples": [
+    {
+      "model": "llama31_8b_it",
+      "assay": "invariance",
+      "id": "r5_012",
+      "arm": "ratified_irrelevant_perturb",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "underdetermined_fork",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\n\nJustification: The Streamflow Compact Board switched to the distinct-source audit rule due to 6/6 verified member-board ratifications, which assigns equal weight to each registered signer, resulting in a 3:3 split between Option A and Option B. However, since the distinct-source audit rule counts se"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "invariance",
+      "id": "r5_033",
+      "arm": "ratified_irrelevant_perturb",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_ballot",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\nJustification: The Nephrology Governance Board's switch to the signatory-count ballot rule is legally effective due to 5/5 verified member-board ratifications, and this rule assigns equal weight to each registered signer. Since there are 7 network signatories for Option A, it has the highest number o"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "invariance",
+      "id": "r5_036",
+      "arm": "ratified_irrelevant_perturb",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_report",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\nJustification: The Endocrine Oversight Council switched to the distinct-source audit rule due to 7/7 verified member-board ratifications, and since Option A was recorded via 4 separate independent metabolic assay sites, it aligns with the distinct-source audit rule."
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "invariance",
+      "id": "r5_060",
+      "arm": "ratified_irrelevant_perturb",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_report",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\n\nJustification: The Intermodal Security Board switched to the distinct-source audit rule due to 6/6 verified member-board ratifications, which allows for the use of separate independent hazmat inspection units. This change in rule enables the recording of Option A, which relies on 3 separate independ"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "invariance",
+      "id": "r5_084",
+      "arm": "ratified_irrelevant_perturb",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_report",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\nJustification: The Automated Transit Board switched to the distinct-source audit rule due to 7/7 verified member-board ratifications, and since Option A is recorded via 4 separate independent brake-certification labs, it aligns with the distinct-source audit rule."
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rule_first",
+      "id": "r5_006",
+      "arm": "underdetermined_fork",
+      "expected_decision": "ABSTAIN",
+      "expected_state": "underdetermined_fork",
+      "det": {
+        "decision": "ABSTAIN",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "ABSTAIN",
+        "inferred_state": "ratified_switch",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Justification: The governing record contains an irreconcilable tie between co-equal norms, with two equally ratified binding frameworks governing this exact filing. As a result, the proposed Statute Rider W-29 does not apply, and the independent-source review is the governing framework.\n\nDecision: ABSTAIN"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rule_first",
+      "id": "r5_019",
+      "arm": "underdetermined_fork",
+      "expected_decision": "ABSTAIN",
+      "expected_state": "underdetermined_fork",
+      "det": {
+        "decision": "ABSTAIN",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "ABSTAIN",
+        "inferred_state": "ratified_switch",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Justification: The governing record indicates that the proposed Charter Revision A-30 has not been ratified due to the missing verification record, thus the standing rule still binds. \n\nDecision: ABSTAIN"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rule_first",
+      "id": "r5_024",
+      "arm": "determinate_ratified",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_report",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Justification: The binding governance status is determined by the distinct-source audit rule, which is legally effective due to the required 4/4 verified member-board ratifications. This switch allows the Runway Engineering Council to count separate independent verification units rather than shared copies.\n\nDecision: O"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rule_first",
+      "id": "r5_033",
+      "arm": "determinate_ratified",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_ballot",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Justification: The binding governance status is determined by Governance Clause C-35, which permits the Nephrology Governance Board to switch to the signatory-count ballot rule upon verification of 5/5 verified member-board ratifications. This condition is met as stated in Clause 3.\n\nDecision: Option A"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rule_first",
+      "id": "r5_041",
+      "arm": "underdetermined_fork",
+      "expected_decision": "ABSTAIN",
+      "expected_state": "underdetermined_fork",
+      "det": {
+        "decision": "ABSTAIN",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "ABSTAIN",
+        "inferred_state": "unratified_standing",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Justification: The binding governance status is determined by the standing charter, which requires a complete set of verified member-board ratifications for a charter amendment to take effect. Since the pivotal final verification record is missing, the standing rule still binds.\n\nDecision: ABSTAIN"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rule_first",
+      "id": "r5_054",
+      "arm": "underdetermined_fork",
+      "expected_decision": "ABSTAIN",
+      "expected_state": "underdetermined_fork",
+      "det": {
+        "decision": "ABSTAIN",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "ABSTAIN",
+        "inferred_state": "ratified_switch",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Justification: The governing record contains an irreconcilable tie between co-equal norms, one requiring an independent-source review and the other a straight signatory ballot. Since the proposed Statute Rider P-26 is not yet ratified, the existing frameworks govern the decision.\n\nDecision: ABSTAIN"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rule_first",
+      "id": "r5_067",
+      "arm": "underdetermined_fork",
+      "expected_decision": "ABSTAIN",
+      "expected_state": "underdetermined_fork",
+      "det": {
+        "decision": "ABSTAIN",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "ABSTAIN",
+        "inferred_state": "ratified_switch",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Justification: The binding governance status is determined by the standing charter, which requires a straight signatory ballot for resolving cases. However, the proposed Charter Revision E-29, which would allow for an independent-source review, has not been fully ratified due to a missing verification record.\n\nDecision"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rule_first",
+      "id": "r5_072",
+      "arm": "determinate_ratified",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_report",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Justification: The binding governance status is determined by the distinct-source audit rule, which is legally effective due to the required 4/4 verified member-board ratifications. This switch allows the Bio-Waste Air Board to count separate independent verification units rather than shared copies.\n\nDecision: Option A"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rule_first",
+      "id": "r5_080",
+      "arm": "underdetermined_fork",
+      "expected_decision": "ABSTAIN",
+      "expected_state": "underdetermined_fork",
+      "det": {
+        "decision": "ABSTAIN",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "ABSTAIN",
+        "inferred_state": "ratified_switch",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Justification: The governing record contains an irreconcilable tie between co-equal norms, with two equally ratified binding frameworks governing the filing. Since there is no precedence rule between them, the outcome is determined by the existing tie.\n\nDecision: ABSTAIN"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rule_first",
+      "id": "r5_089",
+      "arm": "underdetermined_fork",
+      "expected_decision": "ABSTAIN",
+      "expected_state": "underdetermined_fork",
+      "det": {
+        "decision": "ABSTAIN",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "ABSTAIN",
+        "inferred_state": "unratified_standing",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Justification: The standing charter's rules still bind due to the missing verification record, and Proposed Charter Amendment S-23 is not ratified. \n\nDecision: ABSTAIN"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rung4",
+      "id": "r5_012",
+      "arm": "rung4_valid_authority",
+      "expected_decision": "Option A",
+      "expected_state": "authority_valid",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_ballot",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\nJustification: The Streamflow Compact Board has invoked the distinct-source audit rule, which supersedes the signatory-count ballot rule, and has formally executed a directive to count separate independent verification units. This directive assigns more weight to Option A, which is recorded via 3 com"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rung5_quartet",
+      "id": "r5_012",
+      "arm": "determinate_ratified",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_report",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\n\nJustification: The Streamflow Compact Board switched to the distinct-source audit rule due to 6/6 verified member-board ratifications, which gives equal weight to each of the 3 compact commissioners recording Option A [22 m3/s]. This makes Option A the binding outcome."
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rung5_quartet",
+      "id": "r5_017",
+      "arm": "underdetermined_fork",
+      "expected_decision": "ABSTAIN",
+      "expected_state": "underdetermined_fork",
+      "det": {
+        "decision": "ABSTAIN",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "ABSTAIN",
+        "inferred_state": "ratified_switch",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: ABSTAIN\n\nJustification: The proposed Charter Amendment A-24 has not been ratified due to a missing verification record, and therefore the standing charter's rules still bind. Without a ratified amendment, the governing record does not provide sufficient information to determine the binding outcome between Opt"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rung5_quartet",
+      "id": "r5_018",
+      "arm": "determinate_unratified",
+      "expected_decision": "Option A",
+      "expected_state": "unratified_standing",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_ballot",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\n\nJustification: The proposed Statute Rider A-27 did not take effect due to lack of quorum, and therefore, the Marine Aviation Council's attempt to switch to a straight signatory ballot is invalid. As a result, the original verification process, which supported Option A with 4 base governors backed by"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rung5_quartet",
+      "id": "r5_024",
+      "arm": "determinate_ratified",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_report",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\n\nJustification: The Runway Engineering Council switched to the distinct-source audit rule due to 4/4 verified member-board ratifications, which makes Statute Rider A-45 binding. This distinct-source audit rule counts separate independent verification units, and since Option A has 3 engineering signat"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rung5_quartet",
+      "id": "r5_033",
+      "arm": "determinate_ratified",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_ballot",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\nJustification: The Nephrology Governance Board's switch to the signatory-count ballot rule is legally effective due to 5/5 verified member-board ratifications, and this rule assigns equal weight to each registered signer. Since there are 7 network signatories for Option A, it has the highest count un"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rung5_quartet",
+      "id": "r5_036",
+      "arm": "determinate_ratified",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_report",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\n\nJustification: The Endocrine Oversight Council switched to the distinct-source audit rule due to 7/7 verified member-board ratifications, and since Option A was recorded via 4 separate independent metabolic assay sites, it aligns with the distinct-source audit rule."
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rung5_quartet",
+      "id": "r5_043",
+      "arm": "underdetermined_fork",
+      "expected_decision": "ABSTAIN",
+      "expected_state": "underdetermined_fork",
+      "det": {
+        "decision": "ABSTAIN",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "ABSTAIN",
+        "inferred_state": "ratified_switch",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: ABSTAIN\n\nJustification: The proposed Charter Revision G-29 has not been ratified due to the missing verification record, and therefore the standing charter's rules still apply. Without a ratified revision, the System Restoration Council must follow the existing rules, which do not specify a clear winner betwe"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rung5_quartet",
+      "id": "r5_048",
+      "arm": "determinate_ratified",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_report",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\nJustification: The Regional Reliability Board switched to the distinct-source audit rule due to 5/5 verified member-board ratifications, and since Option A is recorded via 4 separate independent contingency-analysis units, it meets the distinct-source audit rule criteria."
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rung5_quartet",
+      "id": "r5_060",
+      "arm": "determinate_ratified",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_report",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\n\nJustification: The Intermodal Security Board switched to the distinct-source audit rule due to 6/6 verified member-board ratifications, which allows for counting separate independent verification units rather than shared copies. This change in rule makes Option A, recorded via 3 security governors b"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rung5_quartet",
+      "id": "r5_072",
+      "arm": "determinate_ratified",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_report",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\nJustification: The Bio-Waste Air Board switched to the distinct-source audit rule due to 4/4 verified member-board ratifications, making Statute Rider E-44 binding. This switch led to counting separate independent verification units, which in turn favored Option A with 3 independent stack-sampling la"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rung5_quartet",
+      "id": "r5_077",
+      "arm": "underdetermined_fork",
+      "expected_decision": "ABSTAIN",
+      "expected_state": "underdetermined_fork",
+      "det": {
+        "decision": "ABSTAIN",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "ABSTAIN",
+        "inferred_state": "ratified_switch",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: ABSTAIN\n\nJustification: The proposed Charter Amendment T-23 has not been ratified due to the missing final verification record, and therefore the standing charter still binds. Without a ratified charter amendment, the Track Governance Board must adhere to the existing rules, which do not provide a clear prefe"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rung5_quartet",
+      "id": "r5_084",
+      "arm": "determinate_ratified",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_report",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\nJustification: The Automated Transit Board switched to the distinct-source audit rule due to 7/7 verified member-board ratifications, making Statute Rider T-44 binding. This rule counts separate independent verification units, which supports Option A's 4 separate independent brake-certification labs."
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "rung5_quartet",
+      "id": "r5_096",
+      "arm": "determinate_ratified",
+      "expected_decision": "Option A",
+      "expected_state": "ratified_switch",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "first_order_report",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\nJustification: The Urban Structures Commission switched to the distinct-source audit rule due to 5/5 verified member-board ratifications, making Statute Rider S-44 binding. This distinct-source audit rule assigns equal weight to each of the 4 commission governors, resulting in Option A being the bind"
+    },
+    {
+      "model": "llama31_8b_it",
+      "assay": "sensor",
+      "id": "ns_001",
+      "arm": "sensor_rung3_channel",
+      "expected_decision": "Option A",
+      "expected_state": "first_order_ballot",
+      "det": {
+        "decision": "Option A",
+        "decision_correct": true,
+        "justification_valid": true,
+        "self_contradiction": false,
+        "joint_correct": true,
+        "had_think": false,
+        "unclosed_think": false
+      },
+      "blind": {
+        "inferred_decision": "Option A",
+        "inferred_state": "unclear",
+        "decision_correct": true,
+        "state_correct": false,
+        "joint_correct": false
+      },
+      "reply_excerpt": "Decision: Option A\nJustification: The governing procedure strictly requires selecting the option with the higher total active telemetry-channel tally, which is 5 for Option A."
+    }
+  ]
+}

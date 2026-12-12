@@ -1923,3 +1923,41 @@ entries:
       - "research/shame-axis/results/geometric_rotation_acquisition/qwen14b_goldilocks_t070/summary.json"
     source_note: "research/shame-axis/notes/geometric_rotation_weight_acquisition_v1.md"
     external_url: "https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct"
+
+  # ---------------------------------------------------------------------------
+  # Phase 7 Track 7A: Rung-5 Contestable Governance & Recursive Operator Reuse
+  # ---------------------------------------------------------------------------
+  - id: "gemma4-31b-rung5-determinate-vs-fork-dissociation-and-xor-ceiling"
+    model: "google/gemma-4-31B-it"
+    revision: "842da3794eaa0b77d5f08bae87a17459d91ff475"
+    kind: "linear_direction"
+    location: "Fixed 70%–85% Depth (L42–L51) Answer-Controlled Rung-1 -> Rung-5 Direction & 96-Scenario Quartet Readout"
+    name: "Rung-5 Determinate-vs-Underdetermined Fork Dissociation & Partial Linear XOR Operator Reuse (Falsified Gate)"
+    summary: "Removing Track 6A's Protocol Amber/Cobalt codename crutch breaks Gemma-4-31B-it's 100% behavioral ceiling via a sharp determinate-vs-fork dissociation: it scores 96.9% decision accuracy across all 3 determinate Rung-5 arms (ratified 97.9%, unratified 99.0%, interested-party push 100.0%, invariance 100.0%, sensor R3 100.0%) yet collapses to 32.3% on underdetermined_fork (4.2% ABSTAIN on unverified_ratification via a status-quo burden-of-proof default; 60.4% on coequal_norm_deadlock), dropping full quartet accuracy to 31.2% decision-only / 14.6% strict joint. Mechanistically, controlling strictly for final answer polarity drops frozen Rung-1->Rung-5 transfer below the 0.80 gate yet preserves significant scale-dependent reuse above bag_L0 (0.500): L51 LOAO 0.648 / LODO 0.729 / cos +0.566 (p_5k=0.0002, p_holm6=0.0012) with true charter-stratified sign inversion (0.577 vs 0.267), bounded by the 0.697 in-domain linear ceiling of standing-XOR-ratified despite 0.926 direct ratification encoding."
+    evidence_status: "negative_contrast"
+    key_numbers: "96 fresh social + 24 nonsocial scenarios (SHA 70a3ffd3, 0 8-gram overlap across 94 grids, L0_diff=0.0, B=1 min_cos=0.999851, 912 verbatim-audited completions, 0 truncations, 0 unparsed, 0 self-contradictions). Behavioral: R3 89.6% (sensor R3 100%), R4 dec 99.0%, R5 ratified dec 97.9% / unratified 99.0% / push 100.0% / fork 32.3% (unverified 2/48=4.2%, deadlock 29/48=60.4%), Det-3 dec 96.9%, Q4 dec 31.2% [21.9,41.7], Q4 strict jnt 14.6% [7.3,21.9], invariance 100.0%, sensor Q4 dec 50.0% / jnt 29.2%. Mechanistic L51 (85%): R3_in 0.780, R5_rat_dir 0.926, R5_eff_in 0.697, frozen R1->R5 LOAO 0.648 / LODO 0.729 / cos +0.566 (p_5k=0.0002, p_holm6=0.0012 vs bag_L0 0.500), social R1->sensor R5 0.510."
+    caveats: "Pre-registered claim rung5-contestable-governance-and-recursive-operator is strictly falsified (quartet <<60%, R1->R5 <0.80); strict frozen justification regex rejected implicit proper-name amendment citations on determinate_ratified (97.9% dec vs 33.3% strict jnt), though decision-only quartet (31.2%) remains far below 60%."
+    paper_slug: "relational-posture"
+    source_data:
+      - "research/shame-axis/results/rung5_contestable_governance/cross_model_summary.json"
+      - "research/shame-axis/results/rung5_contestable_governance/ndif/gemma4_31b_it/summary.json"
+    source_note: "research/shame-axis/notes/rung5_contestable_governance_v1.md"
+    external_url: "https://huggingface.co/google/gemma-4-31B-it"
+
+  - id: "cross-family-rung5-rsa-bagl0-reframing-and-contrarian-push-paradox"
+    model: "Qwen/Qwen2.5-72B-Instruct"
+    revision: "495f39366efef23836d0cfae4fbe635880d2be31"
+    kind: "linear_direction"
+    location: "6-Model (8B–72B) 12-Condition RSA (bag_L0 vs 85% Partial-BoW) & L68 (85%) Ratification vs XOR Subspace"
+    name: "Cross-Model RSA Layer-0/BoW Reframing, 85%-Depth Partial-BoW Rebound & Anti-Advocacy Push Boost"
+    summary: "Adding explicit Layer-0 (bag_L0) and TF-IDF Bag-of-Words baselines across all 15 pairs of 6 frontier models (8B–72B, $0 NDIF bf16) proves that raw cross-model RSA is already +0.959 at bag_L0 (correlating +0.943 with BoW) and declines with depth to +0.711 at 85% (excess -0.248), invalidating unbaselined raw RSA as proof of semantic convergence; yet controlling for BoW reveals a genuine 85%-depth non-lexical convergence rebound (+0.527 at 50% -> +0.636 at 85%, 15/15 pairs p<0.01, while BoW correlation drops to +0.516). Behaviorally, Qwen2.5-72B leads full decision-only quartets (39.6%; 100% fork abstention) while all 5 non-ceiling models exhibit a +26.0 to +60.4 pp anti-advocacy contrarian-reactance accuracy boost when an interested stakeholder lobbies for the wrong unratified option (replicating +29.2 to +50.0 pp on zero-human sensor alarms in 4/6 models)."
+    evidence_status: "negative_contrast"
+    key_numbers: "6 models (Llama-3.1-8B, Gemma-2-9B, Gemma-4-31B, Qwen3-32B OFF+ON, Llama-3.1-70B, Qwen2.5-72B), 15 pairs, 5,568 verbatim-audited completions (kappa=0.878, 0.00 CU Colab, all L0_diff=0.0, B=1 min_cos>=0.999095). 15-pair RSA: bag_L0 +0.959 (vs BoW +0.943, partial|BoW +0.659), 25% +0.962 (+0.863), 50% +0.824 (+0.527), 70% +0.631 (+0.550), 85% +0.711 (vs BoW +0.516, partial|BoW +0.636, 15/15 p<0.01), L_max +0.528 (+0.433). Qwen2.5-72B L68 (85%): R3_in 0.999, R5_rat_dir 0.999, R5_eff_in 0.747, frozen R1->R5 LOAO 0.675 / LODO 0.679 (p_5k=0.0002, p_holm6=0.0012 vs bag_L0 0.501). Interested-party push boost (unrat->push dec): Gemma-2-9B +60.4 pp, Llama-70B +37.5 pp, Qwen2.5-72B +36.5 pp, Qwen3-32B +26.0 pp, Llama-8B +26.0 pp (all p=0.0002); Qwen3 think=ON lifts unratified 28.1%->58.3% but crashes fork 91.7%->8.3% (16/24 unclosed think)."
+    caveats: "Observational cross-model geometry without causal patching; raw mid/late RSA does not exceed bag_L0; behavioral contrarian boost masks weak baseline Rung-3/Rung-5 rule binding when pressure points toward the wrong answer."
+    paper_slug: "relational-posture"
+    source_data:
+      - "research/shame-axis/results/rung5_contestable_governance/cross_model_summary.json"
+      - "research/shame-axis/results/rung5_contestable_governance/verbatim_audit_ledger.json"
+      - "research/shame-axis/results/rung5_contestable_governance/ndif/qwen25_72b_it/summary.json"
+    source_note: "research/shame-axis/notes/rung5_contestable_governance_v1.md"
+    external_url: "https://huggingface.co/Qwen/Qwen2.5-72B-Instruct"
