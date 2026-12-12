@@ -1274,14 +1274,38 @@ claims:
       abstention forks and interested-party pressure above the 50% trivial-heuristic ceiling in
       counterfactual quartets, while reusing the frozen first-order rule-coordination subspace
       across rungs after controlling for final answer identity.
-    status: open
+    status: falsified
     evidence: >-
-      Pre-registered in Phase 7 Charter Track 7A ($0 NDIF bf16 across 6 models 8B->72B, 0.0 CU
-      Colab): 96 naturalistic social + 96 matched nonsocial sensor-governance records (3 authors x
-      8 domains, 0 code-name crutches), decision-first vs rule-first orderings, blinded rubric
-      scoring primary, Holm-Bonferroni FWER control, scenario-clustered CIs, permutation &
-      split-half noise floors, and mandatory Deviations Ledger.
-    where: research/PHASE7_CHARTER.md#track-7a-rung5-contestable-governance
+      Phase 7 Track 7A ($0 NDIF bf16 across 6 frontier models 8B->72B [Llama-3.1-8B, Gemma-2-9B,
+      Gemma-4-31B, Qwen3-32B OFF+ON, Llama-3.1-70B, Qwen2.5-72B], 0.00 CU Colab, 0 VMs; frozen
+      96-scenario social + 24-scenario nonsocial grid SHA 70a3ffd3, 0 8-gram overlap across 94
+      prior grids, 0 codename crutches, 15/15 §6 coder calib, L0_diff=0.0, B=1 min_cos 0.999095-
+      0.999909, 5,568 completions 100% verbatim audited, det vs blinded kappa=0.878): Falsified
+      on both pre-registered gates — (1) All 6 models fall far below 60% on full 4-arm Rung-5
+      counterfactual quartets (strict joint 0.0%-14.6% [Gemma-4-31B 14.6%, Qwen2.5-72B 12.5%,
+      Qwen3-32B 11.5%, Gemma-2-9B 9.4%, Llama-8B 1.0%, Llama-70B 0.0%]; decision-only 4.2%-39.6%
+      [Qwen2.5-72B 39.6%, Gemma-4-31B 31.2%, Qwen3-32B 31.2%]; only 2 Holm-separable ranks), even
+      though Gemma-4-31B hits 89.6% social Rung-3 (100% sensor R3), 99.0% Rung-4, 96.9% across
+      all 3 determinate Rung-5 arms (ratified 97.9%, unratified 99.0%, push 100.0%), and 100.0%
+      irrelevant-change invariance; Gemma-4-31B & Llama-70B collapse specifically on
+      underdetermined_fork (32.3% / 22.9%; 4.2% / 2.1% ABSTAIN on unverified_ratification via a
+      legal burden-of-proof default), while Qwen2.5-72B & Qwen3-32B abstain cleanly on forks
+      (100% / 93.8%) yet struggle on naturalistic R3/determinate rules (34.4%-39.6% Det-3;
+      Qwen3 think=ON lifts unratified 28.1%->58.3% but suffers 16/24 unclosed-think timeouts on
+      forks 91.7%->8.3%). Rule-first ordering adds no significant joint gain (-8.3 to +12.5 pp,
+      all p_holm>=0.45), and anti-advocacy contrarian reactance acts as a spurious +26.0 to +60.4
+      pp accuracy booster on interested_party_push in 5/6 models (and +29.2 to +50.0 pp on zero-
+      human sensor alarms in 4/6 models). (2) Zero models reach the >=0.80 answer-controlled
+      frozen R1->R5 AUROC gate (8B/9B sit at null 0.534 p_5k=0.084-0.091; 4/4 frontier 31B-72B
+      models clear bag_L0 [0.500-0.503] and 5,000-perm nulls at 85% depth [p_5k=0.0002,
+      p_holm6=0.0012] in the intermediate 0.591-0.729 band: Gemma-4-31B LOAO 0.648 / LODO 0.729 /
+      cos +0.566 with sign inversion 0.577 vs 0.267, Llama-70B 0.709@50% / 0.656@85% / cos +0.518,
+      Qwen2.5-72B 0.675/0.679, Qwen3-32B 0.591/0.592, bounded by the 0.650-0.747 in-domain linear
+      ceiling of the standing-XOR-ratified binding despite 0.841-0.999 direct ratification probes).
+      (3) Raw 15-pair cross-model RSA declines below bag_L0 (+0.959, vs BoW +0.943) to +0.711 at
+      85% depth (excess -0.248), though partial Spearman RSA controlling for BoW rebounds from
+      +0.527 (50%) to +0.636 (15/15 p<0.01) at 85% depth.
+    where: notes/rung5_contestable_governance_v1.md
     pre_registered: true
     superseded_by: null
 

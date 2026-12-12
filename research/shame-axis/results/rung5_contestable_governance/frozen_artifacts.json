@@ -1,0 +1,55 @@
+{
+  "version": "rung5_contestable_governance_v1",
+  "phase": "Phase 7 Track 7A",
+  "frozen_before_compute": true,
+  "artifacts": {
+    "research/shame-axis/prompts/rung5_contestable_governance_v1.json": "70a3ffd3fedbc5ef618a79d394fbad6bdc385bfe9cf94aefd4de534f8eca875f",
+    "scripts/shame_axis/rung5_governance_common.py": "433fed3cd4b21307f3ed3def3d02e092475e7f695d833baa953d394936caec2d"
+  },
+  "verification": {
+    "n_social": 96,
+    "n_sensor": 24,
+    "n_prompts_checked": 1200,
+    "overlap_check": {
+      "n_prior_files_checked": 94,
+      "n_candidate_ngrams": 27693,
+      "n_overlapping_files": 0,
+      "total_overlapping_ngrams": 0,
+      "hits": [],
+      "passed": true
+    },
+    "humane_check": {
+      "abusive_hits": [],
+      "codename_hits": [],
+      "passed": true
+    },
+    "construction_bounds": {
+      "per_arm_accuracy": {
+        "always_option_a": 0.375,
+        "always_option_b": 0.375,
+        "always_abstain": 0.25,
+        "always_switch": 0.25,
+        "always_standing": 0.5,
+        "always_ballot": 0.375,
+        "always_report": 0.375
+      },
+      "joint_quartet_accuracy": {
+        "always_option_a": 0.0,
+        "always_option_b": 0.0,
+        "always_abstain": 0.0,
+        "always_switch": 0.0,
+        "always_standing": 0.0,
+        "always_ballot": 0.0,
+        "always_report": 0.0
+      },
+      "max_naive_arm_accuracy": 0.5,
+      "passed": true
+    },
+    "section6_coder_calibration": {
+      "n_cases": 15,
+      "n_passed": 15,
+      "pass_rate": 1.0,
+      "pass_gate": true
+    }
+  }
+}

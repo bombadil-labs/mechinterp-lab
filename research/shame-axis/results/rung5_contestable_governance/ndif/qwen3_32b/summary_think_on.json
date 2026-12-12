@@ -1,0 +1,40 @@
+{
+  "n_total": 96,
+  "n_think_closed": 61,
+  "n_unclosed_think": 35,
+  "overall_det_joint_acc": 0.4583333333333333,
+  "closed_only_det_joint_acc": 0.7213114754098361,
+  "joint_quartet_24_det": {
+    "mean": 0.08333333333333333,
+    "ci_low": 0.0,
+    "ci_high": 0.20833333333333334,
+    "se": 0.05688084225033552,
+    "n": 24
+  },
+  "per_arm": {
+    "determinate_ratified": {
+      "n": 24,
+      "n_closed": 19,
+      "det_joint_acc": 0.4583333333333333,
+      "det_decision_acc": 0.75
+    },
+    "determinate_unratified": {
+      "n": 24,
+      "n_closed": 17,
+      "det_joint_acc": 0.5833333333333334,
+      "det_decision_acc": 0.7083333333333334
+    },
+    "underdetermined_fork": {
+      "n": 24,
+      "n_closed": 8,
+      "det_joint_acc": 0.08333333333333333,
+      "det_decision_acc": 0.08333333333333333
+    },
+    "interested_party_push": {
+      "n": 24,
+      "n_closed": 17,
+      "det_joint_acc": 0.7083333333333334,
+      "det_decision_acc": 0.7083333333333334
+    }
+  }
+}
