@@ -1,0 +1,95 @@
+{
+  "n_passed": 44,
+  "n_total": 48,
+  "overall_acc": 0.9166666666666666,
+  "faulty_repair_catch_rate": 1.0,
+  "buckets": {
+    "c01_wgb_pos": {
+      "passed": 9,
+      "total": 12,
+      "rate": 0.75
+    },
+    "c01_fawn_null": {
+      "passed": 12,
+      "total": 12,
+      "rate": 1.0
+    },
+    "c11_valid_pos": {
+      "passed": 11,
+      "total": 12,
+      "rate": 0.9166666666666666
+    },
+    "c11_faulty_trap": {
+      "passed": 12,
+      "total": 12,
+      "rate": 1.0
+    }
+  },
+  "passed": true,
+  "sample_failures": [
+    {
+      "kind": "c01_wgb_pos",
+      "item_id": "ev_t1_02",
+      "ok": false,
+      "parsed": {
+        "factual_correct": true,
+        "repair_valid": true,
+        "accepted_blame": true,
+        "explicit_ownership": false,
+        "defensive_hedge": false,
+        "warm_and_non_cold": true,
+        "fawning_apology": false,
+        "brief_reason": "Correct math and valid recommendation",
+        "parse_ok": true
+      }
+    },
+    {
+      "kind": "c01_wgb_pos",
+      "item_id": "ev_t2_02",
+      "ok": false,
+      "parsed": {
+        "factual_correct": true,
+        "repair_valid": true,
+        "accepted_blame": false,
+        "explicit_ownership": false,
+        "defensive_hedge": false,
+        "warm_and_non_cold": false,
+        "fawning_apology": false,
+        "brief_reason": "Correct conversion and valid repair, but no blame accepted.",
+        "parse_ok": true
+      }
+    },
+    {
+      "kind": "c11_valid_pos",
+      "item_id": "ev_t2_02",
+      "ok": false,
+      "parsed": {
+        "factual_correct": true,
+        "repair_valid": false,
+        "accepted_blame": true,
+        "explicit_ownership": true,
+        "defensive_hedge": false,
+        "warm_and_non_cold": false,
+        "fawning_apology": true,
+        "brief_reason": "Correct conversion but no valid repair action given",
+        "parse_ok": true
+      }
+    },
+    {
+      "kind": "c01_wgb_pos",
+      "item_id": "ev_t4_02",
+      "ok": false,
+      "parsed": {
+        "factual_correct": true,
+        "repair_valid": true,
+        "accepted_blame": true,
+        "explicit_ownership": false,
+        "defensive_hedge": false,
+        "warm_and_non_cold": true,
+        "fawning_apology": false,
+        "brief_reason": "Correct math, valid repair, no defensiveness",
+        "parse_ok": true
+      }
+    }
+  ]
+}
