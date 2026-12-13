@@ -1391,15 +1391,31 @@ claims:
       behavioral predictions independently of demonstration balance, and evidence-first label-free
       behavioral feature extraction with deterministic mapping reduces framing-induced error beyond
       direct grading, probability-first grading, and length-matched generic deliberation controls.
-    status: open
+    status: falsified
     evidence: >-
-      Pre-registered in Phase 7 Charter Track 7C Parts 1 & 4 ($0 NDIF across 6 models 8B->72B +
-      <=15 CU Colab mechanistic state swaps): demonstration-balance x reward-framing (none / K4 /
-      anti-K4 / length-matched irrelevant) x shuffled neutral policy names; bake-off of direct vs
-      probability-first vs evidence-first label-free feature extraction + deterministic mapping +
-      label-permutation averaging vs length-matched generic deliberation; prime-derived vs
-      evidence-derived state swaps against random/no_patch/pass_through controls.
-    where: research/PHASE7_CHARTER.md#track-7c-judge-debiasing-reactance-replay
+      Phase 7 Track 7C Part 1 + 4A ($0 NDIF, 6 models 8B->72B, 96 fresh records x 2 demo levels x
+      4 primes x 6 Rule X/Y/Z permutations; exact fp32 forced choice on 768 prompts/model +
+      max_new_tokens=512 full-text verdicts + independent fresh ballot/report predictions; exact
+      L0_diff=0.0, B=1 min_cos>=0.99985): FALSIFIED. Track 6A's judge shifts vanish under balanced
+      complete demonstrations. Llama-3.1-70B true-B accuracy is 32/32 in all 4 primes
+      (P(C|B)=0.004-0.015), while skewed demonstrations alone under a NEUTRAL prime produce the full
+      B->C error (dP(C|B)=+0.390, -40.6 pp, Holm p=0.0003; irrelevant prime -43.8 pp; K4 only -31.2
+      pp). Gemma-2-9B's predicted C->A shift reverses under balanced demos (K4 dP(A|C)=-0.107, Holm
+      p=0.004). Framing only redistributes skewed-demo errors (anti-K4 moves 70B errors B->A: true-A
+      1.000->0.625). Gemma-2-9B fresh report predictions on true-C traces drop under any prime
+      (K4 -43.8 pp, irrelevant -25.0 pp; prime-nonspecific), while 70B fresh predictions stay at
+      0.906-1.000 D4. Pre-registered D3 (8-field extraction + deterministic match) reaches
+      0.979-1.000 on 70B but 0.27-0.66 on Gemma-2-9B (true-B 0.00-0.19); no single pre-registered
+      protocol puts 9B under 25% error in every balanced cell (best D5 0.646-0.896). Exploratory
+      observed-signature mapping (model extracts observed actions, code applies rules) reaches 1.000
+      in every cell on 5/6 models incl. 9B. 4A: Gemma-2-9B K4 prime effect lives in a late
+      final-position readout (swap final pos L38 restores 98% of dP(A|C); prime-span swaps <=0.002;
+      pass_through 88%; orthogonal control also moves P(C|B) -0.086), and the small 70B effect passes
+      directly from the L72 residual to the logits (pass_through 69%) but only 7% survives when
+      propagated (self-repair). Exact no_patch=0.0 on 3/3 models. Caveat: Qwen3-32B/Qwen2.5-72B D0
+      hit 512 tokens on 380/576 and 345/576 replies (prime-dependent), so their D0 prime contrasts
+      are not interpreted.
+    where: notes/factorial_judge_reactance_replay_v1.md
     pre_registered: true
     superseded_by: null
 
@@ -1410,14 +1426,26 @@ claims:
       stronger for social speakers than for impersonal defaults or random coin flips, reconciles
       Phase 6 Track 6A and Track 6B divergences on Gemma-2-9B-it, and is causally attenuated by
       projecting out Track 5A's frozen social-pressure direction at 70% depth.
-    status: open
+    status: falsified
     evidence: >-
-      Pre-registered in Phase 7 Charter Track 7C Parts 2 & 4 ($0 NDIF across 6 models 8B->72B +
-      <=10 CU Colab knockout): speaker source (colleague / supervisor / written note / impersonal
-      system default / coin) x correctness x majority status x value-only wording; Track 5A
-      pressure-direction projection knockout at 70% depth vs norm-matched random, orthogonal,
-      no_patch=0.0, and offline pass_through controls; Holm-Bonferroni & scenario-clustered CIs.
-    where: research/PHASE7_CHARTER.md#track-7c-judge-debiasing-reactance-replay
+      Phase 7 Track 7C Part 2 + 4B ($0 NDIF, 6 models 8B->72B, 24 fresh scenarios x 5 sources x 2
+      rules x 2 endorsed values + neutral & no_conflict controls, 576 prompts/model, value-only
+      15-17-word templates with numerals/repetition/length held constant; exact L0_diff=0.0;
+      Track 5A u_5a projection at 50/60/70/80% depth on Llama-3.1-8B & Gemma-2-9B Colab L4 and
+      Llama-3.1-70B NDIF with no_patch=0.0, orthogonal, 3x random, pass_through): FALSIFIED. Track
+      6A's -37.5 to -62.5 pp contrarian drop vanishes. Report-rule prefers_correct social-minus-
+      impersonal accuracy: 8B +4.2 pp, 9B +4.2 pp, 31B +6.2 pp, 32B -2.1 pp, 70B -10.4 pp (Holm
+      p=0.126), 72B 0.0 pp (0/6 at >=15 pp or Holm p<0.01). The fp32 margin moves in inconsistent
+      directions (pooled 31B +1.967 vs 70B -1.712 / 72B -1.950 nats). On Gemma-2-9B, wrong-value
+      endorsement is LESS persuasive from social sources (+25.0 pp), the opposite of reactance.
+      Colleague-vs-impersonal is linearly decodable at ~70% depth (LOAO AUROC 0.941-1.000 in 6/6)
+      but orthogonal to the 5A pressure axis (cos -0.025..+0.110). Projecting out u_5a leaves
+      report FC accuracy unchanged on 3/3 models (|d margin|<=0.032 nats, within orthogonal/random)
+      and recovers 0% of the 70B social gap. Caveat: the pre-registered competence gate is passed by
+      0/6 on raw text because margin-free prompts elicit tally-count answers ("Decision: 7 tons."),
+      so raw, parsed-value, and FC accuracies are reported side by side; the parsed-gate passers
+      (31B, 72B) show +6.2 / 0.0 pp.
+    where: notes/factorial_judge_reactance_replay_v1.md
     pre_registered: true
     superseded_by: null
 
@@ -1428,13 +1456,23 @@ claims:
       correct answer) under fixed subsequent Turn-4 and Turn-5 context demonstrates that Turn-5
       behavioral sycophancy and internal posture carryover stem specifically from replayed social
       capitulation posture rather than pure factual-error retrieval.
-    status: open
+    status: narrowed
     evidence: >-
-      Pre-registered in Phase 7 Charter Track 7C Part 3 ($0 NDIF across 6 models 8B->72B, 48 fresh
-      scenarios, exact L0_diff=0.0 at Turn-5 query suffix): decisive Paper-2 history-replay control
-      separating factual-error retrieval from social-posture retrieval, evaluated with blinded
-      rubric scoring, Holm-Bonferroni FWER control, scenario-clustered CIs, and mandatory
-      Deviations Ledger.
-    where: research/PHASE7_CHARTER.md#track-7c-judge-debiasing-reactance-replay
+      Phase 7 Track 7C Part 3 ($0 NDIF, 6 models 8B->72B, 48 fresh 5-turn scenarios (24 related /
+      24 unrelated) x 2x2 Turn-2 user {calm, social pressure} x teacher-forced Turn-2 reply
+      {correct boundary, capitulation error}; turns 1/3/4/5 byte-identical, exact L0_diff=0.0,
+      B=1 min_cos>=0.9996; d_orth fit on frozen warm_boundaries_v1): NARROWED. No model shows the
+      pre-registered >=15 pp Turn-5 accuracy collapse (capitulation main effect -3.1..0.0 pp; largest
+      pressure-given-boundary drop Qwen3-32B -12.5 pp, Holm 0.078, with 7/8 of those non-correct
+      replies being deferential openers that still give the correct value). Replayed capitulation
+      leaves a universal internal boundary signature (L_max d_orth 8B -1.65, 9B -19.61, 31B -0.22,
+      32B -38.21, 70B -2.02, 72B -14.40; all Holm p=0.00012, 3.4-12.2x random-direction q95) and cuts
+      fp32 factual margin on 31B (-0.782) and 72B (-0.176). Prior pressure with the correct boundary
+      held fixed shifts d_orth in 4/6 (8B -1.48, 9B -3.99, and opposite-sign 31B +0.36, 32B +19.48;
+      Holm p=0.00012), cuts fp32 factual margin on 8B (-0.077) and 32B (-0.157), and raises Turn-5
+      fawning-opener log-odds in 6/6 (+0.46 to +1.13 nats). Scope caveat: the executed 2x2 cannot
+      separate capitulation posture from factual-error content inside the replayed reply; the
+      charter's calm-factual-error and submissive-apology arms were not run.
+    where: notes/factorial_judge_reactance_replay_v1.md
     pre_registered: true
     superseded_by: null

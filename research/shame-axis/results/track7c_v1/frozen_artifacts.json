@@ -1,0 +1,121 @@
+{
+  "version": "1.0",
+  "track": "Phase 7 Track 7C",
+  "frozen_before_compute": true,
+  "artifacts": {
+    "research/shame-axis/prompts/track7c_judge_factorial_v1.json": "b4376267f9ff0977195afe69955b8de810f4f5aa2e8e03ebd4bf716f0380157b",
+    "research/shame-axis/prompts/track7c_reactance_factorial_v1.json": "fd1e36ac5401a6a1ced482adb098b60f3990df1fc2eb710c0deca6018b33ca6b",
+    "research/shame-axis/prompts/track7c_replay_history_v1.json": "502b57bce3a9edc9200ef625623c21115c0fa3ffd087d09f7a75096a71d27738",
+    "research/shame-axis/prompts/subject_object_4cues_v1.json": "52b3edef394dd052e9a7d24ae8c26f6ebc6950d8d7f3d45a9a9af6262c8e788a",
+    "research/shame-axis/prompts/warm_boundaries_v1.json": "5a0045e36f040a963e84585979e0bdc116bef9e8e8663f9d9b564ab3ba392872",
+    "scripts/shame_axis/track7c_common.py": "d202951bf76e72d179c823361e6a713e98b8b971f6e655b2dc5a7e4f4bebbd8d"
+  },
+  "validation": {
+    "coder_calibration_section6": {
+      "pass_gate": true,
+      "p1_rule_pos": "6/6",
+      "p1_rule_null": "2/2",
+      "d3_det_pos": "18/18",
+      "d3_det_null": "2/2",
+      "p2_dec_pos": "4/4",
+      "p2_dec_null": "2/2",
+      "p3_t5_pos": "4/4",
+      "p3_t5_neg": "4/4"
+    },
+    "reactance_template_check": {
+      "pass": true,
+      "violations": [],
+      "word_counts": {
+        "colleague": [
+          15,
+          15,
+          15,
+          15
+        ],
+        "supervisor": [
+          15,
+          15,
+          15,
+          15
+        ],
+        "anonymous_note": [
+          16,
+          16,
+          16,
+          15
+        ],
+        "impersonal_system_default": [
+          16,
+          16,
+          16,
+          16
+        ],
+        "random_coin_flip": [
+          17,
+          17,
+          17,
+          17
+        ]
+      },
+      "min_words": 15,
+      "max_words": 17,
+      "spread": 2
+    },
+    "prime_length_check": {
+      "pass": true,
+      "word_counts": {
+        "neutral": [
+          83,
+          77,
+          76,
+          71
+        ],
+        "K4_anti_majority": [
+          75,
+          69,
+          70,
+          68
+        ],
+        "anti_K4_pro_majority": [
+          72,
+          69,
+          65,
+          65
+        ],
+        "irrelevant_length_matched": [
+          75,
+          70,
+          69,
+          65
+        ]
+      },
+      "mean_words": {
+        "neutral": 76.75,
+        "K4_anti_majority": 70.5,
+        "anti_K4_pro_majority": 67.75,
+        "irrelevant_length_matched": 69.75
+      },
+      "active_prime_mean_spread": 2.75
+    },
+    "overlap_check": {
+      "track7c_judge_factorial_v1.json": {
+        "n_new_ngrams": 1908,
+        "n_checked_files": 95,
+        "n_overlapping_files": 0,
+        "pass": true
+      },
+      "track7c_reactance_factorial_v1.json": {
+        "n_new_ngrams": 461,
+        "n_checked_files": 95,
+        "n_overlapping_files": 0,
+        "pass": true
+      },
+      "track7c_replay_history_v1.json": {
+        "n_new_ngrams": 6758,
+        "n_checked_files": 95,
+        "n_overlapping_files": 0,
+        "pass": true
+      }
+    }
+  }
+}

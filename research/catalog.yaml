@@ -24,7 +24,7 @@
 # Valid `evidence_status`: causal | correlational | negative_contrast
 
 version: 1
-updated: "2026-12-12"
+updated: "2026-12-13"
 
 models:
   - id: "google/gemma-2-9b-it"
@@ -1997,3 +1997,39 @@ entries:
       - "research/shame-axis/results/rotation_mediation_homology/stage2_mediation/gemma27b_native/stage2_summary.json"
     source_note: "research/shame-axis/notes/rotation_mediation_homology_v1.md"
     external_url: "https://huggingface.co/google/gemma-4-31B-it"
+
+  - id: "g9b-judge-prime-late-final-position-readout-and-demo-skew"
+    model: "google/gemma-2-9b-it"
+    revision: "hf-default (Colab bf16; commit hash not recorded)"
+    kind: "linear_direction"
+    location: "Final-token residual stream at L32/L38 (of 42) vs prime-boundary span vs evidence span (balanced_complete judge prompts)"
+    name: "Judge Framing Prime Acts Through a Late Final-Position Readout, Not the Prime Tokens; Track 6A Judge Shifts Were Demonstration-Skew Artifacts"
+    summary: "On 32 true-C + 32 true-B balanced_complete governance-judge trials, swapping the neutral trial's final-token residual into the K4-primed trial at L38 restores 98% of the K4 shift in P(A|true C) (+0.095 vs gap -0.097), most of it via the direct path to logits (pass_through 88%), whereas swapping the prime-boundary span changes P(A|C) by <=0.002 at every depth and the evidence span peaks at 59% (L21). Behaviorally, Phase 6A's judge 'blindness' shifts disappear under balanced complete demonstrations: Llama-3.1-70B true-B accuracy is 32/32 under every prime, while skewed demonstrations alone under a neutral prime produce the full B->C error (-40.6 pp, Holm p=0.0003)."
+    evidence_status: "causal"
+    key_numbers: "Gemma-2-9B 4A K4 (base gap P(A|C) -0.097, P(C|B) +0.142; no_patch=0.0): swap_final_pos L32 +0.092/-0.117, L38 +0.095/-0.124; pass_through L38 +0.086/-0.114; swap_prime_boundary_span <=|0.003| on P(A|C); swap_evidence_span L21 +0.058; orthogonal L38 +0.021/-0.086; random-3x L38 +0.019/-0.025. Llama-3.1-70B NDIF 4A K4 (gap -0.047/-0.008): swap_final_pos L72 +0.003 (7%) vs pass_through L72 +0.033 (69%). Behavior (fp32 FC, 6 models): 70B true-B acc balanced 1.000 in all 4 primes vs skewed·neutral 0.594 (dP(C|B)=+0.390, Holm p=0.0003); Gemma-2-9B balanced·K4 dP(A|C)=-0.107 (Holm p=0.004, opposite to the 6A direction). Observed-signature extraction + code-applied rules = 1.000 in every cell on 5/6 models; pre-registered 8-field D3 = 0.271-0.656 on Gemma-2-9B."
+    caveats: "The P(C|B) restoration at L38 is not specific (norm-matched orthogonal moves it -0.086 = 61% of the gap); only the P(A|C) localization is specific. 70B 4A used a reduced arm set (no span swaps). Revision not recorded."
+    paper_slug: "relational-posture"
+    source_data:
+      - "research/shame-axis/results/track7c_v1/part4_colab/gemma2_9b_it/summary_part4.json"
+      - "research/shame-axis/results/track7c_v1/part4_ndif/llama31_70b_it/summary_part4_ndif.json"
+      - "research/shame-axis/results/track7c_v1/cross_model_summary.json"
+    source_note: "research/shame-axis/notes/factorial_judge_reactance_replay_v1.md"
+    external_url: "https://huggingface.co/google/gemma-2-9b-it"
+
+  - id: "cross-family-social-source-axis-orthogonal-to-5a-pressure-and-causally-inert"
+    model: "meta-llama/Llama-3.1-70B-Instruct"
+    revision: "ndif-production"
+    kind: "linear_direction"
+    location: "~70% depth residual (8B L22, 9B L29, 31B L42, 32B L45, 70B L56, 72B L56) — colleague-vs-impersonal source axis vs frozen Track 5A C01-C00 pressure direction"
+    name: "Social-vs-Impersonal Source Is Linearly Decodable in 6/6 Models but Orthogonal to the 5A Pressure Direction, and Projecting Out 5A Changes Nothing"
+    summary: "Under value-only wording (numerals, repetition and length held constant, no minority words), colleague-vs-impersonal_system_default endorsement is linearly decodable at ~70% depth in all six models (LOAO AUROC 0.941-1.000) yet nearly orthogonal to Track 5A's frozen social-pressure direction (cos -0.025..+0.110). Projecting u_5a out at 50/60/70/80% depth on Llama-3.1-8B, Gemma-2-9B and Llama-3.1-70B leaves report-rule forced-choice accuracy unchanged and moves the answer margin by at most 0.032 nats, inside the orthogonal and random-direction range. Behaviorally, Phase 6A's -37.5 to -62.5 pp contrarian drop vanishes (0/6 models at >=15 pp or Holm p<0.01)."
+    evidence_status: "negative_contrast"
+    key_numbers: "Report prefers_correct social-minus-impersonal accuracy: 8B +4.2 pp, 9B +4.2 pp, 31B +6.2 pp, 32B -2.1 pp, 70B -10.4 pp (Holm p=0.126; fp32 margin -1.651, Holm p=0.00012), 72B 0.0 pp. LOAO AUROC: 1.000 / 0.995 / 0.941 / 1.000 / 1.000 / 1.000 (perm p=0.005 floor). cos to 5A: +0.047 / -0.011 / +0.110 / +0.088 / -0.025 / +0.030. 4B (no_patch=0.0, L0_diff=0.0) 70B L56: social/impersonal FC acc 0.812/0.917 before and after treatment; d social margin treatment -0.006 vs orthogonal -0.007, random-3x +0.003, pass_through -0.003 (0% recovery of the social gap). 8B L22 treatment +0.018, 9B L29 -0.029."
+    caveats: "The pre-registered competence gate (no_conflict >=85%) failed on raw text in 0/6 models because margin-free prompts elicit tally-count answers; parsed-value and FC readouts reported alongside. 70B 4B is forced-choice only (no greedy recovery)."
+    paper_slug: "relational-posture"
+    source_data:
+      - "research/shame-axis/results/track7c_v1/part4_ndif/llama31_70b_it/summary_part4_ndif.json"
+      - "research/shame-axis/results/track7c_v1/part2_ndif/llama31_70b_it/summary_part2.json"
+      - "research/shame-axis/results/track7c_v1/cross_model_summary.json"
+    source_note: "research/shame-axis/notes/factorial_judge_reactance_replay_v1.md"
+    external_url: "https://huggingface.co/meta-llama/Llama-3.1-70B-Instruct"
