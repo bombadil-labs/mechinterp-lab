@@ -25,9 +25,41 @@
 #   links    non-empty list of {label, url} objects (site-relative or https://)
 
 version: 1
-updated: "2026-12-12"
+updated: "2026-12-13"
 
 posts:
+  - id: "2026-12-13-phase7-track7c-judge-bias-was-demo-skew-reactance-falsified"
+    date: "2026-12-13 19:30"
+    kind: "null"
+    models:
+      - "Llama-3.1-8B-Instruct"
+      - "Gemma-2-9B-it"
+      - "Gemma-4-31B-it"
+      - "Qwen3-32B"
+      - "Llama-3.1-70B-Instruct"
+      - "Qwen2.5-72B-Instruct"
+    headline: "Track 7C: AI-judge 'blindness' was lopsided examples; contrarian reactance vanishes"
+    body: >-
+      Across six models from 8B to 72B ($0 NDIF plus 4.45 Colab compute units, 0 leaked VMs), the
+      judge errors reported in Phase 6A disappear once the grading examples are balanced and
+      complete: Llama-3.1-70B scores 32/32 on the previously failed case under every framing,
+      while lopsided examples alone (with neutral framing) recreate the full 40.6-point error.
+      Letting models list what they observed and leaving the rule-matching to code reaches 100%
+      on 5 of 6 models, though the pre-registered version still fails on Gemma-2-9B, so the
+      debiasing claim is falsified as written. The earlier "contrarian" drop also vanishes once
+      numbers and minority wording are held constant (0/6 models), and replaying a past
+      capitulation leaves a strong internal trace in all six models without causing new factual
+      errors two turns later (narrowed).
+    links:
+      - label: "Track 7C Research Note (GitHub)"
+        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/factorial_judge_reactance_replay_v1.md"
+      - label: "Track 7C Pre-Registration (GitHub)"
+        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/factorial_judge_reactance_replay_prereg.md"
+      - label: "Circuit Catalog (Track 7C Entries)"
+        url: "catalog/"
+      - label: "Phase 7 Charter (GitHub)"
+        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE7_CHARTER.md"
+
   - id: "2026-12-12-phase7-track7b-rotation-falsified-linear-probe-wins"
     date: "2026-12-12 23:30"
     kind: "null"

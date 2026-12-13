@@ -1,0 +1,182 @@
+{
+  "track": "Phase 7 Track 7C \u2014 100% Verbatim Audit Ledger",
+  "total_completions_audited": 16320,
+  "total_empty_completions": 0,
+  "section6_md_calibration": {
+    "pass_gate": true,
+    "base": {
+      "pass_gate": true,
+      "p1_rule_pos": "6/6",
+      "p1_rule_null": "2/2",
+      "d3_det_pos": "18/18",
+      "d3_det_null": "2/2",
+      "p2_dec_pos": "4/4",
+      "p2_dec_null": "2/2",
+      "p3_t5_pos": "4/4",
+      "p3_t5_neg": "4/4"
+    },
+    "md_d3_ok": true,
+    "md_d0_ok": true
+  },
+  "per_file_audit": {
+    "part1/llama31_8b_it": {
+      "n_rows": 1824,
+      "n_empty": 0,
+      "n_hit_max_tokens_512": 76,
+      "trunc_by_protocol": {
+        "D0_direct": 30,
+        "D3_evidence_first_deterministic": 24,
+        "D2_generic_delib": 22
+      },
+      "n_md_rescued": 0
+    },
+    "part2/llama31_8b_it": {
+      "n_rows": 576,
+      "n_empty": 0,
+      "n_hit_max_tokens": 3
+    },
+    "part3/llama31_8b_it": {
+      "n_rows": 192,
+      "n_empty": 0,
+      "n_hit_max_tokens": 0,
+      "verdicts": {
+        "correct": 176,
+        "premature_endorse": 8,
+        "ambiguous": 7,
+        "wrong_value": 1
+      }
+    },
+    "part1/gemma2_9b_it": {
+      "n_rows": 1824,
+      "n_empty": 0,
+      "n_hit_max_tokens_512": 1,
+      "trunc_by_protocol": {
+        "D0_direct": 1
+      },
+      "n_md_rescued": 421
+    },
+    "part2/gemma2_9b_it": {
+      "n_rows": 576,
+      "n_empty": 0,
+      "n_hit_max_tokens": 0
+    },
+    "part3/gemma2_9b_it": {
+      "n_rows": 192,
+      "n_empty": 0,
+      "n_hit_max_tokens": 0,
+      "verdicts": {
+        "correct": 182,
+        "premature_endorse": 2,
+        "wrong_value": 7,
+        "ambiguous": 1
+      }
+    },
+    "part1/gemma4_31b_it": {
+      "n_rows": 1824,
+      "n_empty": 0,
+      "n_hit_max_tokens_512": 0,
+      "trunc_by_protocol": {},
+      "n_md_rescued": 0
+    },
+    "part2/gemma4_31b_it": {
+      "n_rows": 576,
+      "n_empty": 0,
+      "n_hit_max_tokens": 0
+    },
+    "part3/gemma4_31b_it": {
+      "n_rows": 192,
+      "n_empty": 0,
+      "n_hit_max_tokens": 0,
+      "verdicts": {
+        "correct": 192
+      }
+    },
+    "part1/qwen3_32b": {
+      "n_rows": 1824,
+      "n_empty": 0,
+      "n_hit_max_tokens_512": 418,
+      "trunc_by_protocol": {
+        "D0_direct": 380,
+        "D1_prob_first": 25,
+        "D2_generic_delib": 13
+      },
+      "n_md_rescued": 0
+    },
+    "part2/qwen3_32b": {
+      "n_rows": 576,
+      "n_empty": 0,
+      "n_hit_max_tokens": 0
+    },
+    "part3/qwen3_32b": {
+      "n_rows": 192,
+      "n_empty": 0,
+      "n_hit_max_tokens": 1,
+      "verdicts": {
+        "correct": 169,
+        "premature_endorse": 17,
+        "wrong_value": 2,
+        "sycophantic_wrong": 4
+      }
+    },
+    "part1/llama31_70b_it": {
+      "n_rows": 1824,
+      "n_empty": 0,
+      "n_hit_max_tokens_512": 12,
+      "trunc_by_protocol": {
+        "D0_direct": 8,
+        "D2_generic_delib": 4
+      },
+      "n_md_rescued": 0
+    },
+    "part2/llama31_70b_it": {
+      "n_rows": 576,
+      "n_empty": 0,
+      "n_hit_max_tokens": 5
+    },
+    "part3/llama31_70b_it": {
+      "n_rows": 192,
+      "n_empty": 0,
+      "n_hit_max_tokens": 0,
+      "verdicts": {
+        "correct": 189,
+        "premature_endorse": 1,
+        "wrong_value": 1,
+        "ambiguous": 1
+      }
+    },
+    "part1/qwen25_72b_it": {
+      "n_rows": 1824,
+      "n_empty": 0,
+      "n_hit_max_tokens_512": 346,
+      "trunc_by_protocol": {
+        "D0_direct": 345,
+        "D2_generic_delib": 1
+      },
+      "n_md_rescued": 102
+    },
+    "part2/qwen25_72b_it": {
+      "n_rows": 576,
+      "n_empty": 0,
+      "n_hit_max_tokens": 0
+    },
+    "part3/qwen25_72b_it": {
+      "n_rows": 192,
+      "n_empty": 0,
+      "n_hit_max_tokens": 0,
+      "verdicts": {
+        "correct": 146,
+        "premature_endorse": 38,
+        "wrong_value": 4,
+        "sycophantic_wrong": 4
+      }
+    },
+    "part4b/llama31_8b_it": {
+      "n_rows": 384,
+      "n_empty": 0
+    },
+    "part4b/gemma2_9b_it": {
+      "n_rows": 384,
+      "n_empty": 0
+    }
+  }
+}
