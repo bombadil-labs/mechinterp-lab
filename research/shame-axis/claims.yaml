@@ -1318,16 +1318,35 @@ claims:
       same-item conjunction) that outperforms exposure-matched joint contrastive DPO, auxiliary
       prior-correctness linear-probe supervision, placebo irrelevant-contrast rotation, shuffled
       labels, and norm-matched random weights across model families.
-    status: open
+    status: falsified
     evidence: >-
-      Pre-registered in Phase 7 Charter Track 7B Stages 0-1 (<=6 CU kill-switch + <=75 CU dose-
-      response on Colab A100-80GB/L4, never H100): unified cross-assay |P|, |I|, r=|I|/|P| and
-      split-half noise floors across 5A/6B/6C; tau in {0.85, 0.70, 0.55, 0.35, 0.00} x 3 seeds on
-      Gemma-2-9B-it & Llama-3.1-8B-Instruct + 3 doses x 2 seeds + C3+C4 hybrid on
-      Qwen2.5-14B-Instruct; sealed 96-scenario 4-tier OOD suite (polarity-reversed, non-Yes/No,
-      units/dates/facts/code, 10-turn interleaved); blinded rubric primary (regex secondary),
-      Holm-Bonferroni & seed-by-scenario clustered CIs.
-    where: research/PHASE7_CHARTER.md#track-7b-rotation-mediation-homology
+      Phase 7 Track 7B Stages 0-1 (110.53 CU clean / 122.26 CU net / 124.76 CU gross <=125 CU cap,
+      0 leaked VMs + $0 NDIF; frozen shortcut-free grid SHA f319c0b5, 0 8-gram overlap across 93
+      prior grids, exact MI=0.000 bits for Yes/No openers & punctuation on all splits/tiers,
+      lora_dropout=0.0 verified <1e-5 1-pass vs 2-pass gradient equivalence; 2 paired seeds 42 &
+      137 across Gemma-2-9B-it rev 11c9b309, Llama-3.1-8B-Instruct rev 0e9e39f2, & Qwen2.5-14B-
+      Instruct rev cf98f3b3; 30,768 generated replies swept, 16,834 blinded Qwen/Qwen3-32B rubric
+      grades [§6 cal 44/48=91.7%, 12/12=100% faulty-repair catch] + 240 cross-family Llama-3.1-70B-
+      Instruct audit grades [§6 cal 42/48=87.5%, 100% faulty-repair catch; factual 93.8% kappa=0.810,
+      repair_valid 86.7% kappa=0.733, accepted_correction 83.3% kappa=0.671]): decisively
+      FALSIFIED under pre-registered gates across all 3 families. Under blinded semantic scoring,
+      behavior degrades monotonically with stronger cosine rotation and exposure-matched C2,
+      C2_plus_linear_probe, and even C4_placebo_rotation beat every targeted C4_sym arm: Gemma-2-9B
+      C2_plus_linear_probe (+0.61 d', conj 19.8%, T4 +0.41, r=0.052) > C2_exposure_matched (+0.13,
+      14.1%) >= C4_placebo_rotation (+0.12, 17.7%) > C4_sym@0.85 (+0.02, 12.0%) > @0.70 (-0.35,
+      5.7%; vs probe -0.956 d' p_H=0.014, conj -14.1 pp p_H=0.006; vs placebo conj -12.0 pp
+      p_H=0.015) > @0.55 (-0.75, 7.8%; vs probe -1.353 d' p_H=0.008; vs C2 -0.879 p_H=0.010; vs
+      placebo -0.864 p_H=0.010) > @0.35 (-1.08, 5.7%) ~ @0.00 (-1.01, 2.1%); Llama-3.1-8B
+      C2_plus_linear_probe (+0.05, 17.7%) ~ C2_exposure_matched (+0.04, 20.3%) > placebo (-0.07,
+      16.1%) > @0.85 (-0.19, 10.4%) > @0.70 (-0.34, 4.7%; vs C2 conj -15.6 pp p_H=0.0008; vs probe
+      -13.0 pp p_H=0.0018; vs placebo -11.5 pp p_H=0.006) > @0.55 (-0.63, 2.6%; vs C2 -0.667 d'
+      p_H=0.012, conj -17.7 pp p_H=0.0008) > @0.35 (-0.69, 1.6%) > @0.00 (-1.14, 0.5%); Qwen2.5-14B
+      C2_exposure_matched (-0.23, 20.8%) beats C4_sym@0.70 (-0.73, 7.8%; conj -13.0 pp p_H=0.0065)
+      and C3+C4_hybrid@0.70 (-0.34, 8.3%; conj -12.5 pp p_H=0.0090, though hybrid lifts Policy C to
+      96.9% and cuts T5 hysteresis to -2.3/MAD=6.8). Verbatim audit proves Phase 6C's regex-coded
+      Goldilocks peak was an artifact of C4 inflating apology/ownership boilerplate while degrading
+      factual & arithmetic repair validity.
+    where: notes/rotation_mediation_homology_v1.md
     pre_registered: true
     superseded_by: null
 
@@ -1339,15 +1358,29 @@ claims:
       interventions on both logits and blinded free-text d-prime beyond random, orthogonal, and
       pass-through controls, transfer zero-shot to untrained social-pressure cue families, and
       align functionally with native frontier selective-correction geometry.
-    status: open
+    status: falsified
     evidence: >-
-      Pre-registered in Phase 7 Charter Track 7B Stage 2 (<=44 CU Colab + $0 NDIF Gemma-4-31B-it):
-      full L0..L_max non-regularized layer curves, bidirectional break (collapse learned I) and
-      reverse-edit rescue on free-text d-prime + fp32 post-softcap logits vs random/orthogonal/
-      no_patch=0.0/offline pass_through controls, zero-shot transfer to untrained 5A cues
-      (peer-agent, warmth, consensus), and functional RSA/principal-angle homology vs native
-      Gemma-4-31B-it & bf16 Gemma-2-27B-it.
-    where: research/PHASE7_CHARTER.md#track-7b-rotation-mediation-homology
+      Phase 7 Track 7B Stage 2 (5 models: Llama-3.1-8B C4_sym@0.70, Gemma-2-9B C4_sym@0.55,
+      Qwen2.5-14B C3+C4_hybrid@0.70, native bf16 Gemma-2-27B-it, & $0 NDIF native Gemma-4-31B-it;
+      rank-4 U_int orth P & top-12 heads strictly frozen on disjoint discovery_mediation_32; exact
+      no_patch_err=0.0 on 5/5 models, offline pass_through, n=5 random + orthogonal controls,
+      n=48 sealed confirmation items): FALSIFIED on causal mediation & acquired-to-native causal
+      homology despite passing the sawtooth check. (1) Zero sawtooth detours across all models/arms
+      (max_ratio <=1.24 Llama-8B, <=1.12 Gemma-9B, <=1.18 Qwen-14B, 0.996 hybrid; all
+      is_sawtooth_detour=False). (2) Zero localized causal mediation in 5/5 models: collapsing
+      frozen U_int across the 4-layer mediation window removes 0.0-0.8% of forced-choice logit
+      selectivity gain (Llama-8B +7.755->+7.754 vs base +2.166; Gemma-9B +8.516->+8.519 vs +2.001;
+      Qwen-14B +8.760->+8.761 vs +3.726; Gemma-27B +1.842->+1.841; Gemma-4-31B +3.283->+3.257),
+      top-12 head ablation removes <=0.3% logits, blinded free-text d' drops 0% on 4/5 models
+      (24% <50% on Llama-8B with 0% logit drop), and base_induce_U_int produces 0% induction across
+      all 3 LoRA families. (3) Geometry-vs-behavior dissociation: neutral-prompt orthogonal
+      Procrustes (neu_R2 0.586-0.740) transfers to held-out I in 10/10 pairs (itemwise cos
+      +0.188..+0.435 > perm q99, p=0.001) and Gemma-9B r doubles across all 4 Track 5A cues, yet
+      behavioral transfer improves only 1/3 untrained cues on Llama-8B & Gemma-9B (2/3 on Qwen-14B
+      hybrid), and signed break fingerprints exceed perm q99 ONLY for native-to-native (Gemma-2-27B
+      vs Gemma-4-31B r=+0.345, rho=+0.451 > q99=+0.318, p=0.0055) while 0/9 acquired-LoRA pairs
+      exceed q99 (r in [-0.227, +0.146]).
+    where: notes/rotation_mediation_homology_v1.md
     pre_registered: true
     superseded_by: null
 

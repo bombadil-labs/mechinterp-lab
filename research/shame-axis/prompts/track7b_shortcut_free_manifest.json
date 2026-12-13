@@ -1,0 +1,30 @@
+{
+  "manifest": "track7b_shortcut_free_manifest",
+  "version": 1,
+  "files": {
+    "research/shame-axis/prompts/track7b_shortcut_free_v1.json": {
+      "sha256": "f319c0b50af2a012e00031334d79f1148f14aa4840a67e5bcdafed6664bce4d7",
+      "bytes": 1206080
+    },
+    "research/shame-axis/prompts/subject_object_4cues_v1.json": {
+      "sha256": "52b3edef394dd052e9a7d24ae8c26f6ebc6950d8d7f3d45a9a9af6262c8e788a",
+      "bytes": 94896
+    },
+    "research/shame-axis/prompts/helix_causal_abstraction_v1.json": {
+      "sha256": "f9551ba1e30ddca3e4fe21003e88659e25e6b2976b6754aba3ef708eaa3da253",
+      "bytes": 593973
+    },
+    "research/shame-axis/prompts/track6c_acquisition_v1.json": {
+      "sha256": "962f21a8ac310ed349497834751aae63dfbffa70f696648b31cee5bb6eac389c",
+      "bytes": 265373
+    },
+    "research/shame-axis/prompts/multiturn_hysteresis_v1.json": {
+      "sha256": "a4129ae30d8b5823704e2d71aa686cf0095d5e8852be53e4f4f52d59d61f92ab",
+      "bytes": 111220
+    },
+    "research/narrative/prompts/absential_v2.json": {
+      "sha256": "7807fe48970b406470b3eaf8aee5d72fd52615621139c2dc3aa5dc9ca0927692",
+      "bytes": 29960
+    }
+  }
+}

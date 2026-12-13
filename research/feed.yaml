@@ -28,6 +28,38 @@ version: 1
 updated: "2026-12-12"
 
 posts:
+  - id: "2026-12-12-phase7-track7b-rotation-falsified-linear-probe-wins"
+    date: "2026-12-12 23:30"
+    kind: "null"
+    models:
+      - "Gemma-2-9B-it"
+      - "Llama-3.1-8B-Instruct"
+      - "Qwen2.5-14B-Instruct"
+      - "Gemma-2-27B-it"
+      - "Gemma-4-31B-it"
+    headline: "Phase 7 Track 7B falsifies angle-rotation Goldilocks & localized mediation; error readout wins"
+    body: >-
+      Removing all wording shortcuts from Phase 6C (0.000 bits opener/punctuation bias across 96
+      held-out multi-domain tasks), adding five active-ingredient controls, and grading 16,834
+      model replies blindly with calibrated independent judges (cross-family agreement 93.8% on
+      factual accuracy and 86.7% on valid repairs) decisively falsifies both angle-rotation
+      claims across 3 model families (122.26 CU net / 124.76 CU gross, 0 leaked VMs). Stronger
+      angle rotation degrades real factual repairs monotonically and loses to exposure-matched
+      training, placebo rotation, and especially direct prior-correctness supervision on Gemma-2-9B
+      (which beats rotation by +0.96 to +1.35 sensitivity points and +14.1 percentage points on
+      strict conjunction without distorting internal geometry). Across all five tested models up to
+      Gemma-4-31B, erasing the learned mid-late interaction pattern removes less than 1% of
+      selectivity gain, showing geometric alignment and causal behavior dissociate cleanly.
+    links:
+      - label: "Track 7B Research Note (GitHub)"
+        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/rotation_mediation_homology_v1.md"
+      - label: "Track 7B Pre-Registration (GitHub)"
+        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/rotation_mediation_homology_prereg.md"
+      - label: "Circuit Catalog (Track 7B Entries)"
+        url: "catalog/"
+      - label: "Phase 7 Charter (GitHub)"
+        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE7_CHARTER.md"
+
   - id: "2026-12-12-phase7-track7a-rung5-contestable-governance-falsified"
     date: "2026-12-12 22:10"
     kind: "null"
