@@ -25,9 +25,30 @@
 #   links    non-empty list of {label, url} objects (site-relative or https://)
 
 version: 1
-updated: "2026-12-13"
+updated: "2026-12-14"
 
 posts:
+  - id: "2026-12-14-phase7-track7d-paper-revisions"
+    date: "2026-12-14"
+    kind: "site"
+    models: ["Gemma-2-9B-it", "Gemma-2-27B-it", "Gemma-4-31B-it", "Llama-3.1-8B-Instruct", "Llama-3.1-70B-Instruct", "Qwen2.5-14B-Instruct", "Qwen3-32B", "Qwen2.5-72B-Instruct"]
+    headline: "Two revised papers explain where steering fails and what social pressure leaves behind"
+    body: >-
+      We narrowed the steering findings to the tasks and models tested.
+      Earlier pressure changed how all six models opened their next tested answer, but none showed the predicted drop in factual accuracy.
+      We skipped the third paper because the proposed training method failed its tests.
+    links:
+      - label: "Two Walls"
+        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/two_walls_steering_snapback.md"
+      - label: "Two Walls checklist"
+        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/two_walls_submission_checklist.md"
+      - label: "Remembered Social Pressure vs. Factual Answers"
+        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/remembered_social_pressure_vs_truth.md"
+      - label: "Social pressure checklist"
+        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/remembered_social_pressure_submission_checklist.md"
+      - label: "Paper 3 decision"
+        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/README.md"
+
   - id: "2026-12-13-phase7-track7c-judge-bias-was-demo-skew-reactance-falsified"
     date: "2026-12-13 19:30"
     kind: "null"
