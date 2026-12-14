@@ -49,6 +49,41 @@ posts:
       - label: "Paper 3 decision"
         url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/README.md"
 
+  - id: "2026-12-13-phase7-wrapup-field-guide"
+    date: "2026-12-13 23:45"
+    kind: "site"
+    models:
+      - "Llama-3.1-8B-Instruct"
+      - "Gemma-2-9B-it"
+      - "Qwen2.5-14B-Instruct"
+      - "Gemma-2-27B-it"
+      - "Gemma-4-31B-it"
+      - "Qwen3-32B"
+      - "Llama-3.1-70B-Instruct"
+      - "Qwen2.5-72B-Instruct"
+    headline: "Phase 7 Wrap-Up: 6/6 claims closed (5 falsified, 1 narrowed) and Phase 8 leads"
+    body: >-
+      Phase 7 tested Phase 6's best results against controls written down before any run, and
+      closed all 6 pre-registered claims (5 falsified, 1 narrowed) for 124.76 measured Colab
+      compute units (736.44 to 611.68, 40.24 under the 165 cap, 0 leaked VMs) plus free remote
+      runs on models from 8B to 72B. Frontier models solve clear-cut governance rules (Gemma-4-31B
+      96.9%) but fail to abstain when the record is missing; Phase 6's angle-rotation training gain
+      came from wording shortcuts and keyword grading; AI-judge blind spots came from lopsided
+      examples (Llama-3.1-70B 32/32 once examples are balanced); and contrarian reactance came from
+      wording (0/6 models). Phase 8 inherits concrete leads, including an extract-then-compute judge
+      that scored 100% on 5 of 6 models but was not pre-registered.
+    links:
+      - label: "Phase 7 Interactive Field Guide"
+        url: "papers/phase7-wrapup/"
+      - label: "Phase 7 Technical Reference"
+        url: "papers/phase7-wrapup/technical/"
+      - label: "Phase 7 Wrap-Up (GitHub)"
+        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE7_WRAPUP.md"
+      - label: "Updated Lab Research Backlog (GitHub)"
+        url: "https://github.com/bombadil-labs/model-research/blob/main/research/RESEARCH_BACKLOG.md"
+      - label: "Full 105-Entry Circuit Catalog"
+        url: "catalog/"
+
   - id: "2026-12-13-phase7-track7c-judge-bias-was-demo-skew-reactance-falsified"
     date: "2026-12-13 19:30"
     kind: "null"

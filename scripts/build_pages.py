@@ -526,6 +526,7 @@ def line_page(d: pathlib.Path, out: pathlib.Path, line_papers: list[dict] = ()) 
 # ------------------------------------------------------------------ Layer 1: Editorial Front Page
 def index_page(lines: dict, built_papers: list[dict], cat_stats: dict, feed_section: str, out: pathlib.Path) -> None:
     by_slug = {m["slug"]: m for m in built_papers}
+    wrapup7 = by_slug.get("phase7-wrapup")
     wrapup6 = by_slug.get("phase6-wrapup")
     wrapup5 = by_slug.get("phase5-wrapup")
     wrapup4 = by_slug.get("phase4-wrapup")
@@ -628,6 +629,34 @@ def index_page(lines: dict, built_papers: list[dict], cat_stats: dict, feed_sect
     </div>
   </div>
 </section>"""
+
+    wrapup7_card = ""
+    if wrapup7:
+        wrapup7_card = f"""<div class="dispatch" style="margin-bottom:24px">
+      <div class="aside-grid">
+        <div>
+          {tags_html(wrapup7)}
+          <h2 class="d" style="margin:12px 0 10px;font-size:clamp(26px,3.2vw,38px);line-height:1.12;letter-spacing:-0.015em">
+            <a href="papers/{E(wrapup7['slug'])}/index.html" style="color:var(--ink);text-decoration:none">Phase 7 Wrap-Up: The Kill-Switch Phase &mdash; 5 Claims Falsified, 1 Narrowed &amp; Sharper Phase 8 Leads</a>
+          </h2>
+          <p style="margin:0 0 16px;font-size:16px;line-height:1.64;color:var(--ink-soft);max-width:58ch">
+            {E(wrapup7['plain_summary'])}
+          </p>
+          <div class="cta-row" style="margin-top:14px">
+            <a class="btn-story" href="papers/{E(wrapup7['slug'])}/index.html">Read the Phase 7 Wrap-Up &rarr;</a>
+            <a class="btn-tech-inline" href="papers/{E(wrapup7['slug'])}/technical/index.html">Phase 7 Technical Reference &rarr;</a>
+            <a class="btn-tech-inline" href="{BLOB}/research/PHASE7_WRAPUP.md">PHASE7_WRAPUP.md &rarr;</a>
+            <a class="btn-tech-inline" href="{BLOB}/research/RESEARCH_BACKLOG.md">Research Backlog &rarr;</a>
+          </div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--hair);padding:18px 20px;align-self:start">
+          <div class="lab" style="color:var(--g);margin-bottom:10px">4 PRs Merged &middot; 6/6 Claims Terminal &middot; 124.76 CU Total</div>
+          <p style="margin:0 0 10px;font-size:14px;line-height:1.56;color:var(--ink-soft)"><strong>1. Governance &amp; training (7A &amp; 7B):</strong> Frontier models solve clear-cut charter cases but fail to abstain on missing records; Phase 6&rsquo;s angle-rotation training advantage was a wording-shortcut and keyword-grading artifact.</p>
+          <p style="margin:0 0 10px;font-size:14px;line-height:1.56;color:var(--ink-soft)"><strong>2. Judges, reactance &amp; replay (7C):</strong> AI-judge blind spots came from lopsided examples, contrarian reactance came from wording, and replayed capitulation still leaves an internal trace in all six models.</p>
+          <p style="margin:0;font-size:13px;color:var(--mut)">105 circuits across 12 models &middot; 611.68 CU left &middot; 0 leaked VMs &middot; Ready for Phase 8.</p>
+        </div>
+      </div>
+    </div>"""
 
     wrapup6_card = ""
     if wrapup6:
@@ -808,6 +837,7 @@ def index_page(lines: dict, built_papers: list[dict], cat_stats: dict, feed_sect
       </div>
       <a class="btn-tech-inline" href="papers/index.html">View all notebook entries ({len(built_papers)}) &rarr;</a>
     </div>
+    {wrapup7_card}
     {wrapup6_card}
     {wrapup5_card}
     {wrapup4_card}

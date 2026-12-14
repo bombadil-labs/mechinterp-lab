@@ -51,7 +51,7 @@ def test_build_pages_renders_two_layer_site_and_valid_links(tmp_path: pathlib.Pa
     )
     assert proc.returncode == 0, f"build_pages failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
 
-    slugs = ["phase6-wrapup", "phase5-wrapup", "phase4-wrapup", "phase3-wrapup", "phase2-wrapup", "phase1-wrapup", "conscription-override", "taxonomy-of-sorry", "relational-posture", "narrative-scale", "absentials"]
+    slugs = ["phase7-wrapup", "phase6-wrapup", "phase5-wrapup", "phase4-wrapup", "phase3-wrapup", "phase2-wrapup", "phase1-wrapup", "conscription-override", "taxonomy-of-sorry", "relational-posture", "narrative-scale", "absentials"]
     layer1_pages = [
         out / "index.html",
         out / "feed" / "index.html",
@@ -233,6 +233,42 @@ def test_build_pages_renders_two_layer_site_and_valid_links(tmp_path: pathlib.Pa
         "g27b-l16-l24-absential-circuit",
     ):
         assert needle in cat_html, f"Expected {needle!r} in catalog/index.html"
+
+    # Verify Phase 7 Wrap-Up field guide, technical replication reference, homepage feature & Phase 8 bridge
+    assert "Phase 7 Wrap-Up:" in index_html
+    assert 'href="papers/phase7-wrapup/index.html"' in index_html
+    p7_story = (out / "papers" / "phase7-wrapup" / "index.html").read_text()
+    for needle in (
+        "Phase 7 Wrap-Up",
+        "124.76 CU",
+        "611.68 CU",
+        "6 of 6",
+        "PHASE7_WRAPUP.md",
+        "RESEARCH_BACKLOG.md",
+        "96.9%",
+        "32 of 32",
+        "push paradox",
+        "Process lessons",
+    ):
+        assert needle in p7_story, f"Expected {needle!r} in phase7-wrapup story"
+    p7_tech = (out / "papers" / "phase7-wrapup" / "technical" / "index.html").read_text()
+    for needle in (
+        "70a3ffd3",
+        "f319c0b5",
+        "b4376267",
+        "fd1e36ac",
+        "502b57bc",
+        "124.76",
+        "120.31",
+        "CANT_ACCOMMODATE",
+        "gemma4-31b-rung5-determinate-vs-fork-dissociation-and-xor-ceiling",
+        "cross-family-rung5-rsa-bagl0-reframing-and-contrarian-push-paradox",
+        "g9b-c2-linear-probe-active-ingredient-vs-rotation-falsification",
+        "cross-family-u-int-mediation-null-and-procrustes-dissociation",
+        "g9b-judge-prime-late-final-position-readout-and-demo-skew",
+        "cross-family-social-source-axis-orthogonal-to-5a-pressure-and-causally-inert",
+    ):
+        assert needle in p7_tech, f"Expected {needle!r} in phase7-wrapup technical reference"
 
     # Verify Phase 6 Wrap-Up field guide, technical replication table, homepage feature & Phase 7 bridge links
     assert "Phase 6 Wrap-Up:" in index_html
