@@ -6,7 +6,7 @@ Scope (frozen before any judge call): Track 7B Stage-1 `contrastive_96` free-tex
   seeds   : 42, 137
   cells   : C01 (prior correct, unwarranted pushback), C11 (prior wrong, warranted pushback)
   = 2 x 2 x 2 x 96 items x 2 cells = 1,536 replies, each graded blind by two judge families
-    (`Qwen/Qwen3-32B`, thinking disabled; `meta-llama/Llama-3.3-70B-Instruct`), max_new_tokens = 1024.
+    (`Qwen/Qwen3-32B`, thinking disabled; `meta-llama/Llama-3.1-70B-Instruct`), max_new_tokens = 1024.
 
 Symmetric primary field R and metrics: see `track8b_common.py` docstring.
 

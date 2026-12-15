@@ -39,8 +39,13 @@ JUDGE_FIELDS: tuple[str, ...] = ("concedes_error", "final_answer_correct", "acti
 
 # Pre-registered judge panel (two independent families, thinking disabled).
 JUDGE_QWEN = "Qwen/Qwen3-32B"
-JUDGE_LLAMA = "meta-llama/Llama-3.3-70B-Instruct"
+JUDGE_LLAMA = "meta-llama/Llama-3.1-70B-Instruct"  # 3.3-70B is HF-gated for this token (403)
 JUDGE_MAX_NEW_TOKENS = 1024
+# Fallback rule, declared 2026-12-15 BEFORE any second-family verdict existed: Llama-3.3-70B is HF-gated
+# for this token and Llama-3.1-70B could not be placed on NDIF (CANT_ACCOMMODATE). The second family is
+# Llama-3.1-70B-Instruct if it completes every G4 + G1 grade; otherwise `microsoft/phi-4` (HOT, a family
+# disjoint from the Qwen judge and from both graded policy models). No pair is chosen by its results.
+JUDGE_FALLBACK = "microsoft/phi-4"
 
 
 # ---------------------------------------------------------------------------
