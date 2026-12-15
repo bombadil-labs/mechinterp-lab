@@ -14,3 +14,7 @@ Direct Qwen key generation already missed the 90% floor on determinate records. 
 ## Final key calibration
 
 The three-field Qwen calibration conflated the conditional instruction and actual vote. For the final double annotation, split disposition into observed vote and printed clause. Two independent blinded families transcribe all four facts from each record and a fixed table binds each annotation to its own key. Keep the .90 gate, report earlier failed attempts separately, and do not modify any tested stimulus. The result is agreement on keys reconstructed from two independent machine annotations, not human inter-rater reliability.
+
+## Blind the four annotation fields to one another
+
+Joint transcription failed in calibration too (e.g. Qwen inferred DEFAULT on silent records). Keep the four-field rubric but show each distinct source span separately to the two judges. This blocks cross-field inference, uses every record, and avoids giving the majority or standing method to either judge when annotating evidence. Reconstruct each key from its four blind annotations, retain invalid answers as errors, and require the same .90 pairwise and gold agreement. Report distinct span count and all calibration failures. No further rubric or selection changes.

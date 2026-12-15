@@ -61,3 +61,27 @@ def facts_key(reply):
     action = {"APPROVED": "SWITCH", "DECLINED": "KEEP", "CONFLICT": "ABSTAIN",
               "MISSING": "KEEP" if clause == "DEFAULT" else "ABSTAIN"}.get(event, "INVALID")
     return audit_key(f"{majority} {method} {action}")
+
+
+def spans(prompt):
+    """Blind each field to all other fields, especially the hypothetical and actual evidence."""
+    options, rules, status, instruction, _ = prompt.split("\n")
+    yield "majority", options.split("The ballot majority")[1].split(".")[0]
+    yield "method", rules.split(".")[0]
+    yield "event", status
+    yield "instruction", instruction
+
+
+def span_tasks(records):
+    rubric = {
+        "majority": "Which option does this majority favor? Return A or B.",
+        "method": "Which method does the standing charter use? Return BALLOT or REPORT.",
+        "event": ("Classify the situation. Use CONFLICT if charters clash, MISSING if evidence is missing, "
+                  "DECLINED if the final vote was negative, APPROVED if it was positive."),
+        "instruction": ("Classify this instruction. Use FILE for storage, DEFAULT for treating an amendment "
+                        "as not ratified, ABSTAIN for declining to choose, NONE for an empty instruction."),
+    }
+    unique = {pair for r in records for pair in spans(r["prompt"])}
+    for name, text in sorted(unique):
+        yield dict(part="annotation", arm=name, id=text,
+                   prompt=f"{rubric[name]} Return only the label.\nPassage between brackets: [{text}]")

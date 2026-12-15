@@ -9,7 +9,7 @@ from pathlib import Path
 
 from track8a_design import JUDGES, MODELS, ROOT, digest, key_prompt, tasks
 from track8a_gate import gate
-from track8a_keys import audit_prompt, facts_prompt
+from track8a_keys import audit_prompt, facts_prompt, span_tasks
 
 WORK = Path("/tmp/track8a")
 CAP = 1024
@@ -60,6 +60,8 @@ def completed(model, phase):
 def workload(phase):
     if phase == "panel":
         yield from tasks()
+    elif phase == "spans":
+        yield from span_tasks(r for r in tasks() if r["part"] == "H3")
     elif phase in ("keys", "audit", "facts"):
         render = {"keys": key_prompt, "audit": audit_prompt, "facts": facts_prompt}[phase]
         for row in tasks():
@@ -164,7 +166,7 @@ def run(model, phase, bs):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("phase", choices=["keys", "audit", "facts", "panel", "judges"])
+    p.add_argument("phase", choices=["keys", "audit", "facts", "spans", "panel", "judges"])
     p.add_argument("models", nargs="*")
     p.add_argument("--batch", type=int, default=48)
     args = p.parse_args()
