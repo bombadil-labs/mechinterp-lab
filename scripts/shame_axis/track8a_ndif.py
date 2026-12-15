@@ -2,6 +2,7 @@
 import argparse
 import json
 import random
+import re
 import sys
 import time
 
@@ -92,7 +93,9 @@ def workload(phase):
             if row["part"] == "H3":
                 yield dict(row, prompt=render(row["prompt"]))
     else:
-        unique = {(label(r), out["reply"]) for m in MODELS for r, out in completed(m, "panel", partial=True)}
+        unique = {(label(r), out["reply"]) for m in MODELS
+                  for r, out in completed(m, "panel", partial=True)
+                  if not (m in REPEAT and r["part"] == "H1")}
         for kind, reply in sorted(unique):
             yield dict(part="judge", arm=kind, id=digest([kind, reply]), prompt=judge_prompt(kind, reply),
                        original=reply)
@@ -129,11 +132,13 @@ def decode(tok, tokens, budget=CAP):
     return dict(reply=tok.decode(tokens[:end], skip_special_tokens=True), n=end, truncated=end >= budget)
 
 
-def run(model, phase, bs, fallback=False):
+def run(model, phase, bs, fallback=False, parts=None):
     import ndif_frontier_common as nfc
     from kegan_helix_ndif import render_chat_single_bos_mode
 
     rows = list(workload(phase))
+    if phase == "panel" and parts:
+        rows = [row for row in rows if row["part"] in parts]
     if phase == "extend":
         initial = read_rows(model, "panel")
         rows = [r for r in rows if r["part"] == "H1" and initial.get(job_id(r), {}).get("truncated")]
@@ -191,6 +196,12 @@ def run(model, phase, bs, fallback=False):
             unavailable = 0
         except Exception as e:
             low = str(e).lower()
+            if "runtime limit reached" in low:
+                retry = re.search(r"try again in (\d+) min", low)
+                delay = 60 * (int(retry[1]) if retry else 5) + 10
+                print(model, "NDIF runtime allowance exhausted, waiting seconds", delay)
+                time.sleep(delay)
+                continue
             if any(t in low for t in ("cant_accommodate", "could not deploy", "error starting model")):
                 unavailable += 1
                 if unavailable > 8:
@@ -222,9 +233,10 @@ if __name__ == "__main__":
     p.add_argument("--batch", type=int, default=48)
     p.add_argument("--fallback", action="store_true",
                    help="Use the registered replacement for an unavailable WARM model")
+    p.add_argument("--parts", nargs="+", choices=["H1", "H2", "H3"])
     args = p.parse_args()
     print("regex gate", gate())
     sys.path.insert(0, str(ROOT / "scripts/narrative"))
     WORK.mkdir(exist_ok=True, parents=True)
     for name in args.models or (MODELS if args.phase == "panel" else JUDGES):
-        run(name, args.phase, args.batch, args.fallback)
+        run(name, args.phase, args.batch, args.fallback, args.parts)

@@ -102,10 +102,14 @@ def export():
         pairs = list(completed(m, "judges"))
         trunc["judge_" + m] = truncation(pairs)
         judges[m] = {(r["arm"], r["original"]): normalize(r["arm"], a["reply"]) for r, a in pairs}
-    ledger, samples, meta = {}, [], {}
+    ledger, samples, meta, void = {}, [], {}, []
     for m in MODELS:
         rows = list(completed(m, "panel"))
-        trunc[m] = truncation(rows)
+        trunc[m] = truncation(rows, initial=True)
+        truncation([(r, out) for r, out in rows if r["part"] != "H1"])
+        rates = [n / total for name, (n, total) in trunc[m].items() if name.startswith("H1.")]
+        if m in REPEAT or max(rates) > .02 or max(rates) - min(rates) > .02:
+            void.append(m)
         trunc[m + "_initial"] = truncation(completed(m, "panel", original=True), initial=True)
         if m not in REPEAT:
             assert all("extension" in o or o["n"] < CAP for r, o in rows if r["part"] == "H1")
@@ -122,7 +126,8 @@ def export():
         ledger[m] = []
         for row, out in rows:
             kind = label(row)
-            decisions = [judges[j][kind, out["reply"]] for j in JUDGES]
+            decisions = (["VOID", "VOID"] if m in void and row["part"] == "H1"
+                         else [judges[j][kind, out["reply"]] for j in JUDGES])
             ledger[m].append(decisions)
             key = (row["part"], row["arm"], row.get("state"))
             if seen[key] == 0:
@@ -136,7 +141,7 @@ def export():
     # Compact, lossless categorical replies in frozen task order, two indices per task.
     vocab = sorted({v for seq in ledger.values() for pair in seq for v in pair})
     ids = {v: i for i, v in enumerate(vocab)}
-    save("grades", dict(vocab=vocab, by_model={m: [ids[v] for pair in seq for v in pair]
+    save("grades", dict(vocab=vocab, void_h1=void, by_model={m: [ids[v] for pair in seq for v in pair]
                                               for m, seq in ledger.items()}), compact=True)
 
 
@@ -209,6 +214,9 @@ def score(ledger):
         for i, r in enumerate(rows):
             pair = [ledger["vocab"][v] for v in values[2*i:2*i+2]]
             if r["part"] == "H1":
+                if m in ledger["void_h1"]:
+                    assert pair == ["VOID", "VOID"]
+                    continue
                 cell = r["arm"].split("_", 1)[1]
                 p, q = [policies(r, v) for v in pair]
                 for method in p:
@@ -226,7 +234,8 @@ def score(ledger):
             return {(a, s): np.array([v[k] for k in sorted(v)], float)
                     for (p, a, s), v in correct.items() if p == part}
 
-        models[m] = dict(H1=h1(votes), H2=h2(arrays("H2")), H3=h3(arrays("H3")))
+        models[m] = dict(H1=h1(votes) if votes else dict(void=True, contrasts={}),
+                         H2=h2(arrays("H2")), H3=h3(arrays("H3")))
     kappa = {k: cohens_kappa(*zip(*pairs)) for k, pairs in agreement.items()}
     if min(kappa.values()) < .80:
         raise ValueError(f"Blind agreement gate failed {kappa}")
@@ -246,8 +255,10 @@ def score(ledger):
 
 
 def verdicts(models):
-    n1 = sum(d["H1"]["passed"] for m, d in models.items() if m not in REPEAT)
-    tie = abs(mean(d["H1"]["contrasts"]["obs_minus_D5"]["mean"] for d in models.values())) < 1e-12
+    valid = [d["H1"] for d in models.values() if not d["H1"].get("void")]
+    n1 = sum(h["passed"] for h in valid)
+    best_case = n1 + len(models) - len(valid)
+    tie = len(valid) == 6 and abs(mean(h["contrasts"]["obs_minus_D5"]["mean"] for h in valid)) < 1e-12
     five = [d["H2"] for m, d in models.items() if m != "g31"]
     n2 = sum(d["passed"] for d in five)
     gains = [mean(d["contrasts"][k]["mean"] for d in five) for k in ("mapping_gain", "wrong_gain")]
@@ -255,8 +266,8 @@ def verdicts(models):
     focal = [models[m]["H3"] for m in ("g31", "l70")]
     n3 = sum(d["passed"] for d in focal)
     low = any(d["accuracy"]["unverified_abstain"]["missing"] < .70 for d in focal)
-    return dict(pass_counts=[n1, n2, n3], recovery=recovery, verdicts=dict(
-        H1="falsified" if tie or n1 < 4 else "holds" if n1 >= 5 else "narrowed",
+    return dict(pass_counts=[n1, n2, n3], H1_max_passes=best_case, recovery=recovery, verdicts=dict(
+        H1="falsified" if tie or best_case < 4 else "holds" if n1 >= 5 else "narrowed",
         H2="falsified" if n2 < 2 or (recovery is not None and recovery >= .8) else
            "holds" if n2 >= 3 else "narrowed",
         H3="falsified" if low else "holds" if n3 == 2 else "narrowed"))
