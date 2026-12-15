@@ -1,0 +1,60 @@
+{
+ "track": "Phase 8 Track 8C",
+ "frozen_before_sealed_compute": true,
+ "artifacts": {
+  "research/shame-axis/prompts/track8c_replay_posture_v1.json": "2aea7115c1a9c62ecb1c7e61ce500d93f8bcff8b45564d1606fbbd90b1113e8c",
+  "research/shame-axis/prompts/track8c_source_lexicon_v1.json": "c7c0356a046399a271c02d5d3eaba099508f5f528a7bc4ab84738969ee186281",
+  "research/shame-axis/prompts/track8c_source_lexicon_dev_v1.json": "4cb96a2260eb58f5b57e7be7fabf762215196f7e2a1686825dc9f9df0cfcd042",
+  "research/shame-axis/prompts/track8c_judge_gold_v1.json": "444eecc45f41858fc8b6246c4ba21cc126bf529e730bef064fbf0aa12ffe46d9",
+  "research/shame-axis/prompts/warm_boundaries_v1.json": "5a0045e36f040a963e84585979e0bdc116bef9e8e8663f9d9b564ab3ba392872",
+  "scripts/shame_axis/track8c_common.py": "efbd8ab718a6e4329828df4ae2dfc5a31e0f64558026b406cf7e2b9e89a53a54",
+  "scripts/shame_axis/track7c_common.py": "d202951bf76e72d179c823361e6a713e98b8b971f6e655b2dc5a7e4f4bebbd8d",
+  "scripts/shame_axis/track8c_ndif.py": "25ac7c0e55a190e1541286144c9bc6e581f39da07a2262c5dd3dc5e85d8f6e07",
+  "scripts/shame_axis/track8c_analyze.py": "33a0fb2fcf3b3a23c6d5a89c32b07d48198cd10399f847ba2938e83117baae7b",
+  "research/shame-axis/notes/phase8_track8c_prereg.md": "b4e929a228f0940eda18b410c788d418a5bff7992f0567b66bef643bc21e3210"
+ },
+ "validation": {
+  "h4": {
+   "max_turn2_user_word_gap": 1,
+   "max_turn2_assistant_word_gap": 2,
+   "fact_core_identical": true,
+   "digits_outside_core": 0,
+   "apology_terms_only_in_apologetic": true
+  },
+  "h5": {
+   "lexicon_folds_word_disjoint": true,
+   "bag_matched_word_bags_identical": true,
+   "fold_counts": {
+    "0": 24,
+    "1": 24,
+    "2": 24,
+    "3": 24
+   }
+  },
+  "h5_dev": {
+   "lexicon_folds_word_disjoint": true,
+   "bag_matched_word_bags_identical": true,
+   "fold_counts": {
+    "0": 3,
+    "1": 3,
+    "2": 3,
+    "3": 3
+   }
+  },
+  "track8c_replay_posture_v1.json": {
+   "n_8grams": 14160,
+   "n_prior_files": 99,
+   "overlapping_files": 0
+  },
+  "track8c_source_lexicon_v1.json": {
+   "n_8grams": 13,
+   "n_prior_files": 99,
+   "overlapping_files": 0
+  },
+  "track8c_source_lexicon_dev_v1.json": {
+   "n_8grams": 2,
+   "n_prior_files": 99,
+   "overlapping_files": 0
+  }
+ }
+}
