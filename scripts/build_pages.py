@@ -39,7 +39,7 @@ from sitegen.papers import PAPERS  # noqa: E402
 from sitegen.theme import CSS, GLYPH, SEED, THEME_JS  # noqa: E402
 
 TERMINAL = {"holds", "narrowed", "falsified", "withdrawn", "retired"}
-REPO = "https://github.com/bombadil-labs/model-research"
+REPO = "https://github.com/bombadil-labs/mechinterp-lab"
 BLOB = REPO + "/blob/main"
 E = lambda s: html.escape(str(s), quote=False)
 
@@ -76,7 +76,7 @@ def shell(title: str, desc: str, body: str, depth: int) -> str:
   <div class="wrap">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap">
       <div style="max-width:64ch">
-        <strong class="d" style="font-size:17px;color:var(--ink)">model-research</strong>
+        <strong class="d" style="font-size:17px;color:var(--ink)">MechInterp Lab</strong>
         &nbsp;&middot;&nbsp; Built directly from open experimental data on {dt.date.today().isoformat()}.
         Every quote, count, and chart is generated from committed results files at build time.
       </div>
@@ -108,7 +108,7 @@ def chrome(here: str, depth: int, active: str = "") -> str:
     cls_ledgers = ' class="nav-active"' if active in ("ledgers", "shame-axis", "narrative") else ""
     ledgers_href = "#ledgers" if depth == 0 else f"{up}index.html#ledgers"
     return f"""<div class="masthead-wrap"><div class="wrap"><nav class="chrome" aria-label="Primary">
-  <a class="brand" href="{up}index.html">model-research</a>
+  <a class="brand" href="{up}index.html">MechInterp Lab</a>
   {crumb}
   <span class="nav-spacer"></span>
   <span class="nav-group">
@@ -406,7 +406,7 @@ def papers_archive_page(built_papers: list[dict], out: pathlib.Path) -> None:
 </div></section>
 </main>"""
     (out / "index.html").write_text(
-        shell("Lab Notebook · model-research", "Flat lab notebook of standalone mechanistic interpretability essays and scaling dispatches from model-research.", body, 1)
+        shell("Lab Notebook · MechInterp Lab", "Flat lab notebook of standalone mechanistic interpretability essays and scaling dispatches from MechInterp Lab.", body, 1)
     )
 
 
@@ -518,7 +518,7 @@ def line_page(d: pathlib.Path, out: pathlib.Path, line_papers: list[dict] = ()) 
 {ev}{closing}
 </main>"""
     (out / "index.html").write_text(
-        shell(f"{display_title} · model-research", doc.get("blurb", ""), body, 1)
+        shell(f"{display_title} · MechInterp Lab", doc.get("blurb", ""), body, 1)
     )
     return doc.get("title", d.name), {"doc": doc, "term": term, "n": len(claims)}
 
@@ -1122,7 +1122,7 @@ def index_page(lines: dict, built_papers: list[dict], cat_stats: dict, feed_sect
 </main>"""
     (out / "index.html").write_text(
         shell(
-            "model-research — Independent Mechanistic Interpretability Lab Notebook",
+            "MechInterp Lab — Independent Mechanistic Interpretability Lab Notebook",
             "An independent mechanistic interpretability lab notebook and model-organized circuit catalog applying activation patching, linear probing, and Gemma Scope sparse autoencoders to open language models.",
             body,
             0,
@@ -1173,7 +1173,7 @@ def main() -> int:
         pdir.mkdir(parents=True, exist_ok=True)
         story_body = mod.render_story(ROOT, chrome, BLOB)
         (pdir / "index.html").write_text(
-            shell(f"{meta['title']} · model-research", meta["subtitle"], story_body, 2)
+            shell(f"{meta['title']} · MechInterp Lab", meta["subtitle"], story_body, 2)
         )
 
         tdir = pdir / "technical"
@@ -1181,7 +1181,7 @@ def main() -> int:
         tech_body = mod.render_technical(ROOT, chrome, BLOB)
         (tdir / "index.html").write_text(
             shell(
-                f"Technical Deep-Cut: {meta['title']} · model-research",
+                f"Technical Deep-Cut: {meta['title']} · MechInterp Lab",
                 f"Full mechanistic evidence, controls, and raw data for {meta['title']}.",
                 tech_body,
                 3,
@@ -1199,7 +1199,7 @@ def main() -> int:
     cat_body, cat_stats = render_catalog(ROOT, chrome, BLOB, {m["slug"]: m for m in built_papers})
     (catalog_dir / "index.html").write_text(
         shell(
-            "Circuit & Feature Catalog · model-research",
+            "Circuit & Feature Catalog · MechInterp Lab",
             "Living, model-organized catalog of circuits, linear directions, attention mechanisms, and Gemma Scope sparse autoencoder features.",
             cat_body,
             1,
@@ -1212,7 +1212,7 @@ def main() -> int:
     feed_body, feed_stats = render_feed_page(ROOT, chrome, BLOB)
     (feed_dir / "index.html").write_text(
         shell(
-            "Lab Feed & Run Timeline · model-research",
+            "Lab Feed & Run Timeline · MechInterp Lab",
             "Reverse-chronological micro-dispatches after every experimental run from Bombadil Labs — findings, replications, surgical ablations, and honest nulls.",
             feed_body,
             1,

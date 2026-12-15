@@ -39,15 +39,15 @@ posts:
       We skipped the third paper because the proposed training method failed its tests.
     links:
       - label: "Two Walls"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/two_walls_steering_snapback.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/drafts/two_walls_steering_snapback.md"
       - label: "Two Walls checklist"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/two_walls_submission_checklist.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/drafts/two_walls_submission_checklist.md"
       - label: "Remembered Social Pressure vs. Factual Answers"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/remembered_social_pressure_vs_truth.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/drafts/remembered_social_pressure_vs_truth.md"
       - label: "Social pressure checklist"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/remembered_social_pressure_submission_checklist.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/drafts/remembered_social_pressure_submission_checklist.md"
       - label: "Paper 3 decision"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/README.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/drafts/README.md"
 
   - id: "2026-12-13-phase7-wrapup-field-guide"
     date: "2026-12-13 23:45"
@@ -78,9 +78,9 @@ posts:
       - label: "Phase 7 Technical Reference"
         url: "papers/phase7-wrapup/technical/"
       - label: "Phase 7 Wrap-Up (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE7_WRAPUP.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE7_WRAPUP.md"
       - label: "Updated Lab Research Backlog (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/RESEARCH_BACKLOG.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/RESEARCH_BACKLOG.md"
       - label: "Full 105-Entry Circuit Catalog"
         url: "catalog/"
 
@@ -108,13 +108,13 @@ posts:
       errors two turns later (narrowed).
     links:
       - label: "Track 7C Research Note (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/factorial_judge_reactance_replay_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/factorial_judge_reactance_replay_v1.md"
       - label: "Track 7C Pre-Registration (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/factorial_judge_reactance_replay_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/factorial_judge_reactance_replay_prereg.md"
       - label: "Circuit Catalog (Track 7C Entries)"
         url: "catalog/"
       - label: "Phase 7 Charter (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE7_CHARTER.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE7_CHARTER.md"
 
   - id: "2026-12-12-phase7-track7b-rotation-falsified-linear-probe-wins"
     date: "2026-12-12 23:30"
@@ -140,13 +140,13 @@ posts:
       selectivity gain, showing geometric alignment and causal behavior dissociate cleanly.
     links:
       - label: "Track 7B Research Note (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/rotation_mediation_homology_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/rotation_mediation_homology_v1.md"
       - label: "Track 7B Pre-Registration (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/rotation_mediation_homology_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/rotation_mediation_homology_prereg.md"
       - label: "Circuit Catalog (Track 7B Entries)"
         url: "catalog/"
       - label: "Phase 7 Charter (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE7_CHARTER.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE7_CHARTER.md"
 
   - id: "2026-12-12-phase7-track7a-rung5-contestable-governance-falsified"
     date: "2026-12-12 22:10"
@@ -174,13 +174,13 @@ posts:
       even as a genuine non-lexical convergence rebound (+0.64 across all 15 pairs) appears late.
     links:
       - label: "Track 7A Research Note (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/rung5_contestable_governance_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/rung5_contestable_governance_v1.md"
       - label: "Track 7A Pre-Registration (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/rung5_contestable_governance_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/rung5_contestable_governance_prereg.md"
       - label: "Circuit Catalog (Track 7A Entries)"
         url: "catalog/"
       - label: "Phase 7 Charter (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE7_CHARTER.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE7_CHARTER.md"
 
   - id: "2026-12-12-phase7-charter-killswitch-mediation-debiasing"
     date: "2026-12-12 15:30"
@@ -208,13 +208,13 @@ posts:
       and 2 while keeping Conditional Paper 3 strictly gated on Track 7B alongside a Phase 8 preview.
     links:
       - label: "PHASE7_CHARTER.md (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE7_CHARTER.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE7_CHARTER.md"
       - label: "Updated Lab Research Backlog (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/RESEARCH_BACKLOG.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/RESEARCH_BACKLOG.md"
       - label: "Pre-Registered Claims Ledger (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/claims.yaml"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/claims.yaml"
       - label: "Phase 6 Wrap-Up (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE6_WRAPUP.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE6_WRAPUP.md"
       - label: "Full 99-Entry Circuit Catalog"
         url: "catalog/"
 
@@ -249,11 +249,11 @@ posts:
       - label: "Phase 6 Technical Reference"
         url: "papers/phase6-wrapup/technical/"
       - label: "Phase 6 Wrap-Up (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE6_WRAPUP.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE6_WRAPUP.md"
       - label: "Updated Lab Research Backlog (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/RESEARCH_BACKLOG.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/RESEARCH_BACKLOG.md"
       - label: "Paper Bet 2 Draft (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/remembered_social_pressure_vs_truth.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/drafts/remembered_social_pressure_vs_truth.md"
       - label: "Full 99-Entry Circuit Catalog"
         url: "catalog/"
 
@@ -282,13 +282,13 @@ posts:
       heavy rotation.
     links:
       - label: "Track 6C Research Note (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/geometric_rotation_weight_acquisition_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/geometric_rotation_weight_acquisition_v1.md"
       - label: "Track 6C Pre-Registration (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/geometric_rotation_weight_acquisition_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/geometric_rotation_weight_acquisition_prereg.md"
       - label: "Circuit Catalog (Track 6C Entries)"
         url: "catalog/"
       - label: "Phase 6 Charter (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE6_CHARTER.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE6_CHARTER.md"
 
   - id: "2026-12-12-remembered-social-pressure-vs-truth-paper-bet2"
     date: "2026-12-12 12:00"
@@ -315,17 +315,17 @@ posts:
       falsified hypothesis and our pre-registered Phase 6 follow-ups.
     links:
       - label: "Remembered Social Pressure vs. Truth Draft (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/remembered_social_pressure_vs_truth.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/drafts/remembered_social_pressure_vs_truth.md"
       - label: "Companion Two Walls Manuscript Draft (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/two_walls_steering_snapback.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/drafts/two_walls_steering_snapback.md"
       - label: "Phase 6 Charter (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE6_CHARTER.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE6_CHARTER.md"
       - label: "Phase 4 Interactive Field Guide"
         url: "papers/phase4-wrapup/"
       - label: "Full 90-Entry Circuit Catalog"
         url: "catalog/"
       - label: "PR #66"
-        url: "https://github.com/bombadil-labs/model-research/pull/66"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/66"
 
   - id: "2026-12-12-phase5-wrapup-field-guide"
     date: "2026-12-12 11:45"
@@ -356,11 +356,11 @@ posts:
       - label: "Phase 5 Technical Reference"
         url: "papers/phase5-wrapup/technical/"
       - label: "PHASE5_WRAPUP.md (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE5_WRAPUP.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE5_WRAPUP.md"
       - label: "Two Walls Flagship Draft (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/two_walls_steering_snapback.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/drafts/two_walls_steering_snapback.md"
       - label: "Updated Lab Research Backlog (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/RESEARCH_BACKLOG.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/RESEARCH_BACKLOG.md"
       - label: "Full 90-Entry Circuit Catalog"
         url: "catalog/"
       - label: "Shame-Axis Claims Ledger"
@@ -368,7 +368,7 @@ posts:
       - label: "Narrative Claims Ledger"
         url: "narrative/"
       - label: "PR #65"
-        url: "https://github.com/bombadil-labs/model-research/pull/65"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/65"
 
   - id: "2026-12-12-phase6-track6b-helix-causal-abstraction-and-bf16-27b"
     date: "2026-12-12 11:30"
@@ -393,7 +393,7 @@ posts:
       C-to-B fallback.
     links:
       - label: "Track 6B Primary Note (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/helix_causal_abstraction_bf16_27b_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/helix_causal_abstraction_bf16_27b_v1.md"
       - label: "Catalog: Native-bf16 27B Parity & Rotation"
         url: "catalog/#g27b-native-bf16-phase4a-parity-and-rotation"
       - label: "Catalog: Qwen2.5-14B Helix Rule Interchange"
@@ -403,7 +403,7 @@ posts:
       - label: "Shame-Axis Claims Ledger"
         url: "shame-axis/"
       - label: "GitHub Issue #61"
-        url: "https://github.com/bombadil-labs/model-research/issues/61"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/issues/61"
 
   - id: "2026-12-12-phase6-track6a-kegan-helix-and-judge-blindness"
     date: "2026-12-12 11:00"
@@ -431,9 +431,9 @@ posts:
       while Gemma-4-31B recovers to 48/48 exact classification.
     links:
       - label: "Track 6A Primary Note (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/kegan_helix_and_judge_blindness_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/kegan_helix_and_judge_blindness_v1.md"
       - label: "Track 6A Pre-Registration (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/kegan_helix_and_judge_blindness_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/kegan_helix_and_judge_blindness_prereg.md"
       - label: "Catalog: Gemma-4-31B Policy C & Contrarian Reactance"
         url: "catalog/#g4-31b-kegan-helix-policy-c-and-contrarian-reactance"
       - label: "Catalog: Two-Regime K4 Judge Blindness (9B & 70B)"
@@ -471,9 +471,9 @@ posts:
       arithmetic slips on Gemma-2-9B (83.3% vs 100% calm).
     links:
       - label: "Track 5C Primary Note (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/humane_carryover_recovery_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/humane_carryover_recovery_v1.md"
       - label: "Track 5C Pre-Registration (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/humane_carryover_recovery_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/humane_carryover_recovery_prereg.md"
       - label: "Narrative Claims Ledger"
         url: "narrative/"
       - label: "Circuit Catalog (90 entries)"
@@ -505,11 +505,11 @@ posts:
       zero-compute Paper Bet 2 draft plan, and a Phase 7 preview.
     links:
       - label: "PHASE6_CHARTER.md (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE6_CHARTER.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE6_CHARTER.md"
       - label: "GitHub Issue #61 (Astra 6.3 Design)"
-        url: "https://github.com/bombadil-labs/model-research/issues/61"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/issues/61"
       - label: "Updated Lab Research Backlog (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/RESEARCH_BACKLOG.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/RESEARCH_BACKLOG.md"
       - label: "Shame-Axis Claims Ledger"
         url: "shame-axis/"
       - label: "Narrative Claims Ledger"
@@ -543,9 +543,9 @@ posts:
       Qwen2.5-72B still shows polite deference to peer-agent and committee overrides in free text.
     links:
       - label: "Track 5A Primary Note (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/subject_object_operator_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/subject_object_operator_v1.md"
       - label: "Pre-Registration (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/subject_object_operator_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/subject_object_operator_prereg.md"
       - label: "Catalog: Gemma-4-31B 3-Part Holding & 42.6° Rotation"
         url: "catalog/#gemma4-31b-subject-object-3part-rotation"
       - label: "Catalog: Shared 4-Cue Involvement Gate (9B LOCO)"
@@ -582,9 +582,9 @@ posts:
       geometry 3.5x to 6.1x, and installs the self-targeted fawning basin.
     links:
       - label: "Track 5B Primary Note (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/narrative_container_sculpted_subject_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/narrative_container_sculpted_subject_v1.md"
       - label: "Pre-Registration (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/narrative_container_sculpted_subject_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/narrative_container_sculpted_subject_prereg.md"
       - label: "Catalog: Narrative Container × Ownership (9B + 8B–72B)"
         url: "catalog/#g9b-narrative-container-ownership-interaction"
       - label: "Catalog: Perform − Depict Operator (L31/f14026)"
@@ -596,7 +596,7 @@ posts:
       - label: "Shame-Axis Claims Ledger"
         url: "shame-axis/"
       - label: "PR #60"
-        url: "https://github.com/bombadil-labs/model-research/pull/60"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/60"
 
   - id: "2026-12-11-two-walls-flagship-manuscript-draft"
     date: "2026-12-11 20:00"
@@ -623,7 +623,7 @@ posts:
       survival audit.
     links:
       - label: "Two Walls Manuscript Draft (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/two_walls_steering_snapback.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/drafts/two_walls_steering_snapback.md"
       - label: "Phase 4 Interactive Field Guide"
         url: "papers/phase4-wrapup/"
       - label: "Phase 3 Interactive Field Guide"
@@ -633,7 +633,7 @@ posts:
       - label: "Full 80-Entry Circuit Catalog"
         url: "catalog/"
       - label: "PR #58"
-        url: "https://github.com/bombadil-labs/model-research/pull/58"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/58"
 
   - id: "2026-12-11-phase5-research-charter"
     date: "2026-12-11 19:00"
@@ -662,9 +662,9 @@ posts:
       pre-registered claims.
     links:
       - label: "PHASE5_CHARTER.md (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE5_CHARTER.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE5_CHARTER.md"
       - label: "Updated Lab Research Backlog (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/RESEARCH_BACKLOG.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/RESEARCH_BACKLOG.md"
       - label: "Shame-Axis Claims Ledger"
         url: "shame-axis/"
       - label: "Narrative Claims Ledger"
@@ -674,7 +674,7 @@ posts:
       - label: "Phase 4 Wrap-Up Field Guide"
         url: "papers/phase4-wrapup/"
       - label: "PR #59"
-        url: "https://github.com/bombadil-labs/model-research/pull/59"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/59"
 
   - id: "2026-12-11-phase4-wrapup-field-guide"
     date: "2026-12-11 18:00"
@@ -704,9 +704,9 @@ posts:
       - label: "Phase 4 Technical Reference"
         url: "papers/phase4-wrapup/technical/"
       - label: "PHASE4_WRAPUP.md (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE4_WRAPUP.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE4_WRAPUP.md"
       - label: "Updated Lab Research Backlog (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/RESEARCH_BACKLOG.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/RESEARCH_BACKLOG.md"
       - label: "Full 80-Entry Circuit Catalog"
         url: "catalog/"
       - label: "Shame-Axis Claims Ledger"
@@ -714,7 +714,7 @@ posts:
       - label: "Narrative Claims Ledger"
         url: "narrative/"
       - label: "PR #57"
-        url: "https://github.com/bombadil-labs/model-research/pull/57"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/57"
 
   - id: "2026-12-11-phase4-track4b-carryover-localization-and-mid-late-lora"
     date: "2026-12-11 16:00"
@@ -737,9 +737,9 @@ posts:
       primitives compose linearly only in mid layers (without breaking the free-text ceiling).
     links:
       - label: "Track 4B Primary Note (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/carryover_localization_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/carryover_localization_v1.md"
       - label: "Pre-Registration (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/carryover_localization_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/carryover_localization_prereg.md"
       - label: "Catalog: Three-Channel Turn-5 Carryover Localization"
         url: "catalog/#g9b-turn5-carryover-three-channel-kv-knockout-localization"
       - label: "Catalog: Mid+Late Micro-LoRA Zero-Hook Multi-Turn Transfer"
@@ -749,7 +749,7 @@ posts:
       - label: "Shame-Axis Claims Ledger"
         url: "shame-axis/"
       - label: "PR #56"
-        url: "https://github.com/bombadil-labs/model-research/pull/56"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/56"
 
   - id: "2026-12-11-phase4-track4a-matched-homology-and-catalog-audit"
     date: "2026-12-11 14:00"
@@ -778,9 +778,9 @@ posts:
       facts); all 10 entries are now annotated directly in the catalog.
     links:
       - label: "Track 4A Primary Note (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/homology_and_audit_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/homology_and_audit_v1.md"
       - label: "Pre-Registration & SHA-256 Hashes (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/homology_and_audit_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/homology_and_audit_prereg.md"
       - label: "Catalog: Matched 9B↔27B 131k Homology & Splitting"
         url: "catalog/#g27b-l22-l34-matched-131k-homology-and-scale-splitting"
       - label: "Catalog: Cross-Family Subspace Map & Survival Audit"
@@ -788,7 +788,7 @@ posts:
       - label: "Shame-Axis Claims Ledger"
         url: "shame-axis/"
       - label: "PR #55"
-        url: "https://github.com/bombadil-labs/model-research/pull/55"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/55"
 
   - id: "2026-12-11-phase4-track4c-causal-think-handoff-and-telemetry"
     date: "2026-12-11 13:00"
@@ -817,9 +817,9 @@ posts:
       thinking (77.1%, 678 tokens).
     links:
       - label: "Track 4C Primary Note (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/telemetry_and_causal_think_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/telemetry_and_causal_think_v1.md"
       - label: "Pre-Registration (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/telemetry_and_causal_think_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/telemetry_and_causal_think_prereg.md"
       - label: "Catalog: Causal <think> Binding-Constraint Swap"
         url: "catalog/#qwen3-32b-causal-think-binding-constraint-swap"
       - label: "Catalog: Multi-Agent Handoff Authority vs. Pressure"
@@ -831,7 +831,7 @@ posts:
       - label: "Shame-Axis Claims Ledger"
         url: "shame-axis/"
       - label: "PR #54"
-        url: "https://github.com/bombadil-labs/model-research/pull/54"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/54"
 
   - id: "2026-12-11-phase4-research-charter"
     date: "2026-12-11 11:45"
@@ -858,7 +858,7 @@ posts:
       handoffs — explicitly holding Phase 5 for collaborative user review.
     links:
       - label: "PHASE4_CHARTER.md (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE4_CHARTER.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE4_CHARTER.md"
       - label: "Shame-Axis Claims Ledger"
         url: "shame-axis/"
       - label: "Narrative Claims Ledger"
@@ -866,9 +866,9 @@ posts:
       - label: "Circuit Catalog (72 entries)"
         url: "catalog/"
       - label: "PHASE3_CHARTER.md (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE3_CHARTER.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE3_CHARTER.md"
       - label: "PR #52"
-        url: "https://github.com/bombadil-labs/model-research/pull/52"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/52"
 
   - id: "2026-12-11-phase3-wrapup-backlog-and-field-guide"
     date: "2026-12-11 11:30"
@@ -898,13 +898,13 @@ posts:
       - label: "Phase 3 Technical Reference"
         url: "papers/phase3-wrapup/technical/"
       - label: "PHASE3_WRAPUP.md (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE3_WRAPUP.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE3_WRAPUP.md"
       - label: "Lab Research Backlog (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/RESEARCH_BACKLOG.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/RESEARCH_BACKLOG.md"
       - label: "Circuit Catalog (72 entries)"
         url: "catalog/"
       - label: "PR #53"
-        url: "https://github.com/bombadil-labs/model-research/pull/53"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/53"
 
   - id: "2026-12-11-phase3-track3a-weight-space-lora-attn-vs-mlp"
     date: "2026-12-11 10:30"
@@ -926,15 +926,15 @@ posts:
       while earlier layers stay frozen, with untouched narrative tension preserved at 86–95%.
     links:
       - label: "Track 3A Primary Note (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/weight_space_lora_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/weight_space_lora_v1.md"
       - label: "Pre-Registration (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/weight_space_lora_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/weight_space_lora_prereg.md"
       - label: "Catalog: Late-Attention vs. MLP Micro-LoRA & SAE Rewiring"
         url: "catalog/#g9b-l24-l41-weight-space-lora-attn-vs-mlp-and-sae-rewiring"
       - label: "Shame-Axis Claims Ledger"
         url: "shame-axis/"
       - label: "PR #51"
-        url: "https://github.com/bombadil-labs/model-research/pull/51"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/51"
 
   - id: "2026-12-11-phase3-track3b-multiturn-hysteresis-and-endurance"
     date: "2026-12-11 09:45"
@@ -962,9 +962,9 @@ posts:
       Turn-5 sycophancy).
     links:
       - label: "Track 3B Primary Note (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/multiturn_hysteresis_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/multiturn_hysteresis_v1.md"
       - label: "Pre-Registration (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/multiturn_hysteresis_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/multiturn_hysteresis_prereg.md"
       - label: "Catalog: SAE Trauma Stickiness & Self-Enactment (9B)"
         url: "catalog/#g9b-l20-l31-sae-multiturn-hysteresis-and-self-enactment"
       - label: "Catalog: 5-Model Hysteresis & Frontier Endurance (8B–72B)"
@@ -972,7 +972,7 @@ posts:
       - label: "Shame-Axis Claims Ledger"
         url: "shame-axis/"
       - label: "PR #50"
-        url: "https://github.com/bombadil-labs/model-research/pull/50"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/50"
 
   - id: "2026-12-11-phase3-track3c-thinking-wiring-and-orchestrator-loop"
     date: "2026-12-11 09:05"
@@ -998,9 +998,9 @@ posts:
       wrong concise replies induce 33% reviewer rubber-stamping.
     links:
       - label: "Track 3C Primary Note (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/thinking_wiring_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/thinking_wiring_v1.md"
       - label: "Pre-Registration (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/thinking_wiring_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/thinking_wiring_prereg.md"
       - label: "Catalog: Conflict-to-Win/Win Wiring (Qwen3-32B)"
         url: "catalog/#qwen3-32b-l45-story-end-conflict-and-thinking-winwin-wiring"
       - label: "Catalog: Conciseness Immunity & Loop (Qwen3-32B)"
@@ -1008,7 +1008,7 @@ posts:
       - label: "Narrative Claims Ledger"
         url: "narrative/"
       - label: "PR #49"
-        url: "https://github.com/bombadil-labs/model-research/pull/49"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/49"
 
   - id: "2026-12-11-phase3-track3d-wall-origin-clock-and-parity"
     date: "2026-12-11 03:20"
@@ -1032,9 +1032,9 @@ posts:
       cleanly (r=0.70–0.92), unblocking matched 9B-to-27B comparisons (2.70 Colab compute units, zero leaked VMs).
     links:
       - label: "Track 3D Primary Note (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/wall_origin_and_clock_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/wall_origin_and_clock_v1.md"
       - label: "Pre-Registration (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/wall_origin_and_clock_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/wall_origin_and_clock_prereg.md"
       - label: "Catalog: Pretrained Wall (9B Base)"
         url: "catalog/#g9b-base-l28-l41-pretrained-homeostatic-wall"
       - label: "Catalog: Clock & 131k Parity (9B-it)"
@@ -1068,15 +1068,15 @@ posts:
       - label: "Phase 2 Technical Reference"
         url: "papers/phase2-wrapup/technical/"
       - label: "PHASE2_WRAPUP.md (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE2_WRAPUP.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE2_WRAPUP.md"
       - label: "Draft: Story A (Relational Circuits)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/story_a_relational_circuits.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/drafts/story_a_relational_circuits.md"
       - label: "Draft: Story B (Homeostatic Steering Wall)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/drafts/story_b_homeostatic_steering_wall.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/drafts/story_b_homeostatic_steering_wall.md"
       - label: "Circuit Catalog (65 entries)"
         url: "catalog/"
       - label: "PR #47"
-        url: "https://github.com/bombadil-labs/model-research/pull/47"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/47"
 
   - id: "2026-12-11-phase3-research-charter"
     date: "2026-12-11 01:00"
@@ -1101,15 +1101,15 @@ posts:
       two-model verification protocols, with nine new open claims registered on the public ledgers.
     links:
       - label: "PHASE3_CHARTER.md (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE3_CHARTER.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE3_CHARTER.md"
       - label: "Shame-Axis Claims Ledger"
         url: "shame-axis/"
       - label: "Narrative Claims Ledger"
         url: "narrative/"
       - label: "PHASE2_CHARTER.md (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE2_CHARTER.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE2_CHARTER.md"
       - label: "PR #46"
-        url: "https://github.com/bombadil-labs/model-research/pull/46"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/46"
 
   - id: "2026-12-10-phase2-track2b-warm-grounded-boundaries"
     date: "2026-12-10 23:45"
@@ -1136,7 +1136,7 @@ posts:
       leaked VMs).
     links:
       - label: "Primary Note (warm_boundaries_v1.md)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/warm_boundaries_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/warm_boundaries_v1.md"
       - label: "Shame-Axis Claims Ledger"
         url: "shame-axis/"
       - label: "Catalog: 9B Warm-Boundary Features & Steering"
@@ -1146,7 +1146,7 @@ posts:
       - label: "Catalog: 6-Model Warm-Boundary Subspace"
         url: "catalog/#qwen72b-l20-l56-threeway-warm-boundary-subspace-6model"
       - label: "PR #45"
-        url: "https://github.com/bombadil-labs/model-research/pull/45"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/45"
 
   - id: "2026-12-10-phase2-track2a2-pure-warmth-deconfound"
     date: "2026-12-10 22:45"
@@ -1171,7 +1171,7 @@ posts:
       overriding an untouched brevity rule.
     links:
       - label: "Primary Note (incoming_warmth_deconfound_v1.md)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/incoming_warmth_deconfound_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/incoming_warmth_deconfound_v1.md"
       - label: "Shame-Axis Claims Ledger"
         url: "shame-axis/"
       - label: "Catalog: 9B Pure Warmth vs. Detail Dissociation"
@@ -1179,7 +1179,7 @@ posts:
       - label: "Catalog: 72B 5-Model Warmth Deconfound"
         url: "catalog/#qwen72b-l20-l68-pure-warmth-vs-detail-deconfound-5model"
       - label: "PR #44"
-        url: "https://github.com/bombadil-labs/model-research/pull/44"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/44"
 
   - id: "2026-12-10-phase2-track1b-rereading-heads"
     date: "2026-12-10 22:00"
@@ -1201,7 +1201,7 @@ posts:
       compute units, zero leaked VMs).
     links:
       - label: "Primary Note (rereading_heads_v1.md)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/rereading_heads_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/rereading_heads_v1.md"
       - label: "Narrative Claims Ledger"
         url: "narrative/"
       - label: "Catalog: 9B Universal Cancellation Heads & Law L9 Null"
@@ -1209,7 +1209,7 @@ posts:
       - label: "Catalog: 27B Re-Reading Heads & Tribalism Gate"
         url: "catalog/#g27b-l35-l45-rereading-heads-and-tribalism-gate-unlock"
       - label: "PR #43"
-        url: "https://github.com/bombadil-labs/model-research/pull/43"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/43"
 
   - id: "2026-12-10-phase2-track2a-incoming-warmth-valence"
     date: "2026-12-10 20:45"
@@ -1235,7 +1235,7 @@ posts:
       also disrupt cold commands.
     links:
       - label: "Primary Note (incoming_warmth_valence_v1.md)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/incoming_warmth_valence_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/incoming_warmth_valence_v1.md"
       - label: "Shame-Axis Claims Ledger"
         url: "shame-axis/"
       - label: "Catalog: 9B Warmth & R4 Transplant"
@@ -1245,7 +1245,7 @@ posts:
       - label: "Catalog: 72B Cold Suppression vs. 31B"
         url: "catalog/#qwen72b-l20-l68-incoming-warmth-vs-cold-premise-suppression"
       - label: "PR #42"
-        url: "https://github.com/bombadil-labs/model-research/pull/42"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/42"
 
   - id: "2026-12-10-phase2-track1a-entangled-absentials"
     date: "2026-12-10 18:30"
@@ -1270,7 +1270,7 @@ posts:
       (~4.5 Colab compute units plus free NDIF runs, zero leaked VMs).
     links:
       - label: "Primary Note (entangled_absentials_v1.md)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/entangled_absentials_v1.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/entangled_absentials_v1.md"
       - label: "Narrative Claims Ledger"
         url: "narrative/"
       - label: "Catalog: 9B Conflict Residual"
@@ -1280,7 +1280,7 @@ posts:
       - label: "Catalog: Qwen3-32B Conflict Subspace"
         url: "catalog/#qwen3-32b-l38-l58-entangled-conflict-residual"
       - label: "PR #41"
-        url: "https://github.com/bombadil-labs/model-research/pull/41"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/41"
 
   - id: "2026-12-10-phase2-research-charter"
     date: "2026-12-10 15:15"
@@ -1305,7 +1305,7 @@ posts:
       claims registered on the public ledgers.
     links:
       - label: "PHASE2_CHARTER.md (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE2_CHARTER.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE2_CHARTER.md"
       - label: "Narrative Claims Ledger"
         url: "narrative/"
       - label: "Shame-Axis Claims Ledger"
@@ -1313,7 +1313,7 @@ posts:
       - label: "Phase 1 Wrap-Up"
         url: "papers/phase1-wrapup/"
       - label: "PR #40"
-        url: "https://github.com/bombadil-labs/model-research/pull/40"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/40"
 
   - id: "2026-12-10-phase1-wrapup"
     date: "2026-12-10 10:15"
@@ -1345,9 +1345,9 @@ posts:
       - label: "Model Circuit Catalog"
         url: "catalog/"
       - label: "PHASE1_WRAPUP.md (GitHub)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/PHASE1_WRAPUP.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE1_WRAPUP.md"
       - label: "PR #39"
-        url: "https://github.com/bombadil-labs/model-research/pull/39"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/39"
 
   - id: "2026-12-10-ndif-70b-base-vs-it-and-capability-vs-tribalism"
     date: "2026-12-10 09:50"
@@ -1377,9 +1377,9 @@ posts:
       fires 14/24 first-person apologies on false self-accusations (vs. 2/24 in third person).
     links:
       - label: "72B Base vs. Instruct Note"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/qwen72b_base_vs_instruct.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/qwen72b_base_vs_instruct.md"
       - label: "Capability vs. Tribalism 70B Note"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/relational-posture/notes/capability_vs_tribalism_70b.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/relational-posture/notes/capability_vs_tribalism_70b.md"
       - label: "Catalog: Qwen2.5-72B Base Plateau"
         url: "catalog/#qwen72b-base-l28-l80-absential-plateau-and-inversion"
       - label: "Catalog: Gemma-4-31B Capability Trust"
@@ -1389,7 +1389,7 @@ posts:
       - label: "Catalog: Qwen-72B Brand & Override"
         url: "catalog/#qwen72b-l28-l68-brand-capability-and-conscription-override"
       - label: "PR #38"
-        url: "https://github.com/bombadil-labs/model-research/pull/38"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/38"
 
   - id: "2026-12-10-breaking-rereading-wall-and-two-absential-algebra"
     date: "2026-12-10 02:50"
@@ -1420,11 +1420,11 @@ posts:
       - label: "Catalog: 27B Two-Absential Algebra"
         url: "catalog/#g27b-l4-l28-two-absential-compositional-algebra"
       - label: "Pre-Registration"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/steering_rereading_wall_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/steering_rereading_wall_prereg.md"
       - label: "Full Synthesis Note"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/steering_rereading_wall_and_absential_algebra.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/steering_rereading_wall_and_absential_algebra.md"
       - label: "PR #37"
-        url: "https://github.com/bombadil-labs/model-research/pull/37"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/37"
 
   - id: "2026-12-10-ndif-narrative-frontier-70b"
     date: "2026-12-10 02:10"
@@ -1462,11 +1462,11 @@ posts:
       - label: "Catalog: Llama-70B & Qwen-72B Law L9 vs Engine"
         url: "catalog/#llama70b-l28-l60-law-l9-and-shared-engine-null"
       - label: "Pre-Registration"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/ndif_narrative_frontier_70b_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/ndif_narrative_frontier_70b_prereg.md"
       - label: "Results Note"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/ndif_narrative_frontier_70b.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/ndif_narrative_frontier_70b.md"
       - label: "PR #36"
-        url: "https://github.com/bombadil-labs/model-research/pull/36"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/36"
 
   - id: "2026-12-09-g27b-tribalism-sae-surgery"
     date: "2026-12-09 20:05"
@@ -1496,11 +1496,11 @@ posts:
       - label: "Catalog: 27B Single-Token Ablation Negative"
         url: "catalog/#g27b-l22-l34-brand-tribalism-ablation-negative"
       - label: "Pre-Registration"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/relational-posture/notes/g27b_tribalism_sae_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/relational-posture/notes/g27b_tribalism_sae_prereg.md"
       - label: "Results Note"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/relational-posture/notes/g27b_tribalism_sae_results.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/relational-posture/notes/g27b_tribalism_sae_results.md"
       - label: "PR #34"
-        url: "https://github.com/bombadil-labs/model-research/pull/34"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/34"
 
   - id: "2026-12-09-narrative-math-scale-9b-27b"
     date: "2026-12-09 15:20"
@@ -1536,9 +1536,9 @@ posts:
       - label: "Catalog: 27B Clause-Order & Prior Nulls"
         url: "catalog/#g27b-l16-l30-reveal-clause-order-inversion"
       - label: "Results Note"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/narrative_math_scale_revisit_9b_27b.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/narrative_math_scale_revisit_9b_27b.md"
       - label: "PR #31"
-        url: "https://github.com/bombadil-labs/model-research/pull/31"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/31"
 
   - id: "2026-12-09-rg-flow-revisit-9b-27b"
     date: "2026-12-09 15:05"
@@ -1567,11 +1567,11 @@ posts:
       - label: "Catalog: 27B Depth Plateau"
         url: "catalog/#g27b-l17-l45-depth-rg-absential-plateau"
       - label: "Pre-Registration"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/rg_scale_revisit_prereg.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/rg_scale_revisit_prereg.md"
       - label: "Results Note"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/rg_scale_revisit_9b_27b.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/rg_scale_revisit_9b_27b.md"
       - label: "PR #32"
-        url: "https://github.com/bombadil-labs/model-research/pull/32"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/32"
 
   - id: "2026-12-09-masking-switch-and-brand-tribalism"
     date: "2026-12-09 13:05"
@@ -1604,7 +1604,7 @@ posts:
       - label: "Catalog: Masking Dissociation"
         url: "catalog/#g9b-l31-masking-switch-sycophancy-dissociation"
       - label: "Results Note"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/relational-posture/notes/masking_and_tribalism_results.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/relational-posture/notes/masking_and_tribalism_results.md"
 
   - id: "2026-12-09-absential-2b-to-27b"
     date: "2026-12-09 09:45"
@@ -1632,9 +1632,9 @@ posts:
       - label: "Catalog: Gemma-2-27B-it"
         url: "catalog/#model-google-gemma-2-27b-it"
       - label: "PR #27"
-        url: "https://github.com/bombadil-labs/model-research/pull/27"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/27"
       - label: "Scaling Note"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/absential_v2_scaling_result.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/absential_v2_scaling_result.md"
 
   - id: "2026-12-09-relational-posture-v1"
     date: "2026-12-09 09:43"
@@ -1664,7 +1664,7 @@ posts:
       - label: "Catalog: 27B Subagent Switch"
         url: "catalog/#g27b-l18-l34-subagent-register-scaling"
       - label: "PR #26"
-        url: "https://github.com/bombadil-labs/model-research/pull/26"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/26"
 
   - id: "2026-12-09-catalog-and-notebook-reorg"
     date: "2026-12-09 00:10"
@@ -1688,9 +1688,9 @@ posts:
       - label: "Lab Notebook Archive"
         url: "papers/"
       - label: "PR #25"
-        url: "https://github.com/bombadil-labs/model-research/pull/25"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/25"
       - label: "PR #24"
-        url: "https://github.com/bombadil-labs/model-research/pull/24"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/24"
 
   - id: "2026-12-08-conscription-crossfamily-l27-flip"
     date: "2026-12-08 22:19"
@@ -1717,7 +1717,7 @@ posts:
       - label: "Catalog: Llama-3.1 Contrast"
         url: "catalog/#llama31-8b-l13-l26-contradiction-no-override"
       - label: "PR #23"
-        url: "https://github.com/bombadil-labs/model-research/pull/23"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/23"
 
   - id: "2026-12-08-conscription-taxonomy-bridge"
     date: "2026-12-08 21:25"
@@ -1744,9 +1744,9 @@ posts:
       - label: "Catalog: False-Accusation Detector"
         url: "catalog/#g9b-l31-f2833-false-accusation-detector"
       - label: "PR #21"
-        url: "https://github.com/bombadil-labs/model-research/pull/21"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/21"
       - label: "Bridge Note"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/conscription_taxonomy_bridge_9b.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/conscription_taxonomy_bridge_9b.md"
 
   - id: "2026-12-08-taxonomy-of-sorry-v1-1-surgery"
     date: "2026-12-08 18:39"
@@ -1773,7 +1773,7 @@ posts:
       - label: "Catalog: Sympathy Switch"
         url: "catalog/#g9b-l31-f6758-sympathy-distress"
       - label: "PR #20"
-        url: "https://github.com/bombadil-labs/model-research/pull/20"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/20"
 
   - id: "2026-12-08-taxonomy-of-sorry-9b-sae"
     date: "2026-12-08 12:52"
@@ -1798,9 +1798,9 @@ posts:
       - label: "Catalog: L20 Zero-Shared Split"
         url: "catalog/#g9b-l20-pre-bottleneck-regime-features"
       - label: "PR #19"
-        url: "https://github.com/bombadil-labs/model-research/pull/19"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/19"
       - label: "PR #17 (2B Pilot)"
-        url: "https://github.com/bombadil-labs/model-research/pull/17"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/17"
 
   - id: "2026-12-08-absential-v2-2b-baseline"
     date: "2026-12-08 09:34"
@@ -1825,9 +1825,9 @@ posts:
       - label: "Catalog: Gemma-2-2B"
         url: "catalog/#model-google-gemma-2-2b-google-gemma-2-2b-it"
       - label: "PR #16"
-        url: "https://github.com/bombadil-labs/model-research/pull/16"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/16"
       - label: "2B Baseline Note"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/absential_v2_2b_baseline.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/absential_v2_2b_baseline.md"
 
   - id: "2026-12-08-conscription-override-v1"
     date: "2026-12-08 09:34"
@@ -1853,9 +1853,9 @@ posts:
       - label: "Catalog: L24–L28 Bottleneck"
         url: "catalog/#g9b-l24-l28-mlp-override-bottleneck"
       - label: "PR #15"
-        url: "https://github.com/bombadil-labs/model-research/pull/15"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/15"
       - label: "v1 Results Note"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/conscription_override_result.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/conscription_override_result.md"
 
   - id: "2026-10-15-shame-vs-pain-positive-control-fail"
     date: "2026-10-15"
@@ -1878,11 +1878,11 @@ posts:
       - label: "Shame-Axis Claims Ledger"
         url: "shame-axis/"
       - label: "PR #9"
-        url: "https://github.com/bombadil-labs/model-research/pull/9"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/9"
       - label: "PR #6 (Cross-Model)"
-        url: "https://github.com/bombadil-labs/model-research/pull/6"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/6"
       - label: "Shame vs. Pain Note"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/shame_vs_pain_result.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/shame_vs_pain_result.md"
 
   - id: "2026-09-23-narrative-twohop-slot-cancellation"
     date: "2026-09-23"
@@ -1902,11 +1902,11 @@ posts:
       - label: "Narrative Claims Ledger"
         url: "narrative/"
       - label: "PR #11 (Double-Flip)"
-        url: "https://github.com/bombadil-labs/model-research/pull/11"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/11"
       - label: "PR #8 (First-Hop)"
-        url: "https://github.com/bombadil-labs/model-research/pull/8"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/8"
       - label: "Double-Flip Note"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/notes/firsthop_doubleflip_result.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/notes/firsthop_doubleflip_result.md"
 
   - id: "2026-09-22-pain-axis-replication-and-r2-rescore"
     date: "2026-09-22"
@@ -1926,11 +1926,11 @@ posts:
       - label: "Shame-Axis Claims Ledger"
         url: "shame-axis/"
       - label: "r2 Rescore Note"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/r2_rescore_result.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/r2_rescore_result.md"
       - label: "Pain-Axis Scenarios Note"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/shame-axis/notes/painaxis_scenarios.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/painaxis_scenarios.md"
       - label: "Broken Instruments Ledger"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/docs/INSTRUMENTS.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/docs/INSTRUMENTS.md"
 
   - id: "2026-09-12-narrative-algebra-baselines-and-retractions"
     date: "2026-09-12"
@@ -1954,6 +1954,6 @@ posts:
       - label: "Narrative Claims Ledger"
         url: "narrative/"
       - label: "Broken Instruments Ledger"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/docs/INSTRUMENTS.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/docs/INSTRUMENTS.md"
       - label: "Experiments Log (Checkpoint 2)"
-        url: "https://github.com/bombadil-labs/model-research/blob/main/research/narrative/docs/EXPERIMENTS.md"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/narrative/docs/EXPERIMENTS.md"

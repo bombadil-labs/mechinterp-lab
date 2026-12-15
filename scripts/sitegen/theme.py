@@ -1,4 +1,4 @@
-"""Editorial publication design system for model-research GitHub Pages.
+"""Editorial publication design system for MechInterp Lab GitHub Pages.
 
 A warm, print-inspired science publication aesthetic:
   - Warm off-white paper (#faf8f4) & deep editorial ink (#171614) by default
