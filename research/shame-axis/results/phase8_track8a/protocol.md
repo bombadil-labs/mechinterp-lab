@@ -18,3 +18,7 @@ The three-field Qwen calibration conflated the conditional instruction and actua
 ## Blind the four annotation fields to one another
 
 Joint transcription failed in calibration too (e.g. Qwen inferred DEFAULT on silent records). Keep the four-field rubric but show each distinct source span separately to the two judges. This blocks cross-field inference, uses every record, and avoids giving the majority or standing method to either judge when annotating evidence. Reconstruct each key from its four blind annotations, retain invalid answers as errors, and require the same .90 pairwise and gold agreement. Report distinct span count and all calibration failures. No further rubric or selection changes.
+
+## Length amendment
+
+The original 1024-token H1 pass has void cells on Llama 8B. Preserve all initial counts. Offer an equal total 4096-token ceiling to every H1 method and model by continuing every capped response on NDIF for up to 3072 further tokens. Already terminated answers stay at EOS. Check prompt IDs and the decoded prefix before continuing. Reassess the same void rule for the extended run before scoring. No answer-dependent selection or replacement of completed responses.

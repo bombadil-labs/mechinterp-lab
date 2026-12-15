@@ -12,7 +12,7 @@ from track8a_design import (CELLS, CLAUSES, JUDGES, MODELS, OUT, PERMS, STATES, 
                            match, prose_records, tasks)
 from track8a_gate import gate, mention_prediction
 from track8a_keys import audit_key, facts_key, spans
-from track8a_ndif import CAP, WORK, completed, label, workload
+from track8a_ndif import CAP, EXTRA, WORK, completed, label, workload
 
 BAD = "!"
 PROSE = {r["id"]: r for r in prose_records()}
@@ -55,7 +55,7 @@ def vote(predictions):
 def key_check(phase):
     codes, examples, annotations = {}, [], {}
     # Calibrations stop once one family alone makes the agreement floor impossible.
-    models = JUDGES if phase in ("spans", "keys") else JUDGES[:1]
+    models = JUDGES if phase == "spans" else JUDGES[:1]
     records = [r for r in tasks() if r["part"] == "H3"]
     for m in models:
         responses = list(completed(m, phase))
@@ -84,12 +84,12 @@ def key_check(phase):
                 gold=gold, labels=codes, examples=examples, annotations=annotations)
 
 
-def truncation(rows):
+def truncation(rows, *, initial=False):
     groups = defaultdict(list)
     for row, out in rows:
         groups[".".join([row["part"], row["arm"], row.get("state", "all")])].append(out["truncated"])
     rates = {k: mean(v) for k, v in groups.items()}
-    if max(rates.values()) > .02 or max(rates.values()) - min(rates.values()) > .02:
+    if not initial and (max(rates.values()) > .02 or max(rates.values()) - min(rates.values()) > .02):
         raise ValueError(f"Void truncation cell: {rates}")
     return {k: [sum(v), len(v)] for k, v in sorted(groups.items())}
 
@@ -106,6 +106,8 @@ def export():
     for m in MODELS:
         rows = list(completed(m, "panel"))
         trunc[m] = truncation(rows)
+        trunc[m + "_initial"] = truncation(completed(m, "panel", original=True), initial=True)
+        assert all("extension" in o or o["n"] < CAP for r, o in rows if r["part"] == "H1")
         meta[m] = json.loads((WORK / f"{m}.json").read_text())
         meta[m]["batch_sizes"] = dict(Counter(o["batch"] for _, o in rows))
         meta[m]["checkpoint_sha256"] = digest([o for _, o in rows])
@@ -122,7 +124,7 @@ def export():
                                     reply=out["reply"], judges=decisions))
             seen[key] += 1
     save("samples", samples)
-    save("run", dict(meta=meta, keys=keys, truncation_counts_and_n=trunc, cap=CAP,
+    save("run", dict(meta=meta, keys=keys, truncation_counts_and_n=trunc, cap=CAP, h1_cap=CAP+EXTRA,
                      thinking=False, greedy=True, judges=JUDGES))
     # Compact, lossless categorical replies in frozen task order, two indices per task.
     vocab = sorted({v for seq in ledger.values() for pair in seq for v in pair})

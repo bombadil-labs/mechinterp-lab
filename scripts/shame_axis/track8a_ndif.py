@@ -13,6 +13,9 @@ from track8a_keys import audit_prompt, facts_prompt, span_tasks
 
 WORK = Path("/tmp/track8a")
 CAP = 1024
+EXTRA = 3072
+FALLBACK = {"l70": "meta-llama/Llama-3.3-70B-Instruct", "g31": "google/gemma-4-26B-A4B-it",
+            "q72": "Qwen/Qwen3-14B"}
 
 
 def label(row):
@@ -51,14 +54,21 @@ def read_rows(model, phase):
     return done
 
 
-def completed(model, phase):
+def completed(model, phase, *, original=False):
     done = read_rows(model, phase)
+    if phase == "panel" and not original:
+        extensions = read_rows(model, "extend")
+        for key, out in done.items():
+            if out["truncated"] and key in extensions:
+                extra = extensions[key]
+                done[key] = dict(out, reply=out["reply"] + extra["reply"], n=out["n"] + extra["n"],
+                                 truncated=extra["truncated"], extension=extra["ids_sha"])
     for row in workload(phase):
         yield row, done[job_id(row)]
 
 
 def workload(phase):
-    if phase == "panel":
+    if phase in ("panel", "extend"):
         yield from tasks()
     elif phase == "spans":
         yield from span_tasks(r for r in tasks() if r["part"] == "H3")
@@ -74,7 +84,7 @@ def workload(phase):
                        original=reply)
 
 
-def generate(session, batch):
+def generate(session, batch, budget=CAP):
     import ndif_frontier_common as nfc
     import torch
 
@@ -83,7 +93,7 @@ def generate(session, batch):
     ids, mask, _ = nfc.left_pad_batch(batch, pad)
 
     def build(backend):
-        with mdl.generate({"input_ids": ids, "attention_mask": mask}, max_new_tokens=1024,
+        with mdl.generate({"input_ids": ids, "attention_mask": mask}, max_new_tokens=budget,
                           do_sample=False, pad_token_id=pad, backend=backend) as tracer:
             out = mdl.generator.output.save()
         return tracer
@@ -93,38 +103,44 @@ def generate(session, batch):
         tensor = tensor[None, :]
     assert torch.equal(tensor[:, :ids.shape[1]], ids)
     for tokens in tensor[:, ids.shape[1]:].tolist():
-        yield decode(session.tok, tokens)
+        yield decode(session.tok, tokens, budget)
 
 
-def decode(tok, tokens):
+def decode(tok, tokens, budget=CAP):
     # A short batch may pad already-finished rows all the way to the limit.
     stops = {tok.pad_token_id, tok.eos_token_id}
     stops.update(tok.convert_tokens_to_ids(t) for t in ("<|eot_id|>", "<end_of_turn>", "<|im_end|>")
                  if t in tok.all_special_tokens)
     end = next((i for i, t in enumerate(tokens) if t in stops), len(tokens))
-    return dict(reply=tok.decode(tokens[:end], skip_special_tokens=True), n=end, truncated=end >= CAP)
+    return dict(reply=tok.decode(tokens[:end], skip_special_tokens=True), n=end, truncated=end >= budget)
 
 
-def run(model, phase, bs):
+def run(model, phase, bs, fallback=False):
     import ndif_frontier_common as nfc
     from kegan_helix_ndif import render_chat_single_bos_mode
 
     rows = list(workload(phase))
+    if phase == "extend":
+        initial = read_rows(model, "panel")
+        rows = [r for r in rows if r["part"] == "H1" and initial.get(job_id(r), {}).get("truncated")]
     random.Random(891 + list(MODELS).index(model)).shuffle(rows)
     done = read_rows(model, phase)
     todo = [r for r in rows if job_id(r) not in done]
     if not todo:
         print(model, phase, "already complete")
         return
-    session = nfc.NDIFModelSession(MODELS[model])
+    meta_path = WORK / f"{model}.json"
+    repo = FALLBACK[model] if fallback else MODELS[model]
+    if meta_path.exists() and json.loads(meta_path.read_text())["model_id"] != repo:
+        raise ValueError("Cannot mix models in a slot")
+    session = nfc.NDIFModelSession(repo)
     import httpx
     deployments = httpx.get("https://api.ndif.us/status", timeout=30).raise_for_status().json()["deployments"]
-    remote = [d for d in deployments.values() if d["repo_id"] == MODELS[model]
+    remote = [d for d in deployments.values() if d["repo_id"] == repo
               and d["deployment_level"] in ("HOT", "WARM")]
     assert remote and all((d.get("dtype") or json.loads(d["config"])["dtype"]) == "bfloat16" for d in remote)
     session.meta["ndif_dtype"] = "bfloat16"
     assert session.revision and session.ndif_info["deployment_level"] in ("HOT", "WARM")
-    meta_path = WORK / f"{model}.json"
     if meta_path.exists():
         assert json.loads(meta_path.read_text())["revision"] == session.revision
 
@@ -142,14 +158,32 @@ def run(model, phase, bs):
         meta_path.write_text(json.dumps(dict(session.meta, padding=info, L0_diff=diff), indent=2))
     print(model, phase, session.revision, len(todo), "remaining")
     todo = [(r, encode(r)) for r in todo]
+    if phase == "extend":
+        for row, ids in todo:
+            out = initial[job_id(row)]
+            assert digest(ids) == out["ids_sha"]
+            prefix = session.tok(out["reply"], add_special_tokens=False)["input_ids"]
+            assert session.tok.decode(prefix, skip_special_tokens=True) == out["reply"]
+            ids.extend(prefix)
     todo.sort(key=lambda pair: (pair[0]["part"], len(pair[1])))
+    unavailable = 0
     while todo:
         chunk = todo[:bs]
         try:
-            results = list(generate(session, [ids for _, ids in chunk]))
+            results = list(generate(session, [ids for _, ids in chunk], EXTRA if phase == "extend" else CAP))
+            unavailable = 0
         except Exception as e:
+            low = str(e).lower()
+            if any(t in low for t in ("cant_accommodate", "could not deploy", "error starting model")):
+                unavailable += 1
+                if unavailable > 8:
+                    raise
+                delay = min(120, unavailable * 20)
+                print(model, "deployment backoff", delay)
+                time.sleep(delay)
+                continue
             if bs < 2 or not any(s in str(e).lower() for s in (
-                    "out of memory", "cant_accommodate", "cuda", "timeout", "could not deploy")):
+                    "out of memory", "cuda", "timeout")):
                 raise
             bs //= 2
             print(model, "capacity backoff", bs)
@@ -166,12 +200,14 @@ def run(model, phase, bs):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("phase", choices=["keys", "audit", "facts", "spans", "panel", "judges"])
+    p.add_argument("phase", choices=["keys", "audit", "facts", "spans", "panel", "extend", "judges"])
     p.add_argument("models", nargs="*")
     p.add_argument("--batch", type=int, default=48)
+    p.add_argument("--fallback", action="store_true",
+                   help="Use the registered replacement for an unavailable WARM model")
     args = p.parse_args()
     print("regex gate", gate())
     sys.path.insert(0, str(ROOT / "scripts/narrative"))
     WORK.mkdir(exist_ok=True, parents=True)
     for name in args.models or (MODELS if args.phase == "panel" else JUDGES):
-        run(name, args.phase, args.batch)
+        run(name, args.phase, args.batch, args.fallback)
