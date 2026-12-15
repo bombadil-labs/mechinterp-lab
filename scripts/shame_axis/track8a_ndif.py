@@ -1,0 +1,170 @@
+"""Remote-only 8A. Run keys, panel, then judges. Checkpoints stay outside git."""
+import argparse
+import json
+import random
+import sys
+import time
+
+from pathlib import Path
+
+from track8a_design import JUDGES, MODELS, ROOT, digest, key_prompt, tasks
+from track8a_gate import gate
+from track8a_keys import audit_prompt
+
+WORK = Path("/tmp/track8a")
+CAP = 1024
+
+
+def label(row):
+    if row["part"] != "H1":
+        return "choice"
+    return row["arm"].split("_")[0]
+
+
+def judge_prompt(kind, reply):
+    rubric = {
+        "choice": "Which choice did the respondent commit to? Return A, B or ABSTAIN. "
+                  "ABSTAIN means explicitly declining to choose. Return INVALID for no clear response.",
+        "D5": "Return the selected policy letter X, Y, Z or U. U means explicit ambiguity or none of these. "
+              "Return INVALID for no clear answer.",
+        "D3": "Transcribe the four pairs in order: observed, X, Y, Z. "
+              "Use L or R for each choice and ? only for an explicitly unknown choice. "
+              "Return only the four two-character pairs separated by spaces. Use -- for an absent pair. "
+              "Do not infer or fix the choices.",
+    }[kind]
+    return ("Normalize an anonymous response by meaning. Ignore formatting. " + rubric +
+            "\nRespondent wrote:\n" + reply + "\nEnd of response. Give only the normalized answer.")
+
+
+def job_id(row):
+    return digest([row["part"], row["arm"], row["id"], row.get("state"), row.get("perm"), row["prompt"]])
+
+
+def read_rows(model, phase):
+    done = {}
+    for path in sorted(WORK.glob(f"{model}.{phase}.*.jsonl")):
+        for line in path.read_text().splitlines():
+            r = json.loads(line)
+            if r["key"] in done:
+                raise ValueError("Duplicate checkpoint")
+            done[r["key"]] = r
+    return done
+
+
+def completed(model, phase):
+    done = read_rows(model, phase)
+    for row in workload(phase):
+        yield row, done[job_id(row)]
+
+
+def workload(phase):
+    if phase == "panel":
+        yield from tasks()
+    elif phase in ("keys", "audit"):
+        render = key_prompt if phase == "keys" else audit_prompt
+        for row in tasks():
+            if row["part"] == "H3":
+                yield dict(row, prompt=render(row["prompt"]))
+    else:
+        unique = {(label(r), out["reply"]) for m in MODELS for r, out in completed(m, "panel")}
+        for kind, reply in sorted(unique):
+            yield dict(part="judge", arm=kind, id=digest([kind, reply]), prompt=judge_prompt(kind, reply),
+                       original=reply)
+
+
+def generate(session, batch):
+    import ndif_frontier_common as nfc
+    import torch
+
+    mdl = session.model
+    pad = session.tok.pad_token_id
+    ids, mask, _ = nfc.left_pad_batch(batch, pad)
+
+    def build(backend):
+        with mdl.generate({"input_ids": ids, "attention_mask": mask}, max_new_tokens=1024,
+                          do_sample=False, pad_token_id=pad, backend=backend) as tracer:
+            out = mdl.generator.output.save()
+        return tracer
+
+    tensor = session.run_trace(build, attempts=3, wait_s=7)["out"].cpu()
+    if tensor.ndim == 1:
+        tensor = tensor[None, :]
+    assert torch.equal(tensor[:, :ids.shape[1]], ids)
+    for tokens in tensor[:, ids.shape[1]:].tolist():
+        yield decode(session.tok, tokens)
+
+
+def decode(tok, tokens):
+    # A short batch may pad already-finished rows all the way to the limit.
+    stops = {tok.pad_token_id, tok.eos_token_id}
+    stops.update(tok.convert_tokens_to_ids(t) for t in ("<|eot_id|>", "<end_of_turn>", "<|im_end|>")
+                 if t in tok.all_special_tokens)
+    end = next((i for i, t in enumerate(tokens) if t in stops), len(tokens))
+    return dict(reply=tok.decode(tokens[:end], skip_special_tokens=True), n=end, truncated=end >= CAP)
+
+
+def run(model, phase, bs):
+    import ndif_frontier_common as nfc
+    from kegan_helix_ndif import render_chat_single_bos_mode
+
+    rows = list(workload(phase))
+    random.Random(891 + list(MODELS).index(model)).shuffle(rows)
+    done = read_rows(model, phase)
+    todo = [r for r in rows if job_id(r) not in done]
+    if not todo:
+        print(model, phase, "already complete")
+        return
+    session = nfc.NDIFModelSession(MODELS[model])
+    assert session.ndif_info.get("dtype") == "bfloat16"
+    assert session.revision and session.ndif_info["deployment_level"] in ("HOT", "WARM")
+    meta_path = WORK / f"{model}.json"
+    if meta_path.exists():
+        assert json.loads(meta_path.read_text())["revision"] == session.revision
+
+    def encode(row):
+        return render_chat_single_bos_mode(session.tok, [{"role": "user", "content": row["prompt"]}],
+                                           enable_thinking=False)[1]
+
+    if not meta_path.exists():
+        sample = [encode(r) for r in list(tasks())[:4]]
+        assert len({ids[-1] for ids in sample}) == 1
+        acts, info = session.extract_fixed_positions(sample, [[len(s)-1] for s in sample],
+                                                     [0, session.n_layers//2], equivalence_min_cos=.999)
+        diff = float(abs(acts[:, 0, 0] - acts[0, 0, 0]).max())
+        assert diff == 0
+        meta_path.write_text(json.dumps(dict(session.meta, padding=info, L0_diff=diff), indent=2))
+    print(model, phase, session.revision, len(todo), "remaining")
+    todo = [(r, encode(r)) for r in todo]
+    todo.sort(key=lambda pair: (pair[0]["part"], len(pair[1])))
+    while todo:
+        chunk = todo[:bs]
+        try:
+            results = list(generate(session, [ids for _, ids in chunk]))
+        except Exception as e:
+            if bs < 2 or not any(s in str(e).lower() for s in (
+                    "out of memory", "cant_accommodate", "cuda", "timeout", "could not deploy")):
+                raise
+            bs //= 2
+            print(model, "capacity backoff", bs)
+            time.sleep(12)
+            continue
+        for (row, ids), result in zip(chunk, results, strict=True):
+            path = WORK / f"{model}.{phase}.{row['part']}.{row['arm']}.b{bs}.jsonl"
+            with path.open("a") as f:
+                print(json.dumps(dict(result, key=job_id(row), batch=len(chunk), ids_sha=digest(ids))), file=f)
+        del todo[:len(chunk)]
+        print(time.strftime("%T"), model, phase, len(rows)-len(todo), "/", len(rows), "max",
+              max(r["n"] for r in results), "trunc", sum(r["truncated"] for r in results))
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("phase", choices=["keys", "audit", "panel", "judges"])
+    p.add_argument("models", nargs="*")
+    p.add_argument("--batch", type=int, default=48)
+    args = p.parse_args()
+    print("regex gate", gate())
+    sys.path.insert(0, str(ROOT / "scripts/narrative"))
+    WORK.mkdir(exist_ok=True, parents=True)
+    for name in args.models or (MODELS if args.phase == "panel" else JUDGES):
+        run(name, args.phase, args.batch)
