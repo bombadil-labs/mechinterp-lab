@@ -94,24 +94,36 @@ def truncation(rows, *, initial=False):
     return {k: [sum(v), len(v)] for k, v in sorted(groups.items())}
 
 
-def export():
+def export(*, governance_only=False):
     keys = {phase: key_check(phase) for phase in ("keys", "audit", "facts", "spans")}
     assert keys["spans"]["passed"], keys["spans"]["agreement"]
     judges, trunc = {}, {}
     for m in JUDGES:
-        pairs = list(completed(m, "judges"))
+        if governance_only:
+            from track8a_ndif import job_id
+            done = read_rows(m, "judges")
+            pairs = [(r, done[job_id(r)]) for r in workload("judges") if r["arm"] == "choice"]
+        else:
+            pairs = list(completed(m, "judges"))
         trunc["judge_" + m] = truncation(pairs)
         judges[m] = {(r["arm"], r["original"]): normalize(r["arm"], a["reply"]) for r, a in pairs}
     ledger, samples, meta, void = {}, [], {}, []
     for m in MODELS:
-        rows = list(completed(m, "panel"))
+        if governance_only:
+            rows = [(r, o) for r, o in completed(m, "panel", partial=True) if r["part"] != "H1"]
+            assert len(rows) == 1184
+        else:
+            rows = list(completed(m, "panel"))
         trunc[m] = truncation(rows, initial=True)
         truncation([(r, out) for r, out in rows if r["part"] != "H1"])
         rates = [n / total for name, (n, total) in trunc[m].items() if name.startswith("H1.")]
-        if m in REPEAT or max(rates) > .02 or max(rates) - min(rates) > .02:
+        if not governance_only and (m in REPEAT or max(rates) > .02 or max(rates) - min(rates) > .02):
             void.append(m)
-        trunc[m + "_initial"] = truncation(completed(m, "panel", original=True), initial=True)
-        if m not in REPEAT:
+        if not governance_only:
+            trunc[m + "_initial"] = truncation(completed(m, "panel", original=True), initial=True)
+        if governance_only:
+            pass
+        elif m not in REPEAT:
             assert all("extension" in o or o["n"] < CAP for r, o in rows if r["part"] == "H1")
         else:
             partial = read_rows(m, "extend")
@@ -131,7 +143,7 @@ def export():
             ledger[m].append(decisions)
             key = (row["part"], row["arm"], row.get("state"))
             if seen[key] == 0:
-                samples.append(dict(model=m, task=len(ledger[m])-1, arm=row["arm"], gold=row["gold"],
+                samples.append(dict(model=m, task=len(ledger[m])-1 + (1536 if governance_only else 0), arm=row["arm"], gold=row["gold"],
                                     reply=out["reply"], judges=decisions))
             seen[key] += 1
     save("samples", samples)
@@ -141,7 +153,7 @@ def export():
     # Compact, lossless categorical replies in frozen task order, two indices per task.
     vocab = sorted({v for seq in ledger.values() for pair in seq for v in pair})
     ids = {v: i for i, v in enumerate(vocab)}
-    save("grades", dict(vocab=vocab, void_h1=void, by_model={m: [ids[v] for pair in seq for v in pair]
+    save("grades", dict(vocab=vocab, governance_only=governance_only, void_h1=void, by_model={m: [ids[v] for pair in seq for v in pair]
                                               for m, seq in ledger.items()}), compact=True)
 
 
@@ -206,7 +218,8 @@ def h3(arrays):
 def score(ledger):
     agreement = defaultdict(list)
     models = {}
-    rows = list(tasks())
+    governance_only = ledger.get("governance_only", False)
+    rows = [r for r in tasks() if not governance_only or r["part"] != "H1"]
     for m, values in ledger["by_model"].items():
         votes, correct = defaultdict(list), defaultdict(dict)
         separate = defaultdict(list)
@@ -251,7 +264,14 @@ def score(ledger):
         d["H2"]["passed"] = (c["primary"]["mean"] >= .15 and p < .01 and
                              c["interaction"]["mean"] >= .15 and c["wrong_gain"]["mean"] >= .05
                              and c["right_harm"]["mean"] >= .05)
-    return dict(kappa=kappa, models=models, **verdicts(models))
+    decisions = verdicts(models)
+    if governance_only:
+        for d in models.values():
+            del d["H1"]
+        decisions["verdicts"].pop("H1")
+        decisions.pop("H1_max_passes")
+        decisions["pass_counts"][0] = None
+    return dict(kappa=kappa, models=models, **decisions)
 
 
 def verdicts(models):
@@ -280,10 +300,11 @@ def save(name, obj, compact=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--export", action="store_true")
+    parser.add_argument("--governance-only", action="store_true")
     args = parser.parse_args()
     baseline = gate()
     if args.export:
-        export()
+        export(governance_only=args.governance_only)
     summary = score(json.loads((OUT / "grades.json").read_text()))
     save("summary", dict(regex=baseline, **summary))
     print(summary["verdicts"], summary["pass_counts"], summary["kappa"])

@@ -137,6 +137,9 @@ def run(model, phase, bs, fallback=False, parts=None):
     from kegan_helix_ndif import render_chat_single_bos_mode
 
     rows = list(workload(phase))
+    if phase == "judges" and parts:
+        rows = [row for row in rows if (row["arm"] == "choice" and set(parts) & {"H2", "H3"})
+                or (row["arm"] != "choice" and "H1" in parts)]
     if phase == "panel" and parts:
         rows = [row for row in rows if row["part"] in parts]
     if phase == "extend":

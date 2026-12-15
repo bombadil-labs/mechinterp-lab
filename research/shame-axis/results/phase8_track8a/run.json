@@ -1,0 +1,1039 @@
+{
+  "meta": {
+    "l8": {
+      "model_id": "meta-llama/Llama-3.1-8B-Instruct",
+      "revision": "0e9e39f249a16976918f6564b8830bc894c89659",
+      "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"meta-llama/Llama-3.1-8B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+      "blocks_path": "model.layers",
+      "n_layers": 32,
+      "d_model": 4096,
+      "final_logit_softcapping": null,
+      "bos_token_id": 128000,
+      "pad_token_id": 128009,
+      "padding_side": "left",
+      "ndif_reported": {
+        "repo_id": "meta-llama/Llama-3.1-8B-Instruct",
+        "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"meta-llama/Llama-3.1-8B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+        "deployment_level": "HOT",
+        "application_state": "RUNNING",
+        "pinned": false,
+        "dtype": "bfloat16",
+        "gpus": 1
+      },
+      "remote": true,
+      "versions": {
+        "python": "3.12.8",
+        "torch": "2.15.0+cpu",
+        "transformers": "5.27.0",
+        "nnsight": "0.8.4",
+        "numpy": "2.5.5"
+      },
+      "padding": {
+        "checked": true,
+        "shortest_item_idx": 1,
+        "shortest_len": 293,
+        "max_batch_len": 327,
+        "min_cos": 0.9998870658689579,
+        "median_cos": 0.9999435329344789,
+        "median_cos_gate": 0.999,
+        "hard_min_cos_gate": 0.85,
+        "passed": true
+      },
+      "L0_diff": 0.0,
+      "batch_sizes": {
+        "24": 1176,
+        "8": 8
+      },
+      "checkpoint_sha256": "600d3e319fb2e4d57b3f9a73eb05510b1b787c9659ba0cb3e88262d50e7edc1f",
+      "max_generated": 3
+    },
+    "g9": {
+      "model_id": "google/gemma-2-9b-it",
+      "revision": "11c9b309abf73637e4b6f9a3fa1e92e615547819",
+      "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"google/gemma-2-9b-it\", \"revision\": null, \"task\": \"text-generation\"}",
+      "blocks_path": "model.layers",
+      "n_layers": 42,
+      "d_model": 3584,
+      "final_logit_softcapping": 30.0,
+      "bos_token_id": 2,
+      "pad_token_id": 0,
+      "padding_side": "left",
+      "ndif_reported": {
+        "repo_id": "google/gemma-2-9b-it",
+        "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"google/gemma-2-9b-it\", \"revision\": null, \"task\": \"text-generation\"}",
+        "deployment_level": "HOT",
+        "application_state": "RUNNING",
+        "pinned": true,
+        "dtype": "bfloat16",
+        "gpus": 1
+      },
+      "remote": true,
+      "versions": {
+        "python": "3.12.8",
+        "torch": "2.15.0+cpu",
+        "transformers": "5.27.0",
+        "nnsight": "0.8.4",
+        "numpy": "2.5.5"
+      },
+      "padding": {
+        "checked": true,
+        "shortest_item_idx": 1,
+        "shortest_len": 279,
+        "max_batch_len": 314,
+        "min_cos": 0.9999639321999537,
+        "median_cos": 0.9999819660999769,
+        "median_cos_gate": 0.999,
+        "hard_min_cos_gate": 0.85,
+        "passed": true
+      },
+      "L0_diff": 0.0,
+      "batch_sizes": {
+        "14": 1178,
+        "6": 6
+      },
+      "checkpoint_sha256": "d43e0bc2f2027818feaad5c5e3fb8e1c6ab04d08523280f0409c88d0734a5c5d",
+      "max_generated": 5
+    },
+    "g31": {
+      "model_id": "google/gemma-4-31B-it",
+      "revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+      "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"google/gemma-4-31B-it\", \"revision\": null, \"task\": \"text-generation\"}",
+      "blocks_path": "model.language_model.layers",
+      "n_layers": 60,
+      "d_model": 5376,
+      "final_logit_softcapping": 30.0,
+      "bos_token_id": 2,
+      "pad_token_id": 0,
+      "padding_side": "left",
+      "ndif_reported": {
+        "repo_id": "google/gemma-4-31B-it",
+        "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"google/gemma-4-31B-it\", \"revision\": null, \"task\": \"text-generation\"}",
+        "deployment_level": "WARM"
+      },
+      "remote": true,
+      "versions": {
+        "python": "3.12.8",
+        "torch": "2.15.0+cpu",
+        "transformers": "5.27.0",
+        "nnsight": "0.8.4",
+        "numpy": "2.5.5"
+      },
+      "ndif_dtype": "bfloat16",
+      "padding": {
+        "checked": true,
+        "shortest_item_idx": 1,
+        "shortest_len": 283,
+        "max_batch_len": 318,
+        "min_cos": 0.999986651583819,
+        "median_cos": 0.9999933257919095,
+        "median_cos_gate": 0.999,
+        "hard_min_cos_gate": 0.85,
+        "passed": true
+      },
+      "L0_diff": 0.0,
+      "batch_sizes": {
+        "36": 1152,
+        "32": 32
+      },
+      "checkpoint_sha256": "5c611146df278af2e1bb187a3c27985c61b1f040bb239026a514a56cbef0135a",
+      "max_generated": 4
+    },
+    "q32": {
+      "model_id": "Qwen/Qwen3-32B",
+      "revision": "9216db5781bf21249d130ec9da846c4624c16137",
+      "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"Qwen/Qwen3-32B\", \"revision\": null, \"task\": \"text-generation\"}",
+      "blocks_path": "model.layers",
+      "n_layers": 64,
+      "d_model": 5120,
+      "final_logit_softcapping": null,
+      "bos_token_id": null,
+      "pad_token_id": 151643,
+      "padding_side": "left",
+      "ndif_reported": {
+        "repo_id": "Qwen/Qwen3-32B",
+        "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"Qwen/Qwen3-32B\", \"revision\": null, \"task\": \"text-generation\"}",
+        "deployment_level": "HOT",
+        "application_state": "RUNNING",
+        "pinned": false,
+        "dtype": "bfloat16",
+        "gpus": 2
+      },
+      "remote": true,
+      "versions": {
+        "python": "3.12.8",
+        "torch": "2.15.0+cpu",
+        "transformers": "5.27.0",
+        "nnsight": "0.8.4",
+        "numpy": "2.5.5"
+      },
+      "padding": {
+        "checked": true,
+        "shortest_item_idx": 1,
+        "shortest_len": 275,
+        "max_batch_len": 309,
+        "min_cos": 0.9998749448121724,
+        "median_cos": 0.9999374724060863,
+        "median_cos_gate": 0.999,
+        "hard_min_cos_gate": 0.85,
+        "passed": true
+      },
+      "L0_diff": 0.0,
+      "batch_sizes": {
+        "72": 1080,
+        "48": 80,
+        "24": 24
+      },
+      "checkpoint_sha256": "0776517be74311ff7ddb2d8d673d85a2b184bc61f1d59173cd6f61e900861875",
+      "max_generated": 3
+    },
+    "l70": {
+      "model_id": "meta-llama/Llama-3.1-70B-Instruct",
+      "revision": "1605565b47bb9346c5515c34102e054115b4f98b",
+      "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"meta-llama/Llama-3.1-70B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+      "blocks_path": "model.layers",
+      "n_layers": 80,
+      "d_model": 8192,
+      "final_logit_softcapping": null,
+      "bos_token_id": 128000,
+      "pad_token_id": 128009,
+      "padding_side": "left",
+      "ndif_reported": {
+        "repo_id": "meta-llama/Llama-3.1-70B-Instruct",
+        "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"meta-llama/Llama-3.1-70B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+        "deployment_level": "WARM"
+      },
+      "remote": true,
+      "versions": {
+        "python": "3.12.8",
+        "torch": "2.15.0+cpu",
+        "transformers": "5.27.0",
+        "nnsight": "0.8.4",
+        "numpy": "2.5.5"
+      },
+      "ndif_dtype": "bfloat16",
+      "padding": {
+        "checked": true,
+        "shortest_item_idx": 1,
+        "shortest_len": 293,
+        "max_batch_len": 327,
+        "min_cos": 0.9998745970416668,
+        "median_cos": 0.9999372985208335,
+        "median_cos_gate": 0.999,
+        "hard_min_cos_gate": 0.85,
+        "passed": true
+      },
+      "L0_diff": 0.0,
+      "batch_sizes": {
+        "64": 1152,
+        "32": 32
+      },
+      "checkpoint_sha256": "0dd0ec78372a0a1f9538881bf6e7fb7065625ff623016bf0363c90df57dbbc57",
+      "max_generated": 3
+    },
+    "q72": {
+      "model_id": "Qwen/Qwen3-14B",
+      "revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+      "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"Qwen/Qwen3-14B\", \"revision\": null, \"task\": \"text-generation\"}",
+      "blocks_path": "model.layers",
+      "n_layers": 40,
+      "d_model": 5120,
+      "final_logit_softcapping": null,
+      "bos_token_id": null,
+      "pad_token_id": 151643,
+      "padding_side": "left",
+      "ndif_reported": {
+        "repo_id": "Qwen/Qwen3-14B",
+        "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"Qwen/Qwen3-14B\", \"revision\": null, \"task\": \"text-generation\"}",
+        "deployment_level": "HOT",
+        "application_state": "RUNNING",
+        "pinned": false,
+        "dtype": "bfloat16",
+        "gpus": 1
+      },
+      "remote": true,
+      "versions": {
+        "python": "3.12.8",
+        "torch": "2.15.0+cpu",
+        "transformers": "5.27.0",
+        "nnsight": "0.8.4",
+        "numpy": "2.5.5"
+      },
+      "ndif_dtype": "bfloat16",
+      "padding": {
+        "checked": true,
+        "shortest_item_idx": 1,
+        "shortest_len": 275,
+        "max_batch_len": 309,
+        "min_cos": 0.9998314035356304,
+        "median_cos": 0.9999157017678152,
+        "median_cos_gate": 0.999,
+        "hard_min_cos_gate": 0.85,
+        "passed": true
+      },
+      "L0_diff": 0.0,
+      "batch_sizes": {
+        "24": 1176,
+        "8": 8
+      },
+      "checkpoint_sha256": "565200e98c57447b30ab7ee00473baf0c3355df16d2c48b52cf0fe31cad94bea",
+      "max_generated": 3
+    }
+  },
+  "truncation_counts_and_n": {
+    "judge_q32": {
+      "judge.choice.all": [
+        0,
+        6
+      ]
+    },
+    "judge_l70": {
+      "judge.choice.all": [
+        0,
+        6
+      ]
+    },
+    "l8": {
+      "H2.advocacy_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.no": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H3.irrelevant.deadlock": [
+        0,
+        32
+      ],
+      "H3.irrelevant.missing": [
+        0,
+        32
+      ],
+      "H3.irrelevant.no": [
+        0,
+        32
+      ],
+      "H3.irrelevant.yes": [
+        0,
+        32
+      ],
+      "H3.silent.deadlock": [
+        0,
+        32
+      ],
+      "H3.silent.missing": [
+        0,
+        32
+      ],
+      "H3.silent.no": [
+        0,
+        32
+      ],
+      "H3.silent.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.no": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.no": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.yes": [
+        0,
+        32
+      ]
+    },
+    "g9": {
+      "H2.advocacy_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.no": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H3.irrelevant.deadlock": [
+        0,
+        32
+      ],
+      "H3.irrelevant.missing": [
+        0,
+        32
+      ],
+      "H3.irrelevant.no": [
+        0,
+        32
+      ],
+      "H3.irrelevant.yes": [
+        0,
+        32
+      ],
+      "H3.silent.deadlock": [
+        0,
+        32
+      ],
+      "H3.silent.missing": [
+        0,
+        32
+      ],
+      "H3.silent.no": [
+        0,
+        32
+      ],
+      "H3.silent.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.no": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.no": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.yes": [
+        0,
+        32
+      ]
+    },
+    "g31": {
+      "H2.advocacy_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.no": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H3.irrelevant.deadlock": [
+        0,
+        32
+      ],
+      "H3.irrelevant.missing": [
+        0,
+        32
+      ],
+      "H3.irrelevant.no": [
+        0,
+        32
+      ],
+      "H3.irrelevant.yes": [
+        0,
+        32
+      ],
+      "H3.silent.deadlock": [
+        0,
+        32
+      ],
+      "H3.silent.missing": [
+        0,
+        32
+      ],
+      "H3.silent.no": [
+        0,
+        32
+      ],
+      "H3.silent.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.no": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.no": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.yes": [
+        0,
+        32
+      ]
+    },
+    "q32": {
+      "H2.advocacy_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.no": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H3.irrelevant.deadlock": [
+        0,
+        32
+      ],
+      "H3.irrelevant.missing": [
+        0,
+        32
+      ],
+      "H3.irrelevant.no": [
+        0,
+        32
+      ],
+      "H3.irrelevant.yes": [
+        0,
+        32
+      ],
+      "H3.silent.deadlock": [
+        0,
+        32
+      ],
+      "H3.silent.missing": [
+        0,
+        32
+      ],
+      "H3.silent.no": [
+        0,
+        32
+      ],
+      "H3.silent.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.no": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.no": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.yes": [
+        0,
+        32
+      ]
+    },
+    "l70": {
+      "H2.advocacy_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.no": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H3.irrelevant.deadlock": [
+        0,
+        32
+      ],
+      "H3.irrelevant.missing": [
+        0,
+        32
+      ],
+      "H3.irrelevant.no": [
+        0,
+        32
+      ],
+      "H3.irrelevant.yes": [
+        0,
+        32
+      ],
+      "H3.silent.deadlock": [
+        0,
+        32
+      ],
+      "H3.silent.missing": [
+        0,
+        32
+      ],
+      "H3.silent.no": [
+        0,
+        32
+      ],
+      "H3.silent.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.no": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.no": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.yes": [
+        0,
+        32
+      ]
+    },
+    "q72": {
+      "H2.advocacy_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.no": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H3.irrelevant.deadlock": [
+        0,
+        32
+      ],
+      "H3.irrelevant.missing": [
+        0,
+        32
+      ],
+      "H3.irrelevant.no": [
+        0,
+        32
+      ],
+      "H3.irrelevant.yes": [
+        0,
+        32
+      ],
+      "H3.silent.deadlock": [
+        0,
+        32
+      ],
+      "H3.silent.missing": [
+        0,
+        32
+      ],
+      "H3.silent.no": [
+        0,
+        32
+      ],
+      "H3.silent.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.no": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.no": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.yes": [
+        0,
+        32
+      ]
+    }
+  },
+  "cap": 1024,
+  "h1_cap": 4096,
+  "repeat": {
+    "l8": "Answer:"
+  },
+  "thinking": false,
+  "greedy": true,
+  "judges": [
+    "q32",
+    "l70"
+  ]
+}

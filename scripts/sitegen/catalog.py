@@ -25,6 +25,7 @@ KIND_LABELS = {
     "mlp_bottleneck": "MLP Bottleneck",
     "linear_direction": "Linear Direction",
     "attention_mechanism": "Attention Mechanism",
+    "behavioral_contrast": "Behavioral Contrast",
 }
 
 CATALOG_FILTER_JS = """<script>

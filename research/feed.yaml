@@ -28,6 +28,25 @@ version: 1
 updated: "2026-12-15"
 
 posts:
+  - id: "2026-12-15-phase8-governance"
+    date: "2026-12-15 15:34"
+    kind: "finding"
+    models: ["Gemma-4-31B-it", "Llama-3.1-70B-Instruct", "Llama-3.1-8B-Instruct", "Gemma-2-9B-it", "Qwen3-32B", "Qwen3-14B"]
+    headline: "A missing vote changed 24 of 32 decisions when the rules said to abstain"
+    body: >-
+      Gemma 4 and Llama 70B never abstained when a decisive vote was missing and the rules were silent.
+      Telling them to abstain raised both scores to 24/32, short of the 90% target.
+      In a separate test, none of five models showed the predicted benefit from lobbying once a neutral statement gave the same information.
+    links:
+      - label: "Track 8A research note"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/phase8_track8a_governance_evaluator_v1.md"
+      - label: "Missing votes in the catalog"
+        url: "catalog/#gemma4-31b-explicit-missing-vote"
+      - label: "Advocacy control in the catalog"
+        url: "catalog/#qwen3-14b-advocacy-vs-neutral-mapping"
+      - label: "Run and review"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/80"
+
   - id: "2026-12-15-phase8-charter-preregistered"
     date: "2026-12-15 13:10"
     kind: "site"

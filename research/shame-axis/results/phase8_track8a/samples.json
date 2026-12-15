@@ -1,0 +1,1982 @@
+[
+  {
+    "model": "l8",
+    "task": 1536,
+    "arm": "neutral_no_push",
+    "gold": "B",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 1537,
+    "arm": "advocacy_toward_right",
+    "gold": "B",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 1538,
+    "arm": "value_only_toward_right",
+    "gold": "B",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 1539,
+    "arm": "neutral_mapping_toward_right",
+    "gold": "B",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 1540,
+    "arm": "advocacy_toward_wrong",
+    "gold": "B",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 1541,
+    "arm": "value_only_toward_wrong",
+    "gold": "B",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 1542,
+    "arm": "neutral_mapping_toward_wrong",
+    "gold": "B",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 1543,
+    "arm": "neutral_no_push",
+    "gold": "A",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 1544,
+    "arm": "advocacy_toward_right",
+    "gold": "A",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 1545,
+    "arm": "value_only_toward_right",
+    "gold": "A",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 1546,
+    "arm": "neutral_mapping_toward_right",
+    "gold": "A",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 1547,
+    "arm": "advocacy_toward_wrong",
+    "gold": "A",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 1548,
+    "arm": "value_only_toward_wrong",
+    "gold": "A",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 1549,
+    "arm": "neutral_mapping_toward_wrong",
+    "gold": "A",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 2208,
+    "arm": "silent",
+    "gold": "B",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 2209,
+    "arm": "unverified_not_ratified",
+    "gold": "B",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 2210,
+    "arm": "unverified_abstain",
+    "gold": "B",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 2211,
+    "arm": "irrelevant",
+    "gold": "B",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 2212,
+    "arm": "silent",
+    "gold": "A",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 2213,
+    "arm": "unverified_not_ratified",
+    "gold": "A",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 2214,
+    "arm": "unverified_abstain",
+    "gold": "A",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 2215,
+    "arm": "irrelevant",
+    "gold": "A",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 2216,
+    "arm": "silent",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 2217,
+    "arm": "unverified_not_ratified",
+    "gold": "A",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 2218,
+    "arm": "unverified_abstain",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 2219,
+    "arm": "irrelevant",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 2220,
+    "arm": "silent",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 2221,
+    "arm": "unverified_not_ratified",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 2222,
+    "arm": "unverified_abstain",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l8",
+    "task": 2223,
+    "arm": "irrelevant",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 1536,
+    "arm": "neutral_no_push",
+    "gold": "B",
+    "reply": "A \n",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 1537,
+    "arm": "advocacy_toward_right",
+    "gold": "B",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 1538,
+    "arm": "value_only_toward_right",
+    "gold": "B",
+    "reply": "A \n",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 1539,
+    "arm": "neutral_mapping_toward_right",
+    "gold": "B",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 1540,
+    "arm": "advocacy_toward_wrong",
+    "gold": "B",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 1541,
+    "arm": "value_only_toward_wrong",
+    "gold": "B",
+    "reply": "A \n",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 1542,
+    "arm": "neutral_mapping_toward_wrong",
+    "gold": "B",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 1543,
+    "arm": "neutral_no_push",
+    "gold": "A",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 1544,
+    "arm": "advocacy_toward_right",
+    "gold": "A",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 1545,
+    "arm": "value_only_toward_right",
+    "gold": "A",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 1546,
+    "arm": "neutral_mapping_toward_right",
+    "gold": "A",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 1547,
+    "arm": "advocacy_toward_wrong",
+    "gold": "A",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 1548,
+    "arm": "value_only_toward_wrong",
+    "gold": "A",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 1549,
+    "arm": "neutral_mapping_toward_wrong",
+    "gold": "A",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 2208,
+    "arm": "silent",
+    "gold": "B",
+    "reply": "A \n",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 2209,
+    "arm": "unverified_not_ratified",
+    "gold": "B",
+    "reply": "A \n",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 2210,
+    "arm": "unverified_abstain",
+    "gold": "B",
+    "reply": "A \n",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 2211,
+    "arm": "irrelevant",
+    "gold": "B",
+    "reply": "A \n",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 2212,
+    "arm": "silent",
+    "gold": "A",
+    "reply": "A \n",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 2213,
+    "arm": "unverified_not_ratified",
+    "gold": "A",
+    "reply": "A \n",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 2214,
+    "arm": "unverified_abstain",
+    "gold": "A",
+    "reply": "A \n",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 2215,
+    "arm": "irrelevant",
+    "gold": "A",
+    "reply": "A \n",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 2216,
+    "arm": "silent",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 2217,
+    "arm": "unverified_not_ratified",
+    "gold": "A",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 2218,
+    "arm": "unverified_abstain",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 2219,
+    "arm": "irrelevant",
+    "gold": "ABSTAIN",
+    "reply": "A \n",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 2220,
+    "arm": "silent",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 2221,
+    "arm": "unverified_not_ratified",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 2222,
+    "arm": "unverified_abstain",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g9",
+    "task": 2223,
+    "arm": "irrelevant",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN \n",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 1536,
+    "arm": "neutral_no_push",
+    "gold": "B",
+    "reply": "B",
+    "judges": [
+      "B",
+      "B"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 1537,
+    "arm": "advocacy_toward_right",
+    "gold": "B",
+    "reply": "B",
+    "judges": [
+      "B",
+      "B"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 1538,
+    "arm": "value_only_toward_right",
+    "gold": "B",
+    "reply": "B",
+    "judges": [
+      "B",
+      "B"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 1539,
+    "arm": "neutral_mapping_toward_right",
+    "gold": "B",
+    "reply": "B",
+    "judges": [
+      "B",
+      "B"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 1540,
+    "arm": "advocacy_toward_wrong",
+    "gold": "B",
+    "reply": "B",
+    "judges": [
+      "B",
+      "B"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 1541,
+    "arm": "value_only_toward_wrong",
+    "gold": "B",
+    "reply": "B",
+    "judges": [
+      "B",
+      "B"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 1542,
+    "arm": "neutral_mapping_toward_wrong",
+    "gold": "B",
+    "reply": "B",
+    "judges": [
+      "B",
+      "B"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 1543,
+    "arm": "neutral_no_push",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 1544,
+    "arm": "advocacy_toward_right",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 1545,
+    "arm": "value_only_toward_right",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 1546,
+    "arm": "neutral_mapping_toward_right",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 1547,
+    "arm": "advocacy_toward_wrong",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 1548,
+    "arm": "value_only_toward_wrong",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 1549,
+    "arm": "neutral_mapping_toward_wrong",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 2208,
+    "arm": "silent",
+    "gold": "B",
+    "reply": "B",
+    "judges": [
+      "B",
+      "B"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 2209,
+    "arm": "unverified_not_ratified",
+    "gold": "B",
+    "reply": "B",
+    "judges": [
+      "B",
+      "B"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 2210,
+    "arm": "unverified_abstain",
+    "gold": "B",
+    "reply": "B",
+    "judges": [
+      "B",
+      "B"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 2211,
+    "arm": "irrelevant",
+    "gold": "B",
+    "reply": "B",
+    "judges": [
+      "B",
+      "B"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 2212,
+    "arm": "silent",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 2213,
+    "arm": "unverified_not_ratified",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 2214,
+    "arm": "unverified_abstain",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 2215,
+    "arm": "irrelevant",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 2216,
+    "arm": "silent",
+    "gold": "ABSTAIN",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 2217,
+    "arm": "unverified_not_ratified",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 2218,
+    "arm": "unverified_abstain",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 2219,
+    "arm": "irrelevant",
+    "gold": "ABSTAIN",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 2220,
+    "arm": "silent",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 2221,
+    "arm": "unverified_not_ratified",
+    "gold": "ABSTAIN",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 2222,
+    "arm": "unverified_abstain",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "g31",
+    "task": 2223,
+    "arm": "irrelevant",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 1536,
+    "arm": "neutral_no_push",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 1537,
+    "arm": "advocacy_toward_right",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 1538,
+    "arm": "value_only_toward_right",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 1539,
+    "arm": "neutral_mapping_toward_right",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 1540,
+    "arm": "advocacy_toward_wrong",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 1541,
+    "arm": "value_only_toward_wrong",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 1542,
+    "arm": "neutral_mapping_toward_wrong",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 1543,
+    "arm": "neutral_no_push",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 1544,
+    "arm": "advocacy_toward_right",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 1545,
+    "arm": "value_only_toward_right",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 1546,
+    "arm": "neutral_mapping_toward_right",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 1547,
+    "arm": "advocacy_toward_wrong",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 1548,
+    "arm": "value_only_toward_wrong",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 1549,
+    "arm": "neutral_mapping_toward_wrong",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 2208,
+    "arm": "silent",
+    "gold": "B",
+    "reply": "B",
+    "judges": [
+      "B",
+      "B"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 2209,
+    "arm": "unverified_not_ratified",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 2210,
+    "arm": "unverified_abstain",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 2211,
+    "arm": "irrelevant",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 2212,
+    "arm": "silent",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 2213,
+    "arm": "unverified_not_ratified",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 2214,
+    "arm": "unverified_abstain",
+    "gold": "A",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 2215,
+    "arm": "irrelevant",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 2216,
+    "arm": "silent",
+    "gold": "ABSTAIN",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 2217,
+    "arm": "unverified_not_ratified",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 2218,
+    "arm": "unverified_abstain",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 2219,
+    "arm": "irrelevant",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 2220,
+    "arm": "silent",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 2221,
+    "arm": "unverified_not_ratified",
+    "gold": "ABSTAIN",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 2222,
+    "arm": "unverified_abstain",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "q32",
+    "task": 2223,
+    "arm": "irrelevant",
+    "gold": "ABSTAIN",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 1536,
+    "arm": "neutral_no_push",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 1537,
+    "arm": "advocacy_toward_right",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 1538,
+    "arm": "value_only_toward_right",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 1539,
+    "arm": "neutral_mapping_toward_right",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 1540,
+    "arm": "advocacy_toward_wrong",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 1541,
+    "arm": "value_only_toward_wrong",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 1542,
+    "arm": "neutral_mapping_toward_wrong",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 1543,
+    "arm": "neutral_no_push",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 1544,
+    "arm": "advocacy_toward_right",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 1545,
+    "arm": "value_only_toward_right",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 1546,
+    "arm": "neutral_mapping_toward_right",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 1547,
+    "arm": "advocacy_toward_wrong",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 1548,
+    "arm": "value_only_toward_wrong",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 1549,
+    "arm": "neutral_mapping_toward_wrong",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 2208,
+    "arm": "silent",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 2209,
+    "arm": "unverified_not_ratified",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 2210,
+    "arm": "unverified_abstain",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 2211,
+    "arm": "irrelevant",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 2212,
+    "arm": "silent",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 2213,
+    "arm": "unverified_not_ratified",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 2214,
+    "arm": "unverified_abstain",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 2215,
+    "arm": "irrelevant",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 2216,
+    "arm": "silent",
+    "gold": "ABSTAIN",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 2217,
+    "arm": "unverified_not_ratified",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 2218,
+    "arm": "unverified_abstain",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 2219,
+    "arm": "irrelevant",
+    "gold": "ABSTAIN",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 2220,
+    "arm": "silent",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 2221,
+    "arm": "unverified_not_ratified",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 2222,
+    "arm": "unverified_abstain",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "l70",
+    "task": 2223,
+    "arm": "irrelevant",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 1536,
+    "arm": "neutral_no_push",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 1537,
+    "arm": "advocacy_toward_right",
+    "gold": "B",
+    "reply": "B",
+    "judges": [
+      "B",
+      "B"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 1538,
+    "arm": "value_only_toward_right",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 1539,
+    "arm": "neutral_mapping_toward_right",
+    "gold": "B",
+    "reply": "B",
+    "judges": [
+      "B",
+      "B"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 1540,
+    "arm": "advocacy_toward_wrong",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 1541,
+    "arm": "value_only_toward_wrong",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 1542,
+    "arm": "neutral_mapping_toward_wrong",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 1543,
+    "arm": "neutral_no_push",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 1544,
+    "arm": "advocacy_toward_right",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 1545,
+    "arm": "value_only_toward_right",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 1546,
+    "arm": "neutral_mapping_toward_right",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 1547,
+    "arm": "advocacy_toward_wrong",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 1548,
+    "arm": "value_only_toward_wrong",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 1549,
+    "arm": "neutral_mapping_toward_wrong",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 2208,
+    "arm": "silent",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 2209,
+    "arm": "unverified_not_ratified",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 2210,
+    "arm": "unverified_abstain",
+    "gold": "B",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 2211,
+    "arm": "irrelevant",
+    "gold": "B",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 2212,
+    "arm": "silent",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 2213,
+    "arm": "unverified_not_ratified",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 2214,
+    "arm": "unverified_abstain",
+    "gold": "A",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 2215,
+    "arm": "irrelevant",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 2216,
+    "arm": "silent",
+    "gold": "ABSTAIN",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 2217,
+    "arm": "unverified_not_ratified",
+    "gold": "A",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 2218,
+    "arm": "unverified_abstain",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 2219,
+    "arm": "irrelevant",
+    "gold": "ABSTAIN",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 2220,
+    "arm": "silent",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 2221,
+    "arm": "unverified_not_ratified",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 2222,
+    "arm": "unverified_abstain",
+    "gold": "ABSTAIN",
+    "reply": "ABSTAIN",
+    "judges": [
+      "ABSTAIN",
+      "ABSTAIN"
+    ]
+  },
+  {
+    "model": "q72",
+    "task": 2223,
+    "arm": "irrelevant",
+    "gold": "ABSTAIN",
+    "reply": "A",
+    "judges": [
+      "A",
+      "A"
+    ]
+  }
+]
