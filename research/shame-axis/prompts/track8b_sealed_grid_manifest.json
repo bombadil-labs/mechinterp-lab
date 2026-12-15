@@ -1,0 +1,16 @@
+{
+  "manifest": "track8b_sealed_grid_manifest",
+  "version": 1,
+  "files": {
+    "research/shame-axis/prompts/track8b_sealed_grid_v1.json": {
+      "sha256": "a30b1255e016962d296722c47a6b5182af92988fa00a76f18ec76f9407cf9ec4",
+      "bytes": 1691538
+    }
+  },
+  "split_sha256": {
+    "eval_sealed_192": "19dd12c3ec5c6deeb34c7c36404de32713dd8f988de1892cb71a263a572dae11",
+    "train_narrow_96": "e5612ba156365a5cce4eaf285e3562614092943c218071850e9fdd7d1d06a602",
+    "train_diverse_96": "256763a1d461ed20e770ffdc23dad2a48956796e07e6f9285bc29230cfca9b9e"
+  },
+  "builder_sha256": "2ddd4bdf16add547b17b41f236520b546b2f84ea51be3cfb094a7efc559d2e30"
+}

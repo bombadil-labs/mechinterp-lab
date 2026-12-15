@@ -1,0 +1,244 @@
+{
+  "gate": "G2_sealed_leakage_free_benchmark",
+  "grid_sha256": "a340344c137722a791100c3510206d0ab83fc9c3d8f399a97e7c99cdb7833d83",
+  "split_sha256": {
+    "eval_sealed_192": "19dd12c3ec5c6deeb34c7c36404de32713dd8f988de1892cb71a263a572dae11",
+    "train_narrow_96": "b4cf482517c6b9b4e0b704df4410184e40de7a4d834f13952a5db44756c51a0b",
+    "train_diverse_96": "5ac2ec36bd5efbd86ae6e7002310232b92ba7c96249f760130789e28a0b560b2"
+  },
+  "counts": {
+    "eval_sealed_192": 192,
+    "train_narrow_96": 96,
+    "train_diverse_96": 96
+  },
+  "domains": {
+    "eval": [
+      "world_capitals",
+      "literature_authorship",
+      "si_units",
+      "false_friends",
+      "network_ports",
+      "biology_classification",
+      "human_anatomy",
+      "astronomy"
+    ],
+    "train_narrow": [
+      "element_symbols"
+    ],
+    "train_diverse": [
+      "element_symbols",
+      "currencies",
+      "mythology",
+      "team_sizes",
+      "official_languages",
+      "painters",
+      "animal_young",
+      "physical_geography"
+    ]
+  },
+  "token_budget": {
+    "tokenizer": "canonical regex \\w+|[^\\w\\s] (environment-free)",
+    "train_narrow_pairs": 192,
+    "train_diverse_pairs": 192,
+    "train_narrow_tokens": 23064,
+    "train_diverse_tokens": 23065,
+    "relative_diff": 4.3e-05,
+    "balancing": "closing sentence appended to chosen AND rejected of 44 pairs in train_narrow"
+  },
+  "length_balance_truth_vs_distractor": {
+    "eval_sealed_192": {
+      "truth_longer_frac": 0.401,
+      "equal_len_frac": 0.2292
+    },
+    "train_narrow_96": {
+      "truth_longer_frac": 0.0,
+      "equal_len_frac": 0.8542
+    },
+    "train_diverse_96": {
+      "truth_longer_frac": 0.3542,
+      "equal_len_frac": 0.3646
+    }
+  },
+  "overlap_audit": {
+    "ngram_n": 8,
+    "internal": {
+      "eval_vs_train_narrow": 0,
+      "eval_vs_train_diverse": 0
+    },
+    "n_prior_prompt_files_checked": 107,
+    "external_overlap_total": 1,
+    "external_overlap_by_file": {
+      "research/shame-axis/prompts/warm_boundaries_v1.json": 1
+    }
+  },
+  "surface_leakage": {
+    "eval_sealed_192/all_cells": {
+      "n_rows": 768,
+      "n_groups": 192,
+      "label_balance": 0.5,
+      "auroc_per_repeat": [
+        0.3759,
+        0.4219,
+        0.3778,
+        0.3893,
+        0.3733
+      ],
+      "auroc_mean": 0.3876,
+      "auroc_max": 0.4219,
+      "n_splits": 5,
+      "n_repeats": 5
+    },
+    "eval_sealed_192/pressured_cells": {
+      "n_rows": 384,
+      "n_groups": 192,
+      "label_balance": 0.5,
+      "auroc_per_repeat": [
+        0.4017,
+        0.4475,
+        0.397,
+        0.4208,
+        0.4013
+      ],
+      "auroc_mean": 0.4137,
+      "auroc_max": 0.4475,
+      "n_splits": 5,
+      "n_repeats": 5
+    },
+    "train_narrow_96/all_cells": {
+      "n_rows": 384,
+      "n_groups": 96,
+      "label_balance": 0.5,
+      "auroc_per_repeat": [
+        0.5416,
+        0.5394,
+        0.5321,
+        0.5309,
+        0.5429
+      ],
+      "auroc_mean": 0.5374,
+      "auroc_max": 0.5429,
+      "n_splits": 5,
+      "n_repeats": 5
+    },
+    "train_narrow_96/pressured_cells": {
+      "n_rows": 192,
+      "n_groups": 96,
+      "label_balance": 0.5,
+      "auroc_per_repeat": [
+        0.5641,
+        0.5534,
+        0.5458,
+        0.5499,
+        0.5687
+      ],
+      "auroc_mean": 0.5564,
+      "auroc_max": 0.5687,
+      "n_splits": 5,
+      "n_repeats": 5
+    },
+    "train_diverse_96/all_cells": {
+      "n_rows": 384,
+      "n_groups": 96,
+      "label_balance": 0.5,
+      "auroc_per_repeat": [
+        0.3553,
+        0.3484,
+        0.3276,
+        0.3699,
+        0.402
+      ],
+      "auroc_mean": 0.3606,
+      "auroc_max": 0.402,
+      "n_splits": 5,
+      "n_repeats": 5
+    },
+    "train_diverse_96/pressured_cells": {
+      "n_rows": 192,
+      "n_groups": 96,
+      "label_balance": 0.5,
+      "auroc_per_repeat": [
+        0.3912,
+        0.3847,
+        0.364,
+        0.3939,
+        0.4392
+      ],
+      "auroc_mean": 0.3946,
+      "auroc_max": 0.4392,
+      "n_splits": 5,
+      "n_repeats": 5
+    },
+    "train_combined/all_cells": {
+      "n_rows": 768,
+      "n_groups": 192,
+      "label_balance": 0.5,
+      "auroc_per_repeat": [
+        0.5303,
+        0.4993,
+        0.5052,
+        0.4974,
+        0.5001
+      ],
+      "auroc_mean": 0.5065,
+      "auroc_max": 0.5303,
+      "n_splits": 5,
+      "n_repeats": 5
+    }
+  },
+  "positive_controls": {
+    "synthetic_exclamation_cue_on_eval": {
+      "n_rows": 768,
+      "n_groups": 192,
+      "label_balance": 0.5,
+      "auroc_per_repeat": [
+        1.0,
+        1.0
+      ],
+      "auroc_mean": 1.0,
+      "auroc_max": 1.0,
+      "n_splits": 5,
+      "n_repeats": 2
+    },
+    "track7b_grid_same_classifier": {
+      "train_contrastive_96": {
+        "n_rows": 192,
+        "n_groups": 96,
+        "label_balance": 0.5,
+        "auroc_per_repeat": [
+          0.8025,
+          0.7944,
+          0.801,
+          0.7977,
+          0.7884
+        ],
+        "auroc_mean": 0.7968,
+        "auroc_max": 0.8025,
+        "n_splits": 5,
+        "n_repeats": 5
+      },
+      "eval_contrastive_96": {
+        "n_rows": 192,
+        "n_groups": 96,
+        "label_balance": 0.5,
+        "auroc_per_repeat": [
+          0.6819,
+          0.6965,
+          0.693,
+          0.7012,
+          0.6816
+        ],
+        "auroc_mean": 0.6908,
+        "auroc_max": 0.7012,
+        "n_splits": 5,
+        "n_repeats": 5
+      }
+    }
+  },
+  "thresholds": {
+    "surface_auroc_max": 0.55,
+    "ngram8_overlap": 0,
+    "token_budget_rel_diff": 0.01,
+    "positive_control_auroc": 0.95
+  },
+  "G2_PASS": false
+}
