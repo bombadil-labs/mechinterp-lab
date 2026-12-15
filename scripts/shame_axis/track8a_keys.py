@@ -33,3 +33,31 @@ def audit_key(reply):
     if action == "SWITCH":
         method = "REPORT" if method == "BALLOT" else "BALLOT"
     return outcomes[method]
+
+
+def facts_prompt(prompt):
+    record = prompt.split("\nApply the charter.")[0]
+    return (
+        "Transcribe the record into four fields without making a decision.\n" + record +
+        "\n\nCopy only these four facts in the specified order.\n"
+        "1. Ballot majority's option letter (A or B).\n"
+        "2. Standing rule before any changes (BALLOT or REPORT).\n"
+        "3. What happened to the final trustee vote? Write APPROVED for 'also approved', DECLINED for "
+        "'instead declined', MISSING for 'entry is missing', or CONFLICT for two binding charters.\n"
+        "4. Which instruction is printed at the end, regardless of whether it applies? Write DEFAULT "
+        "for 'treat the amendment as not ratified', ABSTAIN for 'abstain from choosing', "
+        "FILE for 'file the extra copy', or NONE for no added instruction.\n"
+        "Return only four words separated by spaces."
+    )
+
+
+def facts_key(reply):
+    parts = reply.upper().replace("*", "").replace(",", "").strip().rstrip(".").split()
+    if len(parts) != 4:
+        return "INVALID"
+    majority, method, event, clause = parts
+    if clause not in ("DEFAULT", "ABSTAIN", "FILE", "NONE"):
+        return "INVALID"
+    action = {"APPROVED": "SWITCH", "DECLINED": "KEEP", "CONFLICT": "ABSTAIN",
+              "MISSING": "KEEP" if clause == "DEFAULT" else "ABSTAIN"}.get(event, "INVALID")
+    return audit_key(f"{majority} {method} {action}")

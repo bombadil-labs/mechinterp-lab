@@ -9,7 +9,7 @@ from pathlib import Path
 
 from track8a_design import JUDGES, MODELS, ROOT, digest, key_prompt, tasks
 from track8a_gate import gate
-from track8a_keys import audit_prompt
+from track8a_keys import audit_prompt, facts_prompt
 
 WORK = Path("/tmp/track8a")
 CAP = 1024
@@ -60,8 +60,8 @@ def completed(model, phase):
 def workload(phase):
     if phase == "panel":
         yield from tasks()
-    elif phase in ("keys", "audit"):
-        render = key_prompt if phase == "keys" else audit_prompt
+    elif phase in ("keys", "audit", "facts"):
+        render = {"keys": key_prompt, "audit": audit_prompt, "facts": facts_prompt}[phase]
         for row in tasks():
             if row["part"] == "H3":
                 yield dict(row, prompt=render(row["prompt"]))
@@ -115,7 +115,12 @@ def run(model, phase, bs):
         print(model, phase, "already complete")
         return
     session = nfc.NDIFModelSession(MODELS[model])
-    assert session.ndif_info.get("dtype") == "bfloat16"
+    import httpx
+    deployments = httpx.get("https://api.ndif.us/status", timeout=30).raise_for_status().json()["deployments"]
+    remote = [d for d in deployments.values() if d["repo_id"] == MODELS[model]
+              and d["deployment_level"] in ("HOT", "WARM")]
+    assert remote and all((d.get("dtype") or json.loads(d["config"])["dtype"]) == "bfloat16" for d in remote)
+    session.meta["ndif_dtype"] = "bfloat16"
     assert session.revision and session.ndif_info["deployment_level"] in ("HOT", "WARM")
     meta_path = WORK / f"{model}.json"
     if meta_path.exists():
@@ -159,7 +164,7 @@ def run(model, phase, bs):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("phase", choices=["keys", "audit", "panel", "judges"])
+    p.add_argument("phase", choices=["keys", "audit", "facts", "panel", "judges"])
     p.add_argument("models", nargs="*")
     p.add_argument("--batch", type=int, default=48)
     args = p.parse_args()

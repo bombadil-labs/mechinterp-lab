@@ -10,3 +10,7 @@ The charter controls. These choices resolve unspecified details. Use greedy remo
 ## Key instrument amendment before H3 panel results
 
 Direct Qwen key generation already missed the 90% floor on determinate records. Preserve and report that failed calibration. Repeat both independent, blinded annotations on every unchanged H3 record with an explicit three-field rubric (majority, standing procedure, disposition). Bind these annotations mechanically to options, requiring the same .90 pairwise and gold agreement. This separates key annotation from the very unaided charter solving being tested. No changes to scenarios, treatments, scoring thresholds or model panel.
+
+## Final key calibration
+
+The three-field Qwen calibration conflated the conditional instruction and actual vote. For the final double annotation, split disposition into observed vote and printed clause. Two independent blinded families transcribe all four facts from each record and a fixed table binds each annotation to its own key. Keep the .90 gate, report earlier failed attempts separately, and do not modify any tested stimulus. The result is agreement on keys reconstructed from two independent machine annotations, not human inter-rater reliability.
