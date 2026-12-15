@@ -130,7 +130,8 @@ def export():
                                     reply=out["reply"], judges=decisions))
             seen[key] += 1
     save("samples", samples)
-    save("run", dict(meta=meta, keys=keys, truncation_counts_and_n=trunc, cap=CAP, h1_cap=CAP+EXTRA, repeat={m: PREFIX for m in REPEAT},
+    save("key_audit", keys)
+    save("run", dict(meta=meta, truncation_counts_and_n=trunc, cap=CAP, h1_cap=CAP+EXTRA, repeat={m: PREFIX for m in REPEAT},
                      thinking=False, greedy=True, judges=JUDGES))
     # Compact, lossless categorical replies in frozen task order, two indices per task.
     vocab = sorted({v for seq in ledger.values() for pair in seq for v in pair})

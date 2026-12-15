@@ -102,3 +102,16 @@ def test_ledger_reproduces_terminal_summary():
     summary = json.loads((design.OUT / "summary.json").read_text())
     result = study.score(json.loads((design.OUT / "grades.json").read_text()))
     assert result == {k: v for k, v in summary.items() if k != "regex"}
+
+
+def test_two_blinded_span_annotations_reconstruct_keys():
+    audit = json.loads((design.OUT / "key_audit.json").read_text())["spans"]
+    from track8a_keys import spans
+    assert audit["passed"] and min(audit["agreement"].values()) >= .9
+    assert audit["n"] == 512
+    assert set(audit["annotations"]) == set(design.JUDGES)
+    for judge, answers in audit["annotations"].items():
+        by_span = {(kind, passage): val.strip() for kind, passage, val in answers}
+        assert len(by_span) == 24
+        keys = [facts_key(" ".join(by_span[s] for s in spans(r["prompt"]))) for r in design.decision_rows("H3")]
+        assert "".join("U" if k == "ABSTAIN" else k for k in keys) == audit["labels"][judge]

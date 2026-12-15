@@ -147,7 +147,7 @@ def run(model, phase, bs, fallback=False):
     repo = FALLBACK[model] if fallback else MODELS[model]
     if meta_path.exists() and json.loads(meta_path.read_text())["model_id"] != repo:
         raise ValueError("Cannot mix models in a slot")
-    session = nfc.NDIFModelSession(repo)
+    session = nfc.NDIFModelSession(repo, job_timeout=1200)
     import httpx
     deployments = httpx.get("https://api.ndif.us/status", timeout=30).raise_for_status().json()["deployments"]
     remote = [d for d in deployments.values() if d["repo_id"] == repo
