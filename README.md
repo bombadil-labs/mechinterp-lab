@@ -1,4 +1,4 @@
-# model-research
+# MechInterp Lab · Bombadil Labs
 
 An independent, curiosity-driven **mechanistic interpretability lab notebook** and **model-organized circuit catalog** on open language models. Using standard open-source methods from the field — activation patching, linear probing, and pre-trained sparse autoencoders (including Google DeepMind's [Gemma Scope](https://huggingface.co/google/gemma-scope-9b-it-res)) — standalone investigations share one measurement toolkit (`src/lsx`), one set of methodological rules (`CLAUDE.md`), one retraction ledger (`docs/INSTRUMENTS.md`), and one unifying **Model Circuit Catalog** (`research/catalog.yaml`).
 

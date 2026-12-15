@@ -207,7 +207,7 @@ def test_no_built_page_emits_a_link_that_cannot_resolve(tmp_path):
                         "--out", str(tmp_path / "s")], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     out = tmp_path / "s"
-    BLOB = "https://github.com/bombadil-labs/model-research/blob/main/"
+    BLOB = "https://github.com/bombadil-labs/mechinterp-lab/blob/main/"
     bad = []
     for page in out.rglob("*.html"):
         for href in re.findall(r'href="([^"]+)"', page.read_text()):

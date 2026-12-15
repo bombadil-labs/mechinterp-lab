@@ -19,7 +19,7 @@ from sitegen.feed import (  # noqa: E402
 )
 
 FEED_PATH = ROOT / "research" / "feed.yaml"
-BLOB_PREFIX = "https://github.com/bombadil-labs/model-research/blob/main/"
+BLOB_PREFIX = "https://github.com/bombadil-labs/mechinterp-lab/blob/main/"
 
 
 def test_feed_schema_and_chronology():

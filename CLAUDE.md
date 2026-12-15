@@ -1,4 +1,4 @@
-# model-research
+# MechInterp Lab · Bombadil Labs
 
 Activation-level research on transformer internals. Several independent research lines share one
 measurement toolkit (`src/lsx`), one set of rules (below), and one retraction ledger
@@ -65,6 +65,10 @@ Line code depends on the core, never the other way round, and never on another l
   `../model-research/.venv312` — CPU-only torch + `nnsight >= 0.8.4` — for NDIF). Point `HF_HOME`
   at `/home/mykola/bombadil-labs/model-research/cache/hf` (tokenizer/config JSONs only — never pull
   `.safetensors` weights locally) and `HF_HUB_DISABLE_XET=1`.
+- **Local disk constraint & worktree cleanup-on-merge (2026-12-15):** This machine runs in WSL2 on
+  a 500 GB host SSD with ~50 GB physical free space (`df -h` reports the ~1 TB virtual VHDX ceiling,
+  not real host free space). Immediately after squash-merging or cancelling any delegated worktree,
+  remove it via `git worktree remove <path>` + `git worktree prune` so active worktrees stay <= 4.
 - **Historical local-hardware note (2026-09-22 – 2026-12-08):** Pre-2026-09-22 local runs used a
   cloud CPU box (float32); 2026-09-22 through 2026-12-08 local 2B baselines ran on this machine's
   WSL2 RTX 3060 Ti (8 GB VRAM, `bf16` `cuda`) and record their device in committed artifacts.
