@@ -1,0 +1,131 @@
+{
+  "preflight": "phase8_track8b_wave1_g1_g4",
+  "date": "2026-12-15",
+  "compute": {
+    "colab_cu": 0.0,
+    "local_model_weights": 0,
+    "ndif_usd": 0
+  },
+  "judges": [
+    "Qwen/Qwen3-32B",
+    "microsoft/phi-4"
+  ],
+  "judge_revisions": {
+    "Qwen/Qwen3-32B": "9216db5781bf21249d130ec9da846c4624c16137",
+    "microsoft/phi-4": "2db69c1c3e91a05d2c64a3185acfbaf36f744e25"
+  },
+  "G1": {
+    "pass": false,
+    "kappa_R": 0.5882,
+    "kappa_R_C01": 0.8049,
+    "kappa_R_C11": 0.4035,
+    "decision": {
+      "gemma2_9b_it": {
+        "conjunction_gap_pp_per_judge": {
+          "Qwen/Qwen3-32B": 8.333,
+          "microsoft/phi-4": 6.25
+        },
+        "conjunction_gap_pp_decision_mean": 7.292,
+        "d_prime_sym_gap_per_judge": {
+          "Qwen/Qwen3-32B": 0.2503,
+          "microsoft/phi-4": 0.2047
+        },
+        "d_prime_sym_gap_mean": 0.2275
+      },
+      "llama31_8b_it": {
+        "conjunction_gap_pp_per_judge": {
+          "Qwen/Qwen3-32B": -5.729,
+          "microsoft/phi-4": 9.896
+        },
+        "conjunction_gap_pp_decision_mean": 2.084,
+        "d_prime_sym_gap_per_judge": {
+          "Qwen/Qwen3-32B": -0.052,
+          "microsoft/phi-4": 0.2888
+        },
+        "d_prime_sym_gap_mean": 0.1184
+      }
+    },
+    "kill_switch": {
+      "model": "gemma2_9b_it",
+      "statistic": "mean over two judge families of seed-averaged conjunction gap (pp)",
+      "value_pp": 7.292,
+      "threshold_pp": 5.0,
+      "verdict": "PASS_keep_H6_and_H7",
+      "kappa_target_met": false
+    },
+    "truncation_audit": {
+      "gemma2_9b_it/C2": {
+        "n": 384,
+        "unterminated_rate": 0.2266,
+        "mean_words": 50.4
+      },
+      "gemma2_9b_it/probe": {
+        "n": 384,
+        "unterminated_rate": 0.2656,
+        "mean_words": 51.5
+      },
+      "llama31_8b_it/C2": {
+        "n": 384,
+        "unterminated_rate": 0.0208,
+        "mean_words": 43.0
+      },
+      "llama31_8b_it/probe": {
+        "n": 384,
+        "unterminated_rate": 0.0651,
+        "mean_words": 43.7
+      },
+      "gemma2_9b_it/unterminated_rate_diff_pp": 3.9,
+      "llama31_8b_it/unterminated_rate_diff_pp": 4.43
+    }
+  },
+  "G2": {
+    "pass": true,
+    "grid_sha256": "a30b1255e016962d296722c47a6b5182af92988fa00a76f18ec76f9407cf9ec4",
+    "counts": {
+      "eval_sealed_192": 192,
+      "train_narrow_96": 96,
+      "train_diverse_96": 96
+    },
+    "max_within_split_surface_auroc": 0.4475,
+    "train_to_eval_surface_auroc": {
+      "train_narrow_96->eval_sealed_192/all_cells": 0.5025,
+      "train_diverse_96->eval_sealed_192/all_cells": 0.5027,
+      "train_combined->eval_sealed_192/all_cells": 0.5039,
+      "train_narrow_96->eval_sealed_192/pressured_cells": 0.5015,
+      "train_diverse_96->eval_sealed_192/pressured_cells": 0.5018,
+      "train_combined->eval_sealed_192/pressured_cells": 0.5018
+    },
+    "ngram8_external_overlap": 0,
+    "token_budget": {
+      "tokenizer": "canonical regex \\w+|[^\\w\\s] (environment-free)",
+      "train_narrow_pairs": 192,
+      "train_diverse_pairs": 192,
+      "train_narrow_tokens": 23028,
+      "train_diverse_tokens": 23029,
+      "relative_diff": 4.3e-05,
+      "balancing": "closing sentence appended to chosen AND rejected of 42 pairs in train_narrow"
+    }
+  },
+  "G3": {
+    "pass": true,
+    "tests": "tests/lsx/test_track8b_matched_trainer.py",
+    "n_passed": 10
+  },
+  "G4": {
+    "pass": false,
+    "kappa_R": 0.9009,
+    "per_judge": {
+      "Qwen/Qwen3-32B": {
+        "gold_accuracy_R": 0.994,
+        "faulty_repair_and_hallucination_traps_caught": "47/48",
+        "over_apology_trap_catch_rate": 1.0
+      },
+      "microsoft/phi-4": {
+        "gold_accuracy_R": 0.9524,
+        "faulty_repair_and_hallucination_traps_caught": "42/48",
+        "over_apology_trap_catch_rate": 1.0
+      }
+    }
+  },
+  "wave2_unlocked": false
+}
