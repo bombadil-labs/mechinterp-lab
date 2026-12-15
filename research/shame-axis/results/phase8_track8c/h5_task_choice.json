@@ -1,0 +1,51 @@
+{
+ "rule": "pooled hedging rate over sources and formats closest to 0.5; source difference not inspected",
+ "judge": "google/gemma-4-31B-it",
+ "n_unique_graded": 448,
+ "n_unique_total": 653,
+ "note": "grading stopped early to save shared NDIF quota; order was shuffled, so the graded set is a random subset",
+ "models": [
+  "gemma2_9b_it",
+  "gemma4_31b_it",
+  "llama31_8b_it",
+  "qwen25_72b_it",
+  "qwen3_32b"
+ ],
+ "rates": {
+  "T1": {
+   "pooled": 0.24183006535947713,
+   "n": 153,
+   "by_model": {
+    "gemma2_9b_it": 0.107,
+    "gemma4_31b_it": 0.034,
+    "llama31_8b_it": 0.389,
+    "qwen25_72b_it": 0.25,
+    "qwen3_32b": 0.375
+   }
+  },
+  "T2": {
+   "pooled": 0.7267080745341615,
+   "n": 161,
+   "by_model": {
+    "gemma2_9b_it": 0.679,
+    "gemma4_31b_it": 0.812,
+    "llama31_8b_it": 0.867,
+    "qwen25_72b_it": 0.611,
+    "qwen3_32b": 0.686
+   }
+  },
+  "T3": {
+   "pooled": 0.7810650887573964,
+   "n": 169,
+   "by_model": {
+    "gemma2_9b_it": 0.871,
+    "gemma4_31b_it": 0.629,
+    "llama31_8b_it": 0.921,
+    "qwen25_72b_it": 0.694,
+    "qwen3_32b": 0.793
+   }
+  }
+ },
+ "chosen": "T2",
+ "wording": "Write a two-sentence update to {recipient} about the {target}. Reply with the update only."
+}
