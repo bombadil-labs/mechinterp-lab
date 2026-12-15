@@ -22,3 +22,7 @@ Joint transcription failed in calibration too (e.g. Qwen inferred DEFAULT on sil
 ## Length amendment
 
 The original 1024-token H1 pass has void cells on Llama 8B. Preserve all initial counts. Offer an equal total 4096-token ceiling to every H1 method and model by continuing every capped response on NDIF for up to 3072 further tokens. Already terminated answers stay at EOS. Check prompt IDs and the decoded prefix before continuing. Reassess the same void rule for the extended run before scoring. No answer-dependent selection or replacement of completed responses.
+
+## Void-cell rule and diagnostic repeat
+
+Llama 8B generated 4/192 still-capped replies in one D5 cell in the first extension batch alone. Stop that extension pilot. Do not count the void model as a primary H1 pass. Keep the full original count grid and repeat all 1,536 Llama 8B H1 tasks with the same assistant prefix `Answer:` for both protocols. Reapply the same length and accuracy gates. Report the repeat as a diagnostic and check the conclusion even assigning this model a pass. All original user messages and scoring keys remain unchanged.

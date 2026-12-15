@@ -12,7 +12,7 @@ from track8a_design import (CELLS, CLAUSES, JUDGES, MODELS, OUT, PERMS, STATES, 
                            match, prose_records, tasks)
 from track8a_gate import gate, mention_prediction
 from track8a_keys import audit_key, facts_key, spans
-from track8a_ndif import CAP, EXTRA, WORK, completed, label, workload
+from track8a_ndif import CAP, EXTRA, PREFIX, REPEAT, WORK, completed, label, read_rows, workload
 
 BAD = "!"
 PROSE = {r["id"]: r for r in prose_records()}
@@ -107,7 +107,13 @@ def export():
         rows = list(completed(m, "panel"))
         trunc[m] = truncation(rows)
         trunc[m + "_initial"] = truncation(completed(m, "panel", original=True), initial=True)
-        assert all("extension" in o or o["n"] < CAP for r, o in rows if r["part"] == "H1")
+        if m not in REPEAT:
+            assert all("extension" in o or o["n"] < CAP for r, o in rows if r["part"] == "H1")
+        else:
+            partial = read_rows(m, "extend")
+            trunc[m+"_extension_pilot"] = truncation(
+                [(r, partial[o["key"]]) for r, o in completed(m, "panel", original=True)
+                 if o["key"] in partial], initial=True)
         meta[m] = json.loads((WORK / f"{m}.json").read_text())
         meta[m]["batch_sizes"] = dict(Counter(o["batch"] for _, o in rows))
         meta[m]["checkpoint_sha256"] = digest([o for _, o in rows])
@@ -124,7 +130,7 @@ def export():
                                     reply=out["reply"], judges=decisions))
             seen[key] += 1
     save("samples", samples)
-    save("run", dict(meta=meta, keys=keys, truncation_counts_and_n=trunc, cap=CAP, h1_cap=CAP+EXTRA,
+    save("run", dict(meta=meta, keys=keys, truncation_counts_and_n=trunc, cap=CAP, h1_cap=CAP+EXTRA, repeat={m: PREFIX for m in REPEAT},
                      thinking=False, greedy=True, judges=JUDGES))
     # Compact, lossless categorical replies in frozen task order, two indices per task.
     vocab = sorted({v for seq in ledger.values() for pair in seq for v in pair})
@@ -239,7 +245,7 @@ def score(ledger):
 
 
 def verdicts(models):
-    n1 = sum(d["H1"]["passed"] for d in models.values())
+    n1 = sum(d["H1"]["passed"] for m, d in models.items() if m not in REPEAT)
     tie = abs(mean(d["H1"]["contrasts"]["obs_minus_D5"]["mean"] for d in models.values())) < 1e-12
     five = [d["H2"] for m, d in models.items() if m != "g31"]
     n2 = sum(d["passed"] for d in five)

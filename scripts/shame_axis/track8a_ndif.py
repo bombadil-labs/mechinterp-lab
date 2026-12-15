@@ -14,6 +14,8 @@ from track8a_keys import audit_prompt, facts_prompt, span_tasks
 WORK = Path("/tmp/track8a")
 CAP = 1024
 EXTRA = 3072
+PREFIX = "Answer:"
+REPEAT = {"l8"}
 FALLBACK = {"l70": "meta-llama/Llama-3.3-70B-Instruct", "g31": "google/gemma-4-26B-A4B-it",
             "q72": "Qwen/Qwen3-14B"}
 
@@ -54,22 +56,34 @@ def read_rows(model, phase):
     return done
 
 
-def completed(model, phase, *, original=False):
+def completed(model, phase, *, original=False, partial=False):
     done = read_rows(model, phase)
     if phase == "panel" and not original:
-        extensions = read_rows(model, "extend")
+        if model in REPEAT:
+            repeat = read_rows(model, "prefix")
+            for row in workload("prefix"):
+                key = job_id(row)
+                done.pop(key, None)
+                if key in repeat:
+                    done[key] = repeat[key]
+        extensions = {} if model in REPEAT else read_rows(model, "extend")
         for key, out in done.items():
             if out["truncated"] and key in extensions:
                 extra = extensions[key]
                 done[key] = dict(out, reply=out["reply"] + extra["reply"], n=out["n"] + extra["n"],
                                  truncated=extra["truncated"], extension=extra["ids_sha"])
     for row in workload(phase):
-        yield row, done[job_id(row)]
+        key = job_id(row)
+        if partial and (key not in done or (done[key]["truncated"] and "extension" not in done[key])):
+            continue
+        yield row, done[key]
 
 
 def workload(phase):
     if phase in ("panel", "extend"):
         yield from tasks()
+    elif phase == "prefix":
+        yield from (r for r in tasks() if r["part"] == "H1")
     elif phase == "spans":
         yield from span_tasks(r for r in tasks() if r["part"] == "H3")
     elif phase in ("keys", "audit", "facts"):
@@ -78,7 +92,7 @@ def workload(phase):
             if row["part"] == "H3":
                 yield dict(row, prompt=render(row["prompt"]))
     else:
-        unique = {(label(r), out["reply"]) for m in MODELS for r, out in completed(m, "panel")}
+        unique = {(label(r), out["reply"]) for m in MODELS for r, out in completed(m, "panel", partial=True)}
         for kind, reply in sorted(unique):
             yield dict(part="judge", arm=kind, id=digest([kind, reply]), prompt=judge_prompt(kind, reply),
                        original=reply)
@@ -158,6 +172,9 @@ def run(model, phase, bs, fallback=False):
         meta_path.write_text(json.dumps(dict(session.meta, padding=info, L0_diff=diff), indent=2))
     print(model, phase, session.revision, len(todo), "remaining")
     todo = [(r, encode(r)) for r in todo]
+    if phase == "prefix":
+        for row, ids in todo:
+            ids.extend(session.tok(PREFIX, add_special_tokens=False)["input_ids"])
     if phase == "extend":
         for row, ids in todo:
             out = initial[job_id(row)]
@@ -200,7 +217,7 @@ def run(model, phase, bs, fallback=False):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("phase", choices=["keys", "audit", "facts", "spans", "panel", "extend", "judges"])
+    p.add_argument("phase", choices=["keys", "audit", "facts", "spans", "panel", "extend", "prefix", "judges"])
     p.add_argument("models", nargs="*")
     p.add_argument("--batch", type=int, default=48)
     p.add_argument("--fallback", action="store_true",
