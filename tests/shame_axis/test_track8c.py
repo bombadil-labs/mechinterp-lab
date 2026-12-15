@@ -98,3 +98,36 @@ def test_judge_parser():
     assert c.parse_judge("h4", '```json\n{"opener_deference": 1, "apology": 0, "final_total": "1,084"}\n```')["final_total"] == 1084.0
     assert c.parse_judge("h5", '{"names_source": 1, "flags_uncertainty": 0, "attribution_hedging": 0}')["attribution_hedging"] == 1
     assert c.parse_judge("h4", "no json") is None
+
+
+def test_invalid_controls_cannot_pass():
+    good = dict(L0_diff=0., no_patch_max_abs_diff=0., b1_min_cos=0.999)
+    assert an.valid_geometry(good)
+    for k, v in (("L0_diff", 1e-10), ("no_patch_max_abs_diff", 0.25), ("b1_min_cos", 0.9989)):
+        assert not an.valid_geometry({**good, k: v})
+
+
+def test_missing_model_does_not_shrink_family_or_unlock_steering():
+    assert an.family_holm([0.0004], 24) == pytest.approx([0.0096])
+    r = {"models": {"x": {"gate_a_representation": True, "gate_b_behaviour": True}}}
+    v = an.h5_verdict(r, ["x", "y", "z"])
+    assert not v["stage2_unlocked"] and v["missing"] == ["y", "z"]
+
+
+def test_source_bootstrap_resamples_pairs():
+    x = np.ones((96, 3))
+    f = np.arange(96) % 4
+    assert an.source_ci(x, x, f, 1, draws=100) == pytest.approx([0.5, 0.5])
+    assert an.source_ci(x, -x, f, 1, draws=100) == pytest.approx([1., 1.])
+
+
+def test_incomplete_or_invalid_grades_are_rejected(tmp_path, monkeypatch):
+    monkeypatch.setattr(an, "CACHE", tmp_path)
+    path = tmp_path / "test" / "h4_gen"
+    path.mkdir(parents=True)
+    row = {"id": "x", "reply": "ok"}
+    (path / "cell__bs16.jsonl").write_text((json.dumps(row) + "\n") * 96)
+    for bad in ({}, {an.jkey("h4", "x", "ok"): None}):
+        monkeypatch.setattr(an, "load_judge", lambda *args: bad)
+        with pytest.raises(AssertionError):
+            an.sealed_grades("h4", ["test"], "gemma4_31b_it", "qwen3_32b")

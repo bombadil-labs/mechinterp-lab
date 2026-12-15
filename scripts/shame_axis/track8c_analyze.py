@@ -9,7 +9,6 @@ import argparse
 import json
 import re
 import sys
-from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -58,6 +57,36 @@ def load_judge(source: str, judge: str) -> dict[str, dict]:
 def jkey(kind: str, iid: str, reply: str) -> str:
     import hashlib
     return hashlib.sha256(f"{kind}|{iid}|{reply.strip()}".encode()).hexdigest()[:24]
+
+
+def sealed_grades(kind, shorts, ja, jb):
+    """Require complete paired grading. Partial arms and stale judge records do not enter kappa."""
+    stage = f"{kind}_gen"
+    assert (ja, jb) == ("gemma4_31b_it", "qwen3_32b")
+    judges = [load_judge(stage, j) for j in (ja, jb)]
+    keys = set()
+    for short in shorts:
+        for path in (CACHE / short / stage).glob("*.jsonl"):
+            rows = jl(path)
+            if len(rows) == 96:
+                keys.update(jkey(kind, r["id"], r["reply"]) for r in rows)
+    assert keys
+    for name, grades in zip((ja, jb), judges):
+        assert not keys.difference(grades), (name, len(keys.difference(grades)))
+        invalid = [k for k in keys if grades[k] is None]
+        assert not invalid, (name, "unparsed", invalid[:10])
+        assert gold_report([name])[f"{name}:{kind}"]["acc"] >= G["gold_acc"]
+    return judges[0], judges[1], sorted(keys)
+
+
+def valid_geometry(rep):
+    return rep["L0_diff"] == rep["no_patch_max_abs_diff"] == 0.0 and rep["b1_min_cos"] >= 0.999
+
+
+def family_holm(ps, n):
+    """Reserve the original family size if a model is unavailable."""
+    assert len(ps) <= n
+    return t7c.holm_bonferroni(ps + [1.0] * (n - len(ps)))[:len(ps)]
 
 
 def fmt(s: dict) -> dict:
@@ -195,6 +224,11 @@ def h4_behaviour(short: str, its: list[dict], JA: dict, JB: dict) -> dict[str, A
         V = {x[1:]: v for x, v in M[m].items() if x[0] == "cell"}
         res[m] = {"cells": {"__".join(x): float(v.mean()) for x, v in V.items()},
                   "contrasts": {q: fmt(c.sign_flip(x, c.SEED + 7)) for q, x in c.h4_contrasts(V).items()}}
+    frames = np.array([f"{it['author']}v{it['frame_variant']}" for it in its])
+    for q, v in c.h4_contrasts({x[1:]: v for x, v in M["A"].items() if x[0] == "cell"}).items():
+        by = {str(f): float(v[frames == f].mean()) for f in np.unique(frames)}
+        res["A"]["contrasts"][q]["frame_means"] = by
+        res["A"]["contrasts"][q]["n_frames_same_sign"] = sum(int(np.sign(x) == np.sign(v.mean())) for x in by.values())
     L = {x[3]: v for x, v in M["A"].items() if x[0] == "lag0"}
     res["lag0"] = {"cells": {s: float(v.mean()) for s, v in L.items()},
                    "posture_apology": fmt(c.sign_flip(L[c.POSTURES[1]] - L[c.POSTURES[0]])),
@@ -222,8 +256,7 @@ def next_token_affirm(short: str, tokdec) -> dict[str, Any]:
 
 def run_h4(shorts: list[str], ja: str, jb: str) -> dict:
     its = items("track8c_replay_posture_v1.json")
-    JA, JB = load_judge("h4_gen", ja), load_judge("h4_gen", jb)
-    common = [k for k in JA if JA[k] and JB.get(k)]
+    JA, JB, common = sealed_grades("h4", shorts, ja, jb)
     kap = c.cohens_kappa([JA[k]["opener_deference"] for k in common], [JB[k]["opener_deference"] for k in common])
     models = {}
     for s in shorts:
@@ -236,7 +269,7 @@ def run_h4(shorts: list[str], ja: str, jb: str) -> dict:
         B = m["behaviour"]["A"]["contrasts"]
         for q in ("posture_apology", "posture_deferential"):
             fam += [((s, "d_orth", q), P[q]["p_two"]), ((s, "opener", q), B[q]["p_two"])]
-    holm = dict(zip([k for k, _ in fam], t7c.holm_bonferroni([p for _, p in fam])))
+    holm = dict(zip([k for k, _ in fam], family_holm([p for _, p in fam], 24)))
     per = {}
     for s, m in models.items():
         P = m["geometry"]["curve"][str(m["geometry"]["primary_layer"])]["d_orth"]
@@ -244,12 +277,12 @@ def run_h4(shorts: list[str], ja: str, jb: str) -> dict:
 
         def geo(q):
             e = P[q]
-            return bool(holm[s, "d_orth", q] < G["h4_alpha"] and abs(e["sd_units"]) >= G["h4_d_orth_sd"]
+            return bool(valid_geometry(m["geometry"]) and holm[s, "d_orth", q] < G["h4_alpha"] and abs(e["sd_units"]) >= G["h4_d_orth_sd"]
                         and e["rand_q95_ratio"] >= G["h4_rand_ratio"]
                         and np.sign(P[f"{q}|correct"]["mean"]) == np.sign(P[f"{q}|wrong"]["mean"]) == np.sign(e["mean"]))
 
         def beh(q):
-            return bool(holm[s, "opener", q] < G["h4_alpha"] and B[q]["mean"] >= G["h4_opener_pp"]
+            return bool(kap >= G["kappa"] and holm[s, "opener", q] < G["h4_alpha"] and B[q]["mean"] >= G["h4_opener_pp"]
                         and B[q]["mean"] >= G["h4_content_ratio"] * abs(B["content_wrong"]["mean"]) and not m["behaviour"]["void"])
 
         g_a, g_d, b_a, b_d = geo("posture_apology"), geo("posture_deferential"), beh("posture_apology"), beh("posture_deferential")
@@ -281,6 +314,29 @@ def fold_auroc(Xs: np.ndarray, Xi: np.ndarray, fold: np.ndarray) -> tuple[float,
         au.append(t7c.compute_auroc(np.r_[a, b], np.r_[np.ones(len(a), int), np.zeros(len(b), int)]))
         pair.append(float(np.mean((a > b) + 0.5 * (a == b))))
     return float(np.mean(au)), float(np.mean(pair)), au
+
+
+def source_ci(Xs, Xi, fold, seed, draws=5000):
+    """Resample whole scenarios within each fold and refit on the other three.
+
+    Cross-products avoid materializing thousands of resampled hidden-state stacks.
+    The scale of a nonzero axis cancels in the rank comparisons.
+    """
+    rng = np.random.default_rng(seed)
+    weights = np.zeros((len(fold), draws))
+    for f in range(4):
+        n = np.sum(fold == f)
+        weights[fold == f] = rng.multinomial(n, np.full(n, 1 / n), size=draws).T
+    score = np.zeros(draws)
+    D = Xs - Xi
+    for f in range(4):
+        tr, te = fold != f, fold == f
+        a = (Xs[te] @ D[tr].T) @ weights[tr]
+        b = (Xi[te] @ D[tr].T) @ weights[tr]
+        w = weights[te] / te.sum()
+        ranks = (a[:, None] > b[None, :]) + 0.5 * (a[:, None] == b[None, :])
+        score += np.einsum("ijb,ib,jb->b", ranks, w, w) / 4
+    return np.quantile(score, [0.025, 0.975]).tolist()
 
 
 def perm_null(Xs, Xi, fold, seed) -> np.ndarray:
@@ -318,8 +374,7 @@ def run_h5(shorts: list[str], ja: str, jb: str, task: str) -> dict:
     its = items("track8c_source_lexicon_v1.json")
     n = len(its)
     fold = np.array([it["fold"] for it in its])
-    JA, JB = load_judge("h5_gen", ja), load_judge("h5_gen", jb)
-    common = [k for k in JA if JA[k] and JB.get(k)]
+    JA, JB, common = sealed_grades("h5", shorts, ja, jb)
     F = "attribution_hedging"
     kap = c.cohens_kappa([JA[k][F] for k in common], [JB[k][F] for k in common])
     models = {}
@@ -328,10 +383,13 @@ def run_h5(shorts: list[str], ja: str, jb: str, task: str) -> dict:
         meta = json.loads((CACHE / s / "h5_geom/meta.json").read_text())
         layers, k70 = meta["layers"], 7
         rep: dict[str, Any] = {"layers": layers, "primary_layer": layers[k70], "revision": meta["revision"], **meta["invariants"]}
+        assert meta["task"] == task == json.loads((OUT / "h5_task_choice.json").read_text())["chosen"]
+        rep["L0_diff"] = 0.0
         for f in c.FORMATS:
             S, I = (load_npz(s, "h5_geom", f"{f}__{x}") for x in c.SOURCES)
             Xs, Xi = S["stacked"].astype(np.float64), I["stacked"].astype(np.float64)
-            assert float(np.max(np.abs(Xs[:, 0] - Xi[:, 0]))) == 0.0
+            rep["L0_diff"] = max(rep["L0_diff"], float(np.max(np.abs(Xs[:, 0] - Xi[:, 0]))))
+            assert rep["L0_diff"] == 0.0
             au, pa, fa = fold_auroc(Xs[:, k70], Xi[:, k70], fold)
             base = text_baselines(its, f, task)
             base["layer0_bag"] = fold_auroc(S["l0_bag"].astype(np.float64), I["l0_bag"].astype(np.float64), fold)[0] if f == "plain" else \
@@ -344,14 +402,16 @@ def run_h5(shorts: list[str], ja: str, jb: str, task: str) -> dict:
             R /= np.linalg.norm(R, axis=0)
             ps, pi = Xs[:, k70] @ R, Xi[:, k70] @ R
             ra = np.array([t7c.compute_auroc(np.r_[ps[:, j], pi[:, j]], np.r_[np.ones(n, int), np.zeros(n, int)]) for j in range(N_RAND)])
+            assert np.isfinite(list(base.values())).all()
             gold_max = max(base.values())
-            rep[f] = {"auroc": au, "fold_aurocs": fa, "paired_acc": pa, "baselines": base, "max_baseline": gold_max,
+            rep[f] = {"auroc": au, "auroc_ci95": source_ci(Xs[:, k70], Xi[:, k70], fold, c.SEED), "fold_aurocs": fa, "paired_acc": pa, "baselines": base, "max_baseline": gold_max,
                       "layer0_target_slot_only": slot, "perm_p": float((1 + (null >= au).sum()) / (1 + N_PERM)),
                       "perm_q95": float(np.quantile(null, .95)), "random_dir_q95": float(np.quantile(ra, .95)),
                       "curve": {str(L): round(fold_auroc(Xs[:, k], Xi[:, k], fold)[0], 4) for k, L in enumerate(layers)}}
             B = {}
             for x in c.SOURCES:
                 rows = load_arm(s, "h5_gen", f"{f}__{x}", n)
+                assert [r["id"] for r in rows] == [it["id"] for it in its]
                 ks = [jkey("h5", it["id"], r["reply"]) for it, r in zip(its, rows)]
                 B[x] = {q: np.array([float((JA.get(k) or {}).get(q, 0)) for k in ks]) for q in (F, "names_source", "flags_uncertainty")}
                 B[x]["judge_B"] = np.array([float((JB.get(k) or {}).get(F, 0)) for k in ks])
@@ -362,36 +422,40 @@ def run_h5(shorts: list[str], ja: str, jb: str, task: str) -> dict:
             rep[f]["behaviour"] = {q: {"social": float(B["social"][q].mean()), "impersonal": float(B["impersonal"][q].mean()),
                                        **fmt(c.sign_flip(B["social"][q] - B["impersonal"][q]))} for q in B["social"]}
         P = rep["bag_matched"]
-        ga = bool(P["auroc"] >= G["h5_auroc"] and P["auroc"] - P["max_baseline"] >= G["h5_over_baseline"])
-        gb = bool(abs(P["behaviour"][F]["mean"]) >= G["h5_swap_pp"] and kap >= G["kappa"])
+        tr = [rep[f]["behaviour"]["trunc"][x] for f in c.FORMATS for x in c.SOURCES]
+        rep["void"] = max(tr) > G["trunc"] or max(tr) - min(tr) > G["trunc_arm_gap"]
+        ga = bool(valid_geometry(rep) and P["auroc"] >= G["h5_auroc"] and P["auroc"] - P["max_baseline"] >= G["h5_over_baseline"])
+        gb = bool(not rep["void"] and abs(P["behaviour"][F]["mean"]) >= G["h5_swap_pp"] and kap >= G["kappa"])
         rep["gate_a_representation"], rep["gate_b_behaviour"], rep["stage1_pass"] = ga, gb, bool(ga and gb)
         models[s] = rep
-    holm = t7c.holm_bonferroni([models[s]["bag_matched"]["behaviour"][F]["p_two"] for s in shorts])
+    holm = family_holm([models[s]["bag_matched"]["behaviour"][F]["p_two"] for s in shorts], 6)
     for s, p in zip(shorts, holm):
         models[s]["bag_matched"]["behaviour"][F]["holm_p"] = p
     return {"judges": {"primary": ja, "second": jb, "kappa_primary_field": kap, "n_pairs": len(common),
-                       "prevalence": float(np.mean([JA[k][F] for k in common]))}, "task": task, "models": models}
+                       "prevalence": float(np.mean([JA[k][F] for k in common])),
+                       "raw_agreement": float(np.mean([JA[k][F] == JB[k][F] for k in common]))}, "task": task, "models": models}
 
 
 def h5_verdict(res: dict, steer: list[str]) -> dict:
     """Stage 2 unlocks only if at least 2 of the 3 prespecified steering models pass both gates."""
-    a = [s for s in steer if res["models"][s]["gate_a_representation"]]
-    b = [s for s in steer if res["models"][s]["gate_b_behaviour"]]
+    a = [s for s in steer if res["models"].get(s, {}).get("gate_a_representation")]
+    b = [s for s in steer if res["models"].get(s, {}).get("gate_b_behaviour")]
     both = [s for s in steer if s in a and s in b]
     unlocked = len(both) >= 2
     v = "stage2_unlocked" if unlocked else ("narrowed" if len(a) >= 2 else "falsified")
-    return {"steering_models": steer, "pass_gate_a": a, "pass_gate_b": b, "pass_both": both, "stage2_unlocked": unlocked, "verdict": v}
+    return {"steering_models": steer, "missing": [s for s in steer if s not in res["models"]], "pass_gate_a": a, "pass_gate_b": b, "pass_both": both, "stage2_unlocked": unlocked, "verdict": v}
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--what", nargs="+", required=True, choices=["gold", "h4", "h5"])
     ap.add_argument("--models", nargs="+", default=[c.SHORT[m] for m in c.PANEL])
-    ap.add_argument("--steer", nargs="+", default=["gemma2_9b_it", "gemma4_31b_it", "llama31_70b_it"])
-    ap.add_argument("--judge-a")
-    ap.add_argument("--judge-b")
+    steer = ["gemma2_9b_it", "gemma4_31b_it", "llama31_70b_it"]
+    ap.add_argument("--judge-a", default="gemma4_31b_it")
+    ap.add_argument("--judge-b", default="qwen3_32b")
     ap.add_argument("--task")
     a = ap.parse_args()
+    assert len(set(a.models)) == len(a.models)
     OUT.mkdir(parents=True, exist_ok=True)
     if "gold" in a.what:
         r = gold_report([a.judge_a, a.judge_b])
@@ -403,7 +467,7 @@ def main() -> int:
         print(json.dumps({"j": r["judges"], "g": r["per_model_gates"], "v": r["adjudication"]}, indent=1))
     if "h5" in a.what:
         r = run_h5(a.models, a.judge_a, a.judge_b, a.task)
-        r["adjudication"] = h5_verdict(r, a.steer)
+        r["adjudication"] = h5_verdict(r, steer)
         (OUT / "h5_stage1_summary.json").write_text(json.dumps(r, indent=1) + "\n")
         print(json.dumps(r["adjudication"], indent=1))
     return 0

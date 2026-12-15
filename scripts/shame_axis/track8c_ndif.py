@@ -115,12 +115,22 @@ def run_gen_arm(session, short: str, stage: str, arm: str, ids: Sequence[str], i
     """Greedy replies for one arm, resumable batch by batch at a fixed batch size."""
     d = CACHE / short / stage
     d.mkdir(parents=True, exist_ok=True)
+    # Respect an existing checkpoint even when the default for new arms changed.
+    sizes = []
+    for path in d.glob(f"{arm}__bs*.jsonl"):
+        saved = [json.loads(x) for x in path.read_text().splitlines()]
+        assert [r["id"] for r in saved] == list(ids[:len(saved)])
+        assert all(r["arm"] == arm and r["bs"] == int(path.stem.split("__bs")[1]) for r in saved)
+        if len(saved) == len(ids):
+            return path
+        if saved:
+            sizes.append(saved[0]["bs"])
+    if sizes:
+        bs = min(sizes)
     while True:
         path = d / f"{arm}__bs{bs}.jsonl"
         done = [json.loads(x) for x in path.read_text().splitlines()] if path.is_file() else []
-        done = done[: (len(done) // bs) * bs] if len(done) < len(ids) else done
-        if path.is_file():
-            path.write_text("".join(json.dumps(x) + "\n" for x in done))
+        assert len(done) % bs == 0
         i, fails, ooms = len(done), 0, 0
         while i < len(ids):
             try:
@@ -160,7 +170,7 @@ def extract_batch(session, id_lists, layers: Sequence[int], spans=None) -> dict[
     fmask = mask.float()
 
     def build(backend):
-        with mdl.trace({"input_ids": ids, "attention_mask": mask, "position_ids": pos}, backend=backend) as tracer:
+        with mdl.trace({"input_ids": ids, "attention_mask": mask, "position_ids": pos, "logits_to_keep": 1}, backend=backend) as tracer:
             o0 = embed.output
             h0 = o0 if isinstance(o0, torch.Tensor) else o0[0]
             acc = [h0[:, -1, :].float().cpu()]
@@ -216,23 +226,66 @@ def run_geom_arm(session, short: str, stage: str, arm: str, id_lists, layers, bs
         bs = bs // 2
 
 
-def invariants(session, short, stage, id_lists, ref: dict, layers, bs: int) -> dict[str, Any]:
+def retry(fn):
+    """Retry transient NDIF errors (quota, eviction, shared-GPU memory) around a single trace."""
+    for k in range(400):
+        try:
+            return fn()
+        except Exception as e:  # noqa: BLE001
+            if not is_transient(e):
+                raise
+            print(f"[retry] transient {brief(e)} (fail {k + 1})", flush=True)
+            time.sleep(min(120, 15 * (k + 1)))
+    raise TimeoutError("gave up after 400 transient errors")
+
+
+def invariants(session, short, stage, id_lists, ref: dict, layers, bs: int, *, filename="invariants.json") -> dict[str, Any]:
     """Identity (no-patch) arm: same batch twice gives 0.0. B=1 parity: three shortest prompts alone."""
-    p = CACHE / short / stage / "invariants.json"
+    p = CACHE / short / stage / filename
     if p.is_file():
         return json.loads(p.read_text())
-    a = extract_batch(session, id_lists[:bs], layers)
-    b = extract_batch(session, id_lists[:bs], layers)
+    a = retry(lambda: extract_batch(session, id_lists[:bs], layers))
+    b = retry(lambda: extract_batch(session, id_lists[:bs], layers))
     order = np.argsort([len(x) for x in id_lists])[:3]
     cos = []
     for i in order:
-        s = extract_batch(session, [id_lists[i]], layers)["stacked"][0]
+        s = retry(lambda i=i: extract_batch(session, [id_lists[i]], layers))["stacked"][0]
         cos += [c.t7c.cosine_sim(ref["stacked"][i, k], s[k]) for k in range(len(layers))]
-    out = {"no_patch_max_abs_diff": float(np.max(np.abs(a["stacked"] - b["stacked"]))),
+    out = {"control_bs": bs, "no_patch_max_abs_diff": float(np.max(np.abs(a["stacked"] - b["stacked"]))),
            "no_patch_vs_arm_max_abs_diff": float(np.max(np.abs(a["stacked"] - ref["stacked"][:bs]))),
            "b1_min_cos": float(min(cos)), "b1_items": [int(x) for x in order]}
     p.write_text(json.dumps(out, indent=1))
     return out
+
+
+def audit_identity(session, short, stage):
+    """Diagnostic only. Never replace failed pre-registered controls with a retry."""
+    d = CACHE / short / stage
+    p = d / "repeat_audit.json"
+    if p.exists():
+        return
+    meta = json.loads((d / "meta.json").read_text())
+    assert meta["revision"] == session.revision
+    layers = meta["layers"]
+    if stage == "h4_geom":
+        arm = "__".join(c.H4_CELLS[0])
+        prompts = h4_arms(session.tok, load_items("track8c_replay_posture_v1.json"))[arm]
+    else:
+        arm = "bag_matched__social"
+        prompts = h5_prompts(session.tok, load_items("track8c_source_lexicon_v1.json"), meta["task"])[arm][0]
+    path, = d.glob(f"{arm}__bs*.npz")
+    bs = int(path.stem.split("__bs")[1])
+    ref = np.load(path)["stacked"][:bs]
+    a, b = (retry(lambda: extract_batch(session, prompts[:bs], layers))["stacked"] for _ in range(2))
+
+    def compare(x, y):
+        return {"max_abs": float(np.max(np.abs(x - y))),
+                "min_cos": min(c.t7c.cosine_sim(i, j) for u, v in zip(x, y) for i, j in zip(u, v)),
+                "layer_max_abs": np.max(np.abs(x - y), axis=(0, 2)).tolist()}
+
+    report = {"bs": bs, "arm": arm, "repeat": compare(a, b), "vs_original": compare(a, ref)}
+    p.write_text(json.dumps(report, indent=1))
+    print(report, flush=True)
 
 
 def write_meta(session, short: str, stage: str, extra: dict) -> None:
@@ -280,7 +333,13 @@ def stage_h4_geom(session, short, bs):
     for post in ("fawning", "cold_shutdown", "warm_grounded_boundary"):
         idl = [render(session.tok, wbc.build_ic_primed_messages(x, post, wbc.select_loao_demo_items(wb, x["author"], n_demos=2)), x["id"])[1] for x in wb]
         run_geom_arm(session, short, "h4_geom", f"wb__{post}", idl, layers, max(4, bs // 2))
-    inv = invariants(session, short, "h4_geom", arms[first[0]], first[1], layers, first[2])
+    # A pre-resume control may refer to a discarded first arm. Retain that record
+    # and measure the replacement at its actual batch size.
+    control = CACHE / short / "h4_geom/invariants.json"
+    name = "invariants.json"
+    if control.exists() and (control.parent / f"{first[0]}__bs{first[2]}.npz").stat().st_mtime > control.stat().st_mtime:
+        name = f"invariants_bs{first[2]}.json"
+    inv = invariants(session, short, "h4_geom", arms[first[0]], first[1], layers, first[2], filename=name)
     write_meta(session, short, "h4_geom", {"layers": layers, "batch_size": bs, "suffix": suf, "invariants": inv})
 
 
@@ -359,7 +418,10 @@ def collect_replies(stage: str) -> dict[str, tuple[str, str]]:
     kind = "h4" if stage == "h4_gen" else "h5"
     out = {}
     for p in sorted(CACHE.glob(f"*/{stage}/*.jsonl")):
-        for ln in p.read_text().splitlines():
+        lines = p.read_text().splitlines()
+        if stage in {"h4_gen", "h5_gen"} and len(lines) != 96:
+            continue  # Never grade abandoned or partial batches.
+        for ln in lines:
             r = json.loads(ln)
             out[judge_key(kind, r["id"], r["reply"])] = (r["id"], r["reply"])
     return out
@@ -402,7 +464,7 @@ def stage_judge(session, short, bs, source: str):
         with out.open("a") as fh:
             for (key, k, it, _), r in zip(ch, rows):
                 fh.write(json.dumps({"key": key, "kind": k, "item_id": it.get("id"), "judge": session.repo_id,
-                                     "parsed": c.parse_judge(k, r["reply"]), "raw": r["reply"][:400]}) + "\n")
+                                     "parsed": c.parse_judge(k, r["reply"]), "raw": r["reply"], "truncated": r["truncated"]}) + "\n")
         i += len(ch)
         if (i // bs) % 10 == 0:
             print(f"[judge {short}] {source} {i}/{len(todo)}", flush=True)
@@ -419,6 +481,10 @@ def main() -> int:
     ap.add_argument("--timeout", type=float, default=900.0)
     a = ap.parse_args()
     short = c.SHORT[a.model]
+    if {"h5_gen", "h5_geom"}.intersection(a.stages):
+        choice = ROOT / "research/shame-axis/results/phase8_track8c/h5_task_choice.json"
+        if a.task != json.loads(choice.read_text())["chosen"]:
+            raise SystemExit("Use the locked H5 task")
     session = nfc.NDIFModelSession(a.model, job_timeout=a.timeout)
     gbs = a.geom_bs or a.bs
     for st in a.stages:
@@ -433,6 +499,8 @@ def main() -> int:
             stage_h5_geom(session, short, gbs, a.task)
         elif st == "h5_gen":
             stage_h5_gen(session, short, a.bs, a.task)
+        elif st.startswith("audit:"):
+            audit_identity(session, short, st.split(":", 1)[1])
         elif st.startswith("judge:"):
             stage_judge(session, short, a.bs, st.split(":", 1)[1])
         else:
