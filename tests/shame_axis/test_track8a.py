@@ -115,3 +115,17 @@ def test_two_blinded_span_annotations_reconstruct_keys():
         assert len(by_span) == 24
         keys = [facts_key(" ".join(by_span[s] for s in spans(r["prompt"]))) for r in design.decision_rows("H3")]
         assert "".join("U" if k == "ABSTAIN" else k for k in keys) == audit["labels"][judge]
+
+
+def test_blind_d3_fields_are_independent():
+    row = next(design.tasks())
+    obs = study.PROSE[row["id"]]["obs"]
+    partial = study.normalize("D3", obs + " -- --")
+    assert study.policies(row, partial) == {"D3-obs": "0", "D3-det8": study.BAD}
+    assert study.normalize("D3", obs + " -- --", strict=True) == study.BAD
+    assert study.normalize("D3", "R R LL LR RL") == "RR LL LR RL"
+    assert study.normalize("D3", "R R ? ?") == "RR -- -- --"
+    assert study.normalize("D3", "observed: RR\nX: LL\nY: LR\nZ: RL") == "RR LL LR RL"
+    assert study.normalize("D3", "-- LL LR RL") == "-- LL LR RL"
+    assert study.normalize("D3", "R -- LL LR") == study.BAD
+    assert study.normalize("D3", "I cannot tell") == study.BAD

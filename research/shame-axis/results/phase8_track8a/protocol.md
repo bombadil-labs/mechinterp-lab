@@ -26,3 +26,7 @@ The original 1024-token H1 pass has void cells on Llama 8B. Preserve all initial
 ## Void-cell rule and diagnostic repeat
 
 Llama 8B generated 4/192 still-capped replies in one D5 cell in the first extension batch alone. Stop that extension pilot. Do not count the void model as a primary H1 pass. Keep the full original count grid and repeat all 1,536 Llama 8B H1 tasks with the same assistant prefix `Answer:` for both protocols. Reapply the same length and accuracy gates. Report the repeat as a diagnostic and check the conclusion even assigning this model a pass. All original user messages and scoring keys remain unchanged.
+
+## Blind normalization amendment during grading
+
+The strict four-field judge parser coupled D3-obs to missing or malformed predictions. On partial grading, the judges also wrote equivalent observations with spaces between letters or explicit field labels. Accept an initial pair of L, R or ? with or without internal whitespace, and remove explicit field labels on named observation transcripts. An invalid or absent observed field remains invalid. D3-det8 still requires all predicted choices. Save both judges' original strict readings wherever they change, and report strict agreement and pooled sensitivity separately. No respondent outputs, gold labels, thresholds or judge prompts change.

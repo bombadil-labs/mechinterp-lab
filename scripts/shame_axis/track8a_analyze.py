@@ -1,6 +1,7 @@
 """Rebuild Track 8A statistics from the blinded categorical ledger or raw NDIF checkpoints."""
 import argparse
 import json
+import re
 from collections import Counter, defaultdict
 from statistics import mean
 
@@ -19,14 +20,29 @@ PROSE = {r["id"]: r for r in prose_records()}
 METHODS = ("D3-obs", "D3-det8", "D5")
 
 
-def normalize(kind, reply):
+def normalize(kind, reply, *, strict=False):
     text = reply.upper().strip().replace("*", "").replace("`", "").strip(".")
     if kind == "choice":
         return text if text in ("A", "B", "ABSTAIN") else BAD
     if kind == "D5":
         return text if text in ("X", "Y", "Z", "U") else BAD
     pairs = text.replace(",", " ").split()
-    return " ".join(pairs) if len(pairs) == 4 else BAD
+    if strict:
+        return " ".join(pairs) if len(pairs) == 4 else BAD
+    # Judge output formatting must not make D3-obs depend on any prediction field.
+    # Permit whitespace between letters. Never invent a missing observation.
+    if text.startswith("OBSERVED"):
+        text = re.sub(r"(?m)^[ \t]*(?:OBSERVED|[XYZ])(?:[ \t]*:[ \t]*|[ \t]+)", "", text)
+    pairs = text.replace(",", " ").split()
+    letters = "".join(pairs)
+    if not set(letters) - set("LR?-") and len(letters) == 8:
+        return " ".join(letters[i:i+2] for i in range(0, 8, 2))
+    if len(pairs) == 4 and all(len(p) == 2 for p in pairs):
+        return " ".join(pairs)
+    obs = re.match(r"^([LR?])\s*([LR?])(?:\s|,|$)", text)
+    if obs:
+        return "".join(obs.groups()) + " -- -- --"
+    return BAD
 
 
 def policies(row, answer):
@@ -97,7 +113,7 @@ def truncation(rows, *, initial=False):
 def export(*, governance_only=False):
     keys = {phase: key_check(phase) for phase in ("keys", "audit", "facts", "spans")}
     assert keys["spans"]["passed"], keys["spans"]["agreement"]
-    judges, trunc = {}, {}
+    judges, trunc, old = {}, {}, {}
     for m in JUDGES:
         if governance_only:
             from track8a_ndif import job_id
@@ -107,7 +123,9 @@ def export(*, governance_only=False):
             pairs = list(completed(m, "judges"))
         trunc["judge_" + m] = truncation(pairs)
         judges[m] = {(r["arm"], r["original"]): normalize(r["arm"], a["reply"]) for r, a in pairs}
-    ledger, samples, meta, void = {}, [], {}, []
+        old[m] = {(r["arm"], r["original"]): normalize(r["arm"], a["reply"], strict=True)
+                  for r, a in pairs}
+    ledger, samples, meta, void, changes = {}, [], {}, [], {}
     for m in MODELS:
         if governance_only:
             rows = [(r, o) for r, o in completed(m, "panel", partial=True) if r["part"] != "H1"]
@@ -140,6 +158,10 @@ def export(*, governance_only=False):
             kind = label(row)
             decisions = (["VOID", "VOID"] if m in void and row["part"] == "H1"
                          else [judges[j][kind, out["reply"]] for j in JUDGES])
+            if kind == "D3" and m not in void:
+                strict_pair = [old[j][kind, out["reply"]] for j in JUDGES]
+                if strict_pair != decisions:
+                    changes.setdefault(m, {})[len(ledger[m])] = strict_pair
             ledger[m].append(decisions)
             key = (row["part"], row["arm"], row.get("state"))
             if seen[key] == 0:
@@ -153,7 +175,7 @@ def export(*, governance_only=False):
     # Compact, lossless categorical replies in frozen task order, two indices per task.
     vocab = sorted({v for seq in ledger.values() for pair in seq for v in pair})
     ids = {v: i for i, v in enumerate(vocab)}
-    save("grades", dict(vocab=vocab, governance_only=governance_only, void_h1=void, by_model={m: [ids[v] for pair in seq for v in pair]
+    save("grades", dict(vocab=vocab, strict_changes=changes, governance_only=governance_only, void_h1=void, by_model={m: [ids[v] for pair in seq for v in pair]
                                               for m, seq in ledger.items()}), compact=True)
 
 
@@ -215,7 +237,7 @@ def h3(arrays):
     return dict(accuracy=accuracy, contrasts=effects, passed=passed)
 
 
-def score(ledger):
+def score(ledger, *, strict=False):
     agreement = defaultdict(list)
     models = {}
     governance_only = ledger.get("governance_only", False)
@@ -226,6 +248,8 @@ def score(ledger):
         assert len(values) == 2 * len(rows)
         for i, r in enumerate(rows):
             pair = [ledger["vocab"][v] for v in values[2*i:2*i+2]]
+            if strict:
+                pair = ledger["strict_changes"].get(m, {}).get(str(i), pair)
             if r["part"] == "H1":
                 if m in ledger["void_h1"]:
                     assert pair == ["VOID", "VOID"]
@@ -250,7 +274,7 @@ def score(ledger):
         models[m] = dict(H1=h1(votes) if votes else dict(void=True, contrasts={}),
                          H2=h2(arrays("H2")), H3=h3(arrays("H3")))
     kappa = {k: cohens_kappa(*zip(*pairs)) for k, pairs in agreement.items()}
-    if min(kappa.values()) < .80:
+    if not strict and min(kappa.values()) < .80:
         raise ValueError(f"Blind agreement gate failed {kappa}")
     assert set(models) == set(MODELS)
     for claim in ("H1", "H2", "H3"):
@@ -271,7 +295,13 @@ def score(ledger):
         decisions["verdicts"].pop("H1")
         decisions.pop("H1_max_passes")
         decisions["pass_counts"][0] = None
-    return dict(kappa=kappa, models=models, **decisions)
+    result = dict(kappa=kappa, models=models, **decisions)
+    if not strict and ledger.get("strict_changes"):
+        previous = score(ledger, strict=True)
+        result["strict_sensitivity"] = dict(kappa=previous["kappa"],
+            pooled={m: d["H1"].get("pooled") for m, d in previous["models"].items()},
+            passes=previous["pass_counts"][0])
+    return result
 
 
 def verdicts(models):
