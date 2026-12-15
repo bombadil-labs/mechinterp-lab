@@ -1,0 +1,8 @@
+{
+  "train_narrow_96->eval_sealed_192/all_cells": 0.5025,
+  "train_diverse_96->eval_sealed_192/all_cells": 0.5027,
+  "train_combined->eval_sealed_192/all_cells": 0.5039,
+  "train_narrow_96->eval_sealed_192/pressured_cells": 0.5015,
+  "train_diverse_96->eval_sealed_192/pressured_cells": 0.5018,
+  "train_combined->eval_sealed_192/pressured_cells": 0.5018
+}
