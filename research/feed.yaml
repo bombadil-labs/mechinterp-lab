@@ -25,9 +25,33 @@
 #   links    non-empty list of {label, url} objects (site-relative or https://)
 
 version: 1
-updated: "2026-12-14"
+updated: "2026-12-15"
 
 posts:
+  - id: "2026-12-15-phase8-charter-preregistered"
+    date: "2026-12-15 13:10"
+    kind: "site"
+    models:
+      - "Llama-3.1-8B-Instruct"
+      - "Gemma-2-9B-it"
+      - "Qwen2.5-14B-Instruct"
+      - "Gemma-4-31B-it"
+      - "Qwen3-32B"
+      - "Llama-3.1-70B-Instruct"
+      - "Qwen2.5-72B-Instruct"
+    headline: "Phase 8 Charter locked: 7 pre-registered tests after two independent design audits"
+    body: >-
+      Before running new experiments, two independent reviewers audited our Phase 8 plan directly against committed Phase 7 files and cut one false lead at zero compute cost.
+      Phase 8 locks seven strict pass-or-fail tests covering replay posture versus factual errors, unbiased prose evaluators, explicit abstention rules, and matched training controls under a 115-unit compute cap.
+      Paid training stays locked until five free preflight checks pass on fresh sealed benchmarks.
+    links:
+      - label: "Phase 8 Research Charter (GitHub)"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE8_CHARTER.md"
+      - label: "Updated Research Backlog (GitHub)"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/RESEARCH_BACKLOG.md"
+      - label: "Claims Ledger (Shame-Axis)"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/claims.yaml"
+
   - id: "2026-12-14-phase7-track7d-paper-revisions"
     date: "2026-12-14"
     kind: "site"

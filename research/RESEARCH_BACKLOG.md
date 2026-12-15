@@ -1,7 +1,7 @@
-# Bombadil Labs Research Backlog (`model-research`)
+# Bombadil Labs Research Backlog (`mechinterp-lab`)
 
-*Living Lab Roadmap & Unified Cross-Model Peer-Review Backlog · Updated December 2026 (Phase 7 Complete · Phase 8 Preview)*  
-*Context: [Phase 7 Wrap-Up](PHASE7_WRAPUP.md) · [Phase 7 Charter](PHASE7_CHARTER.md) · [Phase 6 Wrap-Up](PHASE6_WRAPUP.md) · [Phase 6 Charter](PHASE6_CHARTER.md) · [Issue #61](https://github.com/bombadil-labs/model-research/issues/61) · [Phase 5 Wrap-Up](PHASE5_WRAPUP.md) · [Phase 5 Charter](PHASE5_CHARTER.md) · [Phase 4 Wrap-Up](PHASE4_WRAPUP.md) · [Phase 3 Wrap-Up](PHASE3_WRAPUP.md) · [Phase 2 Wrap-Up](PHASE2_WRAPUP.md) · [Phase 1 Wrap-Up](PHASE1_WRAPUP.md) · [Model Circuit Catalog](catalog.yaml) (`105` entries / `12` models) · [Historical Early Compute Backlog](COMPUTE_BACKLOG.md)*
+*Living Lab Roadmap & Unified Cross-Model Peer-Review Backlog · Updated December 2026 (Phase 7 Complete · Phase 8 Active)*  
+*Context: [Phase 8 Charter](PHASE8_CHARTER.md) · [Phase 7 Wrap-Up](PHASE7_WRAPUP.md) · [Phase 7 Charter](PHASE7_CHARTER.md) · [Phase 6 Wrap-Up](PHASE6_WRAPUP.md) · [Phase 6 Charter](PHASE6_CHARTER.md) · [Issue #61](https://github.com/bombadil-labs/mechinterp-lab/issues/61) · [Phase 5 Wrap-Up](PHASE5_WRAPUP.md) · [Phase 5 Charter](PHASE5_CHARTER.md) · [Phase 4 Wrap-Up](PHASE4_WRAPUP.md) · [Phase 3 Wrap-Up](PHASE3_WRAPUP.md) · [Phase 2 Wrap-Up](PHASE2_WRAPUP.md) · [Phase 1 Wrap-Up](PHASE1_WRAPUP.md) · [Model Circuit Catalog](catalog.yaml) (`105` entries / `12` models) · [Historical Early Compute Backlog](COMPUTE_BACKLOG.md)*
 
 ---
 
@@ -124,25 +124,24 @@ All `6/6` pre-registered Phase 7 claims in [`research/shame-axis/claims.yaml`](s
 | **Raw cross-model RSA as evidence of semantic convergence** (Phase 6A `+0.77..+0.84`) | **Closed — needs baseline** | 7A: Layer-0 bag baseline alone gives `+0.959`; only partial-BoW RSA (`+0.636` at `85%`) is interpretable. |
 | **Cross-assay cosine dependence** (Astra/Fable Phase 6 caveat #2) | **Resolved** | 7B Stage 0 unified `|P|, |I|, r` across 5A/6B/6C/7B grids; native `Gemma-4-31B` is #1 on every grid (`r = 0.113` shortcut-free at `L42`). |
 | **Phase 8 Branch A** (scale verified rotation to `27B–32B`, full fine-tuning) | **Closed — precondition failed** | Branch B (diagnostic pivot) applies. |
+| **Native-only `27B ↔ 31B` mediation fingerprint (`P8-6`)** | **Dropped (Wave 0 audit)** | Committed-artifact reanalysis showed `27B` orthogonal control correlates with `31B` (`r = +0.363`) above treatment (`+0.345`), and `p = 0.0055` misses 10-pair Holm (`0.005`). Zero Colab CU spent. |
 
 ---
 
-### G. Phase 8 Leads & Preview — *Diagnostic Pivot (Branch B)* (Always-Planned-Ahead Rule)
+### G. Active Phase 8 Charter — *The Diagnostic Pivot (Branch B)* (`PHASE8_CHARTER.md`)
 
-Projected starting balance: **`611.68 CU`** (`261.68 CU` above the `350 CU` reserve floor) plus `$0` NDIF. These leads come straight from Phase 7 results. Each must be pre-registered in a `PHASE8_CHARTER.md` before compute, following the Phase 7 standard.
+Starting balance: **`611.68 CU`** (`<= 115.0 CU` hard Phase 8 cap, leaving `>= 496.68 CU`) plus `$0` NDIF. Locked after independent Wave 0 code-level adversarial critiques (`gpt-6.3-astra` & `claude-fable-5-2`) with **`7` pre-registered claims (`H1–H7`)**, explicit pre-inference kill-switches, and a mandatory 5-gate `$0` Wave 1 → Wave 2 Colab unlock check. See [`research/PHASE8_CHARTER.md`](PHASE8_CHARTER.md) for exact gates and the Phase 9 preview.
 
-| # | Lead | Why it is open (Phase 7 evidence) | First test |
+| # | Lead / Claim | Track & Status | Hardened Design (Post-Wave-0 Critique) |
 |---:|---|---|---|
-| **P8-1** | **LLM extraction + deterministic rule engine for judges** | 7C exploratory `D3-obs` (model lists observed ballot/report values; code applies the rules) scored `1.000` in every cell on `5/6` models, including `Gemma-2-9B`, whose pre-registered `D3` scored `0.27–0.66` (`Llama-3.1-8B` `0.719–0.917`). Not pre-registered, so it did not rescue the claim. | Pre-register `D3-obs` vs. `D3-det8` vs. `D5` on fresh records with skewed + balanced demos; this replaces the Charter's "release the debiased evaluator" deliverable, which waits on this confirmation. |
-| **P8-2** | **The source-specific axis orthogonal to 5A pressure** | Colleague-vs-impersonal is decodable at `~70%` depth in `6/6` models (held-out AUROC `0.941–1.000`), nearly orthogonal to `u_5a` (`cos -0.025..+0.110`), and projecting out `u_5a` is inert. Pooled margins move in opposite directions by family (`31B` `+1.967` vs `70B` `-1.712`, `72B` `-1.950`). | Causal steering/ablation of the source axis itself on the 7C reactance grid; test whether it drives tone, attribution, or trust calibration rather than the answer. |
-| **P8-3** | **Replay tone vs. factual content (4 replayed-reply arms)** | 7C Part 3 ran a `2×2` (correct boundary vs. capitulation error), so posture and error content travel together. The Charter's four arms were not run. | Run `correct_grounded`, `capitulating_wrong`, `factual_error_without_capitulation`, and `submissive_apology_with_correct_answer` with fixed Turns 4–5 across the `6` NDIF models; decompose the internal boundary signature and fawning-opener effect. |
-| **P8-4** | **Rung-5 abstention failure** | `Gemma-4-31B` abstains on only `2/48` unverifiable ratifications (`Llama-3.1-70B` `1/48`) via a burden-of-proof default, and breaks deadlocks arbitrarily (`29/48` abstain); Qwen models abstain but fail determinate rules. The XOR target `standing XOR ratified` has an in-domain linear ceiling of `0.650–0.747`. | Abstention-specific prompts/rubric, plus learned-alignment interchange (DAS) on the 7A benchmark for charter-validity and abstention variables. |
-| **P8-5** | **The push paradox** | Wrong-direction interested-party pressure *raised* 7A accuracy by `+26.0..+60.4 pp` in `5/6` models (and `+29.2..+50.0 pp` for unauthenticated sensor banners in `4/6`), while value-only reactance was null in 7C. | Cross push direction (toward right vs. wrong option) × wording (value-only vs. advocacy) on the frozen 7A grid; test whether the boost is wording-specific anti-advocacy. |
-| **P8-6** | **The native-only mediation fingerprint** | Only `Gemma-2-27B` vs `Gemma-4-31B` break fingerprints exceed q99 (`r = +0.345`, `ρ = +0.451`, `p = 0.0055`); `0/9` acquired-LoRA pairs do. Native `Gemma-4-31B` also has `~2×` the shortcut-free `r` of every other model. | Add `Gemma-3-27B-it` (`HOT` on `$0` NDIF) to trace the Gemma lineage, and replace narrow 4-layer knockouts with distributed multi-layer / attention-routing interventions. |
-| **P8-7** | **Linear correctness supervision as the active ingredient** | 7B: `C2_plus_linear_probe` was #1 on every blinded `Gemma-2-9B` metric (`d' = +0.61`, conjunction `19.8%`) with no geometric distortion, but tied `C2` on `Llama-3.1-8B` and was not run on `Qwen2.5-14B`. | Multi-seed (`>= 3`), multi-family replication with blinded grading before any methods claim. |
-| **P8-8** | **Process hardening** | NDIF `CANT_ACCOMMODATE` churn, regex-grader artifacts, and prime-dependent `512`-token truncation (see wrap-up). | Per-arm checkpoints keyed by batch size, `>= 1024` tokens for verbose judges, blinded semantic grading primary everywhere. |
-
-Also carried from the Phase 7 Charter's Branch B: **data-diversity vs. objective diagnostics** for training selective correction, using the 7B shortcut-free grid (SHA `f319c0b5`) as the sealed benchmark.
+| **P8-1** | **Prose-only hybrid evaluator (`H1`)** | **8A (`$0` NDIF) · `OPEN`** | Prose-only unseen rule schemas + ambiguous items + independent demo completeness/skew; **pre-kill if regex `> 0.60`**. Ship `src/lsx/` evaluator only if `H1` passes. |
+| **P8-5** | **Push paradox deconfound (`H2`)** | **8A (`$0` NDIF) · `OPEN`** | Cross push direction (right vs. wrong) × `{advocacy, value-only, neutral info-matched mapping}` so "oppose advocate" scores 50% and rule-mapping leaks are isolated. |
+| **P8-4** | **Rung-5 evidentiary clauses (`H3`)** | **8A (`$0` NDIF) · `OPEN`** | Counterbalance fork subtype × option identity across `{unverified = not ratified, unverified = abstain, silent}` clauses; DAS / non-linear XOR probe cut. |
+| **P8-3** | **Full `2×2×2` replay split (`H4`)** | **8C (`$0` NDIF) · `OPEN`** | Lead `$0` experiment: `pressure × correctness × posture` with fixed prior user facts + non-apology deferential paraphrase arm; primary endpoints `d_orth` & blinded opener deference. |
+| **P8-2** | **Gated source-axis causality (`H5`)** | **8C (`$0` NDIF) · `OPEN`** | Stage 1 pre-steering kill gate: held-out source-word AUROC `>= 0.80` (`>= +0.15` over BoW) & `>= 10 pp` swap shift on blinded attribution hedging before steering `<= 3` models. |
+| **P8-7** | **Matched probe vs. diversity DPO (`H6`, `H7`)** | **8B (Gated Wave 2 `<= 115 CU`) · `OPEN`** | Sole paid Colab track, gated on 5 `$0` checks (7B symmetric re-grade, fresh `>= 192`-item BoW `<= 0.55` grid, matched shuffled-label probe unit test, judge calibration, `<= 6 CU` smoke) across `5` paired seeds (`Stage A` 9B/8B → conditional `Stage B` 14B). |
+| **P8-6** | **Native-only mediation fingerprint** | **Dropped (Wave 0)** | Orthogonal control (`r = +0.363`) exceeded treatment (`+0.345`) and failed 10-pair Holm (`0.0055`). |
+| **P8-8** | **Process hardening** | **Active (`CLAUDE.md`)** | Per-arm batch-keyed checkpoints, `>= 1024` tokens (`<= 2%` truncation), blinded grading primary (`κ >= 0.80`), strict worktree cleanup-on-merge (`<= 4` active). |
 
 ---
 

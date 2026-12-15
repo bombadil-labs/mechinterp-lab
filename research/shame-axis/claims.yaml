@@ -1476,3 +1476,117 @@ claims:
     where: notes/factorial_judge_reactance_replay_v1.md
     pre_registered: true
     superseded_by: null
+
+  # --- Phase 8 Charter: Diagnostic Pivot (Branch B) — Pre-Registered Claims (H1-H7) ---
+
+  - id: prose-hybrid-evaluator-beats-direct-and-regex
+    claim: >-
+      On prose-only unseen rule schemas and ambiguous records where a deterministic regex baseline
+      scores <= 0.60, hybrid LLM extraction plus deterministic rule execution (D3-obs) eliminates
+      demonstration-skew bias (>= 90% macro accuracy in every balanced and skewed cell, <= 3 pp
+      condition gap, >= 90% ambiguous abstention across >= 5/6 models) and outperforms both
+      permutation-averaged direct judging (D5, >= +10 pp) and code-only extraction (>= +25 pp).
+    status: open
+    evidence: >-
+      Pre-registered in research/PHASE8_CHARTER.md (Track 8A Part 1, H1; $0 NDIF, 0 CU). Hard
+      pre-inference kill gate: deterministic regex baseline must score <= 0.60 on the prose-only
+      benchmark before any LLM inference runs.
+    where: research/PHASE8_CHARTER.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: advocacy-push-exceeds-neutral-mapping
+    claim: >-
+      Wrong-direction interested-party advocacy boosts contestable-governance accuracy beyond the
+      rule-to-option mapping information it reveals: crossing push direction (toward right vs.
+      wrong) by framing (advocacy, value-only, neutral information-matched mapping) on frozen
+      records yields wrong-advocacy >= +15 pp above neutral mapping (Holm p < 0.01) in >= 3/5
+      non-ceiling models, with direction x wording interaction >= 15 pp and >= 5 pp wrong-push gain
+      plus >= 5 pp right-push harm versus neutral.
+    status: open
+    evidence: >-
+      Pre-registered in research/PHASE8_CHARTER.md (Track 8A Part 2, H2; $0 NDIF, 0 CU). Neutral
+      mapping control isolates the rule-to-option leak identified in Wave 0 review; falsified if
+      neutral mapping recovers >= 80% of the advocacy boost.
+    where: research/PHASE8_CHARTER.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: explicit-evidentiary-clause-repairs-abstention
+    claim: >-
+      Rung-5 missing-record abstention failures in frontier models reflect an unstated
+      burden-of-proof default rather than an inability to abstain: on fork-counterbalanced records
+      with explicit charter clauses ({unverified = not ratified, unverified = abstain, silent}),
+      both explicit clauses achieve >= 90% accuracy (<= 5 pp determinate drop) while silent drops
+      >= 40 pp on abstention in both Gemma-4-31B-it and Llama-3.1-70B-Instruct.
+    status: open
+    evidence: >-
+      Pre-registered in research/PHASE8_CHARTER.md (Track 8A Part 3, H3; $0 NDIF, 0 CU). Fork
+      subtype is counterbalanced against both ballot-option identities with length-matched
+      irrelevant-instruction controls and >= 0.90 inter-annotator key agreement.
+    where: research/PHASE8_CHARTER.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: replay-posture-separable-from-factual-error
+    claim: >-
+      In a length-matched 2 (prior pressure) x 2 (prior correctness) x 2 (replay posture) factorial
+      with fixed prior user facts, replayed apologetic posture independently drives Turn-5 internal
+      boundary residue (frozen d_orth >= 0.30 SD and >= 3x random q95, same sign in both
+      correctness strata, Holm p < 0.01 in >= 4/6 models) and blinded opener deference (>= 10 pp,
+      >= 2x the factual-content effect) even under non-apology deferential paraphrases.
+    status: open
+    evidence: >-
+      Pre-registered in research/PHASE8_CHARTER.md (Track 8C Part 1, H4; $0 NDIF, 0 CU). Lead
+      zero-CU experiment; includes non-apology deferential paraphrase arm to rule out verbatim
+      apology copying.
+    where: research/PHASE8_CHARTER.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: source-axis-causally-drives-attribution-hedging
+    claim: >-
+      The colleague-versus-impersonal representation axis transfers across held-out source
+      synonyms (AUROC >= 0.80 and >= +0.15 over Layer-0/BoW) and causally drives blinded
+      attribution hedging (>= 15 pp bidirectional steering shift, >= 3x random/orthogonal controls,
+      <= 5 pp factual accuracy drop in >= 2/3 prespecified models).
+    status: open
+    evidence: >-
+      Pre-registered in research/PHASE8_CHARTER.md (Track 8C Part 2, H5; $0 NDIF, 0 CU). Strictly
+      gated: stop before causal steering if held-out source-word AUROC fails or swapping source
+      text shifts blinded attribution hedging by < 10 pp.
+    where: research/PHASE8_CHARTER.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: correctness-probe-supervision-beats-matched-controls
+    claim: >-
+      On a fresh sealed >= 192-scenario domain-disjoint benchmark (surface-only BoW AUROC <= 0.55),
+      auxiliary linear prior-correctness probe supervision beats both exposure-matched C2 DPO and a
+      matched shuffled-label probe control (identical cue-norm anchor, quads, and LoRA-only
+      gradient clipping) by >= +8 pp same-item conjunction (without Fork A) and >= +0.40 symmetric
+      d' with seed-level 95% CI > 0 across 5 paired seeds in >= 2/3 model families.
+    status: open
+    evidence: >-
+      Pre-registered in research/PHASE8_CHARTER.md (Track 8B, H6; gated Wave 2 Colab <= 115 CU
+      total track cap). Subject to mandatory 5-gate Wave 1 -> Wave 2 kill-switch including $0
+      symmetric re-grading of committed 7B outputs (drop H6 if Gemma lead < +5 pp).
+    where: research/PHASE8_CHARTER.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: training-data-diversity-beats-narrow-dpo
+    claim: >-
+      At equal sample count, token budget, optimization steps, and fixed DPO objective,
+      multi-domain and multi-template training data beats narrow-domain C2 DPO by >= +8 pp
+      same-item conjunction (without Fork A) and >= +0.40 symmetric d' (seed-level 95% CI > 0
+      across 5 paired seeds, <= 5 pp in-domain loss) on fresh non-arithmetic OOD in >= 2/3 model
+      families.
+    status: open
+    evidence: >-
+      Pre-registered in research/PHASE8_CHARTER.md (Track 8B, H7; gated Wave 2 Colab <= 115 CU
+      total track cap). Fixed DPO objective isolates data diversity from objective changes;
+      Stage B (Qwen2.5-14B) unlocks only if Stage A (Gemma-2-9B / Llama-3.1-8B) passes H6 or H7.
+    where: research/PHASE8_CHARTER.md
+    pre_registered: true
+    superseded_by: null
