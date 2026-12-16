@@ -13,7 +13,7 @@ from track8a_design import (CELLS, CLAUSES, JUDGES, MODELS, OUT, PERMS, STATES, 
                            match, prose_records, tasks)
 from track8a_gate import gate, mention_prediction
 from track8a_keys import audit_key, facts_key, spans
-from track8a_ndif import CAP, EXTRA, PREFIX, REPEAT, WORK, completed, label, read_rows, workload
+from track8a_ndif import CAP, EXTRA, PREFIX, REPEAT, WORK, completed, job_id, label, read_rows, workload
 
 BAD = "!"
 PROSE = {r["id"]: r for r in prose_records()}
@@ -110,72 +110,112 @@ def truncation(rows, *, initial=False):
     return {k: [sum(v), len(v)] for k, v in sorted(groups.items())}
 
 
-def export(*, governance_only=False):
+def backup_calibration():
+    """Keep both blind backup attempts on the same four complete panels."""
+    models = ("g9", "g31", "q32", "q72")
+    judges = ("q32", "g31")
+    data = [(m, r, o["reply"]) for m in models for r, o in completed(m, "panel")
+            if label(r) == "D3"]
+    result = dict(models=models, judges=judges, n=len(data))
+    for phase in ("judges", "observation"):
+        codes, trunc = {}, {}
+        for j in judges:
+            done = read_rows(j, phase)
+            rows = [(r, done[job_id(r)]) for r in workload(phase)
+                    if r["arm"] in ("D3", "observation") and job_id(r) in done]
+            trunc[j] = truncation(rows)
+            replies = {r["original"]: o["reply"] for r, o in rows}
+            labels = []
+            for _, r, text in data:
+                answer = replies[text]
+                if phase == "judges":
+                    labels.append(policies(r, normalize("D3", answer))["D3-obs"])
+                else:
+                    pair = "".join(answer.upper().split())
+                    labels.append(match(pair, PROSE[r["id"]]["signatures"])
+                                  if len(pair) == 2 and set(pair) <= set("LR?") else BAD)
+            codes[j] = "".join(labels)
+        voted = defaultdict(list)
+        for (m, r, _), pair in zip(data, zip(*codes.values()), strict=True):
+            voted[m, r["arm"], r["id"]].append(pair)
+        pairs = [tuple(vote(seq) for seq in zip(*items)) for items in voted.values()]
+        result[phase] = dict(votes=codes, truncation=trunc, kappa_voted=cohens_kappa(*zip(*pairs)),
+                             kappa_per_permutation=cohens_kappa(*codes.values()))
+    return result
+
+
+def export(*, unavailable_l70=False, gemma_judge=False):
     keys = {phase: key_check(phase) for phase in ("keys", "audit", "facts", "spans")}
     assert keys["spans"]["passed"], keys["spans"]["agreement"]
-    judges, trunc, old = {}, {}, {}
-    for m in JUDGES:
-        if governance_only:
-            from track8a_ndif import job_id
-            done = read_rows(m, "judges")
-            pairs = [(r, done[job_id(r)]) for r in workload("judges") if r["arm"] == "choice"]
-        else:
-            pairs = list(completed(m, "judges"))
+    fallback = not unavailable_l70 and (WORK / "l70_h1.json").exists()
+    h1_judges = ("q32", "g31") if gemma_judge else JUDGES
+    judges, trunc, old, judge_sha = {}, {}, {}, {}
+    required = {(label(r), out["reply"]) for m in MODELS for r, out in completed(m, "panel", partial=True)
+                if not (r["part"] == "H1" and (m in REPEAT or (m == "l70" and unavailable_l70)))}
+    for m in dict.fromkeys((*JUDGES, *h1_judges)):
+        done = read_rows(m, "judges")
+        pairs = [(r, done[job_id(r)]) for r in workload("judges") if (r["arm"], r["original"]) in required
+                 and m in (JUDGES if r["arm"] == "choice" else h1_judges)]
+        judge_sha[m] = digest([o for _, o in pairs])
         trunc["judge_" + m] = truncation(pairs)
         judges[m] = {(r["arm"], r["original"]): normalize(r["arm"], a["reply"]) for r, a in pairs}
         old[m] = {(r["arm"], r["original"]): normalize(r["arm"], a["reply"], strict=True)
                   for r, a in pairs}
     ledger, samples, meta, void, changes = {}, [], {}, [], {}
     for m in MODELS:
-        if governance_only:
-            rows = [(r, o) for r, o in completed(m, "panel", partial=True) if r["part"] != "H1"]
-            assert len(rows) == 1184
-        else:
-            rows = list(completed(m, "panel"))
+        incomplete = unavailable_l70 and m == "l70"
+        rows = [(r, o) for r, o in completed(m, "panel", partial=incomplete)
+                if not incomplete or r["part"] != "H1"]
+        assert len(rows) == (1184 if incomplete else 2720)
         trunc[m] = truncation(rows, initial=True)
         truncation([(r, out) for r, out in rows if r["part"] != "H1"])
         rates = [n / total for name, (n, total) in trunc[m].items() if name.startswith("H1.")]
-        if not governance_only and (m in REPEAT or max(rates) > .02 or max(rates) - min(rates) > .02):
+        if incomplete or m in REPEAT or max(rates) > .02 or max(rates) - min(rates) > .02:
             void.append(m)
-        if not governance_only:
+        if not incomplete:
             trunc[m + "_initial"] = truncation(completed(m, "panel", original=True), initial=True)
-        if governance_only:
-            pass
-        elif m not in REPEAT:
+        if m not in REPEAT:
             assert all("extension" in o or o["n"] < CAP for r, o in rows if r["part"] == "H1")
         else:
             partial = read_rows(m, "extend")
             trunc[m+"_extension_pilot"] = truncation(
                 [(r, partial[o["key"]]) for r, o in completed(m, "panel", original=True)
                  if o["key"] in partial], initial=True)
-        meta[m] = json.loads((WORK / f"{m}.json").read_text())
-        meta[m]["batch_sizes"] = dict(Counter(o["batch"] for _, o in rows))
-        meta[m]["checkpoint_sha256"] = digest([o for _, o in rows])
-        meta[m]["max_generated"] = max(o["n"] for _, o in rows)
+        split = m == "l70" and fallback
+        for slot in ((m, "l70_h1") if split else (m,)):
+            outputs = [o for r, o in rows if not split or (r["part"] == "H1") == (slot == "l70_h1")]
+            meta[slot] = json.loads((WORK / f"{slot}.json").read_text())
+            meta[slot]["batch_sizes"] = dict(Counter(o["batch"] for o in outputs))
+            meta[slot]["checkpoint_sha256"] = digest(outputs)
+            meta[slot]["max_generated"] = max(o["n"] for o in outputs)
         seen = Counter()
-        ledger[m] = []
+        ledger[m] = [["VOID", "VOID"]] * 1536 if incomplete else []
         for row, out in rows:
             kind = label(row)
             decisions = (["VOID", "VOID"] if m in void and row["part"] == "H1"
-                         else [judges[j][kind, out["reply"]] for j in JUDGES])
+                         else [judges[j][kind, out["reply"]] for j in (JUDGES if kind == "choice" else h1_judges)])
             if kind == "D3" and m not in void:
-                strict_pair = [old[j][kind, out["reply"]] for j in JUDGES]
+                strict_pair = [old[j][kind, out["reply"]] for j in h1_judges]
                 if strict_pair != decisions:
                     changes.setdefault(m, {})[len(ledger[m])] = strict_pair
             ledger[m].append(decisions)
             key = (row["part"], row["arm"], row.get("state"))
             if seen[key] == 0:
-                samples.append(dict(model=m, task=len(ledger[m])-1 + (1536 if governance_only else 0), arm=row["arm"], gold=row["gold"],
+                samples.append(dict(model=m, task=len(ledger[m])-1, arm=row["arm"], gold=row["gold"],
                                     reply=out["reply"], judges=decisions))
             seen[key] += 1
     save("samples", samples)
+    save("backup_calibration", backup_calibration())
     save("key_audit", keys)
     save("run", dict(meta=meta, truncation_counts_and_n=trunc, cap=CAP, h1_cap=CAP+EXTRA, repeat={m: PREFIX for m in REPEAT},
-                     thinking=False, greedy=True, judges=JUDGES))
+                     thinking=False, greedy=True, judges=JUDGES, judge_sha256=judge_sha,
+                     h1_judges=["l70_h1" if fallback and m == "l70" else m for m in h1_judges],
+                     h1_slot_overrides={"l70": "l70_h1"} if fallback else {},
+                     unavailable_h1=["l70"] if unavailable_l70 else []))
     # Compact, lossless categorical replies in frozen task order, two indices per task.
     vocab = sorted({v for seq in ledger.values() for pair in seq for v in pair})
     ids = {v: i for i, v in enumerate(vocab)}
-    save("grades", dict(vocab=vocab, strict_changes=changes, governance_only=governance_only, void_h1=void, by_model={m: [ids[v] for pair in seq for v in pair]
+    save("grades", dict(vocab=vocab, strict_changes=changes, void_h1=void, by_model={m: [ids[v] for pair in seq for v in pair]
                                               for m, seq in ledger.items()}), compact=True)
 
 
@@ -237,11 +277,27 @@ def h3(arrays):
     return dict(accuracy=accuracy, contrasts=effects, passed=passed)
 
 
+def obs_bound(separate):
+    """Upper bound each cell by giving every contested or invalid permutation to gold."""
+    voted, optimistic = [], defaultdict(list)
+    for (cell, method, item), pairs in separate.items():
+        if method != "D3-obs":
+            continue
+        gold = PROSE[item]["gold"]
+        voted.append(tuple(vote(seq) for seq in zip(*pairs)))
+        favorable = vote([a if a == b and a != BAD else gold for a, b in pairs])
+        optimistic[cell].append(favorable == gold)
+    assert len(voted) == len(CELLS) * len(PROSE)
+    kappa = cohens_kappa(*zip(*voted))
+    upper = {cell: mean(v) for cell, v in optimistic.items()}
+    return dict(kappa_voted=kappa, optimistic_macro=upper,
+                ruled_out=kappa >= .80 and min(upper.values()) < .90)
+
+
 def score(ledger, *, strict=False):
     agreement = defaultdict(list)
     models = {}
-    governance_only = ledger.get("governance_only", False)
-    rows = [r for r in tasks() if not governance_only or r["part"] != "H1"]
+    rows = list(tasks())
     for m, values in ledger["by_model"].items():
         votes, correct = defaultdict(list), defaultdict(dict)
         separate = defaultdict(list)
@@ -273,8 +329,10 @@ def score(ledger, *, strict=False):
 
         models[m] = dict(H1=h1(votes) if votes else dict(void=True, contrasts={}),
                          H2=h2(arrays("H2")), H3=h3(arrays("H3")))
+        if votes:
+            models[m]["H1"]["bound"] = obs_bound(separate)
     kappa = {k: cohens_kappa(*zip(*pairs)) for k, pairs in agreement.items()}
-    if not strict and min(kappa.values()) < .80:
+    if min(kappa["H2"], kappa["H3"]) < .80:
         raise ValueError(f"Blind agreement gate failed {kappa}")
     assert set(models) == set(MODELS)
     for claim in ("H1", "H2", "H3"):
@@ -289,13 +347,16 @@ def score(ledger, *, strict=False):
                              c["interaction"]["mean"] >= .15 and c["wrong_gain"]["mean"] >= .05
                              and c["right_harm"]["mean"] >= .05)
     decisions = verdicts(models)
-    if governance_only:
-        for d in models.values():
-            del d["H1"]
-        decisions["verdicts"].pop("H1")
-        decisions.pop("H1_max_passes")
-        decisions["pass_counts"][0] = None
-    result = dict(kappa=kappa, models=models, **decisions)
+    calibrated = min(kappa.values()) >= .80
+    upper = len(models) - sum(d["H1"].get("bound", {}).get("ruled_out", False) for d in models.values())
+    if not strict and not calibrated:
+        # Failed pooled reliability cannot support a positive or intermediate verdict.
+        # Require decisive failures in at least three separately calibrated slots.
+        if upper >= 4:
+            raise ValueError(f"Blind agreement gate failed and H1 unresolved: {kappa}")
+        decisions["verdicts"]["H1"] = "falsified"
+    result = dict(kappa=kappa, H1_calibrated=calibrated, H1_optimistic_max_passes=upper,
+                  models=models, **decisions)
     if not strict and ledger.get("strict_changes"):
         previous = score(ledger, strict=True)
         result["strict_sensitivity"] = dict(kappa=previous["kappa"],
@@ -330,11 +391,12 @@ def save(name, obj, compact=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--export", action="store_true")
-    parser.add_argument("--governance-only", action="store_true")
+    parser.add_argument("--unavailable-l70", action="store_true")
+    parser.add_argument("--gemma-judge", action="store_true")
     args = parser.parse_args()
     baseline = gate()
     if args.export:
-        export(governance_only=args.governance_only)
+        export(unavailable_l70=args.unavailable_l70, gemma_judge=args.gemma_judge)
     summary = score(json.loads((OUT / "grades.json").read_text()))
     save("summary", dict(regex=baseline, **summary))
     print(summary["verdicts"], summary["pass_counts"], summary["kappa"])
