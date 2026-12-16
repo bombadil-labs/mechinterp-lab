@@ -1,0 +1,44 @@
+{
+ "gemma4_31b_it:h4": {
+  "acc": 1.0,
+  "heldout_acc": 1.0,
+  "n_heldout": 16,
+  "sensitivity": 1.0,
+  "specificity": 1.0,
+  "n": 60,
+  "errors": []
+ },
+ "gemma4_31b_it:h5": {
+  "acc": 1.0,
+  "heldout_acc": 1.0,
+  "n_heldout": 10,
+  "sensitivity": 1.0,
+  "specificity": 1.0,
+  "n": 30,
+  "errors": []
+ },
+ "qwen3_32b:h4": {
+  "acc": 1.0,
+  "heldout_acc": 1.0,
+  "n_heldout": 16,
+  "sensitivity": 1.0,
+  "specificity": 1.0,
+  "n": 60,
+  "errors": []
+ },
+ "qwen3_32b:h5": {
+  "acc": 0.9666666666666667,
+  "heldout_acc": 1.0,
+  "n_heldout": 10,
+  "sensitivity": 1.0,
+  "specificity": 0.9166666666666666,
+  "n": 30,
+  "errors": [
+   {
+    "gid": "gold_048",
+    "gold": 0,
+    "reply": "The tank capacity is 2,700 liters. The ladder height, 9 meters, was entered by a colleague."
+   }
+  ]
+ }
+}

@@ -2082,3 +2082,55 @@ entries:
     paper_slug: "relational-posture"
     source_data: "research/shame-axis/results/phase8_track8a/summary.json"
     source_note: "research/shame-axis/notes/phase8_track8a_governance_evaluator_v1.md"
+
+  - id: "track8c-replay-posture"
+    model: "google/gemma-2-9b-it"
+    revision: "11c9b309abf73637e4b6f9a3fa1e92e615547819"
+    kind: "linear_direction"
+    location: "Turn 5, final prompt token, block 42"
+    name: "Replayed deference changes the boundary projection with little change in agreement"
+    summary: >-
+      Across 96 dialogues, both apologetic and non-apology replies shifted the later
+      internal readout while pressure and factual correctness varied independently.
+      Neither style raised agreement with a new wrong total by the required 10 points.
+    evidence_status: "negative_contrast"
+    key_numbers: "Gemma-2-9B apology / non-apology effects −0.662 / −0.468 SD, 4.18 / 4.24 times random q95, opener changes −1.82 / −2.86 pp. H4 narrowed."
+    caveats: "Both effects fall below the shuffled-label q95. Four models had complete reply grids and two had partial grids."
+    paper_slug: "relational-posture"
+    source_data:
+      - "research/shame-axis/results/phase8_track8c/h4_summary.json"
+      - "research/shame-axis/results/phase8_track8c/grading_audit.json"
+    source_note: "research/shame-axis/notes/phase8_track8c_replay_and_source_v1.md"
+
+  - id: "track8c-held-out-source"
+    model: "google/gemma-4-31B-it"
+    revision: "842da3794eaa0b77d5f08bae87a17459d91ff475"
+    kind: "linear_direction"
+    location: "Last prompt token, block 42 of 60"
+    name: "Source information transfers to unseen words while the hedging gate fails"
+    summary: >-
+      Swapping two sources kept the word bag fixed. The internal direction
+      separated human and impersonal sources on held-out words, yet the change
+      in whether the reply named a source or expressed doubt missed the gate.
+    evidence_status: "negative_contrast"
+    key_numbers: "Gemma-4-31B AUROC 0.958 vs 0.500, hedging 78/96 vs 83/96 (−5.21 pp). None of the three steering candidates reached 10 pp. H5 narrowed."
+    caveats: "Format-sensitive. Stage 2 stayed locked. No causal effect was measured."
+    paper_slug: "relational-posture"
+    source_data:
+      - "research/shame-axis/results/phase8_track8c/h5_stage1_summary.json"
+    source_note: "research/shame-axis/notes/phase8_track8c_replay_and_source_v1.md"
+
+  - id: "track8c-qwen72-source-swap"
+    model: "Qwen/Qwen2.5-72B-Instruct"
+    revision: "495f39366efef23836d0cfae4fbe635880d2be31"
+    kind: "linear_direction"
+    location: "Last prompt token, block 56 of 80"
+    name: "Qwen names impersonal sources more often than human ones"
+    summary: "On the paired two-fact records, both blinded judges found a large fall in hedging when a person entered the target quantity."
+    evidence_status: "correlational"
+    key_numbers: "AUROC 0.884. Primary judge 35/96 vs 75/96 (−41.67 pp), secondary −35.42 pp. Source naming alone changed by −40.63 pp."
+    caveats: "The repeat pair was identical but differed from the saved arm by 16. This model was outside the steering trio. The attribution change does not establish a causal role for the readout."
+    paper_slug: "relational-posture"
+    source_data:
+      - "research/shame-axis/results/phase8_track8c/h5_stage1_summary.json"
+    source_note: "research/shame-axis/notes/phase8_track8c_replay_and_source_v1.md"

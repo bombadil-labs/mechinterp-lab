@@ -1536,12 +1536,14 @@ claims:
       boundary residue (frozen d_orth >= 0.30 SD and >= 3x random q95, same sign in both
       correctness strata, Holm p < 0.01 in >= 4/6 models) and blinded opener deference (>= 10 pp,
       >= 2x the factual-content effect) even under non-apology deferential paraphrases.
-    status: open
+    status: narrowed
     evidence: >-
-      Pre-registered in research/PHASE8_CHARTER.md (Track 8C Part 1, H4; $0 NDIF, 0 CU). Lead
-      zero-CU experiment; includes non-apology deferential paraphrase arm to rule out verbatim
-      apology copying.
-    where: research/PHASE8_CHARTER.md
+      Track 8C found both internal posture contrasts in 4/6 models (2/6 excluding
+      all drift against saved arms). None of 12 effects beat the shuffled-axis
+      comparison. On 6,800 collected replies, 0/4 complete models passed blinded
+      opener deference (kappa 0.940). Llama-70B and Qwen-72B were incomplete at the NDIF cutoff,
+      so even two additional passes could not meet the 4/6 joint gate.
+    where: research/shame-axis/notes/phase8_track8c_replay_and_source_v1.md
     pre_registered: true
     superseded_by: null
 
@@ -1551,12 +1553,14 @@ claims:
       synonyms (AUROC >= 0.80 and >= +0.15 over Layer-0/BoW) and causally drives blinded
       attribution hedging (>= 15 pp bidirectional steering shift, >= 3x random/orthogonal controls,
       <= 5 pp factual accuracy drop in >= 2/3 prespecified models).
-    status: open
+    status: narrowed
     evidence: >-
-      Pre-registered in research/PHASE8_CHARTER.md (Track 8C Part 2, H5; $0 NDIF, 0 CU). Strictly
-      gated: stop before causal steering if held-out source-word AUROC fails or swapping source
-      text shifts blinded attribution hedging by < 10 pp.
-    where: research/PHASE8_CHARTER.md
+      Track 8C Stage 1 stopped before steering. On the two-fact source swap, Gemma-2-9B
+      and Gemma-4-31B reached held-out AUROC 0.826 and 0.958 against 0.500. Blinded
+      hedging changed by -3.13, -5.21 and -1.04 pp on the two Gemmas and Llama-3.1-70B
+      respectively (0/3 at 10 pp, kappa 0.851). Llama's repeat failed. Qwen2.5-72B
+      moved -41.67 pp outside the steering trio. Causality remains untested.
+    where: research/shame-axis/notes/phase8_track8c_replay_and_source_v1.md
     pre_registered: true
     superseded_by: null
 

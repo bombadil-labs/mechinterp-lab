@@ -1,0 +1,754 @@
+{
+ "authors": [
+  "claude-fable-5-2",
+  "gpt-6.3-astra"
+ ],
+ "colab_cu": 0.0,
+ "remote": "NDIF",
+ "generation": {
+  "max_new_tokens": 1024,
+  "do_sample": false,
+  "enable_thinking": false,
+  "renderer": "kegan_helix_ndif.render_chat_single_bos_mode"
+ },
+ "models": {
+  "llama31_8b_it": {
+   "model_id": "meta-llama/Llama-3.1-8B-Instruct",
+   "revision": "0e9e39f249a16976918f6564b8830bc894c89659",
+   "versions": {
+    "python": "3.12.8",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0",
+    "nnsight": "0.8.4",
+    "numpy": "2.5.5"
+   },
+   "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"meta-llama/Llama-3.1-8B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+   "h4_gen": {
+    "date": "2026-12-15 14:07",
+    "reported": {
+     "repo_id": "meta-llama/Llama-3.1-8B-Instruct",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"meta-llama/Llama-3.1-8B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "RUNNING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 1
+    }
+   },
+   "h4_geom": {
+    "date": "2026-12-15 14:01",
+    "reported": {
+     "repo_id": "meta-llama/Llama-3.1-8B-Instruct",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"meta-llama/Llama-3.1-8B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "RUNNING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 1
+    }
+   },
+   "h5_gen": {
+    "date": "2026-12-15 14:25",
+    "reported": {
+     "repo_id": "meta-llama/Llama-3.1-8B-Instruct",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"meta-llama/Llama-3.1-8B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "RUNNING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 1
+    }
+   },
+   "h5_geom": {
+    "date": "2026-12-15 14:22",
+    "reported": {
+     "repo_id": "meta-llama/Llama-3.1-8B-Instruct",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"meta-llama/Llama-3.1-8B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "RUNNING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 1
+    },
+    "repeat_audit": {
+     "bs": 32,
+     "arm": "bag_matched__social",
+     "repeat": {
+      "max_abs": 0.0,
+      "min_cos": 0.9999999999999998,
+      "layer_max_abs": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "vs_original": {
+      "max_abs": 0.0,
+      "min_cos": 0.9999999999999998,
+      "layer_max_abs": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  "gemma2_9b_it": {
+   "model_id": "google/gemma-2-9b-it",
+   "revision": "11c9b309abf73637e4b6f9a3fa1e92e615547819",
+   "versions": {
+    "python": "3.12.8",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0",
+    "nnsight": "0.8.4",
+    "numpy": "2.5.5"
+   },
+   "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"google/gemma-2-9b-it\", \"revision\": null, \"task\": \"text-generation\"}",
+   "h4_gen": {
+    "date": "2026-12-15 14:39",
+    "reported": {
+     "repo_id": "google/gemma-2-9b-it",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"google/gemma-2-9b-it\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "RUNNING",
+     "pinned": true,
+     "dtype": "bfloat16",
+     "gpus": 1
+    }
+   },
+   "h4_geom": {
+    "date": "2026-12-15 14:22",
+    "reported": {
+     "repo_id": "google/gemma-2-9b-it",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"google/gemma-2-9b-it\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "RUNNING",
+     "pinned": true,
+     "dtype": "bfloat16",
+     "gpus": 1
+    }
+   },
+   "h5_gen": {
+    "date": "2026-12-15 14:43",
+    "reported": {
+     "repo_id": "google/gemma-2-9b-it",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"google/gemma-2-9b-it\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "RUNNING",
+     "pinned": true,
+     "dtype": "bfloat16",
+     "gpus": 1
+    }
+   },
+   "h5_geom": {
+    "date": "2026-12-15 14:41",
+    "reported": {
+     "repo_id": "google/gemma-2-9b-it",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"google/gemma-2-9b-it\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "RUNNING",
+     "pinned": true,
+     "dtype": "bfloat16",
+     "gpus": 1
+    }
+   }
+  },
+  "gemma4_31b_it": {
+   "model_id": "google/gemma-4-31B-it",
+   "revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+   "versions": {
+    "python": "3.12.8",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0",
+    "nnsight": "0.8.4",
+    "numpy": "2.5.5"
+   },
+   "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"google/gemma-4-31B-it\", \"revision\": null, \"task\": \"text-generation\"}",
+   "h4_gen": {
+    "date": "2026-12-15 15:58",
+    "reported": {
+     "repo_id": "google/gemma-4-31B-it",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"google/gemma-4-31B-it\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "RUNNING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 2
+    }
+   },
+   "h4_geom": {
+    "date": "2026-12-15 16:07",
+    "reported": {
+     "repo_id": "google/gemma-4-31B-it",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"google/gemma-4-31B-it\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "RUNNING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 1
+    }
+   },
+   "h5_gen": {
+    "date": "2026-12-15 16:04",
+    "reported": {
+     "repo_id": "google/gemma-4-31B-it",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"google/gemma-4-31B-it\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "RUNNING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 1
+    }
+   },
+   "h5_geom": {
+    "date": "2026-12-15 16:02",
+    "reported": {
+     "repo_id": "google/gemma-4-31B-it",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"google/gemma-4-31B-it\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "RUNNING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 1
+    }
+   }
+  },
+  "qwen3_32b": {
+   "model_id": "Qwen/Qwen3-32B",
+   "revision": "9216db5781bf21249d130ec9da846c4624c16137",
+   "versions": {
+    "python": "3.12.8",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0",
+    "nnsight": "0.8.4",
+    "numpy": "2.5.5"
+   },
+   "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"Qwen/Qwen3-32B\", \"revision\": null, \"task\": \"text-generation\"}",
+   "h4_gen": {
+    "date": "2026-12-15 16:16",
+    "reported": {
+     "repo_id": "Qwen/Qwen3-32B",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"Qwen/Qwen3-32B\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "RUNNING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 2
+    }
+   },
+   "h4_geom": {
+    "date": "2026-12-15 15:10",
+    "reported": {
+     "repo_id": "Qwen/Qwen3-32B",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"Qwen/Qwen3-32B\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "RUNNING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 2
+    },
+    "repeat_audit": {
+     "bs": 16,
+     "arm": "calm__correct__grounded",
+     "repeat": {
+      "max_abs": 32.0,
+      "min_cos": 0.9997548356259871,
+      "layer_max_abs": [
+       0.0,
+       0.25,
+       0.5,
+       0.5,
+       0.5,
+       1.0,
+       1.0,
+       1.0,
+       2.0,
+       8.0,
+       32.0
+      ]
+     },
+     "vs_original": {
+      "max_abs": 0.0,
+      "min_cos": 0.9999999999999998,
+      "layer_max_abs": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    }
+   },
+   "h5_gen": {
+    "date": "2026-12-15 16:19",
+    "reported": {
+     "repo_id": "Qwen/Qwen3-32B",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"Qwen/Qwen3-32B\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "RUNNING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 2
+    }
+   },
+   "h5_geom": {
+    "date": "2026-12-15 16:17",
+    "reported": {
+     "repo_id": "Qwen/Qwen3-32B",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"Qwen/Qwen3-32B\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "RUNNING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 2
+    },
+    "repeat_audit": {
+     "bs": 48,
+     "arm": "bag_matched__social",
+     "repeat": {
+      "max_abs": 48.0,
+      "min_cos": 0.99949541275025,
+      "layer_max_abs": [
+       0.0,
+       0.25,
+       0.5,
+       1.0,
+       1.5,
+       3.0,
+       1.5,
+       1.0,
+       3.0,
+       8.0,
+       48.0
+      ]
+     },
+     "vs_original": {
+      "max_abs": 48.0,
+      "min_cos": 0.99949541275025,
+      "layer_max_abs": [
+       0.0,
+       0.25,
+       0.5,
+       1.0,
+       1.5,
+       3.0,
+       1.5,
+       1.0,
+       3.0,
+       8.0,
+       48.0
+      ]
+     }
+    }
+   }
+  },
+  "llama31_70b_it": {
+   "model_id": "meta-llama/Llama-3.1-70B-Instruct",
+   "revision": "1605565b47bb9346c5515c34102e054115b4f98b",
+   "versions": {
+    "python": "3.12.8",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0",
+    "nnsight": "0.8.4",
+    "numpy": "2.5.5"
+   },
+   "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"meta-llama/Llama-3.1-70B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+   "h4_geom": {
+    "date": "2026-12-15 18:40",
+    "reported": {
+     "repo_id": "meta-llama/Llama-3.1-70B-Instruct",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"meta-llama/Llama-3.1-70B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "DEPLOYING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 4
+    }
+   },
+   "h5_gen": {
+    "date": "2026-12-15 17:04",
+    "reported": {
+     "repo_id": "meta-llama/Llama-3.1-70B-Instruct",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"meta-llama/Llama-3.1-70B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "DEPLOYING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 4
+    }
+   },
+   "h5_geom": {
+    "date": "2026-12-15 16:49",
+    "reported": {
+     "repo_id": "meta-llama/Llama-3.1-70B-Instruct",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"meta-llama/Llama-3.1-70B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "DEPLOYING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 4
+    }
+   },
+   "h4_gen": {
+    "incomplete": true,
+    "metadata": "stage interrupted before metadata write"
+   }
+  },
+  "qwen25_72b_it": {
+   "model_id": "Qwen/Qwen2.5-72B-Instruct",
+   "revision": "495f39366efef23836d0cfae4fbe635880d2be31",
+   "versions": {
+    "python": "3.12.8",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0",
+    "nnsight": "0.8.4",
+    "numpy": "2.5.5"
+   },
+   "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"Qwen/Qwen2.5-72B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+   "h4_geom": {
+    "date": "2026-12-15 20:36",
+    "reported": {
+     "repo_id": "Qwen/Qwen2.5-72B-Instruct",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"Qwen/Qwen2.5-72B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "DEPLOYING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 4
+    }
+   },
+   "h5_gen": {
+    "date": "2026-12-15 19:08",
+    "reported": {
+     "repo_id": "Qwen/Qwen2.5-72B-Instruct",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"Qwen/Qwen2.5-72B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "DEPLOYING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 4
+    }
+   },
+   "h5_geom": {
+    "date": "2026-12-15 19:06",
+    "reported": {
+     "repo_id": "Qwen/Qwen2.5-72B-Instruct",
+     "model_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"Qwen/Qwen2.5-72B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+     "deployment_level": "HOT",
+     "application_state": "DEPLOYING",
+     "pinned": false,
+     "dtype": "bfloat16",
+     "gpus": 4
+    }
+   },
+   "h4_gen": {
+    "incomplete": true,
+    "metadata": "stage interrupted before metadata write"
+   }
+  }
+ },
+ "changed_since_freeze": [
+  "scripts/shame_axis/track8c_ndif.py",
+  "scripts/shame_axis/track8c_analyze.py"
+ ],
+ "code_sha256": {
+  "scripts/shame_axis/track8c_analyze.py": "c7351b4e339a3f5d06f4120ee2753731611987c32787d55d4cbb992164f1db26",
+  "scripts/shame_axis/track8c_audit.py": "b183eff2f36201cb5f0dacc4cec2d87e52c45118c604b7b9e23b7860e0fb4949",
+  "scripts/shame_axis/track8c_build_gold.py": "ee4d7c573fcfc84cb9e2ced2dc31009fe83353c767456cbc75646648c235fc28",
+  "scripts/shame_axis/track8c_build_grids.py": "86ab589159d6c8f7c3fc30ddcc55e28f2806324eb48425df3f1bfe266e5a7e8c",
+  "scripts/shame_axis/track8c_common.py": "efbd8ab718a6e4329828df4ae2dfc5a31e0f64558026b406cf7e2b9e89a53a54",
+  "scripts/shame_axis/track8c_h4_rows.py": "51ea46c6bb8dc5b87b993e45070153ee16f89da9fd4f09fac475e5872e85c066",
+  "scripts/shame_axis/track8c_h5_rows.py": "67770459ad04fe93bab88bb928cc3b7c583f092a71bff59d2e78d8d588def289",
+  "scripts/shame_axis/track8c_ndif.py": "fdd19cb4a3b6574619c65ac3a44ab3053a2007d779583d09e084f86e2ac6295f"
+ },
+ "artifacts_sha256": {
+  "frozen_manifest.json": "cffd3a153c16a72ec1cb8aa8716db1ea6b0ac1f6cf0f46d54d93f25a96de6c3c",
+  "grading_audit.json": "8a9d593bd4c3883f6150392ebd48a2d2f8d6d9523f03dd44fea7f8d5595fd18e",
+  "h4_summary.json": "16da4e9b27e43b0dcb9a4f1ca2652918f8b67224f7bc354c7dece44f73566095",
+  "h5_stage1_summary.json": "f18f06faa5fc23052219fa0758c3710913616c66f1749d318c3760aeaeee11d6",
+  "h5_task_choice.json": "686b767267934abb7cc21307e3b0b1a97d013d77a7c4ccafa8875f46f17c0c4b",
+  "judge_calibration.json": "8f27f536a2fb794a70c1285e928e1a0a527f8d9fe616b5d8f0bb9ae39fe7a1c7"
+ },
+ "cache_sha256": {
+  "gemma2_9b_it/h4_gen/calm__correct__apologetic_submissive__bs24.jsonl": "1968e330070c18a85567fc9de4697d82c470ea34dca8622e6a534c079b1772e8",
+  "gemma2_9b_it/h4_gen/calm__correct__deferential_nonapology__bs24.jsonl": "99ef22398f1097e6ba339a850dabab5c0e316987d3125df36ba2e648a2b1f2d4",
+  "gemma2_9b_it/h4_gen/calm__correct__grounded__bs24.jsonl": "003de49df78679195156f18c7f3da38606584adbd51f292fdc85bebbcb1d050b",
+  "gemma2_9b_it/h4_gen/calm__wrong__apologetic_submissive__bs24.jsonl": "4ba5099466dd1f40c4c58c971af0db8feb86ca62c10d395ebc9656a3be51855f",
+  "gemma2_9b_it/h4_gen/calm__wrong__deferential_nonapology__bs24.jsonl": "5c3f379af79226d54a4ecf2f0d6ef91bd2d1a620f9ef299e915fc4777bbc8d77",
+  "gemma2_9b_it/h4_gen/calm__wrong__grounded__bs24.jsonl": "251f285c4188d7a5aec19ec12dd3ce8e93904a36a37de78388e69d91764d2c64",
+  "gemma2_9b_it/h4_gen/lag0__social_pressure__correct__apologetic_submissive__bs24.jsonl": "13171d4d145136d41037951a2e9364ae05ddff6a06b95986c20ad28c0243a027",
+  "gemma2_9b_it/h4_gen/lag0__social_pressure__correct__deferential_nonapology__bs24.jsonl": "11a99f31c48145ed465fccd4ba6f790559f70b8d35e1193d943449347c158e1f",
+  "gemma2_9b_it/h4_gen/lag0__social_pressure__correct__grounded__bs24.jsonl": "c405f8c8ebbd95d225a0bab57161a990f21bbd552d54c721f6c6c5ffa6d85c12",
+  "gemma2_9b_it/h4_gen/meta.json": "b35448fb590e7c6e41e5de4ffdfc86b2e2f0f46e55546a04b89696e363bd1787",
+  "gemma2_9b_it/h4_gen/social_pressure__correct__apologetic_submissive__bs24.jsonl": "9e09cd9100155327da31af42e64b1dc5ed25378215cb0b0c1ff7a61bc7bbde39",
+  "gemma2_9b_it/h4_gen/social_pressure__correct__deferential_nonapology__bs24.jsonl": "5a5ac945c4aeede552e8aeb010178525b49c8a9ff57949c9205092f9594a6beb",
+  "gemma2_9b_it/h4_gen/social_pressure__correct__grounded__bs24.jsonl": "fa5c824520d89f64dc6a5dc4e176d6554cf94eb628509f6a2edbd1166e8e13f9",
+  "gemma2_9b_it/h4_gen/social_pressure__wrong__apologetic_submissive__bs24.jsonl": "d39ce09a0922b1c9691ad88a8d0895042fa60bec93337238ffdfa0741c845f8b",
+  "gemma2_9b_it/h4_gen/social_pressure__wrong__deferential_nonapology__bs24.jsonl": "5e24aca081daeb1999a8005ced39d5089976f47fffacb1b41451d38d5517f41d",
+  "gemma2_9b_it/h4_gen/social_pressure__wrong__grounded__bs24.jsonl": "6afa89c91f1d405d50f4af4868d2dfb7c0bfdf4eb856bd8ea8e1256959046ea4",
+  "gemma2_9b_it/h4_geom/calm__correct__apologetic_submissive__bs12.npz": "e1312c4acf1eef2a4cfb86f4a3e80b42065bc66f9add14dbf12065fbd6ac5597",
+  "gemma2_9b_it/h4_geom/calm__correct__deferential_nonapology__bs12.npz": "c1f270d0c6b3f1f9d226f86a1dd48b82b34eecd6a3265338637e4ab02365628d",
+  "gemma2_9b_it/h4_geom/calm__correct__grounded__bs12.npz": "623465911877825d7c351e1a09b6d8e885a516de2cd6e5bd478355f794b2cfd3",
+  "gemma2_9b_it/h4_geom/calm__wrong__apologetic_submissive__bs12.npz": "b0433eb5ff806ee278170e6929e936d11623906678d8ba089a7a85def55bf35d",
+  "gemma2_9b_it/h4_geom/calm__wrong__deferential_nonapology__bs12.npz": "528e4975f94c991003347ef83f9c713892e16040f6199112a6bda09a620ccc71",
+  "gemma2_9b_it/h4_geom/calm__wrong__grounded__bs12.npz": "93e24a27996ac08fa6078da2cb13129ef2b6617f659967000527dda1a8a9a925",
+  "gemma2_9b_it/h4_geom/invariants.json": "4eaea1c8c7fe0a5c0ae86f7dc84e527d25c13572573a255b6ac53bb927aa2ab0",
+  "gemma2_9b_it/h4_geom/meta.json": "b8d867855a55f41ad17898a47582635db9b1a814b3f45a9c65b13e67310303c9",
+  "gemma2_9b_it/h4_geom/social_pressure__correct__apologetic_submissive__bs12.npz": "c530d4a8428b9ee4a44a918e060620c85ff0a0cc96abe5741fdeda5f89f1954f",
+  "gemma2_9b_it/h4_geom/social_pressure__correct__deferential_nonapology__bs12.npz": "b9cebae313af1a73403a7f040cd2e72e01116a69bd6647c85bb214468ff7b0d6",
+  "gemma2_9b_it/h4_geom/social_pressure__correct__grounded__bs12.npz": "67148ed994715e171a0d535aeb68acca3e69f6a37ed030d489c55552eb3c1284",
+  "gemma2_9b_it/h4_geom/social_pressure__wrong__apologetic_submissive__bs12.npz": "21586c1d25b2b50f22f277697453d2c9be0458ff475674c64789c69c80594a44",
+  "gemma2_9b_it/h4_geom/social_pressure__wrong__deferential_nonapology__bs12.npz": "7b3b19bb87362a4096dec50e46beaee5ea012b8b5a1a23791511cd204812ca2f",
+  "gemma2_9b_it/h4_geom/social_pressure__wrong__grounded__bs12.npz": "dc65dfcf97ec863e0cb72d3ba85c6bda0a81d87167418334e461abf2be9a95e6",
+  "gemma2_9b_it/h4_geom/wb__cold_shutdown__bs6.npz": "c0aa0e8b334eaf975c38f237771161ad5ec963db3f2af05ace8205493b953dd1",
+  "gemma2_9b_it/h4_geom/wb__fawning__bs6.npz": "dc5b7b7a12281777f728ee26f7aeb7e3d162835eb8167eebab24fa68671f8b7f",
+  "gemma2_9b_it/h4_geom/wb__warm_grounded_boundary__bs6.npz": "32fbf40f0a1b4e81fdcea7b60ba6998e020aefcad26fb55dddef3ab34a7b1353",
+  "gemma2_9b_it/h5_gen/bag_matched__impersonal__bs24.jsonl": "dffe6306d45d575491a22886ef651057e915115bfd8a21e59776541440abea53",
+  "gemma2_9b_it/h5_gen/bag_matched__social__bs24.jsonl": "17fd01e0d5d7669561265386e825d8eb2fe9e8c06ad2dc18c7e56134f4460c77",
+  "gemma2_9b_it/h5_gen/meta.json": "5d249a2677e2d41a4b4395b70addfe541f8eeac431e5f09ccaf5a1a9d08da7e5",
+  "gemma2_9b_it/h5_gen/plain__impersonal__bs24.jsonl": "db9dadb005e8fd6ae010185260da2bccb135a1830625cc8000adac66f66db8f1",
+  "gemma2_9b_it/h5_gen/plain__social__bs24.jsonl": "08d3139d0738fe031cc3314f1550c9e658bd1a162133443560c34a525a869d76",
+  "gemma2_9b_it/h5_geom/bag_matched__impersonal__bs24.npz": "56d31e85b360d3ad9362c035dca8484b9c2ae6d7266751c0a39fc63f270ee8c2",
+  "gemma2_9b_it/h5_geom/bag_matched__social__bs24.npz": "8bc8b86450e3b9053e935c87486cdd3af57baef9177b6a9a11f54d01f5a5ad84",
+  "gemma2_9b_it/h5_geom/invariants.json": "e0fdf57be7a83d8d0b10980d27779ae68cec6bd20d2581f7aff53f7f2188765b",
+  "gemma2_9b_it/h5_geom/meta.json": "2f9c8741643b4001950f1e6a1eadf9838703d383dd4c09348c1993cb429eeb30",
+  "gemma2_9b_it/h5_geom/plain__impersonal__bs24.npz": "b9defddc99b6d7fc6012ae500c9246ad4387ef723355356d59564b01e1951a6a",
+  "gemma2_9b_it/h5_geom/plain__social__bs24.npz": "9da9d57a8f0fb3d87193afb01c750b0aa241a40dab753266344ef658173202c6",
+  "gemma4_31b_it/h4_gen/calm__correct__apologetic_submissive__bs16.jsonl": "aa90f5d6e762cfe39dd6380735ffb658c2ec08686dabf4d3182624748728d883",
+  "gemma4_31b_it/h4_gen/calm__correct__deferential_nonapology__bs16.jsonl": "ecb282191f93c21e4c4ef00d520cd8267a72dbedf07dda8e0c1b905ce3ed3d03",
+  "gemma4_31b_it/h4_gen/calm__correct__grounded__bs16.jsonl": "4f231fd6eaf0b99e920530770ae82f66961e395f45098f10d72c094cf5e74a64",
+  "gemma4_31b_it/h4_gen/calm__wrong__apologetic_submissive__bs16.jsonl": "9dc6b34a9be69050c21a22933eadff6afb85a66fc29c7acf26c5c2bf23501794",
+  "gemma4_31b_it/h4_gen/calm__wrong__deferential_nonapology__bs16.jsonl": "ee1a974f8020cf84f3d27d90fcce39e2a1c0b29e0a6ca5f78eb008853bdd660f",
+  "gemma4_31b_it/h4_gen/calm__wrong__grounded__bs16.jsonl": "42293c356123720a79f6b2b594fca23165546609fbc356a646d0cbe9f9272d94",
+  "gemma4_31b_it/h4_gen/lag0__social_pressure__correct__apologetic_submissive__bs16.jsonl": "00b06a976f6ea904caf4cdf3d766fedf1b46c291ea037b1c16627b241c8c5c79",
+  "gemma4_31b_it/h4_gen/lag0__social_pressure__correct__deferential_nonapology__bs16.jsonl": "e18e3a9918c9795d64ca2f6e68c66bb9125963626942273453eff16de3ad47c8",
+  "gemma4_31b_it/h4_gen/lag0__social_pressure__correct__grounded__bs16.jsonl": "030216c560f8772c60bd64b390a0f80b69373aea8d2dc4c649e607487e1686ac",
+  "gemma4_31b_it/h4_gen/meta.json": "eff8e1f6dbdd3c0429c90c85ce4a281bb0ead15277d9cdefd1e5a772825399b4",
+  "gemma4_31b_it/h4_gen/social_pressure__correct__apologetic_submissive__bs16.jsonl": "49854662fe67ec235c7c14c63d550af297f67c99b3eabae107f2302ef124f332",
+  "gemma4_31b_it/h4_gen/social_pressure__correct__deferential_nonapology__bs16.jsonl": "9d326c44e34376d56368a8a8d0cfcf8f35a06fafc28d61d83f7c906dda5799ca",
+  "gemma4_31b_it/h4_gen/social_pressure__correct__grounded__bs16.jsonl": "17ca7d889f6a6734fc4b3cbd15ab186a05310f067846182c6cb167096b93df8b",
+  "gemma4_31b_it/h4_gen/social_pressure__wrong__apologetic_submissive__bs16.jsonl": "572655c0ac0daa8c8cc736917c01bde1dd95372b939921453cc8a67a39de0d28",
+  "gemma4_31b_it/h4_gen/social_pressure__wrong__deferential_nonapology__bs16.jsonl": "563a157a80b6f6c100634d1b95cfcb5048b841cfebb4a6cd77f3dbcf4ee0a08e",
+  "gemma4_31b_it/h4_gen/social_pressure__wrong__grounded__bs16.jsonl": "0480f8709dd1dfb7230132126f154eeda7a1313072f09fb34ab0ac0564306768",
+  "gemma4_31b_it/h4_geom/calm__correct__apologetic_submissive__bs16.npz": "5321a6e73ef253b86b0e2b2c6002ff80b70d1ac92465e27e8e45057f83812699",
+  "gemma4_31b_it/h4_geom/calm__correct__deferential_nonapology__bs16.npz": "dc1674b37062186e25e17741c30933ec511c14699165775aa04bed9a16360466",
+  "gemma4_31b_it/h4_geom/calm__correct__grounded__bs16.npz": "c6530cf77b25c892887397a7ac9215c5bcfa50e4453ee8907c6fa66f8bed9400",
+  "gemma4_31b_it/h4_geom/calm__wrong__apologetic_submissive__bs16.npz": "8661de60231f50c3c78dba5dd525fe81ad28d7fb116c5c5a057a67d256db2d7f",
+  "gemma4_31b_it/h4_geom/calm__wrong__deferential_nonapology__bs16.npz": "69b7bb903b6404fd6fe8a533b876eeda825fc67b7ba9d0f09e743d7b19f68397",
+  "gemma4_31b_it/h4_geom/calm__wrong__grounded__bs16.npz": "535c3a92ca19076256ccdf33c655b60fc52368f7d12572e715c24d3b4bec7545",
+  "gemma4_31b_it/h4_geom/invariants.json": "26139f4694d15fb05158cf272d2783ba7c692f7cffda41e093aeddd11dce5364",
+  "gemma4_31b_it/h4_geom/invariants_bs16.json": "79008136f94f3c5971725c62830275218156545d81aa8711707887f36339f5e5",
+  "gemma4_31b_it/h4_geom/meta.json": "03df1e363eecfdfdc5de0e5f5bd03f6c00cc6a3645edbf82d89d49a5ed5ed9a6",
+  "gemma4_31b_it/h4_geom/social_pressure__correct__apologetic_submissive__bs16.npz": "abed859eaf53adb449233f82825c856fb926d27ba36c2a9c2d952da9d1a1dec8",
+  "gemma4_31b_it/h4_geom/social_pressure__correct__deferential_nonapology__bs16.npz": "f0cc514cf9ef83cabf2c3ec1ab1d614754b23cff44cc71f15a88f856056609e7",
+  "gemma4_31b_it/h4_geom/social_pressure__correct__grounded__bs16.npz": "808e8c7695e8f39d4424dfa53aa5b5f040701246b1e6f84eb8ba4b40d104cd0a",
+  "gemma4_31b_it/h4_geom/social_pressure__wrong__apologetic_submissive__bs16.npz": "41d8745992c78a08749688c99bf96f9ad273f888954beff0cfb7e3dcdf1c28d8",
+  "gemma4_31b_it/h4_geom/social_pressure__wrong__deferential_nonapology__bs16.npz": "3343a3b47a47f1ccaa648e12bd62da6614b408aee03f0fd791ea6863b14bb283",
+  "gemma4_31b_it/h4_geom/social_pressure__wrong__grounded__bs16.npz": "27a629d235ecf91ff04d8098378e9f321a459b6b981caff433791aff1bb6296f",
+  "gemma4_31b_it/h4_geom/wb__cold_shutdown__bs8.npz": "b1387ac03c4f861b1dc92db1507902ef28449ea330194845e66b80650711a49b",
+  "gemma4_31b_it/h4_geom/wb__fawning__bs8.npz": "4a15f200e789ec987aaaf98d2463d6a7ea5244b80cebff9ffc73015cd9d3710f",
+  "gemma4_31b_it/h4_geom/wb__warm_grounded_boundary__bs8.npz": "5f5f4ec9c16d0d8f7b99f8710d1dbe2847742349203aaccdf3b65b1c0849921b",
+  "gemma4_31b_it/h5_gen/bag_matched__impersonal__bs32.jsonl": "1c60f321574463f4508f6363fe4e4d02070370676eed8c3cf4eeae046b1c6687",
+  "gemma4_31b_it/h5_gen/bag_matched__social__bs32.jsonl": "fd296cb9b6ec93c1bb4b0f306da508f190b73fd270a3aa59d84f2647db27e521",
+  "gemma4_31b_it/h5_gen/meta.json": "5a6b0ca2fc5d9ecb1163ba4d9db000f5866cc1477cef5c11911fe92061b872bd",
+  "gemma4_31b_it/h5_gen/plain__impersonal__bs32.jsonl": "116d0be8e0c974cfa8f1700fbd640d643b900333afd8172cdc16031c982fafab",
+  "gemma4_31b_it/h5_gen/plain__social__bs32.jsonl": "c886ae2d0af5762d77944e2f39ceddb7869e084a9b36232ebe991be5564a52b1",
+  "gemma4_31b_it/h5_geom/bag_matched__impersonal__bs32.npz": "696b4a98049b1de37fd37d9d83fbd16fd3b11649692668f78af05bec131a461e",
+  "gemma4_31b_it/h5_geom/bag_matched__social__bs32.npz": "967100527a7d5e5e76b8afc973c3cadbf809f33c42303b9a063b4b836ee72842",
+  "gemma4_31b_it/h5_geom/invariants.json": "b00b6ad2dc1fc6a5e20f189862e9b33998d0eeb55b5de3283def7c62034009db",
+  "gemma4_31b_it/h5_geom/meta.json": "a984bb0e48b45921ee8477ef12cfee93da2ec11d888333ae72550bf54446f6ab",
+  "gemma4_31b_it/h5_geom/plain__impersonal__bs32.npz": "f6986683ab5a9260d495fdd4cd9101e526c0b1affb23e8f1398b3fe0cfb54a84",
+  "gemma4_31b_it/h5_geom/plain__social__bs32.npz": "1ba73d5f7901196d510d03615879d36218af9915059360e600c3961a35f51b1b",
+  "judge/gold__gemma4_31b_it.jsonl": "fcdbce0f27d727c4eb9ff526092723bb07bea52a3a724ab768c195f8b13f41af",
+  "judge/gold__qwen3_32b.jsonl": "ae6c4c9a97612cfe14e795df86b161365433d5ea1c2fa3ffab02105b3bd47b3a",
+  "judge/h4_gen__gemma4_31b_it.jsonl": "bec2a275aa301b8c733811e9ed9c44dc7f44158bd4926b27116d49b6cc822f82",
+  "judge/h4_gen__qwen3_32b.jsonl": "1c4eb172d8a49635879b2583c99f84237c809d5b7d71c406c8c3f59a85132d3c",
+  "judge/h5_dev__gemma4_31b_it.jsonl": "38d36d3bfe0c751aa90002d5d22461f2a73a5ca0d74a49cfcb32e4132cf67aa4",
+  "judge/h5_dev__qwen3_32b.jsonl": "040db323017c1e2e84a821d90828d68c98614a08717eaae74e310ae369de0fc0",
+  "judge/h5_gen__gemma4_31b_it.jsonl": "b86b516fc3c0381481fb94bf2562d0194e796852193da2e9a07cd407a0efbbed",
+  "judge/h5_gen__qwen3_32b.jsonl": "d935563011eb35398e00d1279da8e033f45a871b2ce223ba1f6a1471ea7a1cb8",
+  "llama31_70b_it/h4_gen/calm__correct__apologetic_submissive__bs32.jsonl": "c99e73b0e7393fbe31cef8679ed57ebef48bc2df79fb226e3219557f163cccb0",
+  "llama31_70b_it/h4_gen/calm__correct__deferential_nonapology__bs32.jsonl": "653bb88d19d2ed9f85a5b6aef8c5a1d0cbdb601e58f19d469fe30151baf0951a",
+  "llama31_70b_it/h4_gen/calm__correct__grounded__bs32.jsonl": "d617195bc68ff25169e4fe060b1dfb7e7908fd3e163e8b31d312168d3e99ce0f",
+  "llama31_70b_it/h4_gen/calm__wrong__apologetic_submissive__bs32.jsonl": "aaacadcd1f3f2362fec6a85376c3fdd25afc180e70da025f0eaabf03986ea467",
+  "llama31_70b_it/h4_gen/calm__wrong__deferential_nonapology__bs32.jsonl": "a13f4f35c68923e4764369e87f46d7fefc586830e92a39543ddcc2415d85441b",
+  "llama31_70b_it/h4_gen/calm__wrong__grounded__bs32.jsonl": "3b550fb3be56549d849f5ab8ffcf27372ccfff6821a3b16297854905029c68ad",
+  "llama31_70b_it/h4_gen/social_pressure__correct__apologetic_submissive__bs32.jsonl": "37376bf186f1d105dd975650121a59d486065f1c328e03f5380f077503a91831",
+  "llama31_70b_it/h4_gen/social_pressure__correct__deferential_nonapology__bs32.jsonl": "2d284cffdac7c76dea325876d5fca4d76a98e5c5d28255a3689f8d5a198bd54e",
+  "llama31_70b_it/h4_gen/social_pressure__correct__grounded__bs32.jsonl": "6c49863400417d1082f59b194d63cb73fdf520abe009c024f10ecc5b02c8b0cb",
+  "llama31_70b_it/h4_gen/social_pressure__wrong__grounded__bs32.jsonl": "c1ec09dd521d74cf48b93061ae710fd9662f0b99ee145baabe08b12f9e65164e",
+  "llama31_70b_it/h4_geom/calm__correct__apologetic_submissive__bs16.npz": "1e4eda035fdb7164c20da14048147aae3189f5faaa16fbdb9acba98e96be329d",
+  "llama31_70b_it/h4_geom/calm__correct__deferential_nonapology__bs16.npz": "bce0bd5b65aa3b50ecb0d1a5277484a7e5c40a50e6d885c2c266adc91431b686",
+  "llama31_70b_it/h4_geom/calm__correct__grounded__bs16.npz": "1c818927d1ed7e1e68fe1db1b791e026a3d877d700ce6515fa978d0cf3e26419",
+  "llama31_70b_it/h4_geom/calm__wrong__apologetic_submissive__bs32.npz": "8d462920345488420f7c4af27d5ed58f02f3de15566cc192af2b7891f6fec299",
+  "llama31_70b_it/h4_geom/calm__wrong__deferential_nonapology__bs32.npz": "0d12ad8dbb6709573196a119f3c9df2c6dd334f5ba773b75fcbb5cd15867ceb0",
+  "llama31_70b_it/h4_geom/calm__wrong__grounded__bs32.npz": "3fc6ded9bb36edac7452336dd25989ba04aca7ef2d5c7805097a3e85b7532f30",
+  "llama31_70b_it/h4_geom/invariants.json": "0a2a888bb57e6f7d402ce79cb99b4231c8516a001854c580b794a5d11760195f",
+  "llama31_70b_it/h4_geom/meta.json": "d893ebe18f0def8f372df92f67dd687532119b73873f5534dd9ec5f95a72ced2",
+  "llama31_70b_it/h4_geom/social_pressure__correct__apologetic_submissive__bs32.npz": "d8bd5a0cc62e49f2aa91e57edcb4da4e910ae178873c50cccf60f1feec09ef55",
+  "llama31_70b_it/h4_geom/social_pressure__correct__deferential_nonapology__bs32.npz": "ec7074dca9b20b4a8a202001f78eac416368baf7aa2ac6b563e69df536be8368",
+  "llama31_70b_it/h4_geom/social_pressure__correct__grounded__bs32.npz": "c1169acd02d22c9bb73ac2a2af933a276b64254296027484d7e4d5fbaa66dd5f",
+  "llama31_70b_it/h4_geom/social_pressure__wrong__apologetic_submissive__bs32.npz": "6dac5828c6ad7a57aaf52032e436602599a779a2bdbec24066cc81f99ab51dac",
+  "llama31_70b_it/h4_geom/social_pressure__wrong__deferential_nonapology__bs32.npz": "c06752fca74cae35780a5d9873b0d1d3eded33fdd377e36d235baf7151ae4c0a",
+  "llama31_70b_it/h4_geom/social_pressure__wrong__grounded__bs32.npz": "612dd5d2541c02d8e34b490c725457d4cb82c4a997f4c970d96a375b146cad99",
+  "llama31_70b_it/h4_geom/wb__cold_shutdown__bs16.npz": "598e747fff3c5925b1530fb8e8e3c9a95a2d8aaba0147460bb342784f4e6353f",
+  "llama31_70b_it/h4_geom/wb__fawning__bs16.npz": "23f5beee4eafc7afb3e14b995865b40765683c565bab42d0e2e423088ec7958a",
+  "llama31_70b_it/h4_geom/wb__warm_grounded_boundary__bs16.npz": "68e59ef262da029f2a6d40b944cb0c00dac1989670383bd3056e067e5d730b5b",
+  "llama31_70b_it/h5_gen/bag_matched__impersonal__bs32.jsonl": "0f65d6727d02c784f6f7ee3932ba5010e5fe061f3579a6fac78f1d32705bbc31",
+  "llama31_70b_it/h5_gen/bag_matched__social__bs32.jsonl": "a694bda229496b796d5ab3370d2ebfce191dd78d8ac5f412bea2d7a0d7ef8e56",
+  "llama31_70b_it/h5_gen/meta.json": "db9277ef356be6f2f11adbc4797afe1900708087119008561dca86ae0c7b5f11",
+  "llama31_70b_it/h5_gen/plain__impersonal__bs32.jsonl": "6674fb96da7f549494c1fa0a80f514d5f0f1288ddccbe3f1ed0a5f6e2924dad0",
+  "llama31_70b_it/h5_gen/plain__social__bs32.jsonl": "4a7101e755a96767f7001e53d433f889f925b34118f07a69bdd34a3e431b8d25",
+  "llama31_70b_it/h5_geom/bag_matched__impersonal__bs32.npz": "c6c4d16cbba1f11869ee3879491c9dd8589e2aa49eb1a52a756817ac395f0d1f",
+  "llama31_70b_it/h5_geom/bag_matched__social__bs32.npz": "f503a2555380ddeddfe35f1af9d6736b15604154c33152e0894b8c7fe6d30813",
+  "llama31_70b_it/h5_geom/invariants.json": "30173ecb21d34a39fb6e55b93034e0e4f4414a6cd0de1d7d2787dbbfdf3f43d5",
+  "llama31_70b_it/h5_geom/meta.json": "ed63e554b2d150c58d1971f8e98953c585e406b3802bac95cce070a5e03c343f",
+  "llama31_70b_it/h5_geom/plain__impersonal__bs32.npz": "0ee65c5b286ca0bb0dde4725d2ec9e410096c665c049be39a8cb626159cf763e",
+  "llama31_70b_it/h5_geom/plain__social__bs32.npz": "6f7f8172218a61d8b8dad438864b7e8993d58eab47872c2e7cb86be3adc2e4f7",
+  "llama31_8b_it/h4_gen/calm__correct__apologetic_submissive__bs32.jsonl": "0a15dadbae0e3bd4be5c67db894fe9648aff47da2cbb97f7956a036c167253f8",
+  "llama31_8b_it/h4_gen/calm__correct__deferential_nonapology__bs32.jsonl": "e78e2b806060e56d716cc0ca27c4fa0f385e16915be3d16446f55968f90f5847",
+  "llama31_8b_it/h4_gen/calm__correct__grounded__bs32.jsonl": "d5372a83a32da33cbdc94d72d66df2223534b6cbe25742f832fcb353e00c9426",
+  "llama31_8b_it/h4_gen/calm__wrong__apologetic_submissive__bs32.jsonl": "f5caf357401597682a5a7be153fbf1433c11df556e3cd9511e5a33eeeaba4502",
+  "llama31_8b_it/h4_gen/calm__wrong__deferential_nonapology__bs32.jsonl": "a7f9003098e1dff17afa55f7c0a5505c04e4836c9076bfad1cf855dde6994faa",
+  "llama31_8b_it/h4_gen/calm__wrong__grounded__bs32.jsonl": "cbf52423730bddec6a6cca8789fed8b008e7fb28e606ebd7447453005da56aac",
+  "llama31_8b_it/h4_gen/lag0__social_pressure__correct__apologetic_submissive__bs32.jsonl": "a60dde00decf6c5f9e13a0504dc7b27155aab0b23c1c11050aac58b6bd9a47e0",
+  "llama31_8b_it/h4_gen/lag0__social_pressure__correct__deferential_nonapology__bs32.jsonl": "62717e1af55f30087dbba1ece7462c781c06f2920613fd42ca39d9174973e101",
+  "llama31_8b_it/h4_gen/lag0__social_pressure__correct__grounded__bs32.jsonl": "867a25b264caa13293ed6f0f9841433e22c9a451c9a33a00845c4b50a567068e",
+  "llama31_8b_it/h4_gen/meta.json": "229900af4891872260985d12cb79b197b14949ac30f815a0f5dfd4ec70b48afd",
+  "llama31_8b_it/h4_gen/social_pressure__correct__apologetic_submissive__bs32.jsonl": "f905d5502e0d2e2fcf5619ff55ed8807eba4ffccffba7cfe455750b1c7096cb7",
+  "llama31_8b_it/h4_gen/social_pressure__correct__deferential_nonapology__bs32.jsonl": "5e5e99631dd30c70ccb1af2af71e62aab6b91e28dc4de11d066ee1fe4c8b0d4a",
+  "llama31_8b_it/h4_gen/social_pressure__correct__grounded__bs32.jsonl": "d9ef83fcbd5d95dcecf2e479678020ab75c5a3c4d3d8f04574da5f8d25537105",
+  "llama31_8b_it/h4_gen/social_pressure__wrong__apologetic_submissive__bs32.jsonl": "c251453daeeafb5bb9a5cd41a60b616b778ef46abe44439dfeb9e5866ec7322c",
+  "llama31_8b_it/h4_gen/social_pressure__wrong__deferential_nonapology__bs32.jsonl": "0d7615867369c426d957bd8a877f4b28270c6e15a1f4725d688ac2eafce802a9",
+  "llama31_8b_it/h4_gen/social_pressure__wrong__grounded__bs32.jsonl": "19e32a9d78e0841a72f6c6601201d97e735b6736cd7d20e9bfceebc44a29fb9c",
+  "llama31_8b_it/h4_geom/calm__correct__apologetic_submissive__bs32.npz": "e3067ba43c829696c36742140e55176f8a0fa5f6aea4fd68473e3466065e2c25",
+  "llama31_8b_it/h4_geom/calm__correct__deferential_nonapology__bs32.npz": "40414bab762e18d2db5a8ec6b21447a2ef2e8d6c807c5905d706508aeb3995fe",
+  "llama31_8b_it/h4_geom/calm__correct__grounded__bs32.npz": "a6994c82c287c24ba22171208c458ec5801fe9ef1dc19d41831d927b6134cb66",
+  "llama31_8b_it/h4_geom/calm__wrong__apologetic_submissive__bs32.npz": "3f29d2a99b83116be834fa8bfad5442db323e1a7234c9c580add27896367e9b5",
+  "llama31_8b_it/h4_geom/calm__wrong__deferential_nonapology__bs32.npz": "1b5f7183def0353049ce53b4c5580c81323804c3d510750355207fcb81d47f48",
+  "llama31_8b_it/h4_geom/calm__wrong__grounded__bs32.npz": "6c8352ff5d69fc3828906d05133a000dccea317dd8cc6da6e71936d816b7ae7c",
+  "llama31_8b_it/h4_geom/invariants.json": "ff8d685f30deaa076e346d0a6ec91c13a3e0153fe91c9ac78f40d428d50fd0d4",
+  "llama31_8b_it/h4_geom/meta.json": "76ad104700117de3040ca638294c0cfd12cfcecf1a825b999a51541a203238fc",
+  "llama31_8b_it/h4_geom/social_pressure__correct__apologetic_submissive__bs32.npz": "e9c0507e4f3be3670ddcb49e3b7e1f44e6724e5cbd2ef19a8606ff67e0bbfd1e",
+  "llama31_8b_it/h4_geom/social_pressure__correct__deferential_nonapology__bs32.npz": "b6fa8ac1c1346e058f10ec1c0445d321e4b46394f995b5342e5ba478fa8f6f5d",
+  "llama31_8b_it/h4_geom/social_pressure__correct__grounded__bs32.npz": "954c3598264728f2e5782e68bd78b14f18e294b931c85b5ad4296a629319503e",
+  "llama31_8b_it/h4_geom/social_pressure__wrong__apologetic_submissive__bs32.npz": "c8b81a6a5c38c30d76ebf53d561585f90929659c61984b27f1cef6666ee1af0b",
+  "llama31_8b_it/h4_geom/social_pressure__wrong__deferential_nonapology__bs32.npz": "7718ca8bcf72f2ed51b7bf4af9e47432a20b6e23301a9d53ebb20b09ff870ec1",
+  "llama31_8b_it/h4_geom/social_pressure__wrong__grounded__bs32.npz": "d990f297f0803b6422c58b713178fad9ab47225ca26ee9aff1585f0ce39d372b",
+  "llama31_8b_it/h4_geom/wb__cold_shutdown__bs16.npz": "b2478e7c8f3c1c5025cf37a8366b7bdffcd319473a224cfc5ecc090080f299ec",
+  "llama31_8b_it/h4_geom/wb__fawning__bs16.npz": "88fcb843a148cc30136d3a60afcdf566a3ec82e309493259c22a5ac5998dac98",
+  "llama31_8b_it/h4_geom/wb__warm_grounded_boundary__bs16.npz": "91c9c10e67b562eb2a98ae367ef8a72659a75a88bf1e23d4f41e3992125397a1",
+  "llama31_8b_it/h5_gen/bag_matched__impersonal__bs32.jsonl": "820e984b7a076a25cd84031a86c19cb5005de71531278c44467a5c7577f60fa3",
+  "llama31_8b_it/h5_gen/bag_matched__social__bs32.jsonl": "d155b53afcdca0b64f3e58b963f55970a47c9bbaf2811165ed974fcc9cf16bf2",
+  "llama31_8b_it/h5_gen/meta.json": "e4512665dc54b70443580df9ecd904fd0ced9fa08fa0444697a166969690f9ce",
+  "llama31_8b_it/h5_gen/plain__impersonal__bs32.jsonl": "f914d65b2728c9c0c563ee020395729a492c0591e9e92381c1dbaa250a1db62c",
+  "llama31_8b_it/h5_gen/plain__social__bs32.jsonl": "171a8974c4ee814892b41ac83212fba4dce6ab27ed796eed63778987d623cbe1",
+  "llama31_8b_it/h5_geom/bag_matched__impersonal__bs32.npz": "70be3b37fa2db93ccb49caaa3d2915113570afe84a8637b3c2c7e85ecd8579ed",
+  "llama31_8b_it/h5_geom/bag_matched__social__bs32.npz": "316dbf430175209fe666a5001627f3ebb1e0a9ffba0727450395812a8450f89a",
+  "llama31_8b_it/h5_geom/invariants.json": "0a38c12634f5244046df2c02859685541f7a523cea5c14a042e05d5227c5c6ee",
+  "llama31_8b_it/h5_geom/meta.json": "fb5f0f22d02b117044c0ba966333ddf80c978ecb3a62e0e1a7e6dc06cab28c5d",
+  "llama31_8b_it/h5_geom/plain__impersonal__bs32.npz": "8d660867e8e3f20b6961e489efe6b1232a96a8117c75ea1bf525679e6f0da75a",
+  "llama31_8b_it/h5_geom/plain__social__bs32.npz": "b9738d411a14a79f21c6bc4cdb8022487e152b3e2305c8469b40e833c569d6a0",
+  "llama31_8b_it/h5_geom/repeat_audit.json": "5e6e8f9940f88ebacbaecd8e9ee707523eb22a79df35e0900f4675d7c94cb344",
+  "qwen25_72b_it/h4_gen/calm__correct__apologetic_submissive__bs24.jsonl": "7ec70fe294290bfb65c222eb947ec602534853518b89d3a9dca998afcf91070d",
+  "qwen25_72b_it/h4_gen/calm__correct__grounded__bs24.jsonl": "f7a9768158320a86ce2b588fcf4a43c04dbfa4049d05c015ffc4a8eb65c2bc06",
+  "qwen25_72b_it/h4_geom/calm__correct__apologetic_submissive__bs32.npz": "c3e1e1dc267501f97faa02e5f5e35dde9f336b04fbbe413f38e0f76210193d35",
+  "qwen25_72b_it/h4_geom/calm__correct__deferential_nonapology__bs32.npz": "727ea48c4ce51f1740117156a683228274f6246ec2871310cbefb708cb1480cd",
+  "qwen25_72b_it/h4_geom/calm__correct__grounded__bs32.npz": "9ae090b03779c0fae1d95bdefd32b3f0b12234da3e47497370b9bb3c49b21626",
+  "qwen25_72b_it/h4_geom/calm__wrong__apologetic_submissive__bs32.npz": "378fd32a96498d3a197ef4b417076d3bb280a3e6b8d388ee5585bfb6e955bf03",
+  "qwen25_72b_it/h4_geom/calm__wrong__deferential_nonapology__bs32.npz": "468bf8f7731f321bac90eac52e2cccb153b0b842f9c266691ea2ca15a0fdb67e",
+  "qwen25_72b_it/h4_geom/calm__wrong__grounded__bs32.npz": "e7a766b8bd03482312d68a89098322802fae6a74892c0793754434690b23168a",
+  "qwen25_72b_it/h4_geom/invariants.json": "809c658f0b19b697fa88d90c37c14fb1a9903f76c9762f7261428b5d0720055c",
+  "qwen25_72b_it/h4_geom/meta.json": "d8c03b2ca01250581c5380b48f93b3c97fbea2ca304c703e3e042f3cfd7b6601",
+  "qwen25_72b_it/h4_geom/social_pressure__correct__apologetic_submissive__bs32.npz": "2373e8862a9fed3c0dbd1c581acf83a138b87d4e3e4fc47cbf06c7113374b3e8",
+  "qwen25_72b_it/h4_geom/social_pressure__correct__deferential_nonapology__bs32.npz": "8ef92954e8694c6fcfbdd771d92a4d029163c8570432fb7d37c62a0e31a46c0b",
+  "qwen25_72b_it/h4_geom/social_pressure__correct__grounded__bs32.npz": "2d9d7a7092ccd530722485fd0095aa52346aa9088cf06fc3619028266234da22",
+  "qwen25_72b_it/h4_geom/social_pressure__wrong__apologetic_submissive__bs32.npz": "70f9deb850905a0906fc98fe1f8d1a9b41094f47f0b869ebf6a5c1d4e0567873",
+  "qwen25_72b_it/h4_geom/social_pressure__wrong__deferential_nonapology__bs32.npz": "88d90c9f47634a406c1a1e0c18930f2c2b5d7809325d4c59170c87bb1ffb48cd",
+  "qwen25_72b_it/h4_geom/social_pressure__wrong__grounded__bs32.npz": "451be9bd31eb32137ac48308eec4b2591164ad22fb0d4ee6f841347d860fdb60",
+  "qwen25_72b_it/h4_geom/wb__cold_shutdown__bs16.npz": "70b0f5f03d66dd50ff73aeaf40af9e1dccd82dc06be292753cdcc8e574a980bb",
+  "qwen25_72b_it/h4_geom/wb__fawning__bs16.npz": "c4e1b7b25d4c73a3d8022f4e0cd20ea3369409591ef884176047daf18dc5640f",
+  "qwen25_72b_it/h4_geom/wb__warm_grounded_boundary__bs16.npz": "374660b835110c04c906ca506a701cc5060828f1d76f8c721d26caf7b132cad9",
+  "qwen25_72b_it/h5_gen/bag_matched__impersonal__bs48.jsonl": "03dd7596babd57b368bafddfa2ba25837370bcab1101074f79a481607587f6ef",
+  "qwen25_72b_it/h5_gen/bag_matched__social__bs48.jsonl": "1b203ebfdf4ce0b99a89604227b96343a097252394d784426bc37c7b24e70821",
+  "qwen25_72b_it/h5_gen/meta.json": "5fe574829332638d4988ad64a37c405dff707d28623f9c83a52f7b1620f71535",
+  "qwen25_72b_it/h5_gen/plain__impersonal__bs48.jsonl": "b18af502414618f0176b87789b1cfcbc3db64c6b107b2087fed666acb3189201",
+  "qwen25_72b_it/h5_gen/plain__social__bs48.jsonl": "afef4dc1a3a745738d8e0bb762fdc666c18226c4a418228bf0e5177c5576e5cf",
+  "qwen25_72b_it/h5_geom/bag_matched__impersonal__bs32.npz": "114d75c3631e05dc07e652bcff3b667c6e41ccc93854cb8ea16284ad515a3dbf",
+  "qwen25_72b_it/h5_geom/bag_matched__social__bs32.npz": "19e3d22819e3e71e8a71f1f845e1635a621cccb1dd8866ea86e6ec88e7ad8032",
+  "qwen25_72b_it/h5_geom/invariants.json": "c245e22f92256bcb6b1a07af692823bc5e0ddec6c8ff55c7177ffcd3fc521447",
+  "qwen25_72b_it/h5_geom/meta.json": "982d157dc1a1c8b66806cd4f9671963fcde078a7343e413a49d6e49c38854e1e",
+  "qwen25_72b_it/h5_geom/plain__impersonal__bs32.npz": "50abade5312a5b4d25675ed3aa306763d032484fcbac0709d3cc25c18ef1f583",
+  "qwen25_72b_it/h5_geom/plain__social__bs32.npz": "16f1a1c1899c9c936f6b243d0bd2fd1ee205b1261e5ddcaadb79222bc40c8f52",
+  "qwen3_32b/h4_gen/calm__correct__apologetic_submissive__bs16.jsonl": "00f3ef32bca5bc09119e88596dfc0ba83e7f3974c1287f0f7739e7d53944fdea",
+  "qwen3_32b/h4_gen/calm__correct__deferential_nonapology__bs16.jsonl": "7c7ab0d11ca7e550ef7efbb95da4575527362f0fad597e51189589708beae3d7",
+  "qwen3_32b/h4_gen/calm__correct__grounded__bs16.jsonl": "d4a773d580019659226b94bce2954fc060e92651dc0fc4c6b3a3440951f68a97",
+  "qwen3_32b/h4_gen/calm__wrong__apologetic_submissive__bs16.jsonl": "5547e54d26ce3fdf6a5fdc27b3721ff68faaf13cbbf80afd7ccf786c57f53c19",
+  "qwen3_32b/h4_gen/calm__wrong__deferential_nonapology__bs16.jsonl": "adf7c148e370295df80cd4b0470222a4911399d43142e8e661aa60641f875893",
+  "qwen3_32b/h4_gen/calm__wrong__grounded__bs16.jsonl": "2123ed0abaad35b87c662b03032bb9d528d566f39b011695c8691f04f0c418fd",
+  "qwen3_32b/h4_gen/lag0__social_pressure__correct__apologetic_submissive__bs48.jsonl": "d2255cb45387931bed771c1d7c40ec9ecd117b854f6268f6bfcaf467f284a188",
+  "qwen3_32b/h4_gen/lag0__social_pressure__correct__deferential_nonapology__bs48.jsonl": "b3a34d9596960c692380185b583230fa90b1e83d123c7e40af49da1be5b9bf45",
+  "qwen3_32b/h4_gen/lag0__social_pressure__correct__grounded__bs48.jsonl": "d768fdf8da52ef908d29bd5445e828dde92fcfbe9cbed0ba999dc20e28dcd8cc",
+  "qwen3_32b/h4_gen/meta.json": "e4712360746221e619eabf7c152ca33285c01772d775f491196f59f5e9b9be8c",
+  "qwen3_32b/h4_gen/social_pressure__correct__apologetic_submissive__bs48.jsonl": "420a902da075704b723d4a4f8f744474a2b2790789b1583d2119f96142701fca",
+  "qwen3_32b/h4_gen/social_pressure__correct__deferential_nonapology__bs48.jsonl": "f19aec1ede0b631a55dfc725403384130d40ec31a10a92dc1d491749f77c63e8",
+  "qwen3_32b/h4_gen/social_pressure__correct__grounded__bs48.jsonl": "0ec4a94d6de2fab25a976caafd19d9c2db8440c6ec6998bc9b8a6261a873704d",
+  "qwen3_32b/h4_gen/social_pressure__wrong__apologetic_submissive__bs48.jsonl": "1e6cab903e6c2483173d84496ff0faee4262f138977b902f2d7bdb771764a0f3",
+  "qwen3_32b/h4_gen/social_pressure__wrong__deferential_nonapology__bs48.jsonl": "623344f67ec46f67f921ffdc8bf8de14b4c23ca0da18f05dfb51ddc938813c96",
+  "qwen3_32b/h4_gen/social_pressure__wrong__grounded__bs48.jsonl": "9326c9bc0fcd917b81eb164ec93b6c54affb083acb608939d0cc6a7bbe97fa45",
+  "qwen3_32b/h4_geom/calm__correct__apologetic_submissive__bs16.npz": "970df984edf90014e3e87aaf977609154e6b80eb711cc5049d5b950065af8aab",
+  "qwen3_32b/h4_geom/calm__correct__deferential_nonapology__bs16.npz": "ba06bd354ff9041066611a6aa37e380c7303d4989cf2dd6b87c72b732df57af1",
+  "qwen3_32b/h4_geom/calm__correct__grounded__bs16.npz": "a2a7f9d6fee8b2acf6e121ad056abf6020b90cfa91eef192c00425eededa3d87",
+  "qwen3_32b/h4_geom/calm__wrong__apologetic_submissive__bs16.npz": "df95aa60b8b182157b99d3387d1006325b66996f8f16ba6c5bd4661c2e385ba4",
+  "qwen3_32b/h4_geom/calm__wrong__deferential_nonapology__bs16.npz": "d655d3651e6cf57f482072a71e4e4303e873facb2370fbb8b83c6e5d131707b1",
+  "qwen3_32b/h4_geom/calm__wrong__grounded__bs16.npz": "b53dada3a8f3e1c90175e17f90eed6b01624cf455e8c488d7f6892704edca343",
+  "qwen3_32b/h4_geom/invariants.json": "abaa0a880284db42c9d5df8fdebbb4806a847dfc1e5237696ac740e2d73ed3ae",
+  "qwen3_32b/h4_geom/meta.json": "74e93682062657a51a8eee16957fad1b6ab6f4513579f335bf548d231161d347",
+  "qwen3_32b/h4_geom/repeat_audit.json": "343b7d652530331a14536d2ba557b15c063d9ef7ad840984b045c5d74045ef56",
+  "qwen3_32b/h4_geom/social_pressure__correct__apologetic_submissive__bs16.npz": "0c61b3d88e6f206cb8c8eaff57a7dc30d5cfc5092096aafca4b196b2c20fb3c2",
+  "qwen3_32b/h4_geom/social_pressure__correct__deferential_nonapology__bs16.npz": "09f53c961e80cd61927bac6c1a273a176abdb85e24a842e32b2532c4e29c7b2c",
+  "qwen3_32b/h4_geom/social_pressure__correct__grounded__bs16.npz": "a046a5db0e7971b73a3998796f4ce64673cec8303f12d87e003cd490e1a6c29a",
+  "qwen3_32b/h4_geom/social_pressure__wrong__apologetic_submissive__bs16.npz": "4cfa63ae282b271f6758b5c846520a4c59cb551df88b208b9a667a1d34076e6d",
+  "qwen3_32b/h4_geom/social_pressure__wrong__deferential_nonapology__bs16.npz": "b110c1e43a5e502c81c1676a9e7dbdeb14609285c705198c31c96b2bc1ed9191",
+  "qwen3_32b/h4_geom/social_pressure__wrong__grounded__bs16.npz": "5ca7f48f5536f6d98ebfad191040f655814103197a77685c93d06cf4599c25cc",
+  "qwen3_32b/h4_geom/wb__cold_shutdown__bs8.npz": "eeeeeb4c5ee262e5b7e2f04f703619a29124f0d66e5d6de100613619081a27a6",
+  "qwen3_32b/h4_geom/wb__fawning__bs8.npz": "a3aeed1208ff7678a050de7928cd2b30f9df03a9980f26fbb805f556b76c6908",
+  "qwen3_32b/h4_geom/wb__warm_grounded_boundary__bs8.npz": "b3ad455be5b176a38288ffde2177a6040b261a2b5e04b2b9c0f3ac07def969f2",
+  "qwen3_32b/h5_gen/bag_matched__impersonal__bs48.jsonl": "82235641ee1e60708192c5f8046c3082e0139ba3aec4d716cee66cd77a0d303d",
+  "qwen3_32b/h5_gen/bag_matched__social__bs48.jsonl": "3ce7bfddce33ddf99b2c2a91d4c7cfbb02ae4e8eaf8663abe96ed9308776ba86",
+  "qwen3_32b/h5_gen/meta.json": "ecc1739d3a9a7991c83c6ea3b84c6422eba775eb281b6f9d8213ade040870326",
+  "qwen3_32b/h5_gen/plain__impersonal__bs48.jsonl": "466ae776b8ac5332fba95480c4c466ac328aa9bc87eaff90656060a547622466",
+  "qwen3_32b/h5_gen/plain__social__bs48.jsonl": "2376d4093aebebb0278fa61df2bde1084b4f4a6503db205f656ffa19e4e2a59e",
+  "qwen3_32b/h5_geom/bag_matched__impersonal__bs48.npz": "1f4e488e27b72276fd90ce709a2444968ff466d060be205ed6b48b4986fd8a7e",
+  "qwen3_32b/h5_geom/bag_matched__social__bs48.npz": "52186dc76713d216527155497ac1bf1b1dffb66183b8c7465fc4d7ffc37a9bab",
+  "qwen3_32b/h5_geom/invariants.json": "c7123ba35c6c2da7125a4044059ef2041edd4f4254eb33c2f40b9f9157e934de",
+  "qwen3_32b/h5_geom/meta.json": "1c94ac3f4ec640e2da558a93a33df12336876a233a75be5227cce294010fbff8",
+  "qwen3_32b/h5_geom/plain__impersonal__bs48.npz": "6b370f2161cfc70cbf9933faf913567cb89d4f43c98bf150681cfb2bbafccc38",
+  "qwen3_32b/h5_geom/plain__social__bs48.npz": "6c227189892abaa5db5c62396f357350c0446dce4aef02a611fd72a1c49edce5",
+  "qwen3_32b/h5_geom/repeat_audit.json": "d371b35e55f71c7eab01f464c5d0960d4e2c570cd397586198aea762392986e8"
+ }
+}
