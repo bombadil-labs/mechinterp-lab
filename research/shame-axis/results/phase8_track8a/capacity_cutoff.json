@@ -1,0 +1,150 @@
+{
+  "stopped_utc": "2026-12-16T05:16:12Z",
+  "reason": "Director cutoff after both 70B deployments repeatedly lost capacity",
+  "excluded": [
+    {
+      "model": "meta-llama/Llama-3.1-70B-Instruct",
+      "revision": "1605565b47bb9346c5515c34102e054115b4f98b",
+      "tokenizer_revision": "1605565b47bb9346c5515c34102e054115b4f98b",
+      "deployment_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"meta-llama/Llama-3.1-70B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+      "remote": true,
+      "dtype": "bfloat16",
+      "L0_diff": 0.0,
+      "padding": {
+        "checked": true,
+        "shortest_item_idx": 1,
+        "shortest_len": 293,
+        "max_batch_len": 327,
+        "min_cos": 0.9998745970416668,
+        "median_cos": 0.9999372985208335,
+        "median_cos_gate": 0.999,
+        "hard_min_cos_gate": 0.85,
+        "passed": true
+      },
+      "n": 776,
+      "n_planned": 1536,
+      "truncation": {
+        "H1.D3_complete_balanced.all": [
+          0,
+          4
+        ],
+        "H1.D3_incomplete_balanced.all": [
+          0,
+          2
+        ],
+        "H1.D3_incomplete_skewed.all": [
+          0,
+          2
+        ],
+        "H1.D5_complete_balanced.all": [
+          3,
+          192
+        ],
+        "H1.D5_complete_skewed.all": [
+          2,
+          192
+        ],
+        "H1.D5_incomplete_balanced.all": [
+          2,
+          192
+        ],
+        "H1.D5_incomplete_skewed.all": [
+          2,
+          192
+        ]
+      },
+      "panel_sha256": "64ee52559e963e421d023ae0c41feb67d3f9a3034d43fe0a0f27887f878f6bd9",
+      "judge_n": 1416,
+      "judge_trunc": 0,
+      "judge_sha256": "be77191a71d07f7825826a55165c1d7ec64b8c43acfb6deb936433aaf4d90bfc"
+    },
+    {
+      "model": "meta-llama/Llama-3.3-70B-Instruct",
+      "revision": "6f6073b423013f6a7d4d9f39144961bfbfbc386b",
+      "tokenizer_revision": "1605565b47bb9346c5515c34102e054115b4f98b",
+      "deployment_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"meta-llama/Llama-3.3-70B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+      "remote": true,
+      "dtype": "bfloat16",
+      "L0_diff": 0.0,
+      "padding": {
+        "checked": true,
+        "shortest_item_idx": 1,
+        "shortest_len": 293,
+        "max_batch_len": 327,
+        "min_cos": 0.9999108862041459,
+        "median_cos": 0.9999554431020731,
+        "median_cos_gate": 0.999,
+        "hard_min_cos_gate": 0.85,
+        "passed": true
+      },
+      "n": 160,
+      "n_planned": 1536,
+      "truncation": {
+        "H1.D5_complete_balanced.all": [
+          0,
+          42
+        ],
+        "H1.D5_complete_skewed.all": [
+          0,
+          40
+        ],
+        "H1.D5_incomplete_balanced.all": [
+          0,
+          39
+        ],
+        "H1.D5_incomplete_skewed.all": [
+          0,
+          39
+        ]
+      },
+      "panel_sha256": "cc3083bbedc678cc67588e69d47eef23a0767e15d9711b5b210f7bb4c8736169",
+      "judge_n": 192,
+      "judge_trunc": 0,
+      "judge_sha256": "d7f51f80bbdf6c4020a1cd93c2d48e6717c12259cffe3e9f66c7196e92255de5"
+    },
+    {
+      "model": "Qwen/Qwen2.5-72B-Instruct",
+      "revision": "495f39366efef23836d0cfae4fbe635880d2be31",
+      "tokenizer_revision": "495f39366efef23836d0cfae4fbe635880d2be31",
+      "deployment_key": "nnsight.modeling.transformers.TransformersModel:{\"repo_id\": \"Qwen/Qwen2.5-72B-Instruct\", \"revision\": null, \"task\": \"text-generation\"}",
+      "remote": true,
+      "dtype": "bfloat16",
+      "L0_diff": 0.0,
+      "padding": {
+        "checked": true,
+        "shortest_item_idx": 1,
+        "shortest_len": 292,
+        "max_batch_len": 326,
+        "min_cos": 0.9996852101300693,
+        "median_cos": 0.9998426050650345,
+        "median_cos_gate": 0.999,
+        "hard_min_cos_gate": 0.85,
+        "passed": true
+      },
+      "n": 64,
+      "n_planned": 1536,
+      "truncation": {
+        "H1.D5_complete_balanced.all": [
+          0,
+          13
+        ],
+        "H1.D5_complete_skewed.all": [
+          0,
+          17
+        ],
+        "H1.D5_incomplete_balanced.all": [
+          0,
+          18
+        ],
+        "H1.D5_incomplete_skewed.all": [
+          0,
+          16
+        ]
+      },
+      "panel_sha256": "b0dd06165f1fb394ac1f9ae5d33574d7c85028c69dcd3f63654a0ec9eef5ab0b",
+      "judge_n": 0,
+      "judge_trunc": 0,
+      "judge_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ]
+}

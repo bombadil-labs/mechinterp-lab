@@ -35,6 +35,7 @@ VALID_KINDS = {
     "mlp_bottleneck",
     "linear_direction",
     "attention_mechanism",
+    "behavioral_contrast",
 }
 
 VALID_EVIDENCE_STATUSES = {

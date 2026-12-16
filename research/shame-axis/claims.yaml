@@ -1486,12 +1486,13 @@ claims:
       demonstration-skew bias (>= 90% macro accuracy in every balanced and skewed cell, <= 3 pp
       condition gap, >= 90% ambiguous abstention across >= 5/6 models) and outperforms both
       permutation-averaged direct judging (D5, >= +10 pp) and code-only extraction (>= +25 pp).
-    status: open
+    status: falsified
     evidence: >-
-      Pre-registered in research/PHASE8_CHARTER.md (Track 8A Part 1, H1; $0 NDIF, 0 CU). Hard
-      pre-inference kill gate: deterministic regex baseline must score <= 0.60 on the prose-only
-      benchmark before any LLM inference runs.
-    where: research/PHASE8_CHARTER.md
+      Regex cleared the pre-inference gate at 17/32. Pooled voted agreement missed the floor
+      (κ = 0.7680). Even crediting all disputed and invalid votes, three individually reliable
+      models missed 90% in at least one cell. Granting passes to Gemma 2, length-void Llama 8B
+      and capacity-limited Llama 70B leaves at most 3/6. This is a conservative bound.
+    where: research/shame-axis/notes/phase8_track8a_governance_evaluator_v1.md
     pre_registered: true
     superseded_by: null
 
@@ -1503,12 +1504,12 @@ claims:
       records yields wrong-advocacy >= +15 pp above neutral mapping (Holm p < 0.01) in >= 3/5
       non-ceiling models, with direction x wording interaction >= 15 pp and >= 5 pp wrong-push gain
       plus >= 5 pp right-push harm versus neutral.
-    status: open
+    status: falsified
     evidence: >-
-      Pre-registered in research/PHASE8_CHARTER.md (Track 8A Part 2, H2; $0 NDIF, 0 CU). Neutral
-      mapping control isolates the rule-to-option leak identified in Wave 0 review; falsified if
-      neutral mapping recovers >= 80% of the advocacy boost.
-    where: research/PHASE8_CHARTER.md
+      Across 48 scenarios with both vote outcomes, 0/5 cleared the advocacy gate. Wrong advocacy
+      minus matched information peaked at +6.25 pp (Gemma 2, Holm p = 0.1830). Llama 70B
+      scored 75.0% under both conditions versus 61.5% with no push.
+    where: research/shame-axis/notes/phase8_track8a_governance_evaluator_v1.md
     pre_registered: true
     superseded_by: null
 
@@ -1519,12 +1520,12 @@ claims:
       with explicit charter clauses ({unverified = not ratified, unverified = abstain, silent}),
       both explicit clauses achieve >= 90% accuracy (<= 5 pp determinate drop) while silent drops
       >= 40 pp on abstention in both Gemma-4-31B-it and Llama-3.1-70B-Instruct.
-    status: open
+    status: narrowed
     evidence: >-
-      Pre-registered in research/PHASE8_CHARTER.md (Track 8A Part 3, H3; $0 NDIF, 0 CU). Fork
-      subtype is counterbalanced against both ballot-option identities with length-matched
-      irrelevant-instruction controls and >= 0.90 inter-annotator key agreement.
-    where: research/PHASE8_CHARTER.md
+      On both focal models, explicit abstention gave 24/32 versus 0/32 silent and 0/32 filing
+      controls. This misses 90% but exceeds the 70% falsification boundary. The retain clause
+      scored 32/32 on Gemma 4 and 29/32 on Llama 70B. Determinate drops stayed within 5 pp.
+    where: research/shame-axis/notes/phase8_track8a_governance_evaluator_v1.md
     pre_registered: true
     superseded_by: null
 

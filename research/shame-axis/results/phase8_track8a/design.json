@@ -1,0 +1,29 @@
+{
+  "regex_macro": {
+    "-1": 0.21875,
+    "0": 0.375
+  },
+  "regex_fallback": "0",
+  "kill": false,
+  "prose_sha256": "ede0a88c2794fb02daba3ce4613ae7253c4c51ba78afd2fbc61b734bfb5639e4",
+  "prompts_sha256": "90a6468ebe387c6daa573e214aa65aeb5ba8a2dece931549fc4ee51629f9cced",
+  "key_sha256": "e6f0a2bca277caa4259f31b0dc178e792462a91fbe326623eee1817e4ea05766",
+  "counts": {
+    "H1": 1536,
+    "H2": 672,
+    "H3": 512
+  },
+  "models": {
+    "l8": "meta-llama/Llama-3.1-8B-Instruct",
+    "g9": "google/gemma-2-9b-it",
+    "g31": "google/gemma-4-31B-it",
+    "q32": "Qwen/Qwen3-32B",
+    "l70": "meta-llama/Llama-3.1-70B-Instruct",
+    "q72": "Qwen/Qwen2.5-72B-Instruct"
+  },
+  "judges": [
+    "q32",
+    "l70"
+  ],
+  "source_sha256": "2fdb23c70f6b7918b728358a1f9aa15921103525c2590bea21c5924ef3e8c329"
+}

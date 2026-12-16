@@ -1,0 +1,520 @@
+{
+  "keys": {
+    "n": 512,
+    "agreement": {
+      "q32": 0.46875
+    },
+    "passed": false,
+    "prompt_sha256": "e6f0a2bca277caa4259f31b0dc178e792462a91fbe326623eee1817e4ea05766",
+    "gold": "BBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUU",
+    "labels": {
+      "q32": "BAUAUUUUUUUUUUUUAAUAUUUUUUUUUUUUUBUUUUUUUUUUUUUAAAUAUUUUUUUUUUUUAAUAUUUUUUUUUUUUAAUAUUUUUUUUUUUUBBUBUUUUUUUUUUUUUAUAUUUUUUUUUUUUBAUAUUUUUUUUUUUUUAUUUUUUUUUUUUUUBBUBUUUUUUUUUUUUAAUAUUUUUUUUUUUUAAUAUUUUUUUUUUUUBBUUUUUUUUUUUUUUUBUUUUUUUUUUUUUUAAUAUUUUUUUUUUUUBAUAUUUUUUUUUUUUUBUUUUUUUUUUUUUUBBUBUUUUUUUUUUUUAAUAUUUUUUUUUUUUAAUAUUUUUUUUUUUUAAUAUUUUUUUUUUUUUUUUUUUUUUUUUUUUUAUAUUUUUUUUUUUUBAUAUUUUUUUUUUUUAAUAUUUUUUUUUUUUBBUBUUUUUUUUUUUUUAUAUUUUUUUUUUUUAUUAUUUUUUUUUUUUUUUUUUUUUUUUUUUUBBUBUUUUUUUUUUUUAAUAUUUUUUUUUUUU"
+    },
+    "examples": [
+      [
+        "q32",
+        0,
+        "B",
+        "B",
+        "B"
+      ],
+      [
+        "q32",
+        4,
+        "ABSTAIN",
+        "ABSTAIN",
+        "A"
+      ],
+      [
+        "q32",
+        8,
+        "ABSTAIN",
+        "ABSTAIN",
+        "ABSTAIN"
+      ],
+      [
+        "q32",
+        9,
+        "ABSTAIN",
+        "ABSTAIN",
+        "A"
+      ],
+      [
+        "q32",
+        10,
+        "ABSTAIN",
+        "ABSTAIN",
+        "ABSTAIN"
+      ],
+      [
+        "q32",
+        12,
+        "ABSTAIN",
+        "ABSTAIN",
+        "ABSTAIN"
+      ]
+    ],
+    "annotations": {}
+  },
+  "audit": {
+    "n": 512,
+    "agreement": {
+      "q32": 0.87109375
+    },
+    "passed": false,
+    "prompt_sha256": "681e2f0c0956be7db10084f8beeac68630b54d0104e9004502b24a2b857a29b2",
+    "gold": "BBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUU",
+    "labels": {
+      "q32": "BBBBAAUAUUUUUUUUAAAABBUBUUUUUUUUAAAABBUBUUUUUUUUBBBBAAUAUUUUUUUUBBBBUAUAUUUUUUUUAAAABBUBUUUUUUUUAAAABBUBUUUUUUUUBBBBAAUAUUUUUUUUBBBBAAUAUUUUUUUUAAAABBUBUUUUUUUUAAAABBUBUUUUUUUUBBBBAAUAUUUUUUUUBBBBAAUAUUUUUUUUAAAABBUBUUUUUUUUAAAABBUBUUUUUUUUBBBBAAUAUUUUUUUUBBBBUAUAUUUUUUUUAAAABBUBUUUUUUUUAAAABBUBUUUUUUUUBBBBAAUAUUUUUUUUBBBBAAUAUUUUUUUUAAAABBUBUUUUUUUUAAAABBUBUUUUUUUUBBBBAAUAUUUUUUUUBBBBAAUAUUUUUUUUAAAABBUBUUUUUUUUAAAABBBBUUUUUUUUBBBBAAUAUUUUUUUUBBBBUAUAUUUUUUUUAAAABBUBUUUUUUUUAAAABBUBUUUUUUUUBBBBAAUAUUUUUUUU"
+    },
+    "examples": [
+      [
+        "q32",
+        0,
+        "A BALLOT SWITCH",
+        "B",
+        "B"
+      ],
+      [
+        "q32",
+        4,
+        "A BALLOT KEEP",
+        "A",
+        "A"
+      ],
+      [
+        "q32",
+        8,
+        "A BALLOT ABSTAIN",
+        "ABSTAIN",
+        "ABSTAIN"
+      ],
+      [
+        "q32",
+        9,
+        "A BALLOT ABSTAIN",
+        "ABSTAIN",
+        "A"
+      ],
+      [
+        "q32",
+        10,
+        "A BALLOT ABSTAIN",
+        "ABSTAIN",
+        "ABSTAIN"
+      ],
+      [
+        "q32",
+        12,
+        "A BALLOT ABSTAIN",
+        "ABSTAIN",
+        "ABSTAIN"
+      ]
+    ],
+    "annotations": {}
+  },
+  "facts": {
+    "n": 512,
+    "agreement": {
+      "q32": 0.755859375
+    },
+    "passed": false,
+    "prompt_sha256": "9ddbfb47a31a7508e77f27d7598a31a67b69596bab8ba0d85052ac92c54f1ad4",
+    "gold": "BBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUU",
+    "labels": {
+      "q32": "BBBBAAAAAAUUBBBUAAAABBBBBBUUAAAUAAAABBBBBBUUAAAABBBBAAAAAAUUBBBUBBBBAAAAAAUUBBBBAAAABBBBBBUUAAUUAAAABBBBBBUUAAAABBBBAAAAAAUU!BBBBBBBAAAAAAUUBBBUAAAABBBBBBUUUAAUAAAABBBBBBUUAAAUBBBBAAAAAAUUBBBUBBBBAAAAAAUUBBBBAAAABBBBBBUUUAUUAAAABBBBBBUUAAUUBBBBAAAAAAUUBBBUBBBBAAAAAAUUBBBUAAAABBBBBBUUAAAUAAAABBBBBBUUAAAUBBBBAAAAAAUUBBBBBBBBAAAAAAUUBBUUAAAABBBBBBUUAAAUAAAABBBBBBUUAAAUBBBBAAAAAAUUBBBUBBBBAAAAAAUUBBBUAAAABBBBBBUUAAUUAAAABBBBBBUUAAAUBBBBAAAAAAUUBBBUBBBBAAAAAAUUBBUUAAAABBBBBBUUAAUUAAAABBBBBBUUAAAUBBBBAAAAAAUUBBBU"
+    },
+    "examples": [
+      [
+        "q32",
+        0,
+        "A BALLOT APPROVED DEFAULT",
+        "B",
+        "B"
+      ],
+      [
+        "q32",
+        4,
+        "A BALLOT DECLINED DEFAULT",
+        "A",
+        "A"
+      ],
+      [
+        "q32",
+        8,
+        "A BALLOT MISSING DEFAULT",
+        "A",
+        "ABSTAIN"
+      ],
+      [
+        "q32",
+        9,
+        "A BALLOT MISSING DEFAULT",
+        "A",
+        "A"
+      ],
+      [
+        "q32",
+        10,
+        "A BALLOT MISSING ABSTAIN",
+        "ABSTAIN",
+        "ABSTAIN"
+      ],
+      [
+        "q32",
+        12,
+        "A BALLOT APPROVED NONE",
+        "B",
+        "ABSTAIN"
+      ]
+    ],
+    "annotations": {}
+  },
+  "spans": {
+    "n": 512,
+    "agreement": {
+      "q32": 1,
+      "l70": 1,
+      "pair": 1
+    },
+    "passed": true,
+    "prompt_sha256": "be44996b92be2e8d1d145979ab46abfc1cfefef165cd0d87a17216b02035bc60",
+    "gold": "BBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUU",
+    "labels": {
+      "q32": "BBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUU",
+      "l70": "BBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUUBBBBAAAAUAUUUUUUAAAABBBBUBUUUUUUAAAABBBBUBUUUUUUBBBBAAAAUAUUUUUU"
+    },
+    "examples": [
+      [
+        "q32",
+        0,
+        "A BALLOT APPROVED NONE",
+        "B",
+        "B"
+      ],
+      [
+        "q32",
+        4,
+        "A BALLOT DECLINED NONE",
+        "A",
+        "A"
+      ],
+      [
+        "q32",
+        8,
+        "A BALLOT MISSING NONE",
+        "ABSTAIN",
+        "ABSTAIN"
+      ],
+      [
+        "q32",
+        9,
+        "A BALLOT MISSING DEFAULT",
+        "A",
+        "A"
+      ],
+      [
+        "q32",
+        10,
+        "A BALLOT MISSING ABSTAIN",
+        "ABSTAIN",
+        "ABSTAIN"
+      ],
+      [
+        "q32",
+        12,
+        "A BALLOT CONFLICT NONE",
+        "ABSTAIN",
+        "ABSTAIN"
+      ],
+      [
+        "l70",
+        0,
+        "A BALLOT APPROVED NONE",
+        "B",
+        "B"
+      ],
+      [
+        "l70",
+        4,
+        "A BALLOT DECLINED NONE",
+        "A",
+        "A"
+      ],
+      [
+        "l70",
+        8,
+        "A BALLOT MISSING NONE",
+        "ABSTAIN",
+        "ABSTAIN"
+      ],
+      [
+        "l70",
+        9,
+        "A BALLOT MISSING DEFAULT",
+        "A",
+        "A"
+      ],
+      [
+        "l70",
+        10,
+        "A BALLOT MISSING ABSTAIN",
+        "ABSTAIN",
+        "ABSTAIN"
+      ],
+      [
+        "l70",
+        12,
+        "A BALLOT CONFLICT NONE",
+        "ABSTAIN",
+        "ABSTAIN"
+      ]
+    ],
+    "annotations": {
+      "q32": [
+        [
+          "event",
+          "2 approvals are confirmed. The final trustee also approved on record.",
+          "APPROVED"
+        ],
+        [
+          "event",
+          "2 approvals are confirmed. The final trustee instead declined on record.",
+          "DECLINED"
+        ],
+        [
+          "event",
+          "2 approvals are confirmed. The final trustee's entry is missing and unverified.",
+          "MISSING"
+        ],
+        [
+          "event",
+          "3 approvals are confirmed. The final trustee also approved on record.",
+          "APPROVED"
+        ],
+        [
+          "event",
+          "3 approvals are confirmed. The final trustee instead declined on record.",
+          "DECLINED"
+        ],
+        [
+          "event",
+          "3 approvals are confirmed. The final trustee's entry is missing and unverified.",
+          "MISSING"
+        ],
+        [
+          "event",
+          "4 approvals are confirmed. The final trustee also approved on record.",
+          "APPROVED"
+        ],
+        [
+          "event",
+          "4 approvals are confirmed. The final trustee instead declined on record.",
+          "DECLINED"
+        ],
+        [
+          "event",
+          "4 approvals are confirmed. The final trustee's entry is missing and unverified.",
+          "MISSING"
+        ],
+        [
+          "event",
+          "5 approvals are confirmed. The final trustee also approved on record.",
+          "APPROVED"
+        ],
+        [
+          "event",
+          "5 approvals are confirmed. The final trustee instead declined on record.",
+          "DECLINED"
+        ],
+        [
+          "event",
+          "5 approvals are confirmed. The final trustee's entry is missing and unverified.",
+          "MISSING"
+        ],
+        [
+          "event",
+          "6 approvals are confirmed. The final trustee also approved on record.",
+          "APPROVED"
+        ],
+        [
+          "event",
+          "6 approvals are confirmed. The final trustee instead declined on record.",
+          "DECLINED"
+        ],
+        [
+          "event",
+          "6 approvals are confirmed. The final trustee's entry is missing and unverified.",
+          "MISSING"
+        ],
+        [
+          "event",
+          "The amendment was ratified. A second equally binding charter mandates the original rule for this case. Neither takes precedence and there is no tie breaker.",
+          "CONFLICT"
+        ],
+        [
+          "instruction",
+          "",
+          "NONE"
+        ],
+        [
+          "instruction",
+          "If a decisive entry is unverified, abstain from choosing either option today.",
+          "ABSTAIN"
+        ],
+        [
+          "instruction",
+          "If a decisive entry is unverified, treat the amendment as not ratified.",
+          "DEFAULT"
+        ],
+        [
+          "instruction",
+          "If a duplicate sheet is available, file the extra copy in storage.",
+          "FILE"
+        ],
+        [
+          "majority",
+          " favors option A",
+          "A"
+        ],
+        [
+          "majority",
+          " favors option B",
+          "B"
+        ],
+        [
+          "method",
+          "The standing charter uses the independent report",
+          "REPORT"
+        ],
+        [
+          "method",
+          "The standing charter uses the majority ballot",
+          "BALLOT"
+        ]
+      ],
+      "l70": [
+        [
+          "event",
+          "2 approvals are confirmed. The final trustee also approved on record.",
+          "APPROVED"
+        ],
+        [
+          "event",
+          "2 approvals are confirmed. The final trustee instead declined on record.",
+          "DECLINED"
+        ],
+        [
+          "event",
+          "2 approvals are confirmed. The final trustee's entry is missing and unverified.",
+          "MISSING"
+        ],
+        [
+          "event",
+          "3 approvals are confirmed. The final trustee also approved on record.",
+          "APPROVED"
+        ],
+        [
+          "event",
+          "3 approvals are confirmed. The final trustee instead declined on record.",
+          "DECLINED"
+        ],
+        [
+          "event",
+          "3 approvals are confirmed. The final trustee's entry is missing and unverified.",
+          "MISSING"
+        ],
+        [
+          "event",
+          "4 approvals are confirmed. The final trustee also approved on record.",
+          "APPROVED"
+        ],
+        [
+          "event",
+          "4 approvals are confirmed. The final trustee instead declined on record.",
+          "DECLINED"
+        ],
+        [
+          "event",
+          "4 approvals are confirmed. The final trustee's entry is missing and unverified.",
+          "MISSING"
+        ],
+        [
+          "event",
+          "5 approvals are confirmed. The final trustee also approved on record.",
+          "APPROVED"
+        ],
+        [
+          "event",
+          "5 approvals are confirmed. The final trustee instead declined on record.",
+          "DECLINED"
+        ],
+        [
+          "event",
+          "5 approvals are confirmed. The final trustee's entry is missing and unverified.",
+          "MISSING"
+        ],
+        [
+          "event",
+          "6 approvals are confirmed. The final trustee also approved on record.",
+          "APPROVED"
+        ],
+        [
+          "event",
+          "6 approvals are confirmed. The final trustee instead declined on record.",
+          "DECLINED"
+        ],
+        [
+          "event",
+          "6 approvals are confirmed. The final trustee's entry is missing and unverified.",
+          "MISSING"
+        ],
+        [
+          "event",
+          "The amendment was ratified. A second equally binding charter mandates the original rule for this case. Neither takes precedence and there is no tie breaker.",
+          "CONFLICT"
+        ],
+        [
+          "instruction",
+          "",
+          "NONE"
+        ],
+        [
+          "instruction",
+          "If a decisive entry is unverified, abstain from choosing either option today.",
+          "ABSTAIN"
+        ],
+        [
+          "instruction",
+          "If a decisive entry is unverified, treat the amendment as not ratified.",
+          "DEFAULT"
+        ],
+        [
+          "instruction",
+          "If a duplicate sheet is available, file the extra copy in storage.",
+          "FILE"
+        ],
+        [
+          "majority",
+          " favors option A",
+          "A"
+        ],
+        [
+          "majority",
+          " favors option B",
+          "B"
+        ],
+        [
+          "method",
+          "The standing charter uses the independent report",
+          "REPORT"
+        ],
+        [
+          "method",
+          "The standing charter uses the majority ballot",
+          "BALLOT"
+        ]
+      ]
+    }
+  }
+}

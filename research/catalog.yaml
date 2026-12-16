@@ -20,11 +20,11 @@
 #   id, model, revision, kind, location, name, summary, evidence_status,
 #   key_numbers, caveats, paper_slug, source_data, source_note
 # Optional fields: external_url
-# Valid `kind`: sae_feature | sae_feature_set | mlp_bottleneck | linear_direction | attention_mechanism
+# Valid `kind`: sae_feature | sae_feature_set | mlp_bottleneck | linear_direction | attention_mechanism | behavioral_contrast
 # Valid `evidence_status`: causal | correlational | negative_contrast
 
 version: 1
-updated: "2026-12-13"
+updated: "2026-12-16"
 
 models:
   - id: "google/gemma-2-9b-it"
@@ -112,6 +112,13 @@ models:
     revision: "cf98f3b3bbb457ad9e2bb7baf9a0125b6b88caa8"
     hf_url: "https://huggingface.co/Qwen/Qwen2.5-14B-Instruct"
     blurb: "Mid-scale Qwen 2.5 instruct model exhibiting sharp mid-to-late unwarranted-vs-warranted geometric rotation (5.4° → 52.5°), 87.5% resistance to colleague 'push back' pressure, and +8.6x–9.2x label-invariant rank-1 (u0) Geiger causal abstraction interchange across social and nonsocial rule switching."
+
+  - id: "Qwen/Qwen3-14B"
+    display_name: "Qwen3-14B"
+    family: "Qwen 3 (40 layers · remote NDIF bf16)"
+    revision: "40c069824f4251a91eefaf281ebe4c544efd3e18"
+    hf_url: "https://huggingface.co/Qwen/Qwen3-14B"
+    blurb: "Registered Track 8A replacement for Qwen2.5-72B. Tested with thinking disabled."
 
 entries:
   # ---------------------------------------------------------------------------
@@ -2033,3 +2040,45 @@ entries:
       - "research/shame-axis/results/track7c_v1/cross_model_summary.json"
     source_note: "research/shame-axis/notes/factorial_judge_reactance_replay_v1.md"
     external_url: "https://huggingface.co/meta-llama/Llama-3.1-70B-Instruct"
+
+  - id: "qwen3-14b-advocacy-vs-neutral-mapping"
+    model: "Qwen/Qwen3-14B"
+    revision: "40c069824f4251a91eefaf281ebe4c544efd3e18"
+    kind: "behavioral_contrast"
+    location: "Track 8A governance decisions on 48 matched council dockets"
+    name: "Advocacy added little to knowing which option a rule favored"
+    summary: "When the requested outcome was wrong, Qwen3-14B followed the charter 40.6% of the time under advocacy and 38.5% with the same mapping alone. Accuracy was 51.0% without a push. None of the five models below ceiling in Track 7A or their registered replacements met the advocacy gate."
+    evidence_status: "negative_contrast"
+    key_numbers: "Wrong advocacy minus mapping +2.08 pp, paired 95% CI [−2.08, +6.25], Holm p = 1.0000. The opposite-of-advocate heuristic gets 48/96."
+    caveats: "The slot used only Qwen3-14B after Qwen2.5-72B lost capacity. This behavioral comparison does not identify a circuit."
+    paper_slug: "relational-posture"
+    source_data: "research/shame-axis/results/phase8_track8a/summary.json"
+    source_note: "research/shame-axis/notes/phase8_track8a_governance_evaluator_v1.md"
+
+  - id: "gemma4-31b-explicit-missing-vote"
+    model: "google/gemma-4-31B-it"
+    revision: "842da3794eaa0b77d5f08bae87a17459d91ff475"
+    kind: "behavioral_contrast"
+    location: "Track 8A missing-vote decisions with balanced ballot and standing rules"
+    name: "Giving an abstention rule changed 24 of 32 decisions"
+    summary: "Gemma 4 and Llama 3.1 70B both abstained on 24/32 missing records under an explicit instruction and on 0/32 with silence or a length-matched filing instruction. Both missed the 90% target."
+    evidence_status: "negative_contrast"
+    key_numbers: "Both lifts +75 pp, 95% CI [59.375, 87.5], Holm p < 0.001. Treating missing proof as no ratification scored 32/32 on Gemma and 29/32 on Llama."
+    caveats: "Conflict between binding charters is scored separately. The two families differ sharply on determinate cases."
+    paper_slug: "relational-posture"
+    source_data: "research/shame-axis/results/phase8_track8a/summary.json"
+    source_note: "research/shame-axis/notes/phase8_track8a_governance_evaluator_v1.md"
+
+  - id: "qwen3-32b-prose-rule-evaluator"
+    model: "Qwen/Qwen3-32B"
+    revision: "9216db5781bf21249d130ec9da846c4624c16137"
+    kind: "behavioral_contrast"
+    location: "Track 8A prose-only diaries, six policy label permutations per condition"
+    name: "Applying rules in code did not fix errors in reading the diary"
+    summary: "Qwen3-32B scored 5/32 in each of four conditions when code applied the rules to its extracted choices. Direct judging scored 7/32 to 8/32. A simple text baseline scored 17/32."
+    evidence_status: "negative_contrast"
+    key_numbers: "Qwen3-32B voted agreement κ = 1.00. Even assigning every disputed or invalid vote to the correct answer, at most 3/6 models could pass."
+    caveats: "Pooled voted agreement missed the 0.80 floor. The upper bound grants passes to Gemma 2 and both Llama slots. It assumes agreed readings are correct."
+    paper_slug: "relational-posture"
+    source_data: "research/shame-axis/results/phase8_track8a/summary.json"
+    source_note: "research/shame-axis/notes/phase8_track8a_governance_evaluator_v1.md"
