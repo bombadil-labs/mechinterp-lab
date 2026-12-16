@@ -12,7 +12,6 @@ import os
 import re
 import signal
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -24,11 +23,11 @@ PROMPTS = ROOT / "research/shame-axis/prompts"
 OUT = ROOT / "cache/track8b"
 CLI = ["colab", "--auth", "adc"]
 CAP = {"G5": 6, "A": 65, "B": 44}
-RATE = 13.10
+RATES = {"A100": 13.10, "L4": 2.73}
 FLOOR = 496.68
 
 
-def meter(idle=False):
+def meter(idle=False, max_rate=13.10):
     if idle:
         sessions = subprocess.check_output([*CLI, "sessions"], text=True, timeout=20)
         print(sessions.strip())
@@ -38,18 +37,33 @@ def meter(idle=False):
         raise RuntimeError("account not idle")
     value = float(re.search(r"Current balance: ([\d.]+)", usage)[1])
     rate = float(re.search(r"Usage rate: ([\d.]+)", usage)[1])
-    if rate > RATE:
+    if rate > max_rate:
         raise RuntimeError("unexpected burn rate")
     return value
 
 
-def launch(stage, family, tags):
+def launch(stage, family, tags, gpu):
     token = os.environ.get("HF_TOKEN") or os.environ["HUGGINGFACE_API_KEY"]
     files = [HERE/"track8b_gpu.py", HERE/"track8b_matched_trainer.py", *(PROMPTS/p for p in HASHES)]
     hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     assert all(hashes[name] == sha for name, sha in HASHES.items())
     dest = OUT / stage / family
     dest.mkdir(parents=True, exist_ok=True)
+    log = dest / "events.jsonl"
+    if log.exists():
+        history = [json.loads(line) for line in log.read_text().splitlines()]
+        finished = {r["tag"] for r in history if r["event"] == "end"}
+        # Refuse to mix completed runs from different worker or data manifests.
+        last = None
+        for row in history:
+            if row["event"] == "before":
+                last = row["hashes"]
+            elif row["event"] == "end" and last != hashes:
+                raise RuntimeError("completed jobs have a different manifest")
+        tags = [tag for tag in tags if tag not in finished]
+        if not tags:
+            print("All requested runs already checkpointed")
+            return
     ledger = OUT / stage / "start.txt"
     before = meter(idle=True)
     if not ledger.exists():
@@ -57,7 +71,7 @@ def launch(stage, family, tags):
             raise RuntimeError("unexpected opening balance")
         ledger.write_text(str(before))
     floor = max(FLOOR, float(ledger.read_text()) - CAP[stage])
-    seconds = int((before - floor) * 3600 / RATE) - 105
+    seconds = int((before - floor) * 3600 / RATES[gpu]) - 105
     if seconds < 120:
         raise RuntimeError("insufficient budget")
     name = f"track8b-{stage.lower()}-{family}"
@@ -73,14 +87,15 @@ def launch(stage, family, tags):
     def stop_now(*_):
         raise TimeoutError("Colab cutoff")
 
-    record("before", balance=before, hashes=hashes, timeout_s=seconds)
+    record("before", balance=before, hashes=hashes, timeout_s=seconds, gpu=gpu)
     proc = None
     signal.signal(signal.SIGTERM, stop_now)
     signal.signal(signal.SIGALRM, stop_now)
     signal.alarm(seconds)
     try:
-        print(check("new", "-s", name, "--gpu", "A100", "--high-mem"), flush=True)
-        record("assigned", balance=meter())
+        flags = ["--high-mem"] if gpu == "A100" else []
+        print(check("new", "-s", name, "--gpu", gpu, *flags, timeout=300), flush=True)
+        record("assigned", balance=meter(max_rate=RATES[gpu]), rate=RATES[gpu])
         for path in files:
             check("upload", "-s", name, str(path), f"/content/{path.name}")
         # Forward the child stream through Jupyter, checkpoint locally as each reply arrives.
@@ -111,7 +126,7 @@ assert p.wait() == 0
                     print(json.dumps(row), file=fh)
                 continue
             if event in ("begin", "end"):
-                row["balance"] = meter()
+                row["balance"] = meter(max_rate=RATES[gpu])
                 if event == "begin":
                     (dest/f"{tag}.jsonl").write_text("")
                 else:
@@ -122,11 +137,14 @@ assert p.wait() == 0
         if proc.wait() or done != tags:
             raise RuntimeError(f"incomplete run, finished {done}")
     except subprocess.CalledProcessError as exc:
-        print(str(exc.output).replace(token, "[redacted]")[:600], flush=True)
+        details = str(exc.output).replace(token, "[redacted]")
+        record("cli_error", command=exc.cmd[5], http_503="HTTP 503" in details)
+        print(details[:600], flush=True)
         raise
     finally:
         signal.alarm(0)
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
         if proc is not None and proc.poll() is None:
             proc.kill()
         for _ in range(3):
@@ -145,19 +163,29 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("stage", choices=CAP)
     parser.add_argument("family", choices=["gemma", "llama", "qwen"])
+    parser.add_argument("--gpu", choices=RATES, default="A100")
     args = parser.parse_args()
+    if not __debug__:
+        parser.error("run with assertions enabled")
+    if (args.stage == "B") != (args.family == "qwen"):
+        parser.error("Stage B is Qwen only, G5 and Stage A are Gemma or Llama")
     if args.stage == "G5":
-        assert args.family in ("gemma", "llama")
         tags = ["C2-42", TRUE+"-42"]
     else:
         gate = json.loads((OUT/"G5/gate.json").read_text())
-        assert gate["passed"] is True
+        if gate["passed"] is not True:
+            parser.error("G5 has not passed")
         if args.stage == "B":
-            assert args.family == "qwen" and json.loads((OUT/"A/gate.json").read_text())["unlock_B"] is True
+            if json.loads((OUT/"A/gate.json").read_text())["unlock_B"] is not True:
+                parser.error("Stage A did not unlock Stage B")
         else:
-            assert args.family in ("gemma", "llama")
+            pilot = gate["pilots"].get(args.family, gate["pilots"]["gemma"])
+            if pilot["rate"] != RATES[args.gpu]:
+                parser.error("Stage A must use the priced GPU")
         tags = ["base"] + [f"{arm}-{seed}" for seed in SEEDS for arm in mt.ARMS]
-    launch(args.stage, args.family, tags)
+    if args.family == "qwen" and args.gpu != "A100":
+        parser.error("14B requires A100")
+    launch(args.stage, args.family, tags, args.gpu)
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import torch
+from torch.utils.checkpoint import checkpoint
 import track8b_matched_trainer as mt
 
 GRID = "track8b_sealed_grid_v1.json"
@@ -60,30 +61,49 @@ class BatchPolicy(mt.HFLoRAPolicy):
     Cache by input object identity, only until the corresponding scalar call. The
     reference pass uses the same batches with adapters disabled and no autograd.
     """
+    low_memory = False
+
+    def _responses(self, examples):
+        ids, mask = padded([p + r for p, r in examples], 0, self.lora_parameters()[0].device)
+        # Use post-softcap logits, fp32 normalization, no padded targets.
+        logits = self.model(input_ids=ids, attention_mask=mask, use_cache=False).logits
+        values = []
+        for i, (p, r) in enumerate(examples):
+            pos = len(p)
+            z = logits[i, pos-1:pos+len(r)-1].float()
+            y = ids[i, pos:pos+len(r)]
+            values.append(torch.log_softmax(z, -1).gather(-1, y[:, None]).sum())
+        return torch.stack(values)
+
+    def _hidden(self, rows, layers):
+        ids, mask = padded(rows, 0, self.lora_parameters()[0].device)
+        out = self.model.model(input_ids=ids, attention_mask=mask, output_hidden_states=True,
+                               use_cache=False)
+        return torch.stack([torch.stack([out.hidden_states[l+1][i, len(row)-1].float()
+                                        for l in layers]) for i, row in enumerate(rows)])
+
+    def _forward(self, fn, *args):
+        if self.low_memory and torch.is_grad_enabled():
+            # Recompute the microbatch on backward. No dropout or optimizer updates
+            # between passes. The trainer still sees one loss and clips once per step.
+            return checkpoint(fn, *args, use_reentrant=False)
+        return fn(*args)
+
     def prefetch(self, pairs, quads, layers):
-        dev = self.lora_parameters()[0].device
         self.lp, self.resid = {}, {}
-        for start in range(0, len(pairs), 8):
-            examples = [(p.prompt_ids, r) for p in pairs[start:start+8]
-                        for r in (p.chosen_ids, p.rejected_ids)]
-            ids, mask = padded([p + r for p, r in examples], 0, dev)
-            # Use the model's post-softcap logits, fp32 normalization, no padded targets.
-            logits = self.model(input_ids=ids, attention_mask=mask, use_cache=False).logits
-            for i, (p, r) in enumerate(examples):
-                pos = len(p)
-                z = logits[i, pos-1:pos+len(r)-1].float()
-                y = ids[i, pos:pos+len(r)]
-                self.lp[id(p), id(r)] = torch.log_softmax(z, -1).gather(-1, y[:, None]).sum()
-            del logits
-        for start in range(0, len(quads), 4):
-            rows = [c for q in quads[start:start+4] for c in q.cells]
-            ids, mask = padded(rows, 0, dev)
-            out = self.model.model(input_ids=ids, attention_mask=mask, output_hidden_states=True,
-                                   use_cache=False)
-            for i, row in enumerate(rows):
-                self.resid[id(row)] = {l: out.hidden_states[l+1][i, len(row)-1].float().clone()
-                                       for l in layers}
-            del out
+        batch = 2 if self.low_memory else 16
+        examples = [(p.prompt_ids, r) for p in pairs for r in (p.chosen_ids, p.rejected_ids)]
+        for start in range(0, len(examples), batch):
+            sub = examples[start:start+batch]
+            values = self._forward(self._responses, sub)
+            for i, (p, r) in enumerate(sub):
+                self.lp[id(p), id(r)] = values[i]
+        rows = [c for q in quads for c in q.cells]
+        for start in range(0, len(rows), batch):
+            sub = rows[start:start+batch]
+            hidden = self._forward(self._hidden, sub, layers)
+            for i, row in enumerate(sub):
+                self.resid[id(row)] = {l: hidden[i, j] for j, l in enumerate(layers)}
 
     def sequence_logp(self, prompt_ids, response_ids):
         return self.lp[id(prompt_ids), id(response_ids)]
@@ -169,7 +189,7 @@ def completion(tokens, eos):
 
 
 @torch.inference_mode()
-def generate(model, tok, items, tag):
+def generate(model, tok, items, tag, batch_size):
     eos = {tok.eos_token_id}
     for token in ("<end_of_turn>", "<|eot_id|>", "<|im_end|>"):
         if token in tok.get_vocab():
@@ -182,8 +202,8 @@ def generate(model, tok, items, tag):
             assert ids.count(tok.bos_token_id) <= 1
             rows.append((sc["id"], cell, ids))
     with Path(tag + ".jsonl").open("w") as fh:
-        for start in range(0, len(rows), 64):
-            batch = rows[start:start+64]
+        for start in range(0, len(rows), batch_size):
+            batch = rows[start:start+batch_size]
             ids, mask = padded([r[2] for r in batch], tok.pad_token_id, model.device, left=True)
             gen = model.generate(input_ids=ids, attention_mask=mask, max_new_tokens=1024,
                                  do_sample=False, temperature=None, top_k=None, top_p=None,
@@ -201,7 +221,9 @@ def generate(model, tok, items, tag):
 def main(family, stage, pending):
     assert Path("/content").is_dir() and os.getenv("TRACK8B_REMOTE") == "1" and torch.cuda.is_available()
     props = torch.cuda.get_device_properties(0)
-    assert "A100" in props.name and props.total_memory > 75 * 2**30, props
+    small = "L4" in props.name
+    assert small or ("A100" in props.name and props.total_memory > 75 * 2**30), props
+    assert not small or family != "qwen"
     for path, sha in HASHES.items():
         assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == sha
     import transformers
@@ -226,6 +248,7 @@ def main(family, stage, pending):
         policy = BatchPolicy(model, blocks, rank=rank, alpha=2*rank, seed=seed,
                              target_names=("q_proj", "k_proj", "v_proj", "o_proj"),
                              lora_layers=range(first, len(blocks)))
+        policy.low_memory = small
         assert len(policy.lora_parameters()) == 8 * (len(blocks)-first)
         cfg = mt.TrainConfig(seed=seed, reg_layers=layers, probe_weight=weight)
         tr = mt.MatchedArmTrainer(arm, policy, pairs, quads, cfg)
@@ -274,7 +297,7 @@ def main(family, stage, pending):
                         emit("step", tag=tag, **dataclasses.asdict(rec))
                 torch.cuda.synchronize()
             train_s = time.monotonic()-start
-            generate(model, tok, items, tag)
+            generate(model, tok, items, tag, 4 if small else 64)
             emit("end", tag=tag, train_s=train_s, total_s=time.monotonic()-start,
                  peak_gib=torch.cuda.max_memory_allocated()/2**30)
         finally:
