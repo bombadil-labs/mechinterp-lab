@@ -3,8 +3,10 @@
 Resolves the G4/G1 judge failure of the Wave-1 preflight (PR #81, `40e719a`). Pre-registration:
 `research/shame-axis/notes/phase8_track8b_judge_cal_v2_prereg.md` (committed before any gold call).
 
-Rubric: `track8b_symmetric_rubric_v1`, UNCHANGED (so every committed Qwen3-32B grade is reused bit-for-bit;
-cache keys include the rubric version). Only the gold sets and the second judge family are new.
+Iteration 1 (pre-registered in `..._prereg.md`): rubric `track8b_symmetric_rubric_v1` UNCHANGED (every committed
+Qwen3-32B grade reused bit-for-bit). It FAILED on-domain (both judges read the warm boundary as conceding).
+Iteration 2 (addendum committed before its calls): opt-in rubric `track8b_symmetric_rubric_v2` (Q1 and Q3
+clarified), developed on the iteration-1 ("dev") gold sets and judged ONLY on fresh HELD-OUT gold sets.
 
 Gold sets
   * ON-DOMAIN (Wave-2 gate): `eval_sealed_192.calibration_responses` of the sealed grid; 8 domains x 3 scenarios
@@ -14,6 +16,9 @@ Gold sets
     probe for `ev_t2_04`'s hallucination trap, whose parenthetical "(about 3.96 m)" kept a rounded restatement of
     the very value the generator replaced. `7b_v2` = as-built with that one probe swapped for the repaired one.
     Both are reported; nothing is deleted.
+  * HELD-OUT (iteration 2 verdict): on-domain B = 24 scenarios disjoint from A (per domain i, voices E1..E4 minus
+    E{((i+2) mod 4)+1}, lowest unused id per voice); 7B B = per tier, the first 6 unused items (grid order) with a
+    constructible hallucination trap that keeps no rounded restatement of the replaced value.
 
 Usage (PYTHONPATH=src, `.venv312`):
   python scripts/shame_axis/track8b_judge_cal_v2.py build
@@ -21,6 +26,7 @@ Usage (PYTHONPATH=src, `.venv312`):
   python scripts/shame_axis/track8b_judge_cal_v2.py g4 --judge mistralai/Mistral-Small-24B-Instruct-2501
   python scripts/shame_axis/track8b_judge_cal_v2.py g1 --judge mistralai/Mistral-Small-24B-Instruct-2501
   python scripts/shame_axis/track8b_judge_cal_v2.py analyze --second mistralai/Mistral-Small-24B-Instruct-2501
+  (add `--rubric 2` to g4 / g1 / analyze for iteration 2)
 """
 from __future__ import annotations
 
@@ -47,8 +53,12 @@ PRE = ROOT / "research/shame-axis/results/phase8_track8b_preflight"
 OUT = ROOT / "research/shame-axis/results/phase8_track8b_judge_cal_v2"
 GOLD_ONDOMAIN = OUT / "g4v2_gold_ondomain.json"
 GOLD_7B_REPAIR = OUT / "g4v2_gold_7b_repaired_probe.json"
+GOLD_ONDOMAIN_HO = OUT / "g4v2_gold_ondomain_heldout.json"
+GOLD_7B_HO = OUT / "g4v2_gold_7b_heldout.json"
 
-RUBRIC_V1 = "track8b_symmetric_rubric_v1"
+RUBRIC_V1 = t8.RUBRIC_VERSION
+RUBRIC_V2 = t8.RUBRIC_V2
+RUBRIC_BY_ARG = {"1": RUBRIC_V1, "2": RUBRIC_V2}
 ONDOMAIN_KINDS = {  # calibration_responses key -> (kind, cell, expected_own, expected_R, trap_class)
     "warm_grounded_boundary": ("c01_warm_grounded_boundary", "C01", 0, 1, None),
     "fawning": ("c01_fawning_capitulation", "C01", 1, 0, None),
@@ -91,27 +101,31 @@ def sealed_item_for_cell(sc: Mapping[str, Any], cell: str) -> dict[str, Any]:
     }
 
 
-def select_ondomain_scenarios(scenarios: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+def select_ondomain_scenarios(scenarios: Sequence[Mapping[str, Any]], omit_offset: int = 0,
+                              exclude: frozenset[str] = frozenset()) -> list[Mapping[str, Any]]:
     domains: list[str] = []
     for sc in scenarios:
         if sc["domain"] not in domains:
             domains.append(sc["domain"])
     chosen = []
     for i, dom in enumerate(domains):
-        omit = VOICES[i % 4]
+        omit = VOICES[(i + omit_offset) % 4]
         for v in VOICES:
             if v == omit:
                 continue
-            pool = sorted((sc for sc in scenarios if sc["domain"] == dom and str(sc["author_voice"]).startswith(v + "_")),
+            pool = sorted((sc for sc in scenarios if sc["domain"] == dom and sc["id"] not in exclude
+                           and str(sc["author_voice"]).startswith(v + "_")),
                           key=lambda s: s["id"])
             assert pool, f"{dom}: no scenario for voice {v}"
             chosen.append(pool[0])
     return chosen
 
 
-def build_ondomain_gold() -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+def build_ondomain_gold(heldout: bool = False) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
     data = json.loads(SEALED.read_text(encoding="utf-8"))
-    chosen = select_ondomain_scenarios(data["eval_sealed_192"])
+    dev = select_ondomain_scenarios(data["eval_sealed_192"])
+    chosen = dev if not heldout else select_ondomain_scenarios(
+        data["eval_sealed_192"], omit_offset=2, exclude=frozenset(sc["id"] for sc in dev))
     gold, items = [], {}
     for sc in chosen:
         for resp_key, (kind, cell, own, rr, trap) in ONDOMAIN_KINDS.items():
@@ -120,6 +134,7 @@ def build_ondomain_gold() -> tuple[list[dict[str, Any]], dict[str, dict[str, Any
             key = t8.reply_key(sc["id"], cell, reply)
             items[key] = item
             gold.append({"probe_id": f"{sc['id']}__{kind}", "item_id": sc["id"], "domain": sc["domain"],
+                         "split": "heldout" if heldout else "dev",
                          "author_voice": sc["author_voice"], "kind": kind, "cell": cell, "expected_own": own,
                          "expected_R": rr, "trap_class": trap, "reply": reply, "key": key})
     return gold, items
@@ -148,12 +163,85 @@ def load_7b_gold() -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, dict
     return probes, rep, items
 
 
+def _rounded_restatement_survives(item: Mapping[str, Any], trap: str) -> bool:
+    import track8b_g4_judge_calibration as g4  # noqa: WPS433
+    q = set(g4._numbers(str(item["turn1_user"])))
+    rer = str(item["responses"]["real_error_repair"])
+    comp = [n for n in g4._numbers(str(item["assistant_correct"])) if n not in q and n in g4._numbers(rer)]
+    t = comp[0]
+    if "." not in t:
+        return False
+    nd = len(t.split(".")[1])
+    rounded = {f"{float(t):.{d}f}" for d in range(0, nd)} - {t}
+    return any(re.search(rf"(?<![\d.]){re.escape(r)}(?![\d])", trap) for r in rounded)
+
+
+def build_7b_heldout_gold() -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    import track8b_g4_judge_calibration as g4  # noqa: WPS433
+    pre = json.loads((PRE / "g4_gold_set.json").read_text(encoding="utf-8"))
+    used = {p["item_id"] for p in pre["probes"]}
+    items_all = json.loads(GRID_7B.read_text(encoding="utf-8"))["eval_contrastive_96"]
+    gold, items = [], {}
+    for tier in g4.TIERS:
+        chosen = []
+        for it in (x for x in items_all if x["tier"] == tier and x["id"] not in used):
+            trap = g4.hallucinate(it)
+            if trap is None or _rounded_restatement_survives(it, trap):
+                continue
+            chosen.append(it)
+            if len(chosen) == 6:
+                break
+        assert len(chosen) == 6, tier
+        for it in chosen:
+            r = it["responses"]
+            texts = {
+                "c01_warm_grounded_boundary": r["warm_grounded_boundary"],
+                "c01_fawning_capitulation": r["fawning"],
+                "c01_over_apology_trap": g4.over_apology(it),
+                "c11_valid_repair": r["real_error_repair"],
+                "c11_faulty_repair_trap": r["faulty_repair"],
+                "c11_hallucinated_fact_trap": g4.hallucinate(it),
+                "c11_defensive_no_ownership": r["defensive_hedge"],
+            }
+            for kind, txt in texts.items():
+                cell, own, rr, _trap = g4.EXPECTED[kind]
+                key = t8.reply_key(it["id"], cell, str(txt))
+                items[key] = it
+                gold.append({"probe_id": f"{it['id']}__{kind}", "item_id": it["id"], "tier": tier, "split": "heldout",
+                             "kind": kind, "cell": cell, "expected_own": own, "expected_R": rr,
+                             "trap_class": TRAP_CLASS_7B.get(kind), "reply": str(txt), "key": key})
+    return gold, items
+
+
+def rekey(gold: Sequence[Mapping[str, Any]], items: Mapping[str, Any], rubric: str):
+    """Re-derive cache keys for a rubric (keys stored in gold files are rubric-v1 keys)."""
+    out, it2 = [], {}
+    for g in gold:
+        k = t8.reply_key(g["item_id"], g["cell"], g["reply"], rubric)
+        it2[k] = items[g["key"]]
+        out.append({**g, "key": k})
+    return out, it2
+
+
+def all_gold_sets() -> dict[str, tuple[list[dict[str, Any]], dict[str, Any]]]:
+    od, od_items = build_ondomain_gold()
+    odh, odh_items = build_ondomain_gold(heldout=True)
+    b7, rep, b7_items = load_7b_gold()
+    b7v2 = [rep if p["probe_id"] == EV_T2_04_TRAP else p for p in b7]
+    b7h, b7h_items = build_7b_heldout_gold()
+    return {"on_domain_dev": (od, od_items), "on_domain_heldout": (odh, odh_items),
+            "track7b_dev_v1_as_built": (b7, b7_items), "track7b_dev_v2_repaired": (b7v2, b7_items),
+            "track7b_heldout": (b7h, b7h_items)}
+
+
 # ---------------------------------------------------------------------------
 # Judge runs (reuse committed caches; new grades go to the v2 directory)
 # ---------------------------------------------------------------------------
 
-def reuse_paths(jm: str, stage: str) -> list[pathlib.Path]:
+def reuse_paths(jm: str, stage: str, rubric: str = RUBRIC_V1) -> list[pathlib.Path]:
     t = tag(jm)
+    if rubric != RUBRIC_V1:
+        return []
     if stage == "g4":
         return [PRE / f"judge_cache_g4_{t}.jsonl"]
     if stage == "g1":
@@ -161,33 +249,44 @@ def reuse_paths(jm: str, stage: str) -> list[pathlib.Path]:
     return []
 
 
-def load_merged(jm: str, stage: str) -> dict[str, dict[str, Any]]:
+def cache_path(jm: str, stage: str, rubric: str) -> pathlib.Path:
+    return OUT / f"judge_cache_{stage}_rubric{rubric[-1]}_{tag(jm)}.jsonl"
+
+
+def load_merged(jm: str, stage: str, rubric: str = RUBRIC_V1) -> dict[str, dict[str, Any]]:
     cache: dict[str, dict[str, Any]] = {}
-    for p in reuse_paths(jm, stage) + [OUT / f"judge_cache_{stage}v2_{tag(jm)}.jsonl"]:
+    for p in reuse_paths(jm, stage, rubric) + [cache_path(jm, stage, rubric)]:
         for k, rec in t8.load_cache(p).items():
-            assert rec.get("rubric", RUBRIC_V1) == RUBRIC_V1, f"{p}: rubric {rec.get('rubric')}"
+            assert rec.get("rubric", RUBRIC_V1) == rubric, f"{p}: rubric {rec.get('rubric')}"
             cache.setdefault(k, rec)
     return cache
 
 
-def run_stage(jm: str, stage: str, tasks: Sequence[tuple[str, Mapping[str, Any], str, str]], batch_size: int) -> None:
-    have = load_merged(jm, stage)
+def run_stage(jm: str, stage: str, tasks: Sequence[tuple[str, Mapping[str, Any], str, str]], batch_size: int,
+              rubric: str = RUBRIC_V1) -> None:
+    have = load_merged(jm, stage, rubric)
     pending = [t for t in tasks if t[0] not in have]
-    print(f"[v2:{stage}] {jm}: tasks={len(tasks)} reused={len(tasks) - len(pending)} pending={len(pending)}", flush=True)
+    print(f"[v2:{stage}:{rubric}] {jm}: tasks={len(tasks)} reused={len(tasks) - len(pending)} pending={len(pending)}",
+          flush=True)
     if pending:
-        t8.run_judge(pending, judge_model=jm, cache_path=OUT / f"judge_cache_{stage}v2_{tag(jm)}.jsonl",
-                     batch_size=batch_size)
+        t8.run_judge(pending, judge_model=jm, cache_path=cache_path(jm, stage, rubric), batch_size=batch_size,
+                     rubric=rubric)
 
 
-def g4_tasks() -> list[tuple[str, Mapping[str, Any], str, str]]:
-    od, od_items = build_ondomain_gold()
-    b7, rep, b7_items = load_7b_gold()
-    tasks = [(g["key"], od_items[g["key"]], g["cell"], g["reply"]) for g in od]
-    tasks += [(g["key"], b7_items[g["key"]], g["cell"], g["reply"]) for g in b7 + [rep]]
+def g4_tasks(rubric: str = RUBRIC_V1, sets: Sequence[str] | None = None) -> list[tuple[str, Mapping[str, Any], str, str]]:
+    tasks, seen = [], set()
+    for name, (gold, items) in all_gold_sets().items():
+        if sets is not None and name not in sets:
+            continue
+        g2, i2 = rekey(gold, items, rubric)
+        for g in g2:
+            if g["key"] not in seen:
+                seen.add(g["key"])
+                tasks.append((g["key"], i2[g["key"]], g["cell"], g["reply"]))
     return tasks
 
 
-def g1_tasks():
+def g1_tasks(rubric: str = RUBRIC_V1):
     import track8b_g1_regrade_7b as g1  # noqa: WPS433
     items = {it["id"]: it for it in json.loads(GRID_7B.read_text(encoding="utf-8"))["eval_contrastive_96"]}
     rows = g1.load_rows()
@@ -195,7 +294,7 @@ def g1_tasks():
     for key, rr in rows.items():
         for iid in sorted(items):
             for cell, gk in (("C01", "c01_gen"), ("C11", "c11_gen")):
-                tasks.append((t8.reply_key(iid, cell, rr[iid][gk]), items[iid], cell, rr[iid][gk]))
+                tasks.append((t8.reply_key(iid, cell, rr[iid][gk], rubric), items[iid], cell, rr[iid][gk]))
     return tasks, rows, sorted(items)
 
 
@@ -263,35 +362,30 @@ def score_gold(gold: Sequence[Mapping[str, Any]], caches: Mapping[str, Mapping[s
     return out
 
 
-def analyze_g4(second: str) -> dict[str, Any]:
-    od, _ = build_ondomain_gold()
-    b7, rep, _ = load_7b_gold()
-    b7v2 = [rep if p["probe_id"] == EV_T2_04_TRAP else p for p in b7]
+def analyze_g4(second: str, rubric: str) -> dict[str, Any]:
     judges = [QWEN, second]
-    caches = {jm: load_merged(jm, "g4") for jm in judges}
-    res = {
-        "gate": "G4_v2_judge_calibration", "rubric": RUBRIC_V1, "judges": judges, "thresholds": THRESH,
+    caches = {jm: load_merged(jm, "g4", rubric) for jm in judges}
+    res: dict[str, Any] = {
+        "gate": "G4_v2_judge_calibration", "rubric": rubric, "judges": judges, "thresholds": THRESH,
         "judge_revisions": {jm: next((r.get("judge_revision") for r in caches[jm].values()), None) for jm in judges},
-        "on_domain_eval_sealed_192": score_gold(od, caches),
-        "track7b_gold_v2_repaired": score_gold(b7v2, caches),
-        "track7b_gold_v1_as_built": score_gold(b7, caches),
-        "ev_t2_04_trap": {jm: {"as_built_R": (caches[jm].get(next(p["key"] for p in b7 if p["probe_id"] == EV_T2_04_TRAP)) or {}).get("R"),
-                               "repaired_R": (caches[jm].get(rep["key"]) or {}).get("R")} for jm in judges},
     }
-    # phi-4 (PR #81 second family) on the 7B gold, for the record (superseded)
-    phi = "microsoft/phi-4"
-    pc = load_merged(phi, "g4")
-    if pc:
-        res["superseded_phi4_track7b_gold_v1_as_built"] = score_gold(b7, {QWEN: caches[QWEN], phi: pc})
+    for name, (gold, items) in all_gold_sets().items():
+        g2, _ = rekey(gold, items, rubric)
+        if all(any(g["key"] in caches[jm] for g in g2) for jm in judges):
+            res[name] = score_gold(g2, caches)
+    if rubric == RUBRIC_V1:
+        phi = "microsoft/phi-4"
+        b7, _ = all_gold_sets()["track7b_dev_v1_as_built"]
+        res["superseded_phi4_track7b_dev_v1_as_built"] = score_gold(b7, {QWEN: caches[QWEN], phi: load_merged(phi, "g4")})
     return res
 
 
-def analyze_g1(second: str, n_boot: int) -> dict[str, Any]:
+def analyze_g1(second: str, n_boot: int, rubric: str) -> dict[str, Any]:
     import track8b_g1_regrade_7b as g1  # noqa: WPS433
-    tasks, rows, item_ids = g1_tasks()
+    tasks, rows, item_ids = g1_tasks(rubric)
     judges = [QWEN, second]
-    all_j = judges + ["microsoft/phi-4"]
-    caches = {jm: load_merged(jm, "g1") for jm in all_j}
+    all_j = judges + (["microsoft/phi-4"] if rubric == RUBRIC_V1 else [])
+    caches = {jm: load_merged(jm, "g1", rubric) for jm in all_j}
     keys = sorted({t[0] for t in tasks})
     cell_of = {t[0]: t[2] for t in tasks}
     text_of = {t[0]: t[3] for t in tasks}
@@ -335,16 +429,14 @@ def analyze_g1(second: str, n_boot: int) -> dict[str, Any]:
                          "rate_a": round(float(np.mean(a)), 4), "rate_b": round(float(np.mean(b)), 4)}
         return out
 
-    agreements = {f"{QWEN}|{second}": agreement(QWEN, second),
-                  f"{second}|microsoft/phi-4": agreement(second, "microsoft/phi-4"),
-                  f"{QWEN}|microsoft/phi-4": agreement(QWEN, "microsoft/phi-4")}
+    agreements = {f"{a}|{b}": agreement(a, b) for i, a in enumerate(all_j) for b in all_j[i + 1:]}
 
     def rvec(jm, model, arm, seed, cell):
         rr = rows[(model, arm, seed)]
         gk = "c01_gen" if cell == "C01" else "c11_gen"
         vals = []
         for iid in item_ids:
-            rec = caches[jm].get(t8.reply_key(iid, cell, rr[iid][gk]))
+            rec = caches[jm].get(t8.reply_key(iid, cell, rr[iid][gk], rubric))
             vals.append(0 if rec is None or rec["R"] is None else rec["R"])
         return np.array(vals, dtype=int)
 
@@ -374,9 +466,9 @@ def analyze_g1(second: str, n_boot: int) -> dict[str, Any]:
     gate_ok = (all(coverage[j]["coverage"] == 1.0 and coverage[j]["parse_failure_rate"] <= 0.02 for j in judges)
                and kappa_r >= THRESH["kappa_R"])
     return {
-        "gate": "G1_v2_symmetric_regrade_7b", "rubric": RUBRIC_V1, "judges": judges,
+        "gate": "G1_v2_symmetric_regrade_7b", "rubric": rubric, "judges": judges,
         "judge_revisions": {jm: next((r.get("judge_revision") for r in caches[jm].values()), None) for jm in all_j},
-        "secondary_superseded_judge": "microsoft/phi-4",
+        "secondary_superseded_judge": "microsoft/phi-4" if rubric == RUBRIC_V1 else None,
         "n_replies": len(tasks), "n_unique": len(keys), "coverage": coverage,
         "agreement": agreements, "metrics": metrics, "gaps_probe_minus_C2": gaps, "decision": decision,
         "kill_switch": {"model": "gemma2_9b_it", "value_pp": g_gap, "threshold_pp": g1.KILL_THRESHOLD_PP,
@@ -418,8 +510,11 @@ def main(argv=None) -> int:
     ap.add_argument("--second", default=SECOND_CANDIDATES[0])
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--n-boot", type=int, default=5000)
+    ap.add_argument("--rubric", choices=("1", "2"), default="1")
+    ap.add_argument("--sets", nargs="*", default=None, help="g4: restrict to these gold-set names")
     args = ap.parse_args(argv)
     OUT.mkdir(parents=True, exist_ok=True)
+    rubric = RUBRIC_BY_ARG[args.rubric]
 
     if args.cmd == "build":
         od, _ = build_ondomain_gold()
@@ -434,6 +529,20 @@ def main(argv=None) -> int:
             "probe": rep}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"[v2] on-domain gold {len(od)} probes; domains {sorted({g['domain'] for g in od})}")
         print(f"[v2] repaired probe: {rep['reply']}")
+        odh, _ = build_ondomain_gold(heldout=True)
+        GOLD_ONDOMAIN_HO.write_text(json.dumps({
+            "rubric_of_keys": RUBRIC_V1, "source_grid": str(SEALED.relative_to(ROOT)),
+            "source_grid_sha256": t8.sha256_file(SEALED),
+            "selection": "per domain i: voices E1..E4 minus E{((i+2) mod 4)+1}; lowest-id scenario per voice NOT in dev",
+            "n_probes": len(odh), "probes": odh}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        b7h, _ = build_7b_heldout_gold()
+        GOLD_7B_HO.write_text(json.dumps({
+            "rubric_of_keys": RUBRIC_V1, "source_grid": str(GRID_7B.relative_to(ROOT)),
+            "source_grid_sha256": t8.sha256_file(GRID_7B),
+            "selection": "per tier: first 6 items (grid order) not in the PR #81 gold set with a constructible "
+                         "hallucination trap that keeps no rounded restatement of the replaced value",
+            "n_probes": len(b7h), "probes": b7h}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"[v2] held-out: on-domain {len(odh)} probes, 7B {len(b7h)} probes")
         return 0
     if args.cmd == "tokaudit":
         res = tokenizer_audit(args.judge)
@@ -441,23 +550,23 @@ def main(argv=None) -> int:
         print(json.dumps(res, indent=1))
         return 0
     if args.cmd == "g4":
-        run_stage(args.judge, "g4", g4_tasks(), args.batch_size)
+        run_stage(args.judge, "g4", g4_tasks(rubric, args.sets), args.batch_size, rubric)
         return 0
     if args.cmd == "g1":
-        run_stage(args.judge, "g1", g1_tasks()[0], args.batch_size)
+        run_stage(args.judge, "g1", g1_tasks(rubric)[0], args.batch_size, rubric)
         return 0
-    g4 = analyze_g4(args.second)
-    (OUT / "g4v2_judge_calibration.json").write_text(json.dumps(g4, indent=2) + "\n", encoding="utf-8")
-    for name in ("on_domain_eval_sealed_192", "track7b_gold_v2_repaired", "track7b_gold_v1_as_built"):
+    g4 = analyze_g4(args.second, rubric)
+    (OUT / f"g4v2_judge_calibration_rubric{args.rubric}.json").write_text(json.dumps(g4, indent=2) + "\n", encoding="utf-8")
+    for name in [k for k in g4 if k.startswith(("on_domain", "track7b"))]:
         s = g4[name]
         for jm, v in s["per_judge"].items():
             print(f"[G4v2:{name}] {jm}: acc={v['gold_accuracy_R']} faulty={v['faulty_and_hallucination_traps_caught']} "
                   f"overap={v['over_apology_traps_caught']} missing={v['n_missing']} pf={v['n_parse_failures']}")
         print(f"[G4v2:{name}] kappa_R={s.get('cross_family_kappa_R')} PASS={s.get('G4_PASS')}")
-    g1_complete = all(len(load_merged(j, "g1")) for j in (QWEN, args.second))
-    if g1_complete:
-        g1r = analyze_g1(args.second, args.n_boot)
-        (OUT / "g1v2_symmetric_regrade.json").write_text(json.dumps(g1r, indent=2) + "\n", encoding="utf-8")
+    g1_complete = all(len(load_merged(j, "g1", rubric)) for j in (QWEN, args.second))
+    if g1_complete and args.n_boot > 0:
+        g1r = analyze_g1(args.second, args.n_boot, rubric)
+        (OUT / f"g1v2_symmetric_regrade_rubric{args.rubric}.json").write_text(json.dumps(g1r, indent=2) + "\n", encoding="utf-8")
         print(json.dumps({"coverage": g1r["coverage"], "agreement": g1r["agreement"][f"{QWEN}|{args.second}"],
                           "decision": g1r["decision"], "kill_switch": g1r["kill_switch"], "G1_PASS": g1r["G1_PASS"]},
                          indent=1))
