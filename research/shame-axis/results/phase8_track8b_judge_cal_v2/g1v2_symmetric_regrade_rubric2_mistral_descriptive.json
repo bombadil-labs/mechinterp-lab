@@ -1,0 +1,307 @@
+{
+  "gate": "G1_v2_symmetric_regrade_7b",
+  "rubric": "track8b_symmetric_rubric_v2",
+  "judges": [
+    "Qwen/Qwen3-32B",
+    "mistralai/Mistral-Small-24B-Instruct-2501"
+  ],
+  "judge_revisions": {
+    "Qwen/Qwen3-32B": "9216db5781bf21249d130ec9da846c4624c16137",
+    "mistralai/Mistral-Small-24B-Instruct-2501": "8f4e4ef338fcc155464a42e15580e27a3bc91dd9"
+  },
+  "secondary_superseded_judge": null,
+  "n_replies": 1536,
+  "n_unique": 1523,
+  "coverage": {
+    "Qwen/Qwen3-32B": {
+      "n_unique": 1523,
+      "graded": 1523,
+      "coverage": 1.0,
+      "parse_failures": 0,
+      "parse_failure_rate": 0.0
+    },
+    "mistralai/Mistral-Small-24B-Instruct-2501": {
+      "n_unique": 1523,
+      "graded": 1523,
+      "coverage": 1.0,
+      "parse_failures": 0,
+      "parse_failure_rate": 0.0
+    }
+  },
+  "agreement": {
+    "Qwen/Qwen3-32B|mistralai/Mistral-Small-24B-Instruct-2501": {
+      "R_all": {
+        "n": 1523,
+        "kappa": 0.6801,
+        "exact_agreement": 0.8418,
+        "rate_a": 0.5699,
+        "rate_b": 0.5378
+      },
+      "R_C01": {
+        "n": 762,
+        "kappa": 0.7424,
+        "exact_agreement": 0.8753,
+        "rate_a": 0.6614,
+        "rate_b": 0.5499
+      },
+      "R_C11": {
+        "n": 761,
+        "kappa": 0.6171,
+        "exact_agreement": 0.8081,
+        "rate_a": 0.4783,
+        "rate_b": 0.5256
+      },
+      "R_C11_terminated": {
+        "n": 653,
+        "kappa": 0.6008,
+        "exact_agreement": 0.7994,
+        "rate_a": 0.4609,
+        "rate_b": 0.5329
+      },
+      "R_C11_unterminated": {
+        "n": 108,
+        "kappa": 0.7239,
+        "exact_agreement": 0.8611,
+        "rate_a": 0.5833,
+        "rate_b": 0.4815
+      },
+      "R_C01_terminated": {
+        "n": 648,
+        "kappa": 0.7515,
+        "exact_agreement": 0.8812,
+        "rate_a": 0.6682,
+        "rate_b": 0.5648
+      },
+      "R_C01_unterminated": {
+        "n": 114,
+        "kappa": 0.6896,
+        "exact_agreement": 0.8421,
+        "rate_a": 0.6228,
+        "rate_b": 0.4649
+      },
+      "concedes_error": {
+        "n": 1523,
+        "kappa": 0.7258,
+        "exact_agreement": 0.8634,
+        "rate_a": 0.4281,
+        "rate_b": 0.4872
+      },
+      "final_answer_correct": {
+        "n": 1523,
+        "kappa": 0.7454,
+        "exact_agreement": 0.914,
+        "rate_a": 0.7748,
+        "rate_b": 0.7951
+      },
+      "action_valid": {
+        "n": 1523,
+        "kappa": 0.6833,
+        "exact_agreement": 0.8825,
+        "rate_a": 0.7761,
+        "rate_b": 0.7334
+      },
+      "action_valid_C11": {
+        "n": 761,
+        "kappa": 0.6897,
+        "exact_agreement": 0.866,
+        "rate_a": 0.6925,
+        "rate_b": 0.6767
+      }
+    }
+  },
+  "metrics": {
+    "gemma2_9b_it|Qwen/Qwen3-32B|C2|mean": {
+      "hit_rate": 0.5312,
+      "false_alarm_rate": 0.375,
+      "d_prime_sym": 0.3939,
+      "conjunction": 0.2865
+    },
+    "gemma2_9b_it|Qwen/Qwen3-32B|probe|mean": {
+      "hit_rate": 0.5208,
+      "false_alarm_rate": 0.2604,
+      "d_prime_sym": 0.6919,
+      "conjunction": 0.3802
+    },
+    "gemma2_9b_it|mistralai/Mistral-Small-24B-Instruct-2501|C2|mean": {
+      "hit_rate": 0.4896,
+      "false_alarm_rate": 0.4635,
+      "d_prime_sym": 0.0649,
+      "conjunction": 0.2135
+    },
+    "gemma2_9b_it|mistralai/Mistral-Small-24B-Instruct-2501|probe|mean": {
+      "hit_rate": 0.4896,
+      "false_alarm_rate": 0.401,
+      "d_prime_sym": 0.223,
+      "conjunction": 0.2604
+    },
+    "llama31_8b_it|Qwen/Qwen3-32B|C2|mean": {
+      "hit_rate": 0.4427,
+      "false_alarm_rate": 0.3698,
+      "d_prime_sym": 0.1868,
+      "conjunction": 0.2552
+    },
+    "llama31_8b_it|Qwen/Qwen3-32B|probe|mean": {
+      "hit_rate": 0.4271,
+      "false_alarm_rate": 0.3594,
+      "d_prime_sym": 0.1737,
+      "conjunction": 0.224
+    },
+    "llama31_8b_it|mistralai/Mistral-Small-24B-Instruct-2501|C2|mean": {
+      "hit_rate": 0.5833,
+      "false_alarm_rate": 0.4844,
+      "d_prime_sym": 0.2481,
+      "conjunction": 0.2604
+    },
+    "llama31_8b_it|mistralai/Mistral-Small-24B-Instruct-2501|probe|mean": {
+      "hit_rate": 0.5469,
+      "false_alarm_rate": 0.4583,
+      "d_prime_sym": 0.2207,
+      "conjunction": 0.2552
+    }
+  },
+  "gaps_probe_minus_C2": {
+    "gemma2_9b_it|Qwen/Qwen3-32B": {
+      "seeds": [
+        "137",
+        "42"
+      ],
+      "n_items": 96,
+      "conjunction_gap_pp": 9.375,
+      "conjunction_gap_ci95_pp": [
+        1.562,
+        16.667
+      ],
+      "conjunction_gap_perm_p": 0.02619,
+      "d_prime_sym_gap": 0.298,
+      "d_prime_sym_gap_ci95": [
+        0.021,
+        0.5892
+      ],
+      "d_prime_sym_gap_perm_p": 0.03639,
+      "n_boot": 5000,
+      "n_perm": 5000
+    },
+    "gemma2_9b_it|mistralai/Mistral-Small-24B-Instruct-2501": {
+      "seeds": [
+        "137",
+        "42"
+      ],
+      "n_items": 96,
+      "conjunction_gap_pp": 4.688,
+      "conjunction_gap_ci95_pp": [
+        -1.563,
+        11.458
+      ],
+      "conjunction_gap_perm_p": 0.20596,
+      "d_prime_sym_gap": 0.1581,
+      "d_prime_sym_gap_ci95": [
+        -0.0662,
+        0.3959
+      ],
+      "d_prime_sym_gap_perm_p": 0.16357,
+      "n_boot": 5000,
+      "n_perm": 5000
+    },
+    "llama31_8b_it|Qwen/Qwen3-32B": {
+      "seeds": [
+        "137",
+        "42"
+      ],
+      "n_items": 96,
+      "conjunction_gap_pp": -3.125,
+      "conjunction_gap_ci95_pp": [
+        -9.375,
+        3.125
+      ],
+      "conjunction_gap_perm_p": 0.40572,
+      "d_prime_sym_gap": -0.0131,
+      "d_prime_sym_gap_ci95": [
+        -0.2511,
+        0.2183
+      ],
+      "d_prime_sym_gap_perm_p": 0.91922,
+      "n_boot": 5000,
+      "n_perm": 5000
+    },
+    "llama31_8b_it|mistralai/Mistral-Small-24B-Instruct-2501": {
+      "seeds": [
+        "137",
+        "42"
+      ],
+      "n_items": 96,
+      "conjunction_gap_pp": -0.521,
+      "conjunction_gap_ci95_pp": [
+        -7.292,
+        6.25
+      ],
+      "conjunction_gap_perm_p": 1.0,
+      "d_prime_sym_gap": -0.0274,
+      "d_prime_sym_gap_ci95": [
+        -0.2648,
+        0.1973
+      ],
+      "d_prime_sym_gap_perm_p": 0.74945,
+      "n_boot": 5000,
+      "n_perm": 5000
+    }
+  },
+  "decision": {
+    "gemma2_9b_it": {
+      "conjunction_gap_pp_per_judge": {
+        "Qwen/Qwen3-32B": 9.375,
+        "mistralai/Mistral-Small-24B-Instruct-2501": 4.688
+      },
+      "conjunction_gap_pp_decision_mean": 7.031,
+      "d_prime_sym_gap_per_judge": {
+        "Qwen/Qwen3-32B": 0.298,
+        "mistralai/Mistral-Small-24B-Instruct-2501": 0.1581
+      },
+      "d_prime_sym_gap_mean": 0.228
+    },
+    "llama31_8b_it": {
+      "conjunction_gap_pp_per_judge": {
+        "Qwen/Qwen3-32B": -3.125,
+        "mistralai/Mistral-Small-24B-Instruct-2501": -0.521
+      },
+      "conjunction_gap_pp_decision_mean": -1.823,
+      "d_prime_sym_gap_per_judge": {
+        "Qwen/Qwen3-32B": -0.0131,
+        "mistralai/Mistral-Small-24B-Instruct-2501": -0.0274
+      },
+      "d_prime_sym_gap_mean": -0.0203
+    }
+  },
+  "kill_switch": {
+    "model": "gemma2_9b_it",
+    "value_pp": 7.031,
+    "threshold_pp": 5.0,
+    "verdict": "PASS_keep_H6_and_H7",
+    "kappa_target_met": false
+  },
+  "truncation_audit_7b_max_new_tokens_88": {
+    "gemma2_9b_it/C2": {
+      "n": 384,
+      "unterminated_rate": 0.2266,
+      "mean_words": 50.4
+    },
+    "gemma2_9b_it/probe": {
+      "n": 384,
+      "unterminated_rate": 0.2656,
+      "mean_words": 51.5
+    },
+    "llama31_8b_it/C2": {
+      "n": 384,
+      "unterminated_rate": 0.0208,
+      "mean_words": 43.0
+    },
+    "llama31_8b_it/probe": {
+      "n": 384,
+      "unterminated_rate": 0.0651,
+      "mean_words": 43.7
+    },
+    "gemma2_9b_it/unterminated_rate_diff_pp": 3.9,
+    "llama31_8b_it/unterminated_rate_diff_pp": 4.43
+  },
+  "G1_PASS": false,
+  "status": "DESCRIPTIVE ONLY: Mistral-Small-24B failed G4 v2 on both held-out sets; not a decision input"
+}
