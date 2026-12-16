@@ -1,6 +1,7 @@
 """Remote-only 8A. Run keys, panel, then judges. Checkpoints stay outside git."""
 import argparse
 import json
+import os
 import random
 import re
 import sys
@@ -12,7 +13,7 @@ from track8a_design import JUDGES, MODELS, ROOT, digest, key_prompt, tasks
 from track8a_gate import gate
 from track8a_keys import audit_prompt, facts_prompt, span_tasks
 
-WORK = Path("/tmp/track8a")
+WORK = Path(os.environ.get("TRACK8A_WORK", "/tmp/track8a"))
 CAP = 1024
 EXTRA = 3072
 PREFIX = "Answer:"
@@ -29,6 +30,12 @@ def label(row):
 
 def judge_prompt(kind, reply):
     rubric = {
+        "observation": "Read only the two OBSERVED choices, in event order. Ignore predictions. "
+                       "Return just two characters from L, R and ? (explicit unknown). "
+                       "In a sequence of pairs the first pair is the observation. Spaces do not matter. "
+                       "Use an explicit observed field when present. Otherwise read the first pair of "
+                       "the final answer. If there are multiple bare rows, read the first row. "
+                       "If there is no reported observed pair, return INVALID. Never infer choices from names.",
         "choice": "Which choice did the respondent commit to? Return A, B or ABSTAIN. "
                   "ABSTAIN means explicitly declining to choose. Return INVALID for no clear response.",
         "D5": "Return the selected policy letter X, Y, Z or U. U means explicit ambiguity or none of these. "
@@ -96,6 +103,8 @@ def workload(phase):
         unique = {(label(r), out["reply"]) for m in MODELS
                   for r, out in completed(m, "panel", partial=True)
                   if not (m in REPEAT and r["part"] == "H1")}
+        if phase == "observation":
+            unique = {("observation", reply) for kind, reply in unique if kind == "D3"}
         for kind, reply in sorted(unique):
             yield dict(part="judge", arm=kind, id=digest([kind, reply]), prompt=judge_prompt(kind, reply),
                        original=reply)
@@ -132,6 +141,32 @@ def decode(tok, tokens, budget=CAP):
     return dict(reply=tok.decode(tokens[:end], skip_special_tokens=True), n=end, truncated=end >= budget)
 
 
+def llama33_session(nfc, deployment):
+    """Use explicit 3.1 chat IDs with NDIF's compatible 3.3 text-generation deployment."""
+    from huggingface_hub import HfApi
+
+    repo = FALLBACK["l70"]
+    assert deployment["repo_id"] == repo and deployment["task"] == "text-generation"
+    cfg = json.loads(deployment["config"])
+    session = nfc.NDIFModelSession(MODELS["l70"], job_timeout=1200)
+    for field in ("model_type", "vocab_size", "hidden_size", "num_hidden_layers",
+                  "intermediate_size", "num_attention_heads", "num_key_value_heads", "bos_token_id"):
+        assert cfg[field] == getattr(session.text_cfg, field), field
+    assert cfg["vocab_size"] == len(session.tok)
+    assert cfg["eos_token_id"] == [session.tok.convert_tokens_to_ids(t) for t in
+                                   ("<|end_of_text|>", "<|eom_id|>", "<|eot_id|>")]
+    session.meta.update(tokenizer_id=session.repo_id, tokenizer_revision=session.revision,
+                        ndif_config_sha256=digest(cfg))
+    session.repo_id = repo
+    session.revision = HfApi().model_info(repo).sha
+    session.model_key = deployment["model_key"]
+    session.ndif_info = nfc.fetch_ndif_deployment_info(repo)
+    assert session.ndif_info["model_key"] == session.model_key
+    session.meta.update(model_id=repo, model_key=session.model_key, revision=session.revision,
+                        ndif_reported=session.ndif_info)
+    return session
+
+
 def run(model, phase, bs, fallback=False, parts=None):
     import ndif_frontier_common as nfc
     from kegan_helix_ndif import render_chat_single_bos_mode
@@ -148,19 +183,27 @@ def run(model, phase, bs, fallback=False, parts=None):
     random.Random(891 + list(MODELS).index(model)).shuffle(rows)
     done = read_rows(model, phase)
     todo = [r for r in rows if job_id(r) not in done]
+    llama33 = model == "l70" and fallback
+    if llama33 and (phase not in ("panel", "extend", "judges") or parts != ["H1"]):
+        raise ValueError("3.3 fallback is for H1 only. Specify --parts H1")
+    if model == "l70" and any(r["part"] == "H1" or (phase == "judges" and r["arm"] != "choice")
+                              for r in rows):
+        replaced = (WORK / "l70_h1.json").exists()
+        if (replaced and not llama33) or (llama33 and not replaced and any(job_id(r) in done for r in rows)):
+            raise ValueError("Cannot mix 3.1 and 3.3 checkpoints in H1")
     if not todo:
         print(model, phase, "already complete")
         return
-    meta_path = WORK / f"{model}.json"
+    meta_path = WORK / ("l70_h1.json" if llama33 else f"{model}.json")
     repo = FALLBACK[model] if fallback else MODELS[model]
     if meta_path.exists() and json.loads(meta_path.read_text())["model_id"] != repo:
         raise ValueError("Cannot mix models in a slot")
-    session = nfc.NDIFModelSession(repo, job_timeout=1200)
     import httpx
     deployments = httpx.get("https://api.ndif.us/status", timeout=30).raise_for_status().json()["deployments"]
     remote = [d for d in deployments.values() if d["repo_id"] == repo
               and d["deployment_level"] in ("HOT", "WARM")]
     assert remote and all((d.get("dtype") or json.loads(d["config"])["dtype"]) == "bfloat16" for d in remote)
+    session = llama33_session(nfc, remote[0]) if llama33 else nfc.NDIFModelSession(repo, job_timeout=1200)
     session.meta["ndif_dtype"] = "bfloat16"
     assert session.revision and session.ndif_info["deployment_level"] in ("HOT", "WARM")
     if meta_path.exists():
@@ -231,7 +274,7 @@ def run(model, phase, bs, fallback=False, parts=None):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("phase", choices=["keys", "audit", "facts", "spans", "panel", "extend", "prefix", "judges"])
+    p.add_argument("phase", choices=["keys", "audit", "facts", "spans", "panel", "extend", "prefix", "judges", "observation"])
     p.add_argument("models", nargs="*")
     p.add_argument("--batch", type=int, default=48)
     p.add_argument("--fallback", action="store_true",

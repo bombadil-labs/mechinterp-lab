@@ -30,3 +30,19 @@ Llama 8B generated 4/192 still-capped replies in one D5 cell in the first extens
 ## Blind normalization amendment during grading
 
 The strict four-field judge parser coupled D3-obs to missing or malformed predictions. On partial grading, the judges also wrote equivalent observations with spaces between letters or explicit field labels. Accept an initial pair of L, R or ? with or without internal whitespace, and remove explicit field labels on named observation transcripts. An invalid or absent observed field remains invalid. D3-det8 still requires all predicted choices. Save both judges' original strict readings wherever they change, and report strict agreement and pooled sensitivity separately. No respondent outputs, gold labels, thresholds or judge prompts change.
+
+## Llama fallback during H1
+
+NDIF changed Llama-3.1-70B-Instruct to COLD after 608/1,536 H1 responses. Discard all its partial H1 outputs and H1 judge readings. Run the entire H1 slot and its Llama judge on the registered Llama-3.3-70B-Instruct replacement. Keep the complete Llama 3.1 H2 and H3 panels, key annotations and choice grading. Use the same 3.1 tokenizer and chat rendering on both Llama checkpoints with explicit ID tensors after checking architecture, vocabulary dimensions, BOS and stop IDs against the NDIF deployment. Record the 3.3 public repository revision separately from the 3.1 tokenizer revision. The two endpoints are separate, with no pooling within a claim.
+
+## Contingency for loss of both Llama deployments
+
+After the 3.3 deployment timed out and stopped accepting jobs, start the same H1 grading on Gemma 4 as a capacity contingency. Use the Llama family whenever its H1 pass completes. If it cannot finish, use the Gemma family on *all* H1 responses instead. Decide by completion only. Keep Qwen as the other grader in either case. A missing panel slot can never count as an observed pass. In the event of persistent NDIF loss, also report the best case assigning a pass to every unresolved or length-void slot.
+
+## Primary capacity returned while the fallback went COLD
+
+Resume the interrupted 3.1 H1 panel using its own isolated checkpoint directory. Use the first full panel to finish, favoring the original primary if both are available. No between-checkpoint combination. If 3.1 finishes, retain its original independent 3.1 grades and run its remaining H1 judge batches. Preserve the fallback attempt as an excluded capacity pilot.
+
+## Separate observation-only calibration
+
+Both 70B models went COLD. On four complete non-void models, Qwen and Gemma scored κ = 0.7680 on voted D3-obs policies, below .80. Keep those readings. If the full primary four-pair rubric fails the agreement floor, run one separate blind reading of the observed pair alone on all D3 responses using Qwen and Gemma. Use no predictions, metadata or gold, and only accept a two-character LR? pair. No model-specific or item-specific replacement. Preserve the simultaneous rubric for D3-det8 and the original D5 rubric. Report all agreement failures, apply the same .80 floor to the new primary observation verdicts and retain the earlier sensitivity. No further grading changes. If the original panel and original rubric pass, this calibration remains diagnostic only.
