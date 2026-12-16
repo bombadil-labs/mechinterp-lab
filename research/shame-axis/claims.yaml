@@ -1486,12 +1486,13 @@ claims:
       demonstration-skew bias (>= 90% macro accuracy in every balanced and skewed cell, <= 3 pp
       condition gap, >= 90% ambiguous abstention across >= 5/6 models) and outperforms both
       permutation-averaged direct judging (D5, >= +10 pp) and code-only extraction (>= +25 pp).
-    status: open
+    status: falsified
     evidence: >-
-      Pre-registered in research/PHASE8_CHARTER.md (Track 8A Part 1, H1; $0 NDIF, 0 CU). Hard
-      pre-inference kill gate: deterministic regex baseline must score <= 0.60 on the prose-only
-      benchmark before any LLM inference runs.
-    where: research/PHASE8_CHARTER.md
+      Regex cleared the pre-inference gate at 17/32. Pooled voted agreement missed the floor
+      (κ = 0.7680). Even crediting all disputed and invalid votes, three individually reliable
+      models missed 90% in at least one cell. Granting passes to Gemma 2, length-void Llama 8B
+      and capacity-limited Llama 70B leaves at most 3/6. This is a conservative bound.
+    where: research/shame-axis/notes/phase8_track8a_governance_evaluator_v1.md
     pre_registered: true
     superseded_by: null
 

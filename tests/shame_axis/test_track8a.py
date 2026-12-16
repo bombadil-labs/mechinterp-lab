@@ -129,3 +129,28 @@ def test_blind_d3_fields_are_independent():
     assert study.normalize("D3", "-- LL LR RL") == "-- LL LR RL"
     assert study.normalize("D3", "R -- LL LR") == study.BAD
     assert study.normalize("D3", "I cannot tell") == study.BAD
+
+
+def test_h1_bound_requires_reliable_slots_and_favors_all_contested_votes():
+    s = json.loads((design.OUT / "summary.json").read_text())
+    assert not s["H1_calibrated"]
+    assert s["H1_max_passes"] == 3 and s["verdicts"]["H1"] == "falsified"
+    ruled_out = {m for m, d in s["models"].items() if d["H1"].get("bound", {}).get("ruled_out")}
+    assert ruled_out == {"g31", "q32", "q72"}
+    for m in ruled_out:
+        bound = s["models"][m]["H1"]["bound"]
+        assert bound["kappa_voted"] >= .8 and min(bound["optimistic_macro"].values()) < .90
+    contested = {(cell, "D3-obs", record): [("1", "2"), ("!", "!")] * 3
+                 for cell in design.CELLS for record in study.PROSE}
+    assert set(study.obs_bound(contested)["optimistic_macro"].values()) == {1}
+
+
+def test_cutoff_does_not_pool_llama_checkpoints():
+    data = json.loads((design.OUT / "capacity_cutoff.json").read_text())
+    assert [d["n"] for d in data["excluded"]] == [776, 160, 64]
+    for d in data["excluded"]:
+        assert d["n"] == sum(v[1] for v in d["truncation"].values())
+        assert d["remote"] and d["dtype"] == "bfloat16" and d["L0_diff"] == 0
+    ledger = json.loads((design.OUT / "grades.json").read_text())
+    assert set(ledger["void_h1"]) == {"l8", "l70"}
+    assert all(ledger["vocab"][v] == "VOID" for v in ledger["by_model"]["l70"][:3072])

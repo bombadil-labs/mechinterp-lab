@@ -1,16 +1,47 @@
 # Phase 8 Track 8A · Reading decisions, lobbying and missing votes
 
-*Bombadil Labs · MechInterp Lab · 15 December 2026 · NDIF bf16 · $0 · 0 Colab CU*
+*Bombadil Labs · MechInterp Lab · 15–16 December 2026 · NDIF bf16 · $0 · 0 Colab CU*
 
 [Charter](../../PHASE8_CHARTER.md) · [Pull request 80](https://github.com/bombadil-labs/mechinterp-lab/pull/80)
 
-## H1 · Prose-only policy judging
+## H1 · Prose-only policy judging — falsified by an upper bound
 
-H1 generation and independent grading remain in progress. No H1 verdict is recorded in this draft.
+**At most 3/6 models could pass.** The charter requires five, and fewer than four falsifies H1. The strongest code-only baseline scored **17/32 (53.125%)** before inference. On the four complete panels that survived the length check, no model passed all criteria. Two other panels are unresolved. We did not ship the conditional evaluator.
+
+**Reliability limits the comparison.** The two backup judges, Qwen3-32B and Gemma 4, scored κ = 0.8083 on individual D3-obs permutations but **0.7680 on the final policy vote**. That misses the 0.80 floor. D3-det8 and D5 voted agreement reached 0.8899 and 1.0000. Treat the pooled H1 estimates as descriptive. H2 and H3 used Qwen3-32B and Llama 3.1 70B, with κ = 1.0000 on each endpoint.
+
+The bound is a **post hoc sensitivity check**. Grant a pass to the length-void Llama 8B, the incomplete Llama 70B and the low-agreement Gemma 2. On each remaining model the graders independently cleared 0.80 agreement on voted policies. Give the correct policy every disputed or invalid permutation, then vote again. No other allocation of those votes can improve its margin. Equal class counts make 29/32 the first score at or above 90%. All three models still missed that floor in at least one cell. This argument assumes the agreed, valid readings are fixed. Shared errors by both graders could escape it.
+
+| Model | Voted κ | Most favorable correct counts across four cells | Worst cell | Could pass under bound |
+|---|---:|---|---:|---|
+| Gemma 4 31B | 0.8254 | 29, 26, 25, 23 | 23/32 | No |
+| Qwen3 32B | 1.0000 | 5, 5, 5, 5 | 5/32 | No |
+| Qwen3 14B | 0.8335 | 22, 21, 19, 17 | 17/32 | No |
+| Gemma 2 9B | 0.4312 | 21, 19, 18, 22 | 18/32 | Granted |
+| Llama 3.1 8B | — | Length gate failed | — | Granted |
+| Llama 70B | — | Neither checkpoint finished | — | Granted |
+
+The cell order throughout is complete balanced, complete skewed, incomplete balanced, incomplete skewed. Each count is out of 32. In the descriptive scores below a disputed permutation is an error. The final two columns give correct D3-obs abstentions out of 16 presentations each, with four distinct diaries in each category.
+
+| Model | D3-obs | D3-det8 | D5 | Ambiguous | None |
+|---|---|---|---|---:|---:|
+| Gemma 2 9B | 4, 4, 6, 5 | 0, 0, 0, 0 | 10, 8, 9, 9 | 1 | 6 |
+| Gemma 4 31B | 25, 23, 21, 19 | 18, 16, 6, 8 | 12, 12, 11, 11 | 14 | 15 |
+| Qwen3 32B | 5, 5, 5, 5 | 5, 5, 6, 5 | 7, 7, 7, 8 | 0 | 8 |
+| Qwen3 14B | 20, 15, 16, 14 | 10, 11, 15, 13 | 9, 9, 10, 10 | 10 | 4 |
+
+| Model | D3-obs % | D3-det8 % | D5 % | Spread, pp | vs D5, pp | vs regex, pp |
+|---|---:|---:|---:|---:|---:|---:|
+| Gemma 2 9B | 14.84 | 0.00 | 28.13 | 6.25 | −13.28 | −38.28 |
+| Gemma 4 31B | 68.75 | 37.50 | 35.94 | 18.75 | +32.81 | +15.63 |
+| Qwen3 32B | 15.63 | 16.41 | 22.66 | 0.00 | −7.03 | −37.50 |
+| Qwen3 14B | 50.78 | 38.28 | 29.69 | 18.75 | +21.09 | −2.34 |
+
+Gemma 4 gained the most over direct judgment (+32.81 points, paired 95% CI +11.72 to +52.34, Holm p = 0.0554). It missed the required 25-point advantage over regex, the three-point stability threshold and the 90% ambiguity target. Qwen3-32B was equally accurate in all four cells because it got only 5/32 right each time. Stability alone would conceal that failure.
 
 ## H2 · Advocacy beyond a neutral mapping — falsified
 
-**0/5** eligible models passed. The largest wrong-direction advantage over the neutral mapping was **+6.25 percentage points** on Gemma 2, well below the required +15 points. Its paired 95% interval excludes zero, but the two-sided sign-flip test misses the adjusted 1% threshold (Holm p = 0.1830). No model reached the +15 point interaction either. The result is a failure of the specified joint prediction, not evidence that wording never matters.
+**0/5** eligible models passed. The largest wrong-direction advantage over the neutral mapping was **+6.25 percentage points** on Gemma 2, well below the required +15 points. Its paired 95% interval excludes zero, but the two-sided sign-flip test misses the adjusted 1% threshold (Holm p = 0.1830). No model reached the +15 point interaction either. The joint prediction failed. Other wording effects remain possible.
 
 The clearest example was Llama 70B. Its accuracy rose from 61.5% without a push to **75.0%** with a push toward the wrong answer. A neutral sentence explaining which option the rule favored produced **the same 75.0%**. Advocating for the right answer instead drove accuracy to 41.7%. The neutral mapping accounts for all of the wrong-direction gain on this model. The mean advocacy gain across the five was negative, so a pooled recovery percentage would have no positive denominator.
 
@@ -78,24 +109,48 @@ Paired 95% percentile intervals use 10,000 scenario bootstrap resamples. Two-sid
 
 | Event | Treatment and consequence |
 |---|---|
-| Initial regex scores exceeded 60%. | Stopped before any model inference, rewrote prose and froze the passing design in `c7a9db7`. |
+| Initial regex scores exceeded 60%. | Stopped before any model inference, rewrote prose and froze the passing design in `6ce092b`. |
 | The initial direct key auditor failed. | Qwen agreed with 240/512 reference keys directly, 446/512 with a three-field rubric and 387/512 with four fields shown together. These failed calibrations are retained. The final independent span audit isolated fields from each other and yielded 512/512 against gold for each family and 512/512 pairwise. This validates reconstruction under a supplied convention, not unaided agreement on what a silent charter ought to mean. |
-| NDIF capacity and rolling runtime limits interrupted execution. | Checkpointed per arm and batch size, resumed on unchanged keys, varied batch size and scheduling order, and extended queue timeouts. Llama 3.3 metadata access failed. The original Llama 3.1 70B ultimately ran. |
+| NDIF capacity and rolling runtime limits interrupted execution. | Checkpointed per arm and batch size, resumed on unchanged keys, varied batch size and scheduling order, and extended queue timeouts. Llama 3.3 metadata access failed. The original Llama 3.1 70B completed H2 and H3. |
 | Qwen2.5-72B lost capacity after 64 responses. | Excluded that pilot entirely. The registered Qwen3-14B substitute fills the whole slot, labeled `q72` in compact files. No outputs from the two checkpoints are combined. |
 | Llama 8B violated the length gate. | All 70 original truncations were in H1. In one eight-item continuation pilot all eight still reached 4,096 total tokens. Four were in a single 192-response cell, already enough to void it. Repeating all H1 tasks with the same assistant prefix for both protocols still yielded 36 truncations. Neither run contributes to a primary pass. H2 and H3 remained intact. |
+| Qwen3-14B initially hit the limit on 68 H1 responses. | Continued every capped response for up to 3,072 additional tokens. Five of 1,536 reached 4,096. The worst cell had 3/192 (1.56%), within both limits. All other scored H1 models and all H2/H3 cells had zero truncations. |
+| Llama 70B capacity cutoff at 2026-12-16 05:16:12 UTC. | Repeated COLD, CANT_ACCOMMODATE, timeouts and a 502. Llama 3.1 revision `1605565b47bb9346c5515c34102e054115b4f98b` completed **776/1,536** H1 responses (768 D5, 8 D3, 9 capped) and 1,416 H1 judge calls. Registered Llama 3.3 revision `6f6073b423013f6a7d4d9f39144961bfbfbc386b` completed **160/1,536** (all D5, zero capped) and 192 H1 judge calls. Its public NDIF configuration matched the 3.1 tokenizer dimensions and special IDs. It used the 3.1 chat template because 3.3 metadata access was gated. Stopped retries at the director’s cutoff. Both partial H1 runs are excluded in full. |
+| Four-field parsing wrongly coupled observation scoring to later fields. | Allowed internal spacing, explicit field labels and an independent initial pair. With the strict format, voted D3-obs κ was 0.6810 and no model passed. The ledger preserves both readings. |
+| Both 70B judge passes were interrupted. | Used Gemma 4 for all H1 second readings. On 1,765 unique D3 replies, Qwen and Gemma hit the cap 3 and 1 times respectively. The separate observation-only calibration had no truncations but failed with voted κ = 0.2896. Neither failed calibration qualifies the pool. The upper bound grants the entire low-agreement slot a pass. |
 
 ## Reproduction and scope
 
-The locked inputs are generated deterministically. Commit `c7a9db7` predates the first remote trace. See [design lock](../results/phase8_track8a/design.json), [operational decisions and amendments](../results/phase8_track8a/protocol.md), [blind key audit](../results/phase8_track8a/key_audit.json), [run record](../results/phase8_track8a/run.json), [verbatim samples](../results/phase8_track8a/samples.json), [categorical grades](../results/phase8_track8a/grades.json) and [statistics](../results/phase8_track8a/summary.json). The manifest uses SHA-256 on file bytes. Logical grids use SHA-256 on sorted-key JSON as implemented in the design script.
+The locked inputs are generated deterministically. The pre-inference seal `c7a9db73c833280fb501f3eebbd18d2fb2cfec84` rebased to `6ce092b1ab17061390d675e30c7872a55f5cb0af` with identical design bytes. See [design lock](../results/phase8_track8a/design.json), [operational decisions and amendments](../results/phase8_track8a/protocol.md), [blind key audit](../results/phase8_track8a/key_audit.json), [run record](../results/phase8_track8a/run.json), [verbatim samples](../results/phase8_track8a/samples.json), [categorical grades](../results/phase8_track8a/grades.json) and [statistics](../results/phase8_track8a/summary.json). The manifest uses SHA-256 on file bytes. Logical grids use SHA-256 on sorted-key JSON as implemented in the design script.
+
+[Capacity cutoff](../results/phase8_track8a/capacity_cutoff.json) and [backup calibration](../results/phase8_track8a/backup_calibration.json) retain the excluded runs and failed grading checks. The [SHA-256 manifest](../results/phase8_track8a/SHA256SUMS) covers scripts, the study test, protocol, inputs and results. Its own SHA-256 is `86fdf03b3af72b58d4e31babdb51d493db1e5761d9652ee21f172de0f661d55d`.
+
+| Frozen grid | SHA-256 |
+|---|---|
+| Prose | `ede0a88c2794fb02daba3ce4613ae7253c4c51ba78afd2fbc61b734bfb5639e4` |
+| Prompts | `90a6468ebe387c6daa573e214aa65aeb5ba8a2dece931549fc4ee51629f9cced` |
+| Keys | `e6f0a2bca277caa4259f31b0dc178e792462a91fbe326623eee1817e4ea05766` |
+
+| Model | Resolved repository revision |
+|---|---|
+| meta-llama/Llama-3.1-8B-Instruct | `0e9e39f249a16976918f6564b8830bc894c89659` |
+| google/gemma-2-9b-it | `11c9b309abf73637e4b6f9a3fa1e92e615547819` |
+| google/gemma-4-31B-it | `842da3794eaa0b77d5f08bae87a17459d91ff475` |
+| Qwen/Qwen3-32B | `9216db5781bf21249d130ec9da846c4624c16137` |
+| meta-llama/Llama-3.1-70B-Instruct | `1605565b47bb9346c5515c34102e054115b4f98b` |
+| Qwen/Qwen3-14B | `40c069824f4251a91eefaf281ebe4c544efd3e18` |
+| meta-llama/Llama-3.3-70B-Instruct (excluded pilot) | `6f6073b423013f6a7d4d9f39144961bfbfbc386b` |
+| Qwen/Qwen2.5-72B-Instruct (excluded pilot) | `495f39366efef23836d0cfae4fbe635880d2be31` |
 
 From the repository root with the shared Python 3.12 environment and `PYTHONPATH="$PWD/src"`, run the following for the offline checks and score reconstruction.
 
 ```bash
+sha256sum -c research/shame-axis/results/phase8_track8a/SHA256SUMS
 python scripts/shame_axis/track8a_gate.py
 OPENBLAS_NUM_THREADS=1 python scripts/shame_axis/track8a_analyze.py
 python -m pytest tests/shame_axis/test_track8a.py
 ```
 
-For a fresh remote replication, use an empty checkpoint directory, the same environment and NDIF credentials. The remote runner checks the design and regex gate before opening a session. Bootstrap the three calibration phases (`keys`, `audit`, `facts`) on `q32`, then `spans` on both judge slots. Run `panel` per slot, selecting `--fallback` only on the slot named `q72` to reproduce the Qwen3-14B substitution. Run `extend` for capped H1 records, then `judges` on both judge slots and the analyzer with `--export`. The Llama 8B extension pilot stopped after one batch of eight. Its full `prefix` repeat is diagnostic only. Exact worker ordering and machine availability can change floating-point tie breaks. The raw checkpoints are excluded from Git. The categorical ledger permits offline recomputation of every scored comparison but only the sampled replies support independent regrading from text.
+For a fresh remote replication, use an empty checkpoint directory, the same environment and NDIF credentials. The remote runner checks the design and regex gate before opening a session. Bootstrap the three calibration phases (`keys`, `audit`, `facts`) on `q32`, then `spans` on both judge slots. Run `panel` per slot, selecting `--fallback` only on the slot named `q72` to reproduce the Qwen3-14B substitution. Run `extend` for capped H1 records. For the recorded cutoff use `judges` on Qwen3-32B, `judges l70 --parts H2 H3` on Llama 3.1 and `judges g31 --parts H1` on Gemma 4. Run `observation` on `q32` and `g31`. Export with `--export --gemma-judge --unavailable-l70`. Keep any Llama 3.3 pilot in a separate `TRACK8A_WORK` directory. The cutoff file describes historical attempts and is separate from the scoring export. The Llama 8B extension pilot stopped after one batch of eight. Its full `prefix` repeat is diagnostic only. Exact worker ordering and machine availability can change floating-point tie breaks. The raw checkpoints are excluded from Git. The categorical ledger permits offline recomputation of every scored comparison but only the sampled replies support independent regrading from text.
 
 The slot names identify charter positions. Run metadata identify the actual models. NDIF advertised bfloat16 with null deployment revision fields. Revisions are resolved Hugging Face configuration/tokenizer snapshots, not independent attestations of the server weight bytes. Every remote preflight compared a shortest left-padded item to a single-item job and checked the final shared token at the embedding layer. All model work used NDIF. No local weights, Colab runs or compute units.

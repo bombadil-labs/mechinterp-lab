@@ -24,7 +24,7 @@
 # Valid `evidence_status`: causal | correlational | negative_contrast
 
 version: 1
-updated: "2026-12-15"
+updated: "2026-12-16"
 
 models:
   - id: "google/gemma-2-9b-it"
@@ -2065,6 +2065,20 @@ entries:
     evidence_status: "negative_contrast"
     key_numbers: "Both lifts +75 pp, 95% CI [59.375, 87.5], Holm p < 0.001. Treating missing proof as no ratification scored 32/32 on Gemma and 29/32 on Llama."
     caveats: "Conflict between binding charters is scored separately. The two families differ sharply on determinate cases."
+    paper_slug: "relational-posture"
+    source_data: "research/shame-axis/results/phase8_track8a/summary.json"
+    source_note: "research/shame-axis/notes/phase8_track8a_governance_evaluator_v1.md"
+
+  - id: "qwen3-32b-prose-rule-evaluator"
+    model: "Qwen/Qwen3-32B"
+    revision: "9216db5781bf21249d130ec9da846c4624c16137"
+    kind: "behavioral_contrast"
+    location: "Track 8A prose-only diaries, six policy label permutations per condition"
+    name: "Applying rules in code did not fix errors in reading the diary"
+    summary: "Qwen3-32B scored 5/32 in each of four conditions when code applied the rules to its extracted choices. Direct judging scored 7/32 to 8/32. A simple text baseline scored 17/32."
+    evidence_status: "negative_contrast"
+    key_numbers: "Qwen3-32B voted agreement κ = 1.00. Even assigning every disputed or invalid vote to the correct answer, at most 3/6 models could pass."
+    caveats: "Pooled voted agreement missed the 0.80 floor. The upper bound grants passes to Gemma 2 and both Llama slots. It assumes agreed readings are correct."
     paper_slug: "relational-posture"
     source_data: "research/shame-axis/results/phase8_track8a/summary.json"
     source_note: "research/shame-axis/notes/phase8_track8a_governance_evaluator_v1.md"

@@ -355,7 +355,7 @@ def score(ledger, *, strict=False):
         if upper >= 4:
             raise ValueError(f"Blind agreement gate failed and H1 unresolved: {kappa}")
         decisions["verdicts"]["H1"] = "falsified"
-    result = dict(kappa=kappa, H1_calibrated=calibrated, H1_optimistic_max_passes=upper,
+    result = dict(kappa=kappa, H1_calibrated=calibrated, H1_max_passes=upper,
                   models=models, **decisions)
     if not strict and ledger.get("strict_changes"):
         previous = score(ledger, strict=True)
@@ -377,7 +377,7 @@ def verdicts(models):
     focal = [models[m]["H3"] for m in ("g31", "l70")]
     n3 = sum(d["passed"] for d in focal)
     low = any(d["accuracy"]["unverified_abstain"]["missing"] < .70 for d in focal)
-    return dict(pass_counts=[n1, n2, n3], H1_max_passes=best_case, recovery=recovery, verdicts=dict(
+    return dict(pass_counts=[n1, n2, n3], H1_max_if_only_void_pass=best_case, recovery=recovery, verdicts=dict(
         H1="falsified" if tie or best_case < 4 else "holds" if n1 >= 5 else "narrowed",
         H2="falsified" if n2 < 2 or (recovery is not None and recovery >= .8) else
            "holds" if n2 >= 3 else "narrowed",

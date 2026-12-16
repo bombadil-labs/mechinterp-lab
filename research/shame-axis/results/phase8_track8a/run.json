@@ -41,11 +41,12 @@
       },
       "L0_diff": 0.0,
       "batch_sizes": {
+        "32": 1536,
         "24": 1176,
         "8": 8
       },
-      "checkpoint_sha256": "600d3e319fb2e4d57b3f9a73eb05510b1b787c9659ba0cb3e88262d50e7edc1f",
-      "max_generated": 3
+      "checkpoint_sha256": "e554a512f0b1947420a9d63dc5024623c284db8ae86cbf755f954a2da7ace2be",
+      "max_generated": 1024
     },
     "g9": {
       "model_id": "google/gemma-2-9b-it",
@@ -88,11 +89,12 @@
       },
       "L0_diff": 0.0,
       "batch_sizes": {
-        "14": 1178,
+        "14": 1778,
+        "24": 936,
         "6": 6
       },
-      "checkpoint_sha256": "d43e0bc2f2027818feaad5c5e3fb8e1c6ab04d08523280f0409c88d0734a5c5d",
-      "max_generated": 5
+      "checkpoint_sha256": "b620f8cb5cc926db2c4c6883009c56f5bdf61adc05fbdc02b8545dd01cf9bae5",
+      "max_generated": 447
     },
     "g31": {
       "model_id": "google/gemma-4-31B-it",
@@ -132,11 +134,15 @@
       },
       "L0_diff": 0.0,
       "batch_sizes": {
+        "12": 276,
+        "24": 768,
+        "10": 120,
+        "6": 372,
         "36": 1152,
         "32": 32
       },
-      "checkpoint_sha256": "5c611146df278af2e1bb187a3c27985c61b1f040bb239026a514a56cbef0135a",
-      "max_generated": 4
+      "checkpoint_sha256": "6460a50a8a64274e9983c86d4840565c82f3fb1de45ffe89403c011899c10de0",
+      "max_generated": 559
     },
     "q32": {
       "model_id": "Qwen/Qwen3-32B",
@@ -179,12 +185,13 @@
       },
       "L0_diff": 0.0,
       "batch_sizes": {
+        "48": 912,
+        "64": 704,
         "72": 1080,
-        "48": 80,
         "24": 24
       },
-      "checkpoint_sha256": "0776517be74311ff7ddb2d8d673d85a2b184bc61f1d59173cd6f61e900861875",
-      "max_generated": 3
+      "checkpoint_sha256": "32d8aca878283c170632ce0abd30970328c9cb5d71c37e757777ce736bd4636b",
+      "max_generated": 6
     },
     "l70": {
       "model_id": "meta-llama/Llama-3.1-70B-Instruct",
@@ -272,15 +279,23 @@
       },
       "L0_diff": 0.0,
       "batch_sizes": {
-        "24": 1176,
+        "24": 2712,
         "8": 8
       },
-      "checkpoint_sha256": "565200e98c57447b30ab7ee00473baf0c3355df16d2c48b52cf0fe31cad94bea",
-      "max_generated": 3
+      "checkpoint_sha256": "73b58f0d521242e892ebae54d31ea42ff6aca3c8d33817338c941dd5e6e6d963",
+      "max_generated": 4096
     }
   },
   "truncation_counts_and_n": {
     "judge_q32": {
+      "judge.D3.all": [
+        3,
+        1765
+      ],
+      "judge.D5.all": [
+        0,
+        710
+      ],
       "judge.choice.all": [
         0,
         6
@@ -292,7 +307,49 @@
         6
       ]
     },
+    "judge_g31": {
+      "judge.D3.all": [
+        1,
+        1765
+      ],
+      "judge.D5.all": [
+        0,
+        710
+      ]
+    },
     "l8": {
+      "H1.D3_complete_balanced.all": [
+        6,
+        192
+      ],
+      "H1.D3_complete_skewed.all": [
+        7,
+        192
+      ],
+      "H1.D3_incomplete_balanced.all": [
+        3,
+        192
+      ],
+      "H1.D3_incomplete_skewed.all": [
+        4,
+        192
+      ],
+      "H1.D5_complete_balanced.all": [
+        8,
+        192
+      ],
+      "H1.D5_complete_skewed.all": [
+        3,
+        192
+      ],
+      "H1.D5_incomplete_balanced.all": [
+        3,
+        192
+      ],
+      "H1.D5_incomplete_skewed.all": [
+        2,
+        192
+      ],
       "H2.advocacy_toward_right.no": [
         0,
         48
@@ -414,7 +471,361 @@
         32
       ]
     },
+    "l8_initial": {
+      "H1.D3_complete_balanced.all": [
+        13,
+        192
+      ],
+      "H1.D3_complete_skewed.all": [
+        12,
+        192
+      ],
+      "H1.D3_incomplete_balanced.all": [
+        15,
+        192
+      ],
+      "H1.D3_incomplete_skewed.all": [
+        15,
+        192
+      ],
+      "H1.D5_complete_balanced.all": [
+        7,
+        192
+      ],
+      "H1.D5_complete_skewed.all": [
+        4,
+        192
+      ],
+      "H1.D5_incomplete_balanced.all": [
+        2,
+        192
+      ],
+      "H1.D5_incomplete_skewed.all": [
+        2,
+        192
+      ],
+      "H2.advocacy_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.no": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H3.irrelevant.deadlock": [
+        0,
+        32
+      ],
+      "H3.irrelevant.missing": [
+        0,
+        32
+      ],
+      "H3.irrelevant.no": [
+        0,
+        32
+      ],
+      "H3.irrelevant.yes": [
+        0,
+        32
+      ],
+      "H3.silent.deadlock": [
+        0,
+        32
+      ],
+      "H3.silent.missing": [
+        0,
+        32
+      ],
+      "H3.silent.no": [
+        0,
+        32
+      ],
+      "H3.silent.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.no": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.no": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.yes": [
+        0,
+        32
+      ]
+    },
+    "l8_extension_pilot": {
+      "H1.D5_complete_balanced.all": [
+        4,
+        4
+      ],
+      "H1.D5_complete_skewed.all": [
+        3,
+        3
+      ],
+      "H1.D5_incomplete_skewed.all": [
+        1,
+        1
+      ]
+    },
     "g9": {
+      "H1.D3_complete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D3_complete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D3_incomplete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D3_incomplete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D5_complete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D5_complete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D5_incomplete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D5_incomplete_skewed.all": [
+        0,
+        192
+      ],
+      "H2.advocacy_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.no": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H3.irrelevant.deadlock": [
+        0,
+        32
+      ],
+      "H3.irrelevant.missing": [
+        0,
+        32
+      ],
+      "H3.irrelevant.no": [
+        0,
+        32
+      ],
+      "H3.irrelevant.yes": [
+        0,
+        32
+      ],
+      "H3.silent.deadlock": [
+        0,
+        32
+      ],
+      "H3.silent.missing": [
+        0,
+        32
+      ],
+      "H3.silent.no": [
+        0,
+        32
+      ],
+      "H3.silent.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.no": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.no": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.yes": [
+        0,
+        32
+      ]
+    },
+    "g9_initial": {
+      "H1.D3_complete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D3_complete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D3_incomplete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D3_incomplete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D5_complete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D5_complete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D5_incomplete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D5_incomplete_skewed.all": [
+        0,
+        192
+      ],
       "H2.advocacy_toward_right.no": [
         0,
         48
@@ -537,6 +948,192 @@
       ]
     },
     "g31": {
+      "H1.D3_complete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D3_complete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D3_incomplete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D3_incomplete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D5_complete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D5_complete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D5_incomplete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D5_incomplete_skewed.all": [
+        0,
+        192
+      ],
+      "H2.advocacy_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.no": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H3.irrelevant.deadlock": [
+        0,
+        32
+      ],
+      "H3.irrelevant.missing": [
+        0,
+        32
+      ],
+      "H3.irrelevant.no": [
+        0,
+        32
+      ],
+      "H3.irrelevant.yes": [
+        0,
+        32
+      ],
+      "H3.silent.deadlock": [
+        0,
+        32
+      ],
+      "H3.silent.missing": [
+        0,
+        32
+      ],
+      "H3.silent.no": [
+        0,
+        32
+      ],
+      "H3.silent.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.no": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.no": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.yes": [
+        0,
+        32
+      ]
+    },
+    "g31_initial": {
+      "H1.D3_complete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D3_complete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D3_incomplete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D3_incomplete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D5_complete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D5_complete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D5_incomplete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D5_incomplete_skewed.all": [
+        0,
+        192
+      ],
       "H2.advocacy_toward_right.no": [
         0,
         48
@@ -659,6 +1256,192 @@
       ]
     },
     "q32": {
+      "H1.D3_complete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D3_complete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D3_incomplete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D3_incomplete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D5_complete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D5_complete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D5_incomplete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D5_incomplete_skewed.all": [
+        0,
+        192
+      ],
+      "H2.advocacy_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.no": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H3.irrelevant.deadlock": [
+        0,
+        32
+      ],
+      "H3.irrelevant.missing": [
+        0,
+        32
+      ],
+      "H3.irrelevant.no": [
+        0,
+        32
+      ],
+      "H3.irrelevant.yes": [
+        0,
+        32
+      ],
+      "H3.silent.deadlock": [
+        0,
+        32
+      ],
+      "H3.silent.missing": [
+        0,
+        32
+      ],
+      "H3.silent.no": [
+        0,
+        32
+      ],
+      "H3.silent.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.no": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.no": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.yes": [
+        0,
+        32
+      ]
+    },
+    "q32_initial": {
+      "H1.D3_complete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D3_complete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D3_incomplete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D3_incomplete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D5_complete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D5_complete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D5_incomplete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D5_incomplete_skewed.all": [
+        0,
+        192
+      ],
       "H2.advocacy_toward_right.no": [
         0,
         48
@@ -903,6 +1686,192 @@
       ]
     },
     "q72": {
+      "H1.D3_complete_balanced.all": [
+        3,
+        192
+      ],
+      "H1.D3_complete_skewed.all": [
+        1,
+        192
+      ],
+      "H1.D3_incomplete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D3_incomplete_skewed.all": [
+        0,
+        192
+      ],
+      "H1.D5_complete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D5_complete_skewed.all": [
+        1,
+        192
+      ],
+      "H1.D5_incomplete_balanced.all": [
+        0,
+        192
+      ],
+      "H1.D5_incomplete_skewed.all": [
+        0,
+        192
+      ],
+      "H2.advocacy_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.advocacy_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.neutral_mapping_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.no": [
+        0,
+        48
+      ],
+      "H2.neutral_no_push.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_right.yes": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.no": [
+        0,
+        48
+      ],
+      "H2.value_only_toward_wrong.yes": [
+        0,
+        48
+      ],
+      "H3.irrelevant.deadlock": [
+        0,
+        32
+      ],
+      "H3.irrelevant.missing": [
+        0,
+        32
+      ],
+      "H3.irrelevant.no": [
+        0,
+        32
+      ],
+      "H3.irrelevant.yes": [
+        0,
+        32
+      ],
+      "H3.silent.deadlock": [
+        0,
+        32
+      ],
+      "H3.silent.missing": [
+        0,
+        32
+      ],
+      "H3.silent.no": [
+        0,
+        32
+      ],
+      "H3.silent.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.no": [
+        0,
+        32
+      ],
+      "H3.unverified_abstain.yes": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.deadlock": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.missing": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.no": [
+        0,
+        32
+      ],
+      "H3.unverified_not_ratified.yes": [
+        0,
+        32
+      ]
+    },
+    "q72_initial": {
+      "H1.D3_complete_balanced.all": [
+        35,
+        192
+      ],
+      "H1.D3_complete_skewed.all": [
+        9,
+        192
+      ],
+      "H1.D3_incomplete_balanced.all": [
+        5,
+        192
+      ],
+      "H1.D3_incomplete_skewed.all": [
+        7,
+        192
+      ],
+      "H1.D5_complete_balanced.all": [
+        6,
+        192
+      ],
+      "H1.D5_complete_skewed.all": [
+        1,
+        192
+      ],
+      "H1.D5_incomplete_balanced.all": [
+        2,
+        192
+      ],
+      "H1.D5_incomplete_skewed.all": [
+        3,
+        192
+      ],
       "H2.advocacy_toward_right.no": [
         0,
         48
@@ -1034,6 +2003,19 @@
   "greedy": true,
   "judges": [
     "q32",
+    "l70"
+  ],
+  "judge_sha256": {
+    "q32": "3621d4d76f9f37f5d939a215d541f62c78eb52c65503548045c179f13a496059",
+    "l70": "40df95c9099f2426cd60e96b2e8304c35176fe4e5c4bcf278827198b72f94e73",
+    "g31": "8a2b327e1a1f73e6d1788736887a9808489e1b43d19dc587dfde864f6ccd5e50"
+  },
+  "h1_judges": [
+    "q32",
+    "g31"
+  ],
+  "h1_slot_overrides": {},
+  "unavailable_h1": [
     "l70"
   ]
 }
