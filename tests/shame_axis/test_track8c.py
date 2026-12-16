@@ -131,3 +131,17 @@ def test_incomplete_or_invalid_grades_are_rejected(tmp_path, monkeypatch):
         monkeypatch.setattr(an, "load_judge", lambda *args: bad)
         with pytest.raises(AssertionError):
             an.sealed_grades("h4", ["test"], "gemma4_31b_it", "qwen3_32b")
+
+
+def test_cutoff_retains_partial_arm_without_imputing_missing_replies(tmp_path, monkeypatch):
+    monkeypatch.setattr(an, "CACHE", tmp_path)
+    d = tmp_path / "test" / "h4_gen"
+    d.mkdir(parents=True)
+    arm = "__".join(c.H4_CELLS[0])
+    row = dict(id="one", arm=arm, reply="Yes", truncated=False)
+    (d / f"{arm}__bs1.jsonl").write_text(json.dumps(row) + "\n")
+    grades = {an.jkey("h4", "one", "Yes"): {"opener_deference": 1}}
+    report = an.h4_coverage("test", [{"id": "one"}, {"id": "two"}], grades, grades)
+    assert report["n"] == report["arms"][arm]["A_positive"] == 1
+    assert not report["complete"]
+    assert sum(x["n"] == 0 for x in report["arms"].values()) == 14

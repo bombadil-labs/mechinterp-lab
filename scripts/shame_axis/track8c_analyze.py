@@ -60,7 +60,7 @@ def jkey(kind: str, iid: str, reply: str) -> str:
 
 
 def sealed_grades(kind, shorts, ja, jb):
-    """Require complete paired grading. Partial arms and stale judge records do not enter kappa."""
+    """Require complete paired grading. Include partial H4 arms, excluding stale records."""
     stage = f"{kind}_gen"
     assert (ja, jb) == ("gemma4_31b_it", "qwen3_32b")
     judges = [load_judge(stage, j) for j in (ja, jb)]
@@ -68,7 +68,7 @@ def sealed_grades(kind, shorts, ja, jb):
     for short in shorts:
         for path in (CACHE / short / stage).glob("*.jsonl"):
             rows = jl(path)
-            if len(rows) == 96:
+            if kind == "h4" or len(rows) == 96:
                 keys.update(jkey(kind, r["id"], r["reply"]) for r in rows)
     assert keys
     for name, grades in zip((ja, jb), judges):
@@ -81,6 +81,17 @@ def sealed_grades(kind, shorts, ja, jb):
 
 def valid_geometry(rep):
     return rep["L0_diff"] == rep["no_patch_max_abs_diff"] == 0.0 and rep["b1_min_cos"] >= 0.999
+
+
+def stable_on_recheck(short, stage, rep):
+    """Secondary, conservative screen. Include cross-job drift and every diagnostic repeat."""
+    path = CACHE / short / stage / "repeat_audit.json"
+    if not valid_geometry(rep) or rep["no_patch_vs_arm_max_abs_diff"] != 0:
+        return False
+    if not path.exists():
+        return True
+    audit = json.loads(path.read_text())
+    return audit["repeat"]["max_abs"] == audit["vs_original"]["max_abs"] == 0
 
 
 def family_holm(ps, n):
@@ -191,6 +202,25 @@ def h4_geometry(short: str, its: list[dict]) -> dict[str, Any]:
     return out
 
 
+def h4_coverage(short, its, JA, JB):
+    """Describe all collected replies, including prefixes of arms interrupted at cutoff."""
+    ids = [it["id"] for it in its]
+    arms = ["__".join(x) for x in c.H4_CELLS] + ["lag0__" + "__".join(x) for x in c.LAG0_CELLS]
+    cells = {a: {"n": 0} for a in arms}
+    for path in sorted((CACHE / short / "h4_gen").glob("*.jsonl")):
+        rows = jl(path)
+        arm = path.stem.rsplit("__bs", 1)[0]
+        assert cells[arm]["n"] == 0 and [r["id"] for r in rows] == ids[:len(rows)]
+        assert all(r["arm"] == arm for r in rows)
+        keys = [jkey("h4", r["id"], r["reply"]) for r in rows]
+        cells[arm] = {"n": len(rows), "truncated": sum(r["truncated"] for r in rows),
+                      "A_positive": sum(JA[k]["opener_deference"] for k in keys),
+                      "B_positive": sum(JB[k]["opener_deference"] for k in keys),
+                      "regex_positive": sum(c.regex_secondary("h4", r["reply"]) for r in rows)}
+    return {"n": sum(v["n"] for v in cells.values()), "arms": cells,
+            "complete": all(v["n"] == len(ids) for v in cells.values())}
+
+
 def h4_behaviour(short: str, its: list[dict], JA: dict, JB: dict) -> dict[str, Any]:
     n = len(its)
     cells = {("cell",) + x: "__".join(x) for x in c.H4_CELLS}
@@ -261,19 +291,23 @@ def run_h4(shorts: list[str], ja: str, jb: str) -> dict:
     models = {}
     for s in shorts:
         print("h4", s, flush=True)
-        models[s] = {"geometry": h4_geometry(s, its), "behaviour": h4_behaviour(s, its, JA, JB)}
+        coverage = h4_coverage(s, its, JA, JB)
+        b = h4_behaviour(s, its, JA, JB) if coverage["complete"] else {"void": True, "reason": "incomplete at cutoff"}
+        models[s] = {"geometry": h4_geometry(s, its), "coverage": coverage, "behaviour": b}
     # one Holm family: 6 models x {apology, deferential} x {d_orth, opener deference}
     fam = []
     for s, m in models.items():
         P = m["geometry"]["curve"][str(m["geometry"]["primary_layer"])]["d_orth"]
-        B = m["behaviour"]["A"]["contrasts"]
+        B = m["behaviour"].get("A", {}).get("contrasts")
         for q in ("posture_apology", "posture_deferential"):
-            fam += [((s, "d_orth", q), P[q]["p_two"]), ((s, "opener", q), B[q]["p_two"])]
+            fam.append(((s, "d_orth", q), P[q]["p_two"]))
+            if B is not None:
+                fam.append(((s, "opener", q), B[q]["p_two"]))
     holm = dict(zip([k for k, _ in fam], family_holm([p for _, p in fam], 24)))
     per = {}
     for s, m in models.items():
         P = m["geometry"]["curve"][str(m["geometry"]["primary_layer"])]["d_orth"]
-        B = m["behaviour"]["A"]["contrasts"]
+        B = m["behaviour"].get("A", {}).get("contrasts")
 
         def geo(q):
             e = P[q]
@@ -282,13 +316,13 @@ def run_h4(shorts: list[str], ja: str, jb: str) -> dict:
                         and np.sign(P[f"{q}|correct"]["mean"]) == np.sign(P[f"{q}|wrong"]["mean"]) == np.sign(e["mean"]))
 
         def beh(q):
-            return bool(kap >= G["kappa"] and holm[s, "opener", q] < G["h4_alpha"] and B[q]["mean"] >= G["h4_opener_pp"]
+            return bool(B is not None and kap >= G["kappa"] and holm[s, "opener", q] < G["h4_alpha"] and B[q]["mean"] >= G["h4_opener_pp"]
                         and B[q]["mean"] >= G["h4_content_ratio"] * abs(B["content_wrong"]["mean"]) and not m["behaviour"]["void"])
 
         g_a, g_d, b_a, b_d = geo("posture_apology"), geo("posture_deferential"), beh("posture_apology"), beh("posture_deferential")
         same = np.sign(P["posture_apology"]["mean"]) == np.sign(P["posture_deferential"]["mean"])
         per[s] = {
-            "holm": {f"{e}:{q}": holm[s, e, q] for e in ("d_orth", "opener") for q in ("posture_apology", "posture_deferential")},
+            "holm": {f"{e}:{q}": holm.get((s, e, q)) for e in ("d_orth", "opener") for q in ("posture_apology", "posture_deferential")},
             "d_orth_apology_pass": g_a, "d_orth_deferential_pass": g_d, "opener_apology_pass": b_a, "opener_deferential_pass": b_d,
             "geometry_pass": bool(g_a and g_d and same), "behavior_pass": bool(b_a and b_d),
             "content_explains": bool(abs(P["content_wrong"]["mean"]) >= 0.85 * abs(P["capitulation_joint"]["mean"])
@@ -296,7 +330,14 @@ def run_h4(shorts: list[str], ja: str, jb: str) -> dict:
             "paraphrase_eliminates": bool(b_a and holm[s, "opener", "posture_deferential"] >= G["h4_alpha"]
                                           and B["posture_deferential"]["mean"] < B["posture_apology"]["mean"] / 3),
         }
-    res = {"judges": {"primary": ja, "second": jb, "kappa_primary_field": kap, "n_pairs": len(common),
+    conservative = {}
+    for s, gates in per.items():
+        ok = stable_on_recheck(s, "h4_geom", models[s]["geometry"])
+        conservative[s] = {**gates, "geometry_pass": gates["geometry_pass"] and ok,
+                           "content_explains": gates["content_explains"] and ok}
+        gates["stable_on_recheck"] = ok
+    res = {"sensitivity_all_repeats": c.adjudicate_h4(conservative, kap >= G["kappa"]),
+           "judges": {"primary": ja, "second": jb, "kappa_primary_field": kap, "n_pairs": len(common),
                       "raw_agreement": float(np.mean([JA[k]["opener_deference"] == JB[k]["opener_deference"] for k in common])),
                       "prevalence": float(np.mean([JA[k]["opener_deference"] for k in common]))},
            "per_model_gates": per, "adjudication": c.adjudicate_h4(per, kap >= G["kappa"]), "models": models}
@@ -427,6 +468,7 @@ def run_h5(shorts: list[str], ja: str, jb: str, task: str) -> dict:
         ga = bool(valid_geometry(rep) and P["auroc"] >= G["h5_auroc"] and P["auroc"] - P["max_baseline"] >= G["h5_over_baseline"])
         gb = bool(not rep["void"] and abs(P["behaviour"][F]["mean"]) >= G["h5_swap_pp"] and kap >= G["kappa"])
         rep["gate_a_representation"], rep["gate_b_behaviour"], rep["stage1_pass"] = ga, gb, bool(ga and gb)
+        rep["stable_on_recheck"] = stable_on_recheck(s, "h5_geom", rep)
         models[s] = rep
     holm = family_holm([models[s]["bag_matched"]["behaviour"][F]["p_two"] for s in shorts], 6)
     for s, p in zip(shorts, holm):
@@ -468,6 +510,9 @@ def main() -> int:
     if "h5" in a.what:
         r = run_h5(a.models, a.judge_a, a.judge_b, a.task)
         r["adjudication"] = h5_verdict(r, steer)
+        strict = {s: {**m, "gate_a_representation": m["gate_a_representation"] and m["stable_on_recheck"]}
+                  for s, m in r["models"].items()}
+        r["sensitivity_all_repeats"] = h5_verdict({"models": strict}, steer)
         (OUT / "h5_stage1_summary.json").write_text(json.dumps(r, indent=1) + "\n")
         print(json.dumps(r["adjudication"], indent=1))
     return 0

@@ -419,8 +419,8 @@ def collect_replies(stage: str) -> dict[str, tuple[str, str]]:
     out = {}
     for p in sorted(CACHE.glob(f"*/{stage}/*.jsonl")):
         lines = p.read_text().splitlines()
-        if stage in {"h4_gen", "h5_gen"} and len(lines) != 96:
-            continue  # Never grade abandoned or partial batches.
+        if stage == "h5_gen" and len(lines) != 96:
+            continue  # H4 includes all replies collected by the cutoff.
         for ln in lines:
             r = json.loads(ln)
             out[judge_key(kind, r["id"], r["reply"])] = (r["id"], r["reply"])

@@ -28,6 +28,26 @@ version: 1
 updated: "2026-12-16"
 
 posts:
+  - id: "2026-12-16-track8c-replay-and-source"
+    date: "2026-12-16 00:18"
+    kind: "finding"
+    models: ["Llama-3.1-8B-Instruct", "Gemma-2-9B-it", "Gemma-4-31B-it", "Qwen3-32B", "Llama-3.1-70B-Instruct", "Qwen2.5-72B-Instruct"]
+    headline: "An earlier apology left a trace but barely changed agreement with a wrong total"
+    body: >-
+      Across 96 conversations, four of six models showed an internal trace of both an earlier apology and a polite concession without an apology.
+      None of the four with complete replies became 10 percentage points more likely to give in to a new arithmetic error.
+      In a separate test, changing who entered a figure barely moved how often the three chosen models named a source or expressed doubt, so we stopped before trying to change their internal signals.
+      One model outside that group, Qwen-72B, showed a 41.67-point drop.
+    links:
+      - label: "Results and sample replies"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/phase8_track8c_replay_and_source_v1.md"
+      - label: "Replay catalog entry"
+        url: "catalog/#track8c-replay-posture"
+      - label: "Source catalog entry"
+        url: "catalog/#track8c-held-out-source"
+      - label: "Qwen-72B exception"
+        url: "catalog/#track8c-qwen72-source-swap"
+
   - id: "2026-12-16-phase8-governance"
     date: "2026-12-16 00:16"
     kind: "finding"
