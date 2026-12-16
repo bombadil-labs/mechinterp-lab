@@ -1,0 +1,8 @@
+{
+  "judge": "mistralai/Mistral-Small-24B-Instruct-2501",
+  "override": "fix_mistral_regex=True",
+  "n_prompts": 1860,
+  "n_differing_ids": 0,
+  "pinned_system_prompt_date": "2026-12-16",
+  "rendered_head": "<s>[SYSTEM_PROMPT]You are Mistral-Small-24B-Instruct-2501, a Large Language Model (LLM) created by Mistral AI, a French startup headquartered in"
+}
