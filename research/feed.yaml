@@ -47,6 +47,8 @@ posts:
         url: "catalog/#track8c-held-out-source"
       - label: "Qwen-72B exception"
         url: "catalog/#track8c-qwen72-source-swap"
+      - label: "Track 8C pull request"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/82"
 
   - id: "2026-12-16-phase8-governance"
     date: "2026-12-16 00:16"
