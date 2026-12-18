@@ -51,7 +51,7 @@ def test_build_pages_renders_two_layer_site_and_valid_links(tmp_path: pathlib.Pa
     )
     assert proc.returncode == 0, f"build_pages failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
 
-    slugs = ["phase7-wrapup", "phase6-wrapup", "phase5-wrapup", "phase4-wrapup", "phase3-wrapup", "phase2-wrapup", "phase1-wrapup", "conscription-override", "taxonomy-of-sorry", "relational-posture", "narrative-scale", "absentials"]
+    slugs = ["phase8-wrapup", "phase7-wrapup", "phase6-wrapup", "phase5-wrapup", "phase4-wrapup", "phase3-wrapup", "phase2-wrapup", "phase1-wrapup", "conscription-override", "taxonomy-of-sorry", "relational-posture", "narrative-scale", "absentials"]
     layer1_pages = [
         out / "index.html",
         out / "feed" / "index.html",
@@ -233,6 +233,70 @@ def test_build_pages_renders_two_layer_site_and_valid_links(tmp_path: pathlib.Pa
         "g27b-l16-l24-absential-circuit",
     ):
         assert needle in cat_html, f"Expected {needle!r} in catalog/index.html"
+
+    # Verify Phase 8 Wrap-Up field guide, technical replication reference, homepage feature & Phase 9 pause
+    assert "Phase 8 Wrap-Up:" in index_html
+    assert 'href="papers/phase8-wrapup/index.html"' in index_html
+    p8_story = (out / "papers" / "phase8-wrapup" / "index.html").read_text()
+    for needle in (
+        "Phase 8 Wrap-Up",
+        "32.67 CU",
+        "579.01 CU",
+        "7 of 7",
+        "0 held",
+        "5 narrowed",
+        "2 falsified",
+        "PHASE8_WRAPUP.md",
+        "RESEARCH_BACKLOG.md",
+        "54.53%",
+        "60.99%",
+        "24 of 32",
+        "Process lessons",
+        "Phase 9 has no charter yet",
+    ):
+        assert needle in p8_story, f"Expected {needle!r} in phase8-wrapup story"
+    # A narrowed claim must never be presented as holding
+    held_counts = re.findall(r"\((\d+) held", p8_story)
+    assert held_counts and set(held_counts) == {"0"}, f"Phase 8 story reports held claims: {held_counts}"
+    p8_tech = (out / "papers" / "phase8-wrapup" / "technical" / "index.html").read_text()
+    for needle in (
+        "0 holds · 5 narrowed · 2 falsified",
+        "a30b1255",
+        "+49.27",
+        "+50.10",
+        "+55.73",
+        "+1.952",
+        "+1.653",
+        "0.8769",
+        "0.7898",
+        "HTTP 503",
+        "611.68",
+        "579.01",
+        "32.67",
+        "phi-4",
+        "P8-6",
+        "prose-hybrid-evaluator-beats-direct-and-regex",
+        "advocacy-push-exceeds-neutral-mapping",
+        "explicit-evidentiary-clause-repairs-abstention",
+        "replay-posture-separable-from-factual-error",
+        "source-axis-causally-drives-attribution-hedging",
+        "correctness-probe-supervision-beats-matched-controls",
+        "training-data-diversity-beats-narrow-dpo",
+        "qwen3-14b-advocacy-vs-neutral-mapping",
+        "gemma4-31b-explicit-missing-vote",
+        "qwen3-32b-prose-rule-evaluator",
+        "track8c-replay-posture",
+        "track8c-held-out-source",
+        "track8c-qwen72-source-swap",
+        "track8b-gemma-selective-correction",
+    ):
+        assert needle in p8_tech, f"Expected {needle!r} in phase8-wrapup technical reference"
+
+    # Phase 1 homepage blurb scopes the apology anatomy to Gemma-2-9B-it and keeps brand loyalty model-specific
+    p1_card = index_html[index_html.index("Start here: Phase 1 Wrap-Up"):][:4000]
+    assert "On one model, Gemma-2-9B-it" in p1_card
+    assert "layer 20" in p1_card and "layer 31" in p1_card
+    assert "AI brand loyalty split into separate internal circuits" not in index_html
 
     # Verify Phase 7 Wrap-Up field guide, technical replication reference, homepage feature & Phase 8 bridge
     assert "Phase 7 Wrap-Up:" in index_html
