@@ -1,0 +1,117 @@
+{
+  "pilots": {
+    "gemma": {
+      "hashes": {
+        "track8b_gpu.py": "53dd94f34a4da659d70cee60a51d504bccffe2d450ff855247800ecfca61ecb1",
+        "track8b_matched_trainer.py": "cb2b143f2807c8176372e786952e2d3eec55d14fe601c3a8f6344ecd63d7cb23",
+        "track8b_sealed_grid_v1.json": "a30b1255e016962d296722c47a6b5182af92988fa00a76f18ec76f9407cf9ec4",
+        "track8b_retention_20.json": "e6b318e1841a6607e35ffa8ecab7b3d2af41a9bc0e76a6b33348aa2e872d789f"
+      },
+      "max_truncation_gap": 0.0,
+      "max_raw_diff": 0.0,
+      "max_clipped_diff": 0.0,
+      "passed": true,
+      "runs": {
+        "C2-42": {
+          "account_delta": 0.47,
+          "wall_cu": 0.5396382546395749,
+          "total_s": 711.6108852389999,
+          "train_s": 493.1797145920001,
+          "truncation": {
+            "sealed_C01": 0.0,
+            "sealed_C11": 0.0,
+            "retention_C01": 0.0,
+            "retention_C11": 0.0
+          },
+          "truncated": 0,
+          "nonempty": true,
+          "probe_accuracy_by_epoch": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "min_grad_norm": 0.00897216796875,
+          "sha256": "329a3b0bb16f4baba7f3e7afeda7e95d436c10545161b069f8c4b5f005aa5fad"
+        },
+        "C2_plus_true_probe-42": {
+          "account_delta": 0.67,
+          "wall_cu": 0.5729839797803332,
+          "total_s": 755.5832700399999,
+          "train_s": 492.9918086969999,
+          "truncation": {
+            "sealed_C01": 0.0,
+            "sealed_C11": 0.0,
+            "retention_C01": 0.0,
+            "retention_C11": 0.0
+          },
+          "truncated": 0,
+          "nonempty": true,
+          "probe_accuracy_by_epoch": [
+            0.8732639029622078,
+            0.9973958358168602,
+            1.0
+          ],
+          "min_grad_norm": 0.0771484375,
+          "sha256": "2a4dbf06722e80cb21b02eb6531e50f555c5bb8534fda8291f824783840eb03c"
+        }
+      },
+      "rate": 2.73,
+      "price_per_run": 0.67,
+      "family_cu": 14.317026207246759
+    }
+  },
+  "delta": 1.25,
+  "stage_A_cu": 27.294052414493517,
+  "stage_B_cu": 22.907241931594815,
+  "remaining_cu": 107.9,
+  "total_cu": 57.301294346088326,
+  "passed": true,
+  "coherence_reviewed": true,
+  "worker_commit": "4393a4159fb6d2d2a1abf4f6e0d30775ee51c9f4",
+  "events_sha256": "6a523e1771e5c320700c9d6b11a0d307aa5ac736c495f2aeebcabb50ac40b575",
+  "opening_cu": 605.83,
+  "closing_cu": 604.58,
+  "model": {
+    "event": "load",
+    "elapsed_s": 28.673,
+    "gpu": "NVIDIA L4",
+    "model": "google/gemma-2-9b-it",
+    "revision": "11c9b309abf73637e4b6f9a3fa1e92e615547819",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.24.1",
+    "hashes": {
+      "track8b_sealed_grid_v1.json": "a30b1255e016962d296722c47a6b5182af92988fa00a76f18ec76f9407cf9ec4",
+      "track8b_retention_20.json": "e6b318e1841a6607e35ffa8ecab7b3d2af41a9bc0e76a6b33348aa2e872d789f"
+    }
+  },
+  "config": {
+    "train_config": {
+      "seed": 42,
+      "epochs": 3,
+      "pairs_per_step": 8,
+      "quads_per_step": 4,
+      "lr_lora": 0.0002,
+      "lr_probe": 0.001,
+      "warmup_steps": 8,
+      "min_lr_ratio": 0.1,
+      "max_grad_norm": 1.0,
+      "anchor_weight": 0.25,
+      "probe_weight": 0.5,
+      "reg_layers": [
+        19,
+        30,
+        41
+      ],
+      "dpo": {
+        "beta": 2.5,
+        "gamma": 1.0,
+        "label_smoothing": 0.0,
+        "sft_weight": 0.15
+      }
+    },
+    "n_pairs": 192,
+    "n_quads": 96,
+    "n_steps": 72,
+    "schedule_sha256": "e3a3089d5bdab702e71683599affa25b771552339a4cb63d7fa34b82eb8ae2c5"
+  }
+}

@@ -137,3 +137,44 @@ def test_pilot_reuse_and_budget():
         for tag in (*gate.PILOT_TAGS, "base", "C2-137"):
             stage = "G5" if family == "gemma" and tag in gate.PILOT_TAGS else "A"
             assert gate.reply_path(gate.OUT/"A"/family, tag) == gate.OUT/stage/family/(tag+".jsonl")
+
+
+def test_metered_pilot_gate_requires_both_arms_and_review(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(gate, "OUT", tmp_path)
+    root = tmp_path / "G5"
+    folder = root / "gemma"
+    folder.mkdir(parents=True)
+    (root/"start.txt").write_text("605.83")
+    events = [dict(event="before", hashes={"worker": "v2"}), dict(event="assigned", rate=2.73),
+              dict(event="parity", max_raw_diff=0., max_clipped_diff=0.)]
+    balance = 605.83
+    for tag in gate.PILOT_TAGS:
+        events.append(dict(event="begin", tag=tag, balance=balance))
+        for i in range(72):
+            acc = .5 if tag == "C2-42" else .5 + .2*(i//24)
+            events.append(dict(event="step", tag=tag, step=i, lora_grad_norm_preclip=.1,
+                               probe_train_acc=acc))
+        balance -= 1.
+        events.append(dict(event="end", tag=tag, balance=balance, train_s=450., total_s=1200.))
+        rows = [dict(tag=tag, item=sc["id"], cell=c, truncated=False, n_tokens=3, reply="test")
+                for group in gate.items().values() for sc in group for c in gpu.CELLS]
+        (folder/f"{tag}.jsonl").write_text("".join(json.dumps(r)+"\n" for r in rows))
+    events.append(dict(event="after", balance=balance, delta=2., elapsed_s=2600.))
+
+    def check(review=True):
+        (folder/"events.jsonl").write_text("".join(json.dumps(r)+"\n" for r in events))
+        monkeypatch.setattr(sys, "argv", ["gate"] + (["--coherence-reviewed"] if review else []))
+        gate.main()
+        return json.loads((root/"gate.json").read_text())["passed"]
+
+    assert not check(review=False)
+    assert check()
+    events[2]["max_clipped_diff"] = 1e-5
+    assert not check()
+    events[2]["max_clipped_diff"] = 0.
+    # Four of 192 in a single cell violates the charter despite <1% overall.
+    for row in rows[:8:2]:
+        row.update(truncated=True, n_tokens=1024)
+    (folder/f"{tag}.jsonl").write_text("".join(json.dumps(r)+"\n" for r in rows))
+    assert not check()
