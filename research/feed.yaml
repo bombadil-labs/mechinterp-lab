@@ -28,6 +28,41 @@ version: 1
 updated: "2026-12-18"
 
 posts:
+  - id: "2026-12-18-phase8-wrapup-field-guide"
+    date: "2026-12-18 07:15"
+    kind: "site"
+    models:
+      - "Llama-3.1-8B-Instruct"
+      - "Gemma-2-9B-it"
+      - "Qwen3-14B"
+      - "Gemma-4-31B-it"
+      - "Qwen3-32B"
+      - "Llama-3.1-70B-Instruct"
+      - "Qwen2.5-72B-Instruct"
+    headline: "Phase 8 Wrap-Up: 7 claims closed (5 narrowed, 2 falsified) and one training gain to replicate"
+    body: >-
+      Phase 8 ran its free checks first and closed all 7 claims written down in advance: 5 narrowed,
+      2 falsified and none fully confirmed, for 32.67 Colab compute units (611.68 to 579.01, 82.33
+      under the 115 cap, 0 leaked VMs). Re-reading saved results cancelled one paid study before it
+      started, a free grading check caught a grader that accepted 6 of 48 planted faulty answers, and
+      a 5.85-unit pilot caught a training setup that had stopped learning. On Gemma-2-9B, teaching the
+      model whether its earlier answer was right, or training it on varied examples, raised the share
+      of questions where it handled both a fair and an unfair challenge from 5.26% to 54.53% and
+      60.99%. Llama could not be scored reliably and no large-enough machine was available for Qwen,
+      so that result still needs replicating on other model families, and Phase 9 is paused for a lab
+      design review.
+    links:
+      - label: "Phase 8 Interactive Field Guide"
+        url: "papers/phase8-wrapup/"
+      - label: "Phase 8 Technical Reference"
+        url: "papers/phase8-wrapup/technical/"
+      - label: "Phase 8 Wrap-Up (GitHub)"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/PHASE8_WRAPUP.md"
+      - label: "Updated Lab Research Backlog (GitHub)"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/RESEARCH_BACKLOG.md"
+      - label: "Full 112-Entry Circuit Catalog"
+        url: "catalog/"
+
   - id: "2026-12-18-track8b-selective-correction"
     date: "2026-12-18"
     kind: "finding"

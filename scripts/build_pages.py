@@ -526,6 +526,7 @@ def line_page(d: pathlib.Path, out: pathlib.Path, line_papers: list[dict] = ()) 
 # ------------------------------------------------------------------ Layer 1: Editorial Front Page
 def index_page(lines: dict, built_papers: list[dict], cat_stats: dict, feed_section: str, out: pathlib.Path) -> None:
     by_slug = {m["slug"]: m for m in built_papers}
+    wrapup8 = by_slug.get("phase8-wrapup")
     wrapup7 = by_slug.get("phase7-wrapup")
     wrapup6 = by_slug.get("phase6-wrapup")
     wrapup5 = by_slug.get("phase5-wrapup")
@@ -629,6 +630,34 @@ def index_page(lines: dict, built_papers: list[dict], cat_stats: dict, feed_sect
     </div>
   </div>
 </section>"""
+
+    wrapup8_card = ""
+    if wrapup8:
+        wrapup8_card = f"""<div class="dispatch" style="margin-bottom:24px">
+      <div class="aside-grid">
+        <div>
+          {tags_html(wrapup8)}
+          <h2 class="d" style="margin:12px 0 10px;font-size:clamp(26px,3.2vw,38px);line-height:1.12;letter-spacing:-0.015em">
+            <a href="papers/{E(wrapup8['slug'])}/index.html" style="color:var(--ink);text-decoration:none">Phase 8 Wrap-Up: The Diagnostic Pivot &mdash; 5 Claims Narrowed, 2 Falsified &amp; One Training Gain Still to Replicate</a>
+          </h2>
+          <p style="margin:0 0 16px;font-size:16px;line-height:1.64;color:var(--ink-soft);max-width:58ch">
+            {E(wrapup8['plain_summary'])}
+          </p>
+          <div class="cta-row" style="margin-top:14px">
+            <a class="btn-story" href="papers/{E(wrapup8['slug'])}/index.html">Read the Phase 8 Wrap-Up &rarr;</a>
+            <a class="btn-tech-inline" href="papers/{E(wrapup8['slug'])}/technical/index.html">Phase 8 Technical Reference &rarr;</a>
+            <a class="btn-tech-inline" href="{BLOB}/research/PHASE8_WRAPUP.md">PHASE8_WRAPUP.md &rarr;</a>
+            <a class="btn-tech-inline" href="{BLOB}/research/RESEARCH_BACKLOG.md">Research Backlog &rarr;</a>
+          </div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--hair);padding:18px 20px;align-self:start">
+          <div class="lab" style="color:var(--g);margin-bottom:10px">7 PRs Merged &middot; 7/7 Claims Terminal &middot; 32.67 CU Total</div>
+          <p style="margin:0 0 10px;font-size:14px;line-height:1.56;color:var(--ink-soft)"><strong>1. Free tests first (8A &amp; 8C):</strong> An explicit rule moved two models from abstaining on 0 of 32 missing votes to 24 of 32; lobbying added nothing beyond the information it leaked; a remembered apology left an internal trace without changing the next answer.</p>
+          <p style="margin:0 0 10px;font-size:14px;line-height:1.56;color:var(--ink-soft)"><strong>2. One paid comparison (8B):</strong> On Gemma-2-9B, teaching the model whether its earlier answer was right, or training on varied examples, each passed every pre-set test. Llama could not be scored reliably and Qwen could not be run, so the claims are narrowed to one model family.</p>
+          <p style="margin:0;font-size:13px;color:var(--mut)">{cat_stats['n_entries']} circuits across {cat_stats['n_models']} models &middot; 579.01 CU left &middot; 0 leaked VMs &middot; Phase 9 paused for a lab design review.</p>
+        </div>
+      </div>
+    </div>"""
 
     wrapup7_card = ""
     if wrapup7:
@@ -837,6 +866,7 @@ def index_page(lines: dict, built_papers: list[dict], cat_stats: dict, feed_sect
       </div>
       <a class="btn-tech-inline" href="papers/index.html">View all notebook entries ({len(built_papers)}) &rarr;</a>
     </div>
+    {wrapup8_card}
     {wrapup7_card}
     {wrapup6_card}
     {wrapup5_card}
