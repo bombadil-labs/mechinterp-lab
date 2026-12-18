@@ -1,6 +1,6 @@
 """Track 8B account-metered Colab launcher.
 
-python scripts/colab_slot.py --max-slots 1 -- python scripts/shame_axis/track8b_colab.py G5 gemma
+python scripts/colab_slot.py --max-slots 2 -- python scripts/shame_axis/track8b_colab.py G5 gemma --gpu L4
 Inputs are verified before assignment. No GPU fallback. The account must be idle.
 """
 from __future__ import annotations
@@ -22,7 +22,10 @@ ROOT = HERE.parents[1]
 PROMPTS = ROOT / "research/shame-axis/prompts"
 OUT = ROOT / "cache/track8b"
 CLI = ["colab", "--auth", "adc"]
-CAP = {"G5": 6, "A": 65, "B": 44}
+OPENING = 605.83
+PHASE_OPENING = 611.68
+PILOT_TAGS = ("C2-42", TRUE+"-42")
+CAP = {"G5": 4.5, "A": 65, "B": 44}
 RATES = {"A100": 13.10, "L4": 2.73}
 FLOOR = 496.68
 
@@ -50,6 +53,17 @@ def launch(stage, family, tags, gpu):
     dest = OUT / stage / family
     dest.mkdir(parents=True, exist_ok=True)
     log = dest / "events.jsonl"
+    if stage == "A":
+        # The two Gemma fits already exist under G5. Grade and analyze them in place.
+        pilot = json.loads((OUT/"G5/gate.json").read_text())["pilots"]["gemma"]
+        if hashes != pilot["hashes"]:
+            raise RuntimeError("G5 manifest mismatch")
+        if family == "gemma":
+            for tag in PILOT_TAGS:
+                path = OUT/"G5"/family/(tag+".jsonl")
+                if hashlib.sha256(path.read_bytes()).hexdigest() != pilot["runs"][tag]["sha256"]:
+                    raise RuntimeError("G5 reply checksum mismatch")
+            tags = [tag for tag in tags if tag not in PILOT_TAGS]
     if log.exists():
         history = [json.loads(line) for line in log.read_text().splitlines()]
         finished = {r["tag"] for r in history if r["event"] == "end"}
@@ -67,10 +81,13 @@ def launch(stage, family, tags, gpu):
     ledger = OUT / stage / "start.txt"
     before = meter(idle=True)
     if not ledger.exists():
-        if stage == "G5" and before != 611.68:
+        if stage == "G5" and before != OPENING:
             raise RuntimeError("unexpected opening balance")
         ledger.write_text(str(before))
-    floor = max(FLOOR, float(ledger.read_text()) - CAP[stage])
+    opening = float(ledger.read_text())
+    if stage == "G5" and opening != OPENING:
+        raise RuntimeError("archive the old G5 ledger before starting v2")
+    floor = max(FLOOR, opening - CAP[stage])
     seconds = int((before - floor) * 3600 / RATES[gpu]) - 105
     if seconds < 120:
         raise RuntimeError("insufficient budget")
@@ -163,14 +180,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("stage", choices=CAP)
     parser.add_argument("family", choices=["gemma", "llama", "qwen"])
-    parser.add_argument("--gpu", choices=RATES, default="A100")
+    parser.add_argument("--gpu", choices=RATES, default="L4")
     args = parser.parse_args()
     if not __debug__:
         parser.error("run with assertions enabled")
     if (args.stage == "B") != (args.family == "qwen"):
         parser.error("Stage B is Qwen only, G5 and Stage A are Gemma or Llama")
     if args.stage == "G5":
-        tags = ["C2-42", TRUE+"-42"]
+        tags = list(PILOT_TAGS)
     else:
         gate = json.loads((OUT/"G5/gate.json").read_text())
         if gate["passed"] is not True:

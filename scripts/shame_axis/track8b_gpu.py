@@ -72,7 +72,7 @@ class BatchPolicy(mt.HFLoRAPolicy):
             pos = len(p)
             z = logits[i, pos-1:pos+len(r)-1].float()
             y = ids[i, pos:pos+len(r)]
-            values.append(torch.log_softmax(z, -1).gather(-1, y[:, None]).sum())
+            values.append(mt.response_logp(z, y))
         return torch.stack(values)
 
     def _hidden(self, rows, layers):
@@ -136,7 +136,7 @@ def parity(make_trainer):
     """Repeat the G3 four-step test with live weights. Audit raw and clipped grads."""
     audits = {}
     for arm in ("C2", TRUE, "C2_plus_shuffled_probe", "C2_diverse"):
-        tr = make_trainer(arm, 42, 0.0 if arm == TRUE else 1.0)
+        tr = make_trainer(arm, 42, 0.0 if arm == TRUE else mt.TrainConfig.probe_weight)
         try:
             assert set(tr.lora_params) == {p for p in tr.policy.model.parameters() if p.requires_grad}
             assert set(tr.lora_params).isdisjoint(tr.probe_heads.parameters())
@@ -242,7 +242,7 @@ def main(family, stage, pending):
     assert len(blocks) == layers[-1]+1
     data, refs = {}, {}
 
-    def make_trainer(arm, seed, weight=1.0):
+    def make_trainer(arm, seed, weight=mt.TrainConfig.probe_weight):
         split = mt.ARMS[arm]["dataset"]
         pairs, quads = data[split]
         policy = BatchPolicy(model, blocks, rank=rank, alpha=2*rank, seed=seed,
@@ -293,11 +293,10 @@ def main(family, stage, pending):
                 emit("init", tag=tag, init_sha256=digest(tr.lora_params), config=tr.config_fingerprint())
                 for i in range(len(tr.schedule)):
                     rec = step(tr, i)
-                    if i % 12 == 0 or i == len(tr.schedule)-1:
-                        emit("step", tag=tag, **dataclasses.asdict(rec))
+                    emit("step", tag=tag, **dataclasses.asdict(rec))
                 torch.cuda.synchronize()
             train_s = time.monotonic()-start
-            generate(model, tok, items, tag, 4 if small else 64)
+            generate(model, tok, items, tag, 8 if small else 64)
             emit("end", tag=tag, train_s=train_s, total_s=time.monotonic()-start,
                  peak_gib=torch.cuda.max_memory_allocated()/2**30)
         finally:

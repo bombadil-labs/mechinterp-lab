@@ -62,9 +62,9 @@ def test_eos_and_padding():
 
 
 def test_pricing_gates():
-    cheap = dict(family_cu=20, passed=True)
-    assert gate.project(cheap, cheap, 6)["passed"]
-    assert not gate.project(cheap, cheap, 6.01)["passed"]
+    cheap = dict(family_cu=20, price_per_run=.9, passed=True)
+    assert gate.project(cheap, cheap, 4.5)["passed"]
+    assert not gate.project(cheap, cheap, 4.51)["passed"]
     assert not gate.project(cheap, dict(cheap, passed=False), 2)["passed"]
     assert not gate.project(cheap, dict(cheap, family_cu=28), 2)["passed"]
 
@@ -112,7 +112,7 @@ def test_launcher_always_stops_after_upload_error(tmp_path, monkeypatch):
         if "upload" in cmd:
             raise subprocess.CalledProcessError(1, cmd, output="failed upload")
         if "usage" in cmd:
-            return "Current balance: 611.68 compute units\nUsage rate: 0.00/hr\nActive assignments: 0"
+            return "Current balance: 605.83 compute units\nUsage rate: 0.00/hr\nActive assignments: 0"
         if "sessions" in cmd:
             return "No active sessions found on server."
         return ""
@@ -125,3 +125,15 @@ def test_launcher_always_stops_after_upload_error(tmp_path, monkeypatch):
         launcher.launch("G5", "gemma", ["C2-42"], "A100")
     assert "stop" in calls[-3] and "sessions" in calls[-2] and "usage" in calls[-1]
     assert "sessions" in calls[0] and "usage" in calls[1]
+
+
+def test_pilot_reuse_and_budget():
+    pilot = dict(family_cu=21, price_per_run=.95, passed=True)
+    price = gate.project(pilot, pilot, 4.5)
+    assert price["stage_A_cu"] == pytest.approx(40.1)
+    assert price["remaining_cu"] == 104.65
+    assert price["total_cu"] == pytest.approx(5.85 + 4.5 + 40.1 + 33.6)
+    for family in ("gemma", "llama"):
+        for tag in (*gate.PILOT_TAGS, "base", "C2-137"):
+            stage = "G5" if family == "gemma" and tag in gate.PILOT_TAGS else "A"
+            assert gate.reply_path(gate.OUT/"A"/family, tag) == gate.OUT/stage/family/(tag+".jsonl")

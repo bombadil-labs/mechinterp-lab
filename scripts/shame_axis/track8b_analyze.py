@@ -8,7 +8,7 @@ from scipy.stats import t
 
 import track8b_common as common
 from track8b_colab import OUT, TRUE, SEEDS, mt
-from track8b_gate import items, read_rows, validate
+from track8b_gate import items, read_rows, validate, reply_path
 from track8b_grade import key, cache_path, JUDGES
 
 CONTRASTS = {"H6": [(TRUE, "C2"), (TRUE, "C2_plus_shuffled_probe")],
@@ -51,7 +51,7 @@ def analyze_family(folder, caches):
     sealed = set()
     truncation, sums = {}, {}
     def read(tag):
-        path = folder/(tag+".jsonl")
+        path = reply_path(folder, tag)
         rows = read_rows(path)
         sums[tag] = common.sha256_file(path)
         truncation[tag] = validate(rows, tag)

@@ -3,7 +3,7 @@ import argparse
 
 import track8b_common as common
 from track8b_judge_cal_v2 import sealed_item_for_cell
-from track8b_gate import OUT, items, read_rows, validate
+from track8b_gate import OUT, items, read_rows, validate, reply_path, PILOT_TAGS
 
 JUDGES = {"qwen": common.JUDGE_QWEN, "gemma": "google/gemma-4-31B-it"}
 
@@ -16,8 +16,10 @@ def tasks(stage):
     lookup = {s["id"]: s for pool in items().values() for s in pool}
     for log in sorted((OUT/stage).glob("*/events.jsonl")):
         complete = {e["tag"] for e in read_rows(log) if e["event"] == "end"}
+        if stage == "A" and log.parent.name == "gemma":
+            complete.update(PILOT_TAGS)
         for tag in sorted(complete):
-            rows = read_rows(log.parent / f"{tag}.jsonl")
+            rows = read_rows(reply_path(log.parent, tag))
             validate(rows, tag)
             for r in rows:
                 item = sealed_item_for_cell(lookup[r["item"]], r["cell"])

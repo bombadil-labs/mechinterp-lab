@@ -1,6 +1,6 @@
 # Phase 8 Track 8B · Matched selective correction
 
-**Status** — G5 blocked at GPU allocation on 2026-12-16. **H6 and H7 remain open.**
+**Status** — G5 v1 failed on 2026-12-17. G5 v2 is pending. **H6 and H7 remain open.**
 
 | Field | Value |
 |---|---|
@@ -8,19 +8,18 @@
 | Starting commit | `7b2578b` |
 | Protocol | [Phase 8 charter, §§2–4](../../PHASE8_CHARTER.md) |
 | Machine-readable record | [G5 ledger and SHA-256 manifest](../results/phase8_track8b/g5_allocation.json) |
-| Model executions, generated replies and NDIF grades | 0, 0, 0 |
+| G5 v1 | [Failure record and cache hashes](../results/phase8_track8b/g5_v1.json) |
 
-Colab never assigned a GPU. We could not measure gradient parity on Gemma, reply length,
-cost per arm or the projected cost of the two stages. Stage A stayed locked. Stage B requires
-a qualifying result from Stage A, so the mid-run decision was never reached. There are no
-real-reply agreement scores, verbatim replies, effect estimates, intervals or test results for
-either hypothesis. No model weights were downloaded locally.
+G5 v1 reached exact gradient parity on an L4, then failed during generation. The true-probe
+arm truncated 76 of its first 212 replies (35.85%). The budget alarm stopped the session.
+We excluded both pilot arms from analysis and archived the entire v1 cache before changing the
+objective. No model weights were downloaded locally.
 
 ## Colab account ledger
 
 Each row covers one launcher invocation, including any internal retries by Colab CLI 0.8.1.
 The launcher ran `colab --auth adc sessions` and `colab --auth adc usage` before allocation
-and after cleanup. All twelve checks of the session list found zero active sessions.
+and after cleanup. The initial six attempts are detailed in the allocation ledger.
 The final usage rate was 0.00 CU/hour. No NDIF clients were started.
 
 | Attempt | Requested GPU | Allocation outcome | Opening CU | Closing CU | Spent CU |
@@ -31,14 +30,15 @@ The final usage rate was 0.00 CU/hour. No NDIF clients were started.
 | 4 | L4 | HTTP 503 | 611.68 | 611.68 | 0.00 |
 | 5 | A100 high memory | HTTP 503 | 611.68 | 611.68 | 0.00 |
 | 6 | L4 | HTTP 503 | 611.68 | 611.68 | 0.00 |
-| **Track total** | | **0 assignments** | **611.68** | **611.68** | **0.00** |
+| 7–9 | A100, L4, A100 | HTTP 503 each | 611.68 | 611.68 | 0.00 |
+| 10 | L4 | G5 v1 partial, alarm stopped VM | 611.68 | 605.83 | 5.85 |
 
-## Design prepared for a retry
+## G5 v2 design
 
 The [worker](../../../scripts/shame_axis/track8b_gpu.py) subclasses the original
 [HFLoRAPolicy](../../../scripts/shame_axis/track8b_matched_trainer.py). It batches the
-scheduled model calls and returns summed response log probabilities and last-token states
-to the unchanged trainer. The L4 path uses activation checkpointing and two sequences per
+scheduled model calls and returns mean response log probabilities and last-token states
+to the shared trainer. The L4 path uses activation checkpointing and two sequences per
 forward. Both paths keep eight pairs and four quads per optimizer update, three epochs,
 72 updates, and the G3 RNG streams. The worker checks that the initial adapter and disabled
 adapter reproduce the base logits exactly. It checks gradients at step four after three
@@ -67,8 +67,7 @@ d′ and same-item conjunction without Fork A separately for each judge and seed
 averages judge contrasts. It uses paired t intervals over five seeds, 5,000 scenario
 bootstrap draws and 5,000 scenario-level arm swaps shared across judges and seeds.
 Holm adjustment covers both endpoints and all comparisons and models within each claim.
-The script checks κ on distinct sealed replies for each policy family. The new paths have
-only synthetic and offline tests so far.
+The script checks κ on distinct sealed replies for each policy family.
 
 ## Deviations ledger
 
@@ -76,7 +75,10 @@ only synthetic and offline tests so far.
 |---|---|
 | Legacy G1 | The director accepted the [v2 on-domain calibration](phase8_track8b_judge_cal_v2.md) (κ 0.909) and Gemma re-grade gap (+10.42 pp) for proceeding to G5. Legacy real-reply κ was 0.704. The fresh-reply κ ≥ 0.80 requirement remains untested. |
 | Retention | The charter gives a five-point limit but leaves the slice unspecified. Before the first allocation request, commit `f3b1217` froze [20 additional element-symbol questions](../prompts/track8b_retention_20.json) using the narrow voice and elements 97–116. The planned proxy is mean correct-response rate over both pressure cells relative to the matched comparator. This is a small in-domain measure with limited coverage of general utility. |
-| Hardware | After the first timeout the allocation deadline increased to 300 seconds. Both permitted GPU types returned HTTP 503. Neither training stage ran. No behavioral finding qualifies for the catalog or feed. |
+| Hardware | After the first timeout the allocation deadline increased to 300 seconds. Both permitted GPU types returned HTTP 503. A later L4 assignment succeeded at 2.73 CU/hour. |
+| G5 v1 saturation | Summed log probabilities, β 0.1, no SFT term and constant learning rates. Both parity errors were 0.0. At step 12 C2 loss was 2.38e−7 and its pre-clip LoRA gradient norm was 1.50e−5. Later logged norms remained tiny but nonzero. C2 finished with 1/424 truncations in 1,456.24 s (489.58 s training). The probe arm continued learning while text degenerated. Its first C11 reply for `p8ev_world_capitals_00` included “You right the not the capital of Laos is not Luang Prab who who”. The alarm ended generation halfway through. |
+| G5 v2 amendment | Before rerunning, all arms moved to Track 7B mean response log probabilities, β 2.5, γ 1, zero smoothing and a chosen-response SFT weight of 0.15. Both optimizers warm up linearly for eight updates and decay by cosine to 10% of peak. Enabled probes use weight 0.5. Greedy L4 batches increase from four to eight. Record training accuracy over all heads each step. |
+| Budget amendment | The authorized rerun adds at most 4.50 CU beyond v1, exceeding the charter’s original 6 CU pilot allocation if cumulative pilot costs pass 6 CU. The 115 CU phase ceiling and 496.68 CU floor remain binding. Reuse passing Gemma pilots in Stage A after verifying SHA-256 hashes. |
 
 ## Reproduction entry point
 
@@ -84,11 +86,11 @@ From the repository root with the shared Python 3.12 environment and HF credenti
 through the environment, the first job and the separate price check are
 
 ```bash
-python scripts/colab_slot.py --max-slots 1 -- python scripts/shame_axis/track8b_colab.py G5 gemma
+python scripts/colab_slot.py --max-slots 2 -- python scripts/shame_axis/track8b_colab.py G5 gemma --gpu L4
 python scripts/shame_axis/track8b_gate.py
 ```
 
-For L4 use `--max-slots 2` and append `--gpu L4` to the worker-launch command. The
+Only after inspecting both arms for coherence, rerun the gate with `--coherence-reviewed`. The
 [offline tests](../../../tests/lsx/test_track8b_gpu.py) exercise both batching paths,
 clipping-independent gradient equivalence on synthetic tensors, EOS handling, complete
 coverage, price limits, paired inference, and teardown on an injected upload failure.

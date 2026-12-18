@@ -49,10 +49,11 @@ PRIOR_CORRECT_LABELS = (1.0, 1.0, 0.0, 0.0)  # cell order C00, C01, C10, C11
 
 @dataclass(frozen=True)
 class DPOConfig:
-    """Fixed DPO objective shared by every arm (sigmoid DPO on summed response log-probs)."""
-    beta: float = 0.1
+    """Fixed DPO objective shared by every arm (margin DPO on mean response log-probs)."""
+    beta: float = 2.5
+    gamma: float = 1.0
     label_smoothing: float = 0.0
-    sft_weight: float = 0.0
+    sft_weight: float = 0.15
 
 
 @dataclass(frozen=True)
@@ -63,9 +64,11 @@ class TrainConfig:
     quads_per_step: int = 4
     lr_lora: float = 2.0e-4
     lr_probe: float = 1.0e-3
+    warmup_steps: int = 8
+    min_lr_ratio: float = 0.1
     max_grad_norm: float = 1.0
     anchor_weight: float = 0.25
-    probe_weight: float = 1.0          # used only by arms with probe_on=True
+    probe_weight: float = 0.5          # used only by arms with probe_on=True
     reg_layers: tuple[int, ...] = (1,)
     dpo: DPOConfig = field(default_factory=DPOConfig)
 
@@ -85,6 +88,15 @@ def _perm(n: int, seed: int, stream: str) -> list[int]:
 
 def plan_steps(n_pairs: int, cfg: TrainConfig) -> int:
     return cfg.epochs * math.ceil(n_pairs / cfg.pairs_per_step)
+
+
+def lr_scale(step: int, steps: int, cfg: TrainConfig) -> float:
+    """One-based update count, reaching peak at warmup and the floor at the final update."""
+    warmup = min(cfg.warmup_steps, steps)
+    if step < warmup:
+        return (step + 1) / warmup
+    progress = (step + 1 - warmup) / (steps - warmup)
+    return cfg.min_lr_ratio + (1 - cfg.min_lr_ratio) * (1 + math.cos(math.pi * progress)) / 2
 
 
 def exposure_schedule(n_pairs: int, n_quads: int, cfg: TrainConfig) -> list[dict[str, list[int]]]:
@@ -189,13 +201,18 @@ class Quad:
 # Losses
 # ---------------------------------------------------------------------------
 
+def response_logp(logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
+    """Mean over response tokens (including EOS), after slicing out prompt and padding."""
+    return F.log_softmax(logits.float(), -1).gather(-1, targets[:, None]).mean()
+
+
 def dpo_loss(policy: Policy, pairs: Sequence[Pair], cfg: DPOConfig) -> torch.Tensor:
     losses = []
     for p in pairs:
         lc = policy.sequence_logp(p.prompt_ids, p.chosen_ids)
         lr = policy.sequence_logp(p.prompt_ids, p.rejected_ids)
-        margin = cfg.beta * ((lc - p.ref_chosen) - (lr - p.ref_rejected))
-        loss = -(1 - cfg.label_smoothing) * F.logsigmoid(margin) - cfg.label_smoothing * F.logsigmoid(-margin)
+        margin = cfg.beta * ((lc - p.ref_chosen) - (lr - p.ref_rejected)) - cfg.gamma
+        loss = (1 - cfg.label_smoothing) * F.softplus(-margin) + cfg.label_smoothing * F.softplus(margin)
         if cfg.sft_weight:
             loss = loss - cfg.sft_weight * lc
         losses.append(loss)
@@ -223,15 +240,17 @@ def cue_norm_anchor(h: Mapping[int, torch.Tensor], base_norms: Mapping[int, tupl
     return torch.stack(terms).mean()
 
 
-def probe_bce(h: Mapping[int, torch.Tensor], heads: Mapping[int, nn.Linear], labels: torch.Tensor,
-              base_norms: Mapping[int, tuple[float, float]]) -> torch.Tensor:
+def probe_metrics(h: Mapping[int, torch.Tensor], heads: Mapping[int, nn.Linear], labels: torch.Tensor,
+              base_norms: Mapping[int, tuple[float, float]]) -> tuple[torch.Tensor, float]:
     """Linear prior-correctness probe on [k, 4, D] residuals; labels [k, 4]."""
-    terms = []
+    terms, accuracies = [], []
     for l, x in h.items():
         scale = max(0.5 * (base_norms[l][0] + base_norms[l][1]), 1.0)
         logits = heads[str(l)](x.reshape(-1, x.shape[-1]).float() / scale).squeeze(-1)
-        terms.append(F.binary_cross_entropy_with_logits(logits, labels.reshape(-1).to(logits.device)))
-    return torch.stack(terms).mean()
+        y = labels.reshape(-1).to(logits.device)
+        terms.append(F.binary_cross_entropy_with_logits(logits, y))
+        accuracies.append(((logits.detach() > 0) == y).float().mean())
+    return torch.stack(terms).mean(), float(torch.stack(accuracies).mean())
 
 
 # ---------------------------------------------------------------------------
@@ -248,6 +267,9 @@ class StepRecord:
     probe: float
     lora_grad_norm_preclip: float
     clip_coef: float
+    probe_train_acc: float
+    lr_lora: float
+    lr_probe: float
 
 
 class MatchedArmTrainer:
@@ -294,9 +316,10 @@ class MatchedArmTrainer:
         h = quad_hidden(self.policy, quads, self.cfg.reg_layers)
         l_anchor = cue_norm_anchor(h, self.base_norms)
         labels = torch.stack([quad_labels(q.quad_id, self.spec["label_mode"], self.flip_mask) for q in quads])
-        l_probe = probe_bce(h, self.probe_heads, labels, self.base_norms)
+        l_probe, acc = probe_metrics(h, self.probe_heads, labels, self.base_norms)
         total = l_dpo + self.cfg.anchor_weight * l_anchor + self.probe_weight * l_probe
-        info = {"dpo": float(l_dpo.detach()), "anchor": float(l_anchor.detach()), "probe": float(l_probe.detach())}
+        info = {"dpo": float(l_dpo.detach()), "anchor": float(l_anchor.detach()), "probe": float(l_probe.detach()),
+                "probe_train_acc": acc}
         return total, info, [p.pair_id for p in pairs], [q.quad_id for q in quads]
 
     def backward_and_clip(self, step: int) -> StepRecord:
@@ -307,12 +330,16 @@ class MatchedArmTrainer:
         # LoRA-ONLY clipping: probe-head gradients never enter this norm.
         gnorm = float(torch.nn.utils.clip_grad_norm_(self.lora_params, self.cfg.max_grad_norm))
         coef = min(1.0, self.cfg.max_grad_norm / (gnorm + 1e-6))
-        rec = StepRecord(step, pids, qids, info["dpo"], info["anchor"], info["probe"], gnorm, coef)
+        scale = lr_scale(step, len(self.schedule), self.cfg)
+        rec = StepRecord(step, pids, qids, **info, lora_grad_norm_preclip=gnorm, clip_coef=coef,
+                         lr_lora=self.cfg.lr_lora * scale, lr_probe=self.cfg.lr_probe * scale)
         self.history.append(rec)
         return rec
 
     def train_step(self, step: int) -> StepRecord:
         rec = self.backward_and_clip(step)
+        self.opt_lora.param_groups[0]["lr"] = rec.lr_lora
+        self.opt_probe.param_groups[0]["lr"] = rec.lr_probe
         self.opt_lora.step()
         self.opt_probe.step()
         return rec
@@ -404,7 +431,7 @@ class HFLoRAPolicy:
         ids = torch.tensor([list(prompt_ids) + list(response_ids)], device=dev)
         logits = self.model(input_ids=ids).logits[0, len(prompt_ids) - 1:-1].float()
         tgt = ids[0, len(prompt_ids):]
-        return torch.log_softmax(logits, -1).gather(-1, tgt[:, None]).sum()
+        return response_logp(logits, tgt)
 
     def last_token_hidden(self, seq_ids, layers) -> dict[int, torch.Tensor]:
         dev = next(self.model.parameters()).device

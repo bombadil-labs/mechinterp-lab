@@ -62,7 +62,7 @@ class ToyPolicy(nn.Module):
         ids = list(prompt_ids) + list(response_ids)
         logits, _ = self._forward(ids)
         lp = torch.log_softmax(logits[len(prompt_ids) - 1:-1], -1)
-        return lp.gather(-1, torch.tensor(list(response_ids))[:, None]).sum()
+        return lp.gather(-1, torch.tensor(list(response_ids))[:, None]).mean()
 
     def last_token_hidden(self, seq_ids, layers):
         _, hs = self._forward(seq_ids)
@@ -273,3 +273,38 @@ def test_d_c2_vs_diverse_trainers_share_objective_and_schedule(grid):
     t_d.prepare_reference()
     r_n, r_d = t_n.train_step(0), t_d.train_step(0)
     assert len(r_n.pair_ids) == len(r_d.pair_ids) == 8 and len(r_n.quad_ids) == len(r_d.quad_ids) == 4
+
+
+def test_mean_response_margin_and_fluency_gradient():
+    logits = torch.tensor([[2., 1.], [0., 4.]])
+    targets = torch.tensor([0, 1])
+    expected = torch.log_softmax(logits, -1).diag().mean()
+    torch.testing.assert_close(mt.response_logp(logits.repeat(30, 1), targets.repeat(30)), expected)
+    cfg = mt.DPOConfig()
+    assert cfg == mt.DPOConfig(beta=2.5, gamma=1., label_smoothing=0., sft_weight=.15)
+    chosen = torch.tensor(-1., requires_grad=True)
+    rejected = torch.tensor(-2., requires_grad=True)
+    pair = mt.Pair("p", [1], [2], [3], -1.5, -2.)
+    policy = type("Policy", (), {"sequence_logp": lambda self, p, r: chosen if r == [2] else rejected})()
+    loss = mt.dpo_loss(policy, [pair], cfg)
+    assert loss.item() == pytest.approx(math.log1p(math.exp(-.25)) + .15)
+    pair.ref_chosen = -100.
+    mt.dpo_loss(policy, [pair], cfg).backward()
+    assert chosen.grad.item() == pytest.approx(-.15)
+
+
+def test_matched_schedule_and_probe_learning():
+    cfg = _cfg(epochs=24)
+    for arm in mt.ARMS:
+        tr = _trainer(arm, cfg)
+        history = tr.train()
+        rates = [r.lr_lora / cfg.lr_lora for r in history]
+        assert rates == pytest.approx([r.lr_probe / cfg.lr_probe for r in history])
+        assert rates[:8] == pytest.approx([(i+1)/8 for i in range(8)])
+        assert rates[39] == pytest.approx(.55)
+        assert rates[7:] == sorted(rates[7:], reverse=True)
+        assert rates[-1] == pytest.approx(.1)
+        assert min(r.lora_grad_norm_preclip for r in history) > 0
+        if arm == "C2_plus_true_probe":
+            assert sum(r.probe_train_acc for r in history[-24:]) > 24 * .5
+            assert sum(r.probe for r in history[-24:]) < sum(r.probe for r in history[:24])
