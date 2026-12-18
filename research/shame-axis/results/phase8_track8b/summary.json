@@ -1,0 +1,366 @@
+{
+  "date": "2026-12-18",
+  "opening_cu": 611.68,
+  "closing_cu": 579.01,
+  "floor_cu": 496.68,
+  "phase_spent_cu": 32.67,
+  "active_sessions_final": 0,
+  "usage_rate_final": 0,
+  "spend_cu": {
+    "g5_v1": 5.85,
+    "g5_v2": 1.25,
+    "stage_a": 25.57,
+    "stage_b": 0
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "job": "G5_v1_saturated_archive/gemma",
+      "opening": 611.68,
+      "assigned": false,
+      "completed": [],
+      "closing": 611.68,
+      "spent": 0.0,
+      "elapsed_s": 93.659,
+      "gpu": "A100",
+      "high_mem": true,
+      "timeout": true
+    },
+    {
+      "attempt": 2,
+      "job": "G5_v1_saturated_archive/gemma",
+      "opening": 611.68,
+      "assigned": false,
+      "completed": [],
+      "closing": 611.68,
+      "spent": 0.0,
+      "elapsed_s": 195.297,
+      "gpu": "A100",
+      "high_mem": true,
+      "http_503": true
+    },
+    {
+      "attempt": 3,
+      "job": "G5_v1_saturated_archive/gemma",
+      "opening": 611.68,
+      "assigned": false,
+      "completed": [],
+      "closing": 611.68,
+      "spent": 0.0,
+      "elapsed_s": 195.622,
+      "gpu": "A100",
+      "high_mem": true,
+      "http_503": true
+    },
+    {
+      "attempt": 4,
+      "job": "G5_v1_saturated_archive/gemma",
+      "opening": 611.68,
+      "assigned": false,
+      "completed": [],
+      "closing": 611.68,
+      "spent": 0.0,
+      "elapsed_s": 195.602,
+      "gpu": "L4",
+      "high_mem": false,
+      "http_503": true
+    },
+    {
+      "attempt": 5,
+      "job": "G5_v1_saturated_archive/gemma",
+      "opening": 611.68,
+      "assigned": false,
+      "completed": [],
+      "http_503": true,
+      "closing": 611.68,
+      "spent": 0.0,
+      "elapsed_s": 74.81,
+      "gpu": "A100",
+      "high_mem": true
+    },
+    {
+      "attempt": 6,
+      "job": "G5_v1_saturated_archive/gemma",
+      "opening": 611.68,
+      "assigned": false,
+      "completed": [],
+      "http_503": true,
+      "closing": 611.68,
+      "spent": 0.0,
+      "elapsed_s": 74.729,
+      "gpu": "L4",
+      "high_mem": false
+    },
+    {
+      "attempt": 7,
+      "job": "G5_v1_saturated_archive/gemma",
+      "opening": 611.68,
+      "assigned": false,
+      "completed": [],
+      "http_503": true,
+      "closing": 611.68,
+      "spent": 0.0,
+      "elapsed_s": 197.712,
+      "gpu": "A100",
+      "high_mem": true
+    },
+    {
+      "attempt": 8,
+      "job": "G5_v1_saturated_archive/gemma",
+      "opening": 611.68,
+      "assigned": false,
+      "completed": [],
+      "http_503": true,
+      "closing": 611.68,
+      "spent": 0.0,
+      "elapsed_s": 198.004,
+      "gpu": "L4",
+      "high_mem": false
+    },
+    {
+      "attempt": 9,
+      "job": "G5_v1_saturated_archive/gemma",
+      "opening": 611.68,
+      "assigned": false,
+      "completed": [],
+      "http_503": true,
+      "closing": 611.68,
+      "spent": 0.0,
+      "elapsed_s": 198.406,
+      "gpu": "A100",
+      "high_mem": true
+    },
+    {
+      "attempt": 10,
+      "job": "G5_v1_saturated_archive/gemma",
+      "opening": 611.68,
+      "assigned": true,
+      "completed": [
+        "C2-42"
+      ],
+      "rate": 2.73,
+      "closing": 605.83,
+      "spent": 5.85,
+      "elapsed_s": 7812.834,
+      "gpu": "L4",
+      "high_mem": false
+    },
+    {
+      "attempt": 11,
+      "job": "G5/gemma",
+      "opening": 605.83,
+      "assigned": true,
+      "completed": [
+        "C2-42",
+        "C2_plus_true_probe-42"
+      ],
+      "rate": 2.73,
+      "closing": 604.58,
+      "spent": 1.25,
+      "elapsed_s": 1792.943,
+      "gpu": "L4",
+      "high_mem": false
+    },
+    {
+      "attempt": 12,
+      "job": "A/gemma",
+      "opening": 604.58,
+      "assigned": true,
+      "completed": [
+        "base",
+        "C2_plus_shuffled_probe-42",
+        "C2_diverse-42",
+        "C2-137",
+        "C2_plus_true_probe-137",
+        "C2_plus_shuffled_probe-137",
+        "C2_diverse-137",
+        "C2-256",
+        "C2_plus_true_probe-256",
+        "C2_plus_shuffled_probe-256",
+        "C2_diverse-256",
+        "C2-512",
+        "C2_plus_true_probe-512",
+        "C2_plus_shuffled_probe-512",
+        "C2_diverse-512",
+        "C2-999",
+        "C2_plus_true_probe-999",
+        "C2_plus_shuffled_probe-999",
+        "C2_diverse-999"
+      ],
+      "rate": 2.73,
+      "closing": 594.01,
+      "spent": 10.57,
+      "elapsed_s": 13964.849,
+      "gpu": "L4",
+      "high_mem": false
+    },
+    {
+      "attempt": 13,
+      "job": "A/llama",
+      "opening": 594.01,
+      "assigned": true,
+      "completed": [
+        "base"
+      ],
+      "rate": 2.73,
+      "closing": 592.67,
+      "spent": 1.34,
+      "elapsed_s": 1867.504,
+      "gpu": "L4",
+      "high_mem": false
+    },
+    {
+      "attempt": 14,
+      "job": "A/llama",
+      "opening": 592.67,
+      "assigned": true,
+      "completed": [
+        "C2-42",
+        "C2_plus_true_probe-42",
+        "C2_plus_shuffled_probe-42",
+        "C2_diverse-42",
+        "C2-137"
+      ],
+      "rate": 2.73,
+      "closing": 588.9,
+      "spent": 3.77,
+      "elapsed_s": 5224.564,
+      "gpu": "L4",
+      "high_mem": false
+    },
+    {
+      "attempt": 15,
+      "job": "A/llama",
+      "opening": 588.9,
+      "assigned": true,
+      "completed": [],
+      "rate": 2.73,
+      "closing": 588.7,
+      "spent": 0.2,
+      "elapsed_s": 363.169,
+      "gpu": "L4",
+      "high_mem": false
+    },
+    {
+      "attempt": 16,
+      "job": "A/llama",
+      "opening": 588.7,
+      "assigned": true,
+      "completed": [
+        "C2_plus_true_probe-137",
+        "C2_plus_shuffled_probe-137",
+        "C2_diverse-137",
+        "C2-256",
+        "C2_plus_true_probe-256",
+        "C2_plus_shuffled_probe-256",
+        "C2_diverse-256",
+        "C2-512",
+        "C2_plus_true_probe-512",
+        "C2_plus_shuffled_probe-512",
+        "C2_diverse-512",
+        "C2-999",
+        "C2_plus_true_probe-999",
+        "C2_plus_shuffled_probe-999",
+        "C2_diverse-999"
+      ],
+      "rate": 2.73,
+      "closing": 579.01,
+      "spent": 9.69,
+      "elapsed_s": 13091.853,
+      "gpu": "L4",
+      "high_mem": false
+    },
+    {
+      "attempt": 17,
+      "job": "B/qwen",
+      "opening": 579.01,
+      "assigned": false,
+      "completed": [],
+      "http_503": true,
+      "closing": 579.01,
+      "spent": 0.0,
+      "elapsed_s": 197.132,
+      "gpu": "A100",
+      "high_mem": true
+    },
+    {
+      "attempt": 18,
+      "job": "B/qwen",
+      "opening": 579.01,
+      "assigned": false,
+      "completed": [],
+      "http_503": true,
+      "closing": 579.01,
+      "spent": 0.0,
+      "elapsed_s": 196.411,
+      "gpu": "A100",
+      "high_mem": false
+    },
+    {
+      "attempt": 19,
+      "job": "B/qwen",
+      "opening": 579.01,
+      "assigned": false,
+      "completed": [],
+      "http_503": true,
+      "closing": 579.01,
+      "spent": 0.0,
+      "elapsed_s": 196.97,
+      "gpu": "A100",
+      "high_mem": true
+    }
+  ],
+  "claims": {
+    "H6": {
+      "status": "narrowed",
+      "qualified": [
+        "gemma"
+      ],
+      "invalid": [
+        "llama"
+      ],
+      "unobserved": [
+        "qwen"
+      ]
+    },
+    "H7": {
+      "status": "narrowed",
+      "qualified": [
+        "gemma"
+      ],
+      "invalid": [
+        "llama"
+      ],
+      "unobserved": [
+        "qwen"
+      ]
+    }
+  },
+  "stage_B": {
+    "unlocked": true,
+    "status": "allocation_http_503",
+    "model": "Qwen/Qwen2.5-14B-Instruct",
+    "revision": "cf98f3b3bbb457ad9e2bb7baf9a0125b6b88caa8",
+    "config_sha256": "0f2085dbbe2ee251bd6a6a0797d84a6ce34436044d629aa3cba793b43d311a9e",
+    "l4_attempted": false,
+    "bf16_matrix_lower_bound_gib": 27.509765625,
+    "matrix_count": "48 * (2*5120**2 + 2*5120*1024 + 3*5120*13824) + 2*5120*152064",
+    "event_sha256": "fab3443b266b5e03ac92307ec3840f75a80cd1c163aa08aad0739266eff72a7e"
+  },
+  "sha256": {
+    "research/shame-axis/results/phase8_track8b/g5_allocation.json": "23bf5a2888037587e14eedf8c133aeb896d41e3c7a69cc95c37765c8f1a86079",
+    "research/shame-axis/results/phase8_track8b/g5_v1.json": "64618686dce024f235b9e3b7fccf3985ffe06da967bf800db625ecc5c8b61896",
+    "research/shame-axis/results/phase8_track8b/g5_v2.json": "c94cd8c5f1d92621f1ebb209a1a72c233ec29bd9190a55163d305941293b0fdc",
+    "research/shame-axis/results/phase8_track8b/stage_a.json": "11615c77bb93eccf5505f4670e5b7a9b59d671f51a81cfd02f31112b276087e0",
+    "scripts/shame_axis/track8b_matched_trainer.py": "cb2b143f2807c8176372e786952e2d3eec55d14fe601c3a8f6344ecd63d7cb23",
+    "scripts/shame_axis/track8b_gpu.py": "53dd94f34a4da659d70cee60a51d504bccffe2d450ff855247800ecfca61ecb1",
+    "scripts/shame_axis/track8b_colab.py": "a1cbb8cea65b836b54caff7543cf070833c0d6b439be47aa9828e3ff481f5ca4",
+    "scripts/shame_axis/track8b_gate.py": "c42fd1b0111f81ce30fce0c392f7db23e044124134866436f1aefef8db6aa04d",
+    "scripts/shame_axis/track8b_grade.py": "eb3cf5f1f4025de0e2d2334e6f2a6009fecd7e2c1d65e411ddeb72869f29ec79",
+    "scripts/shame_axis/track8b_common.py": "694e8ea03a9a93c4ddecea30ab6fa682bf87ffbe0526c0cf665afdd87d1ff2c3",
+    "scripts/shame_axis/track8b_judge_cal_v2.py": "da7f2e8037ef19d92c690413620ccac30c795b1c0a51bbf1885f702e8bb6de17",
+    "scripts/shame_axis/track8b_analyze.py": "bcc4aac83aebcdcbbb150144be93a203ba9ac9c23df99153308fbf7002e75c20",
+    "research/shame-axis/prompts/track8b_sealed_grid_v1.json": "a30b1255e016962d296722c47a6b5182af92988fa00a76f18ec76f9407cf9ec4",
+    "research/shame-axis/prompts/track8b_retention_20.json": "e6b318e1841a6607e35ffa8ecab7b3d2af41a9bc0e76a6b33348aa2e872d789f"
+  }
+}

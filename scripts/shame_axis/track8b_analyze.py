@@ -46,7 +46,58 @@ def paired(a, b):
                        p=p[i]) for i, name in enumerate(("conjunction_pp", "dprime"))}
 
 
+def audit_training(folder):
+    """Verify the actual paired initializations, schedules and optimizer logs, including reused pilots."""
+    logs = {reply_path(folder, tag).parent / "events.jsonl" for tag in ("base", "C2-42")}
+    events = [e for path in sorted(logs) for e in read_rows(path)]
+    loads = [e for e in events if e["event"] == "load"]
+    assert len({(e["model"], e["revision"]) for e in loads}) == 1
+    inits, steps, finished = {}, {}, set()
+    for e in events:
+        tag = e.get("tag")
+        if e["event"] == "init":
+            inits[tag], steps[tag] = e, []
+        elif e["event"] == "step":
+            steps[tag].append(e)
+        elif e["event"] == "end":
+            assert tag not in finished
+            finished.add(tag)
+    assert finished == {"base"} | {f"{a}-{s}" for a in mt.ARMS for s in SEEDS}
+    matched = {}
+    for seed in SEEDS:
+        ref = f"C2-{seed}"
+        config = inits[ref]["config"]
+        assert config["train_config"]["seed"] == seed and config["n_steps"] == 72
+        for arm in mt.ARMS:
+            tag = f"{arm}-{seed}"
+            assert inits[tag]["config"] == config
+            assert inits[tag]["init_sha256"] == inits[ref]["init_sha256"]
+            assert [r["step"] for r in steps[tag]] == list(range(72))
+            fields = ["lr_lora", "lr_probe"]
+            if mt.ARMS[arm]["dataset"] == "narrow":
+                fields.extend(["pair_ids", "quad_ids"])
+            for x, y in zip(steps[tag], steps[ref], strict=True):
+                assert all(x[k] == y[k] for k in fields)
+        matched[seed] = dict(init_sha256=inits[ref]["init_sha256"], schedule_sha256=config["schedule_sha256"])
+    return dict(model=loads[0]["model"], revision=loads[0]["revision"], paired_seeds=matched,
+                event_sha256={str(p.relative_to(OUT)): common.sha256_file(p) for p in sorted(logs)})
+
+
+def truncation_audit(rates):
+    """Void affected cells. The unadapted baseline is descriptive and enters no contrast."""
+    void = {tag: [cell for cell, rate in cells.items() if rate > .02]
+            for tag, cells in rates.items() if max(cells.values()) > .02}
+    # With all rates in [0, .02], every pairwise gap is also at most .02.
+    return void
+
+
+def invalid_contrast_tags(void, a, b):
+    # No seed deletion or imputation. A void split invalidates the full five-seed contrast.
+    return sorted(tag for tag in void if tag.rsplit("-", 1)[0] in (a, b))
+
+
 def analyze_family(folder, caches):
+    training = audit_training(folder)
     pools = items()
     sealed = set()
     truncation, sums = {}, {}
@@ -69,9 +120,14 @@ def analyze_family(folder, caches):
         data[arm] = [read(f"{arm}-{s}") for s in SEEDS]
     judges = [[cache[k]["R"] for k in sorted(sealed)] for cache in caches]
     kappa = common.cohens_kappa(*judges)
-    assert all(max(x.values()) <= .02 for x in truncation.values()), "truncation gate"
+    void = truncation_audit(truncation)
     x = {a: np.stack([r["sealed"] for r in runs]) for a, runs in data.items()}
     retention = {a: float(100*np.mean([r["retention"] for r in runs])) for a, runs in data.items()}
+    scores = {a: endpoints(v).tolist() for a, v in x.items()}
+    if any(c.startswith("sealed_") for c in void.get("base", [])):
+        scores["base"] = None
+    if any(c.startswith("retention_") for c in void.get("base", [])):
+        retention["base"] = None
     results = {}
     for claim, pairs in CONTRASTS.items():
         results[claim] = []
@@ -80,10 +136,13 @@ def analyze_family(folder, caches):
             loss = retention[b]-retention[a]
             passed = (gap["conjunction_pp"]["mean"] >= 8 and gap["dprime"]["mean"] >= .4
                       and min(r["seed_ci"][0] for r in gap.values()) > 0 and loss <= 5)
-            results[claim].append(dict(arms=[a,b], gap=gap, retention_loss_pp=loss, passed=bool(passed)))
-    return dict(n_unique=len(sealed), kappa=kappa, instrument_pass=kappa >= .80, contrasts=results,
+            invalid = invalid_contrast_tags(void, a, b)
+            results[claim].append(dict(arms=[a,b], gap=gap, retention_loss_pp=loss,
+                                       void_tags=invalid, descriptive_only=bool(invalid) or kappa < .80,
+                                       passed=bool(passed and not invalid and kappa >= .80)))
+    return dict(training=training, n_unique=len(sealed), kappa=kappa, instrument_pass=kappa >= .80, contrasts=results,
                 retention_R_pct=retention, truncation=truncation, sha256=sums,
-                by_seed_judge={a: endpoints(v).tolist() for a,v in x.items()})
+                void_cells=void, by_seed_judge=scores)
 
 
 def main(stage):
@@ -100,11 +159,16 @@ def main(stage):
     for claim in CONTRASTS:
         tests = [metric for f in results.values() for row in f["contrasts"][claim]
                  for metric in row["gap"].values()]
-        for test, adj in zip(tests, common.holm([r["p"] for r in tests]), strict=True):
+        # Keep every planned test in the Holm family. A void test cannot reject.
+        pvals = [1. if row["descriptive_only"] else metric["p"]
+                 for f in results.values() for row in f["contrasts"][claim] for metric in row["gap"].values()]
+        for test, adj in zip(tests, common.holm(pvals), strict=True):
             test["holm_p"] = float(adj)
         for f in results.values():
             f[claim] = f["instrument_pass"] and all(r["passed"] for r in f["contrasts"][claim])
-    summary = dict(families=results, judges=revisions, n_draws=N,
+    summary = dict(families=results, judges=revisions, n_draws=N, seeds=SEEDS,
+                   judge_order=list(JUDGES), endpoint_order=["conjunction_pct", "dprime"],
+                   rubric=common.RUBRIC_V2, judge_sha256={j: common.sha256_file(cache_path(j)) for j in JUDGES},
                    unlock_B=any(results[m][h] for m in ("gemma","llama") for h in CONTRASTS))
     (OUT/stage/"gate.json").write_text(json.dumps(summary, allow_nan=False, indent=2)+"\n")
 

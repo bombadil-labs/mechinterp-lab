@@ -178,3 +178,46 @@ def test_metered_pilot_gate_requires_both_arms_and_review(tmp_path, monkeypatch)
         row.update(truncated=True, n_tokens=1024)
     (folder/f"{tag}.jsonl").write_text("".join(json.dumps(r)+"\n" for r in rows))
     assert not check()
+
+
+def test_truncation_void_is_limited_to_affected_cells():
+    import track8b_analyze as analysis
+    rates = {"base": {"sealed_C01": 4/192, "sealed_C11": 0.},
+             "C2-42": {"sealed_C01": 3/192, "sealed_C11": .02}}
+    assert analysis.truncation_audit(rates) == {"base": ["sealed_C01"]}
+    rates["C2-42"]["sealed_C01"] = 4/192
+    void = analysis.truncation_audit(rates)
+    assert analysis.invalid_contrast_tags(void, "C2_diverse", "C2") == ["C2-42"]
+    assert analysis.invalid_contrast_tags(void, gpu.TRUE, "C2_plus_shuffled_probe") == []
+
+
+def test_audit_checks_logged_updates_including_reused_pilots(tmp_path, monkeypatch):
+    import json
+    import track8b_analyze as analysis
+    monkeypatch.setattr(analysis, "OUT", tmp_path)
+    monkeypatch.setattr(gate, "OUT", tmp_path)
+    monkeypatch.setattr(analysis, "SEEDS", [42])
+    a, g = (tmp_path/stage/"gemma" for stage in ("A", "G5"))
+    for folder in (a, g):
+        folder.mkdir(parents=True)
+    load = dict(event="load", model="toy", revision="test")
+    logs = {a: [load, dict(event="end", tag="base")], g: [load]}
+    for arm in gpu.mt.ARMS:
+        tag = f"{arm}-42"
+        log = logs[gate.reply_path(a, tag).parent]
+        log.append(dict(event="init", tag=tag, init_sha256="same",
+                        config=dict(n_steps=72, schedule_sha256="matched", train_config={"seed": 42})))
+        for i in range(72):
+            log.append(dict(event="step", tag=tag, step=i, lr_lora=.1, lr_probe=.2,
+                            pair_ids=[i], quad_ids=[i+1]))
+        log.append(dict(event="end", tag=tag))
+
+    def audit():
+        for folder, log in logs.items():
+            (folder/"events.jsonl").write_text("".join(json.dumps(e)+"\n" for e in log))
+        return analysis.audit_training(a)
+
+    assert audit()["paired_seeds"][42]["schedule_sha256"] == "matched"
+    logs[g][-2]["lr_lora"] = .2
+    with pytest.raises(AssertionError):
+        audit()

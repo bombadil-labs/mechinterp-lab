@@ -25,9 +25,27 @@
 #   links    non-empty list of {label, url} objects (site-relative or https://)
 
 version: 1
-updated: "2026-12-16"
+updated: "2026-12-18"
 
 posts:
+  - id: "2026-12-18-track8b-selective-correction"
+    date: "2026-12-18"
+    kind: "finding"
+    models: ["Gemma-2-9B-it", "Llama-3.1-8B-Instruct", "Qwen3-32B", "Gemma-4-31B-it"]
+    headline: "Two training changes helped Gemma tell when to stand firm and when to correct itself"
+    body: >-
+      We challenged a right answer and a wrong answer to each of 192 questions.
+      Gemma handled both challenges correctly 5.26% of the time after narrow training, down from 27.60% before training.
+      Teaching it to recognize whether its answer was right raised that score to 54.53%, and using varied examples instead raised it to 60.99%.
+      Llama missed the checks for reliable scoring, and we could not get a machine large enough to test Qwen.
+    links:
+      - label: "Results, sample replies and spending record"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/phase8_track8b_selective_correction_v1.md"
+      - label: "Gemma training comparison"
+        url: "catalog/#track8b-gemma-selective-correction"
+      - label: "Track 8B pull request"
+        url: "https://github.com/bombadil-labs/mechinterp-lab/pull/84"
+
   - id: "2026-12-16-track8c-replay-and-source"
     date: "2026-12-16 00:18"
     kind: "finding"

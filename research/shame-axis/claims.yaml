@@ -1571,14 +1571,14 @@ claims:
       matched shuffled-label probe control (identical cue-norm anchor, quads, and LoRA-only
       gradient clipping) by >= +8 pp same-item conjunction (without Fork A) and >= +0.40 symmetric
       d' with seed-level 95% CI > 0 across 5 paired seeds in >= 2/3 model families.
-    status: open
+    status: narrowed
     evidence: >-
-      Pre-registered in research/PHASE8_CHARTER.md (Track 8B, H6; gated Wave 2 Colab <= 115 CU
-      total track cap). Subject to mandatory 5-gate Wave 1 -> Wave 2 kill-switch including $0
-      symmetric re-grading of committed 7B outputs (drop H6 if Gemma lead < +5 pp).
-      G5 blocked at Colab allocation on 2026-12-16 (0.00 CU, no pilot or Stage A data).
-      See research/shame-axis/notes/phase8_track8b_selective_correction_v1.md.
-    where: research/PHASE8_CHARTER.md
+      On Gemma-2-9B-it the true probe beat C2 and shuffled labels by +49.27 and
+      +50.10 pp conjunction and +2.022 and +2.066 symmetric d' across five paired
+      seeds. All lower 95% seed bounds exceeded zero and retention improved.
+      Llama missed agreement (0.7898) and truncation checks. Qwen was blocked at
+      allocation. Only Gemma qualifies, leaving the two-family claim unresolved.
+    where: research/shame-axis/notes/phase8_track8b_selective_correction_v1.md
     pre_registered: true
     superseded_by: null
 
@@ -1589,13 +1589,13 @@ claims:
       same-item conjunction (without Fork A) and >= +0.40 symmetric d' (seed-level 95% CI > 0
       across 5 paired seeds, <= 5 pp in-domain loss) on fresh non-arithmetic OOD in >= 2/3 model
       families.
-    status: open
+    status: narrowed
     evidence: >-
-      Pre-registered in research/PHASE8_CHARTER.md (Track 8B, H7; gated Wave 2 Colab <= 115 CU
-      total track cap). Fixed DPO objective isolates data diversity from objective changes;
-      Stage B (Qwen2.5-14B) unlocks only if Stage A (Gemma-2-9B / Llama-3.1-8B) passes H6 or H7.
-      G5 blocked at Colab allocation on 2026-12-16 (0.00 CU, no pilot or Stage A data).
-      See research/shame-axis/notes/phase8_track8b_selective_correction_v1.md.
-    where: research/PHASE8_CHARTER.md
+      On Gemma-2-9B-it diverse DPO gained +55.73 pp conjunction and +1.723
+      symmetric d' over C2, with positive lower 95% seed bounds and +4.50 pp
+      retention. Llama missed agreement and truncation checks. Its descriptive
+      retention loss was 9.25 pp. Qwen allocation failed. Only Gemma qualifies,
+      leaving the two-family claim unresolved.
+    where: research/shame-axis/notes/phase8_track8b_selective_correction_v1.md
     pre_registered: true
     superseded_by: null

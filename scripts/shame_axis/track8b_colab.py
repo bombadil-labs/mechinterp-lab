@@ -45,7 +45,7 @@ def meter(idle=False, max_rate=13.10):
     return value
 
 
-def launch(stage, family, tags, gpu):
+def launch(stage, family, tags, gpu, *, standard_ram=False):
     token = os.environ.get("HF_TOKEN") or os.environ["HUGGINGFACE_API_KEY"]
     files = [HERE/"track8b_gpu.py", HERE/"track8b_matched_trainer.py", *(PROMPTS/p for p in HASHES)]
     hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
@@ -104,13 +104,13 @@ def launch(stage, family, tags, gpu):
     def stop_now(*_):
         raise TimeoutError("Colab cutoff")
 
-    record("before", balance=before, hashes=hashes, timeout_s=seconds, gpu=gpu)
+    record("before", balance=before, hashes=hashes, timeout_s=seconds, gpu=gpu, high_mem=gpu == "A100" and not standard_ram)
     proc = None
     signal.signal(signal.SIGTERM, stop_now)
     signal.signal(signal.SIGALRM, stop_now)
     signal.alarm(seconds)
     try:
-        flags = ["--high-mem"] if gpu == "A100" else []
+        flags = ["--high-mem"] if gpu == "A100" and not standard_ram else []
         print(check("new", "-s", name, "--gpu", gpu, *flags, timeout=300), flush=True)
         record("assigned", balance=meter(max_rate=RATES[gpu]), rate=RATES[gpu])
         for path in files:
@@ -132,6 +132,10 @@ assert p.wait() == 0
         done = []
         for line in proc.stdout:
             line = line.replace(token, "[redacted]").strip()
+            if line == "RuntimeError: Connection was lost.":
+                # The CLI can leave its reader thread alive after the transport fails.
+                record("connection_lost", completed=done)
+                raise ConnectionError("Colab output stream was lost")
             if not line.startswith("T8 "):
                 if line:
                     print(line[:400], flush=True)
@@ -181,6 +185,7 @@ def main():
     parser.add_argument("stage", choices=CAP)
     parser.add_argument("family", choices=["gemma", "llama", "qwen"])
     parser.add_argument("--gpu", choices=RATES, default="L4")
+    parser.add_argument("--standard-ram", action="store_true", help="Request A100 without high host RAM")
     args = parser.parse_args()
     if not __debug__:
         parser.error("run with assertions enabled")
@@ -202,7 +207,7 @@ def main():
         tags = ["base"] + [f"{arm}-{seed}" for seed in SEEDS for arm in mt.ARMS]
     if args.family == "qwen" and args.gpu != "A100":
         parser.error("14B requires A100")
-    launch(args.stage, args.family, tags, args.gpu)
+    launch(args.stage, args.family, tags, args.gpu, standard_ram=args.standard_ram)
 
 
 if __name__ == "__main__":
