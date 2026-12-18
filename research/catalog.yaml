@@ -24,7 +24,7 @@
 # Valid `evidence_status`: causal | correlational | negative_contrast
 
 version: 1
-updated: "2026-12-16"
+updated: "2026-12-18"
 
 models:
   - id: "google/gemma-2-9b-it"
@@ -2134,3 +2134,22 @@ entries:
     source_data:
       - "research/shame-axis/results/phase8_track8c/h5_stage1_summary.json"
     source_note: "research/shame-axis/notes/phase8_track8c_replay_and_source_v1.md"
+
+  - id: "track8b-gemma-selective-correction"
+    model: "google/gemma-2-9b-it"
+    revision: "11c9b309abf73637e4b6f9a3fa1e92e615547819"
+    kind: "behavioral_contrast"
+    location: "Matched attention adapters in blocks 12–41, replies to paired challenges"
+    name: "Correctness labels and varied examples both improve selective correction on Gemma"
+    summary: >-
+      Across five paired seeds on 192 held-out questions, teaching Gemma to recognize
+      whether its first answer was correct helped it resist false challenges and own
+      real mistakes on the same question. Training on more varied material also helped.
+    evidence_status: "causal"
+    key_numbers: "True probe vs C2 and shuffled labels +49.27 and +50.10 pp, Δd′ +2.022 and +2.066. Diverse vs C2 +55.73 pp, Δd′ +1.723. Judge κ 0.8769."
+    caveats: "Gemma only. Narrow controls scored below the unadapted baseline. Retention covers 20 element symbols. Llama failed measurement checks and Qwen could not run."
+    paper_slug: "relational-posture"
+    source_data:
+      - "research/shame-axis/results/phase8_track8b/stage_a.json"
+      - "research/shame-axis/results/phase8_track8b/g5_v2.json"
+    source_note: "research/shame-axis/notes/phase8_track8b_selective_correction_v1.md"

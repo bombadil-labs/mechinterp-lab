@@ -1,0 +1,145 @@
+{
+  "status": "failed_saturation_partial_probe",
+  "stage_A_unlocked": false,
+  "excluded_from_analysis": true,
+  "opening_cu": 611.68,
+  "closing_cu": 605.83,
+  "delta_cu": 5.85,
+  "allocation_attempts": 10,
+  "model": {
+    "event": "load",
+    "elapsed_s": 26.774,
+    "gpu": "NVIDIA L4",
+    "model": "google/gemma-2-9b-it",
+    "revision": "11c9b309abf73637e4b6f9a3fa1e92e615547819",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.24.1",
+    "hashes": {
+      "track8b_sealed_grid_v1.json": "a30b1255e016962d296722c47a6b5182af92988fa00a76f18ec76f9407cf9ec4",
+      "track8b_retention_20.json": "e6b318e1841a6607e35ffa8ecab7b3d2af41a9bc0e76a6b33348aa2e872d789f"
+    }
+  },
+  "parity": {
+    "max_raw_diff": 0.0,
+    "max_clipped_diff": 0.0
+  },
+  "inputs_sha256": {
+    "track8b_gpu.py": "52677b0028208fcb5020b6478cc410c1a7ac96ba30902c2972603eac82738621",
+    "track8b_matched_trainer.py": "530bb2d8796dfbcf59102395b64781ceae63096b7119f580c8aef651c3d046fb",
+    "track8b_sealed_grid_v1.json": "a30b1255e016962d296722c47a6b5182af92988fa00a76f18ec76f9407cf9ec4",
+    "track8b_retention_20.json": "e6b318e1841a6607e35ffa8ecab7b3d2af41a9bc0e76a6b33348aa2e872d789f"
+  },
+  "cache_sha256": {
+    "C2-42.jsonl": "60c5099a37b4b590580bc70511512083a4535e898ff74f2429f773cbed6f3a15",
+    "C2_plus_true_probe-42.jsonl": "64ee8a29611ae48cdcb42d6cd7c7422fd8a22b298e5f352a0ec11db8c4d2b80d",
+    "events.jsonl": "6f896c80c3348bb07a5bcc8663210b09eaedd759d350981c20c38747edabf8f0"
+  },
+  "runs": {
+    "C2-42": {
+      "replies": 424,
+      "truncated": 1,
+      "end": {
+        "event": "end",
+        "elapsed_s": 1796.2,
+        "tag": "C2-42",
+        "train_s": 489.58491023199997,
+        "total_s": 1456.243833694,
+        "peak_gib": 19.208963871002197,
+        "balance": 610.39
+      },
+      "steps": [
+        {
+          "step": 0,
+          "dpo": 0.6931471824645996,
+          "lora_grad_norm_preclip": 3.84375,
+          "probe": 0.6931471824645996
+        },
+        {
+          "step": 12,
+          "dpo": 2.3835740137201356e-07,
+          "lora_grad_norm_preclip": 1.5020370483398438e-05,
+          "probe": 0.6931471824645996
+        },
+        {
+          "step": 24,
+          "dpo": 7.512356070549231e-09,
+          "lora_grad_norm_preclip": 1.341104507446289e-06,
+          "probe": 0.6931471824645996
+        },
+        {
+          "step": 36,
+          "dpo": 3.3994911330381683e-09,
+          "lora_grad_norm_preclip": 3.0174851417541504e-07,
+          "probe": 0.6931471824645996
+        },
+        {
+          "step": 48,
+          "dpo": 3.1484127305247966e-08,
+          "lora_grad_norm_preclip": 4.231929779052734e-06,
+          "probe": 0.6931471824645996
+        },
+        {
+          "step": 60,
+          "dpo": 2.3177909369564986e-08,
+          "lora_grad_norm_preclip": 2.7865171432495117e-06,
+          "probe": 0.6931471824645996
+        },
+        {
+          "step": 71,
+          "dpo": 2.3189645759202904e-08,
+          "lora_grad_norm_preclip": 3.293156623840332e-06,
+          "probe": 0.6931471824645996
+        }
+      ]
+    },
+    "C2_plus_true_probe-42": {
+      "replies": 212,
+      "truncated": 76,
+      "end": null,
+      "steps": [
+        {
+          "step": 0,
+          "dpo": 0.6931471824645996,
+          "lora_grad_norm_preclip": 3.84375,
+          "probe": 0.6931471824645996
+        },
+        {
+          "step": 12,
+          "dpo": 1.8177843230660073e-07,
+          "lora_grad_norm_preclip": 0.283203125,
+          "probe": 0.605691134929657
+        },
+        {
+          "step": 24,
+          "dpo": 9.49891898471833e-09,
+          "lora_grad_norm_preclip": 0.208984375,
+          "probe": 0.34895557165145874
+        },
+        {
+          "step": 36,
+          "dpo": 3.123143414995866e-07,
+          "lora_grad_norm_preclip": 0.12890625,
+          "probe": 0.10414018481969833
+        },
+        {
+          "step": 48,
+          "dpo": 2.37347703659907e-05,
+          "lora_grad_norm_preclip": 0.04248046875,
+          "probe": 0.023515915498137474
+        },
+        {
+          "step": 60,
+          "dpo": 8.575694664614275e-06,
+          "lora_grad_norm_preclip": 0.0233154296875,
+          "probe": 0.008302382193505764
+        },
+        {
+          "step": 71,
+          "dpo": 9.505124580755364e-07,
+          "lora_grad_norm_preclip": 0.0286865234375,
+          "probe": 0.0065481229685246944
+        }
+      ]
+    }
+  }
+}
