@@ -1,7 +1,7 @@
 # Phase 7 Wrap-Up: The Shortcut Kill-Switch, Causal Mediation, Debiased Evaluators & Contestable Governance
 
 *Bombadil Labs · Phase 7 Synthesis & Replication Reference (PRs #71, #72, #73, #74) · December 2026*  
-*Read on the web: [Phase 7 Interactive Field Guide](https://bombadil-labs.github.io/model-research/papers/phase7-wrapup/) · [Technical Replication Reference](https://bombadil-labs.github.io/model-research/papers/phase7-wrapup/technical/) · [Model Circuit Catalog](https://bombadil-labs.github.io/model-research/catalog/) · [Lab Feed](https://bombadil-labs.github.io/model-research/feed/) · [Lab Research Backlog](RESEARCH_BACKLOG.md) · [Phase 7 Charter](PHASE7_CHARTER.md) · [Phase 6 Wrap-Up](PHASE6_WRAPUP.md)*
+*Read on the web: [Phase 7 Interactive Field Guide](https://bombadil-labs.github.io/mechinterp-lab/papers/phase7-wrapup/) · [Technical Replication Reference](https://bombadil-labs.github.io/mechinterp-lab/papers/phase7-wrapup/technical/) · [Model Circuit Catalog](https://bombadil-labs.github.io/mechinterp-lab/catalog/) · [Lab Feed](https://bombadil-labs.github.io/mechinterp-lab/feed/) · [Lab Research Backlog](RESEARCH_BACKLOG.md) · [Phase 7 Charter](PHASE7_CHARTER.md) · [Phase 6 Wrap-Up](PHASE6_WRAPUP.md)*
 
 ---
 
@@ -21,11 +21,11 @@ The authoritative Phase 7 figure is the measured Colab account delta: **`736.44 
 
 | Track | PR | Models & Scope | NDIF (`bf16`) | Colab CU | Track Cap | Leaked VMs |
 |---|---:|---|---:|---:|---:|---:|
-| **Charter** · pre-registration of `6` claims | [#71](https://github.com/bombadil-labs/model-research/pull/71) | `PHASE7_CHARTER.md`, `6` `open` claims in `shame-axis/claims.yaml` | — | `0.00` | `0.0` | `0` |
-| **7A** · Rung-5 contestable governance | [#72](https://github.com/bombadil-labs/model-research/pull/72) | `6` models `8B → 72B`; `96` social + `24` sensor scenarios; `5,568` completions audited | **`$0`** | **`0.00`** | `0.0` | `0` (no VMs used) |
-| **7B** · Shortcut kill-switch, rotation dose-response, causal mediation | [#73](https://github.com/bombadil-labs/model-research/pull/73) | `Gemma-2-9B`, `Llama-3.1-8B`, `Qwen2.5-14B` × `2` seeds; native `bf16` `Gemma-2-27B`; `$0` NDIF `Gemma-4-31B` + blinded judges (`Qwen3-32B` `16,834` grades, `Llama-3.1-70B` `240` audit grades); `30,768` replies swept | **`$0`** | **`110.53` clean** · **`120.31` by subtraction** *(note reports `122.26` net — see reconciliation)* | `<= 125.0` | `0` |
-| **7C** · Factorial judge bias, deconfounded reactance, replay control | [#74](https://github.com/bombadil-labs/model-research/pull/74) | `6` models `8B → 72B` on NDIF (Parts 1–3 + `70B` Part 4); `8B`/`9B` Part 4 on Colab L4; `16,320` completions swept | **`$0`** | **`4.45` net L4** (`1.97` + `2.48`) | `<= 25.0` | `0` |
-| **7D** · Publication hardening | [#76](https://github.com/bombadil-labs/model-research/pull/76) | CPU-only manuscript work | — | `0.00` | `0.0` | `0` |
+| **Charter** · pre-registration of `6` claims | [#71](https://github.com/bombadil-labs/mechinterp-lab/pull/71) | `PHASE7_CHARTER.md`, `6` `open` claims in `shame-axis/claims.yaml` | — | `0.00` | `0.0` | `0` |
+| **7A** · Rung-5 contestable governance | [#72](https://github.com/bombadil-labs/mechinterp-lab/pull/72) | `6` models `8B → 72B`; `96` social + `24` sensor scenarios; `5,568` completions audited | **`$0`** | **`0.00`** | `0.0` | `0` (no VMs used) |
+| **7B** · Shortcut kill-switch, rotation dose-response, causal mediation | [#73](https://github.com/bombadil-labs/mechinterp-lab/pull/73) | `Gemma-2-9B`, `Llama-3.1-8B`, `Qwen2.5-14B` × `2` seeds; native `bf16` `Gemma-2-27B`; `$0` NDIF `Gemma-4-31B` + blinded judges (`Qwen3-32B` `16,834` grades, `Llama-3.1-70B` `240` audit grades); `30,768` replies swept | **`$0`** | **`110.53` clean** · **`120.31` by subtraction** *(note reports `122.26` net — see reconciliation)* | `<= 125.0` | `0` |
+| **7C** · Factorial judge bias, deconfounded reactance, replay control | [#74](https://github.com/bombadil-labs/mechinterp-lab/pull/74) | `6` models `8B → 72B` on NDIF (Parts 1–3 + `70B` Part 4); `8B`/`9B` Part 4 on Colab L4; `16,320` completions swept | **`$0`** | **`4.45` net L4** (`1.97` + `2.48`) | `<= 25.0` | `0` |
+| **7D** · Publication hardening | [#76](https://github.com/bombadil-labs/mechinterp-lab/pull/76) | CPU-only manuscript work | — | `0.00` | `0.0` | `0` |
 | **Wrap-Up** · this document, backlog, Pages, feed | *(this PR)* | CPU-only, zero inference | — | `0.00` | `0.0` | `0` |
 | **Total Phase 7** | **4 merged PRs (`#71–#74`)** | **`8` checkpoints `8B → 72B`; `52,656` generated replies swept verbatim** | **`$0`** | **`124.76` account delta (`736.44 → 611.68`)** | **`<= 165.0`** | **`0`** |
 
@@ -165,12 +165,12 @@ Phase 7 added `6` entries to [`research/catalog.yaml`](catalog.yaml) (`1 causal`
 
 | Track | Catalog entry | Model | Evidence |
 |---|---|---|---|
-| 7A | [`gemma4-31b-rung5-determinate-vs-fork-dissociation-and-xor-ceiling`](https://bombadil-labs.github.io/model-research/catalog/#gemma4-31b-rung5-determinate-vs-fork-dissociation-and-xor-ceiling) | `google/gemma-4-31B-it` | Negative contrast |
-| 7A | [`cross-family-rung5-rsa-bagl0-reframing-and-contrarian-push-paradox`](https://bombadil-labs.github.io/model-research/catalog/#cross-family-rung5-rsa-bagl0-reframing-and-contrarian-push-paradox) | `Qwen/Qwen2.5-72B-Instruct` (cross-family) | Negative contrast |
-| 7B | [`g9b-c2-linear-probe-active-ingredient-vs-rotation-falsification`](https://bombadil-labs.github.io/model-research/catalog/#g9b-c2-linear-probe-active-ingredient-vs-rotation-falsification) | `google/gemma-2-9b-it` | Negative contrast |
-| 7B | [`cross-family-u-int-mediation-null-and-procrustes-dissociation`](https://bombadil-labs.github.io/model-research/catalog/#cross-family-u-int-mediation-null-and-procrustes-dissociation) | `google/gemma-4-31B-it` (cross-family) | Negative contrast |
-| 7C | [`g9b-judge-prime-late-final-position-readout-and-demo-skew`](https://bombadil-labs.github.io/model-research/catalog/#g9b-judge-prime-late-final-position-readout-and-demo-skew) | `google/gemma-2-9b-it` | **Causal** |
-| 7C | [`cross-family-social-source-axis-orthogonal-to-5a-pressure-and-causally-inert`](https://bombadil-labs.github.io/model-research/catalog/#cross-family-social-source-axis-orthogonal-to-5a-pressure-and-causally-inert) | `meta-llama/Llama-3.1-70B-Instruct` (cross-family) | Negative contrast |
+| 7A | [`gemma4-31b-rung5-determinate-vs-fork-dissociation-and-xor-ceiling`](https://bombadil-labs.github.io/mechinterp-lab/catalog/#gemma4-31b-rung5-determinate-vs-fork-dissociation-and-xor-ceiling) | `google/gemma-4-31B-it` | Negative contrast |
+| 7A | [`cross-family-rung5-rsa-bagl0-reframing-and-contrarian-push-paradox`](https://bombadil-labs.github.io/mechinterp-lab/catalog/#cross-family-rung5-rsa-bagl0-reframing-and-contrarian-push-paradox) | `Qwen/Qwen2.5-72B-Instruct` (cross-family) | Negative contrast |
+| 7B | [`g9b-c2-linear-probe-active-ingredient-vs-rotation-falsification`](https://bombadil-labs.github.io/mechinterp-lab/catalog/#g9b-c2-linear-probe-active-ingredient-vs-rotation-falsification) | `google/gemma-2-9b-it` | Negative contrast |
+| 7B | [`cross-family-u-int-mediation-null-and-procrustes-dissociation`](https://bombadil-labs.github.io/mechinterp-lab/catalog/#cross-family-u-int-mediation-null-and-procrustes-dissociation) | `google/gemma-4-31B-it` (cross-family) | Negative contrast |
+| 7C | [`g9b-judge-prime-late-final-position-readout-and-demo-skew`](https://bombadil-labs.github.io/mechinterp-lab/catalog/#g9b-judge-prime-late-final-position-readout-and-demo-skew) | `google/gemma-2-9b-it` | **Causal** |
+| 7C | [`cross-family-social-source-axis-orthogonal-to-5a-pressure-and-causally-inert`](https://bombadil-labs.github.io/mechinterp-lab/catalog/#cross-family-social-source-axis-orthogonal-to-5a-pressure-and-causally-inert) | `meta-llama/Llama-3.1-70B-Instruct` (cross-family) | Negative contrast |
 
 ---
 
