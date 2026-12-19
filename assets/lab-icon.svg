@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img"><title>Bombadil Labs · MechInterp</title>
+<defs><linearGradient id="field" x2=".8" y2="1"><stop stop-color="#8358a3"/><stop offset="1" stop-color="#503576"/></linearGradient></defs>
+<circle cx="128" cy="128" r="128" fill="url(#field)"/><circle cx="128" cy="128" r="116" stroke="#fffbeb" stroke-width="11" fill="none"/>
+<g stroke-linecap="round" stroke-linejoin="round"><path d="M46 130H72L98 74L136 186L164 94L185 130H210" fill="none" stroke="#fffbeb" stroke-width="17"/><circle cx="98" cy="74" r="18" fill="#f5bd57"/></g></svg>

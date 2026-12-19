@@ -132,6 +132,10 @@ a:hover { color: var(--accent); }
   flex-wrap: wrap;
 }
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
   font-family: 'Newsreader', Georgia, serif;
   font-size: 20px;
   font-weight: 600;

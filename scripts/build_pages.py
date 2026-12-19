@@ -66,6 +66,7 @@ def shell(title: str, desc: str, body: str, depth: int) -> str:
 <meta name="description" content="{E(desc)}">
 <meta property="og:title" content="{E(title)}">
 <meta property="og:description" content="{E(desc)}">
+<link rel="icon" type="image/svg+xml" href="{up}assets/lab-icon.svg">
 <link rel="stylesheet" href="{up}{CSS_HREF}">
 {THEME_JS}
 </head>
@@ -108,7 +109,7 @@ def chrome(here: str, depth: int, active: str = "") -> str:
     cls_ledgers = ' class="nav-active"' if active in ("ledgers", "shame-axis", "narrative") else ""
     ledgers_href = "#ledgers" if depth == 0 else f"{up}index.html#ledgers"
     return f"""<div class="masthead-wrap"><div class="wrap"><nav class="chrome" aria-label="Primary">
-  <a class="brand" href="{up}index.html">MechInterp Lab</a>
+  <a class="brand" href="{up}index.html"><img src="{up}assets/lab-seal.svg" alt="" width="36" height="36">MechInterp Lab</a>
   {crumb}
   <span class="nav-spacer"></span>
   <span class="nav-group">
@@ -1187,6 +1188,8 @@ def main() -> int:
     CSS_HREF = f"assets/site.{digest}.css"
     for stale in (out / "assets").glob("site*.css"):
         stale.unlink()
+    for mark in ("lab-seal.svg", "lab-icon.svg"):
+        (out / "assets" / mark).write_bytes((ROOT / "assets" / mark).read_bytes())
     (out / CSS_HREF).write_text(sheet)
     (out / ".nojekyll").write_text("")
 
