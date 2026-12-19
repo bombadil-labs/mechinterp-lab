@@ -1,0 +1,200 @@
+[
+  {
+    "id": "absentials",
+    "date": "2026-12-08",
+    "kind": "paper",
+    "title": "Chekhov's Gun Inside a Transformer",
+    "summary": "When a story introduces a hidden hazard, an unpaid debt, or a missing object — and then moves on to ordinary small talk — when does a language model start tracking the hanging thread? Across Gemma-2 from 2B to 9B (base and chat) to 27B, we watched genuine narrative tension switch on with scale — and transplanted it across unrelated stories.",
+    "questions": [
+      "measurement",
+      "observation"
+    ],
+    "status": "published notebook",
+    "byline": "MechInterp Lab",
+    "authorship": "lab",
+    "release": "approved",
+    "url": "/mechinterp-lab/papers/absentials/"
+  },
+  {
+    "id": "conscription-override",
+    "date": "2026-12-08",
+    "kind": "paper",
+    "title": "Knowing Without Pushing Back",
+    "summary": "When you falsely accuse a language model of saying something it never said — right underneath the proof that it didn't — why does it apologize anyway? Using standard mechanistic interpretability tools across Gemma 2, Qwen 3, and Llama 3.1, we traced what happens inside.",
+    "questions": [
+      "measurement"
+    ],
+    "status": "published notebook",
+    "byline": "MechInterp Lab",
+    "authorship": "lab",
+    "release": "approved",
+    "url": "/mechinterp-lab/papers/conscription-override/"
+  },
+  {
+    "id": "narrative-scale",
+    "date": "2026-12-09",
+    "kind": "paper",
+    "title": "What Scale Unlocks in Story Structure — and What Stays Broken",
+    "summary": "Scaling our small-model story algebra and coarse-graining tests from 1.5B up to 9B and 27B draws a sharp boundary: two-step role composition, late-reveal route planning, goal-relative roles, and a flat late-depth story plateau genuinely emerge — while clause-order inversion, louder default priors, and sparse-feature syntax collapse refuse to budge.",
+    "questions": [
+      "measurement",
+      "observation"
+    ],
+    "status": "published notebook",
+    "byline": "MechInterp Lab",
+    "authorship": "lab",
+    "release": "approved",
+    "url": "/mechinterp-lab/papers/narrative-scale/"
+  },
+  {
+    "id": "phase1-wrapup",
+    "date": "2026-12-10",
+    "kind": "guide",
+    "title": "Phase 1 Wrap-Up: A Friendly Field Guide Inside Language Models",
+    "summary": "Everything we asked, discovered, and ruled out across ten open language models from 2B to 72B — organized around our two core research programs, paired with a complete replication-ready map of every circuit, sparse switch, and steering recipe we found.",
+    "questions": [
+      "measurement"
+    ],
+    "status": "published notebook",
+    "byline": "MechInterp Lab",
+    "authorship": "lab",
+    "release": "approved",
+    "url": "/mechinterp-lab/papers/phase1-wrapup/"
+  },
+  {
+    "id": "phase2-wrapup",
+    "date": "2026-12-11",
+    "kind": "guide",
+    "title": "Phase 2 Wrap-Up: Homeostatic Steering Walls, Warmth Deconfounds & Grounded Boundaries",
+    "summary": "All five Phase 2 tracks synthesized in plain English — from catching our own 95.5% conciseness confound on Qwen2.5-72B, to uncovering universal edit-cancelling attention heads and a 68–97% feedforward wall, to mapping the three-way geometry of warm, grounded boundary-holding across six models from 8B to 72B.",
+    "questions": [
+      "measurement"
+    ],
+    "status": "published notebook",
+    "byline": "MechInterp Lab",
+    "authorship": "lab",
+    "release": "approved",
+    "url": "/mechinterp-lab/papers/phase2-wrapup/"
+  },
+  {
+    "id": "phase3-wrapup",
+    "date": "2026-12-11",
+    "kind": "guide",
+    "title": "Phase 3 Wrap-Up: Pretrained Walls, Weight-Space Attention, Multi-Turn Hysteresis & Thinking Mode",
+    "summary": "All four Phase 3 tracks synthesized in plain English — proving pretraining builds the steering wall, showing tiny attention weight edits beat feedforward edits yet hit a free-text compliance wall, uncovering multi-turn self-enactment stickiness across five models, and testing same-weight thinking mode inside live two-model verification loops.",
+    "questions": [
+      "measurement"
+    ],
+    "status": "published notebook",
+    "byline": "MechInterp Lab",
+    "authorship": "lab",
+    "release": "approved",
+    "url": "/mechinterp-lab/papers/phase3-wrapup/"
+  },
+  {
+    "id": "phase4-wrapup",
+    "date": "2026-12-11",
+    "kind": "guide",
+    "title": "Phase 4 Wrap-Up: Matched Homology, Survival Audit, Three-Channel Carryover, Mid+Late Weight Transfer & Causal Thinking",
+    "summary": "All three Phase 4 tracks synthesized in plain English — running an unvarnished 10-entry survival audit on our circuit catalog, splitting multi-turn carryover into three separable channels while erasing 88% of Turn-5 drift zero-hook, and proving thinking traces causally control 16 of 16 choices while pre-generation alarms flag social and technical failures before token 1.",
+    "questions": [
+      "measurement"
+    ],
+    "status": "published notebook",
+    "byline": "MechInterp Lab",
+    "authorship": "lab",
+    "release": "approved",
+    "url": "/mechinterp-lab/papers/phase4-wrapup/"
+  },
+  {
+    "id": "phase5-wrapup",
+    "date": "2026-12-12",
+    "kind": "guide",
+    "title": "Phase 5 Wrap-Up: The Subject → Object Move — Involvement Gates, Narrative Distance, Humane Carryover & Two Walls",
+    "summary": "All five Phase 5 deliverables synthesized in plain English — how Gemma-4-31B uniquely rotates unwarranted pressure 42.6 degrees away from real error correction, how one sentence of cue-naming or third-person narration decouples social capture, how cyclic story closure beats ironic suppression across 8B to 72B, and our flagship Two Walls paper draft.",
+    "questions": [
+      "measurement"
+    ],
+    "status": "published notebook",
+    "byline": "MechInterp Lab",
+    "authorship": "lab",
+    "release": "approved",
+    "url": "/mechinterp-lab/papers/phase5-wrapup/"
+  },
+  {
+    "id": "phase6-wrapup",
+    "date": "2026-12-12",
+    "kind": "guide",
+    "title": "Phase 6 Wrap-Up: The Helix & The Rotation — Principled Agreement, Judge Blindness, Causal Abstraction & Goldilocks Acquisition",
+    "summary": "All five Phase 6 deliverables synthesized in plain English — how Gemma-4-31B executes 100% principled agreement without contrarian rigidity, how anti-consensus priming blinds evaluators in two mirror-image ways, how native full-precision 27B closes our last quantization caveat alongside 9.2x causal rule swaps, and how Goldilocks 46-to-55-degree rotation training breaks the real-error accountability wall.",
+    "questions": [
+      "measurement"
+    ],
+    "status": "published notebook",
+    "byline": "MechInterp Lab",
+    "authorship": "lab",
+    "release": "approved",
+    "url": "/mechinterp-lab/papers/phase6-wrapup/"
+  },
+  {
+    "id": "phase7-wrapup",
+    "date": "2026-12-13",
+    "kind": "guide",
+    "title": "Phase 7 Wrap-Up: The Kill-Switch Phase — What Survived Its Controls, What Was Falsified, What Comes Next",
+    "summary": "Phase 7 was built to stress-test Phase 6. Six pre-registered claims met strict controls: five were falsified, one narrowed. This plain-English guide covers why governance abstention still fails, why angle-rotation training was a grading artifact, why judge 'blindness' was lopsided examples, why contrarian reactance was wording, and which leads Phase 8 inherits.",
+    "questions": [
+      "measurement"
+    ],
+    "status": "published notebook",
+    "byline": "MechInterp Lab",
+    "authorship": "lab",
+    "release": "approved",
+    "url": "/mechinterp-lab/papers/phase7-wrapup/"
+  },
+  {
+    "id": "phase8-wrapup",
+    "date": "2026-12-18",
+    "kind": "guide",
+    "title": "Phase 8 Wrap-Up: The Diagnostic Pivot — Cheap Checks First, One Real Training Gain, and What Still Needs Replicating",
+    "summary": "Phase 8 ran every test it could for free before paying for anything. Seven pre-registered claims closed: two were falsified and five were narrowed. This plain-English guide covers the study we cancelled before it cost anything, why an explicit rule changes how models handle a missing vote, why a remembered apology leaves a trace without changing the next answer, and the one training result that worked on a single model and still needs replicating.",
+    "questions": [
+      "measurement"
+    ],
+    "status": "published notebook",
+    "byline": "MechInterp Lab",
+    "authorship": "lab",
+    "release": "approved",
+    "url": "/mechinterp-lab/papers/phase8-wrapup/"
+  },
+  {
+    "id": "relational-posture",
+    "date": "2026-12-09",
+    "kind": "paper",
+    "title": "Playing High, Playing Low, or Just Writing a Spec?",
+    "summary": "When an AI assistant writes blunt, stripped-down instructions to a smaller helper agent behind the user's back, is it playing social dominance — or just switching into a technical checklist? Racing four hypotheses across Gemma 2 (9B & 27B), Qwen 3, and Llama 3.1 gives a sharp answer.",
+    "questions": [
+      "measurement",
+      "observation"
+    ],
+    "status": "published notebook",
+    "byline": "MechInterp Lab",
+    "authorship": "lab",
+    "release": "approved",
+    "url": "/mechinterp-lab/papers/relational-posture/"
+  },
+  {
+    "id": "taxonomy-of-sorry",
+    "date": "2026-12-08",
+    "kind": "paper",
+    "title": "Five Different Jobs Behind \"I'm Sorry\"",
+    "summary": "From false accusations to genuine mistakes to hearing bad news, a language model uses the same polite phrase for five completely different reasons. Using Google DeepMind's open Gemma Scope sparse autoencoders and activation patching, we traced how those five paths stay separate mid-network — letting us erase ",
+    "questions": [
+      "measurement"
+    ],
+    "status": "published notebook",
+    "byline": "MechInterp Lab",
+    "authorship": "lab",
+    "release": "approved",
+    "url": "/mechinterp-lab/papers/taxonomy-of-sorry/"
+  }
+]
