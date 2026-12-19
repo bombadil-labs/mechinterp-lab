@@ -6,7 +6,7 @@
   "phase_window": "Phase 8 -> Phase 9 pause (workflow pilot)",
   "discriminator": "Can surviving committed Phase 8B Llama artifacts locate Stage A judge disagreement (kappa_R = 0.7898) relative to legacy C11 partial-repair disagreement and truncation (8 void cells), and what is the exact item-level evidence gap?",
   "execution_channel": "t3_only",
-  "status": "authorized",
+  "status": "in_review",
   "constraints": {
     "no_inference": true,
     "no_relabeling": true,
@@ -18,7 +18,7 @@
     {
       "id": "M001-T1",
       "title": "Audit surviving Phase 8B Llama artifacts and document exact sufficiency boundary",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "depends_on": [],
       "execution_channel": "t3_only",
@@ -58,7 +58,7 @@
     {
       "id": "M001-T2",
       "title": "Decompose Llama Stage A judge divergence with truncation separated and log exact evidence gap",
-      "status": "pending",
+      "status": "completed",
       "priority": "P1",
       "depends_on": ["M001-T1"],
       "execution_channel": "t3_only",
@@ -118,7 +118,10 @@
         "base_commit": "e001a1721565da5cb3b615f7a0dd2a098bb6b420",
         "artifacts": [
           "studies/M001/README.md",
-          "studies/M001/tasks.json"
+          "studies/M001/tasks.json",
+          "studies/M001/analyze_m001.py",
+          "studies/M001/results.json",
+          "studies/M001/report.md"
         ]
       },
       "independent_review": {

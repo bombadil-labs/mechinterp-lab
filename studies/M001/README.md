@@ -1,9 +1,17 @@
 # Study M001 · Phase 8B Llama Stage A Judge Disagreement vs. Legacy C11 Pattern
 
 - **Program:** `shame-axis` (Phase 8B follow-up diagnostic; dry run of MechInterp Lab's `M`-series workflow)
-- **Status:** `authorized` (`0 CU`, offline committed artifacts only — no inference, no relabeling, no new claims)
+- **Status:** `in_review`, awaiting independent Claude review (`0 CU`, offline committed artifacts only — no inference, no relabeling, no new claims)
 - **Primary discriminator:** Using only surviving committed Phase 8B Llama artifacts on `main` (`research/shame-axis/results/phase8_track8b/stage_a.json`, `summary.json`, and `research/shame-axis/notes/phase8_track8b_judge_cal_v2.md`), can we locate where Stage A Llama cross-judge disagreement (`κ_R = 0.7898`) sits relative to the legacy Track 7B C11 partial-repair pattern and relative to truncation (`61` truncated replies, `8` void cells), and where do committed artifacts end in a precise evidence gap?
 - **Author / Reviewer split:** Author `codex` (`gpt-6.3-astra`) → Independent reviewer `claude` (`claude-fable-5-2`) on the exact result commit.
+
+## Findings awaiting review
+
+At least **407 of 464** distinct sealed Llama disagreements had no truncated occurrence. Only 57 of the 61 truncations were sealed. Eight cells exceeded 2%, while 19 more had some truncation below the cutoff. Gemma-2 had zero truncations and κ_R 0.8769 versus Llama’s 0.7898.
+
+The Gemma judge’s largest mean advantage over Qwen on Llama occurred in the diverse arm (+14.688 percentage points on conjunction). The signed H gap was smaller than the FA gap in C2 and true probe, as in legacy G1, and larger in shuffled and diverse. The surviving endpoints identify the difference between these gaps. They cannot establish whether C11 partial repairs account for the lower κ.
+
+Read the [report](report.md) and [machine-readable results](results.json). Reproduce with `python3 studies/M001/analyze_m001.py` from the repository root using the [standard-library script](analyze_m001.py). M001-T1 and M001-T2 are complete. M001-T3 remains pending on the exact result commit.
 
 ## Scope boundaries & stop tests
 
