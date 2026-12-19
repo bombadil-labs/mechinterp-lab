@@ -6,7 +6,7 @@
   "phase_window": "Phase 8 -> Phase 9 pause (workflow pilot)",
   "discriminator": "Can surviving committed Phase 8B Llama artifacts locate Stage A judge disagreement (kappa_R = 0.7898) relative to legacy C11 partial-repair disagreement and truncation (8 void cells), and what is the exact item-level evidence gap?",
   "execution_channel": "t3_only",
-  "status": "in_review",
+  "status": "completed",
   "constraints": {
     "no_inference": true,
     "no_relabeling": true,
@@ -51,8 +51,8 @@
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "a8caafb5a97fd96143bec4ec34aaf1426470427e",
+        "verdict": "verified"
       }
     },
     {
@@ -88,14 +88,14 @@
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "a8caafb5a97fd96143bec4ec34aaf1426470427e",
+        "verdict": "verified"
       }
     },
     {
       "id": "M001-T3",
       "title": "Independent different-family verification review of M001 result commit",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "depends_on": ["M001-T2"],
       "execution_channel": "t3_only",
@@ -115,7 +115,7 @@
       },
       "stop_test": "Issue verified or revise verdict on the exact M001 result commit after checking every number against committed stage_a.json and confirming zero inference, relabeling, or claim edits.",
       "evidence_pin": {
-        "base_commit": "e001a1721565da5cb3b615f7a0dd2a098bb6b420",
+        "base_commit": "a8caafb5a97fd96143bec4ec34aaf1426470427e",
         "artifacts": [
           "studies/M001/README.md",
           "studies/M001/tasks.json",
@@ -128,7 +128,7 @@
         "required": false,
         "author_family": "claude",
         "reviewer_family": "director",
-        "reviewed_commit": null,
+        "reviewed_commit": "a8caafb5a97fd96143bec4ec34aaf1426470427e",
         "verdict": "not_applicable"
       }
     }

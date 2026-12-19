@@ -2,7 +2,7 @@
 
 **Truncation can account for only a minority of the disagreements. The legacy C11 explanation remains unresolved.** Of 464 distinct sealed Llama replies on which the judges differed, at least **407** had no truncated occurrence. The largest directional gap was in the diverse arm. Its direction differs from the legacy pattern, but a gap between two rates cannot locate the disagreements that lowered κ.
 
-This is a descriptive audit of committed data at `8f02d59` (0 CU). The original 0.80 agreement gate, void decisions and claim verdicts stand. Independent Claude review is pending.
+This is a descriptive audit of committed data at `8f02d59` (0 CU). The original 0.80 agreement gate, void decisions and claim verdicts stand. Independent different-family review (`claude-fable-5-2`) verified the result commit `a8caafb5a97fd96143bec4ec34aaf1426470427e`; this revision incorporates the reviewer's wording and export-schema notes without altering `analyze_m001.py` or `results.json`.
 
 ## What survives
 
@@ -15,7 +15,7 @@ Each policy produced 21 × 424 = 8,904 replies. The [analysis](../../scripts/sha
 | Llama-3.1-8B-Instruct | 4,986 | 0.7898 | 464 | 57 / 4 | 8 |
 | Gemma-2-9B-it | 4,110 | 0.8769 | 224 | 0 / 0 | 0 |
 
-¹ **Derived from full precision.** For binary R on n keys with positive counts a and b and d disagreements, Cohen's κ satisfies `1 − κ = nd / [n(a+b) − 2ab]`. [The script](analyze_m001.py) enumerates integer possibilities within 10⁻¹² of the stored κ, requiring `|a−b| ≤ d ≤ min(a+b, 2n−a−b)` and even `a+b−d`. All solutions agree on d and on |a−b| (212 Llama, 30 Gemma). Rounded κ alone would lose information. At most 57 Llama keys can have any truncated sealed occurrence, leaving **464 − 57 = 407** or more disagreements elsewhere. This bound cannot determine whether excluding truncations would clear 0.80.
+¹ **Derived from full precision.** For binary R on n keys with positive counts a and b and d disagreements, Cohen's κ satisfies `1 − κ = nd / [n(a+b) − 2ab]`. [The script](analyze_m001.py) enumerates integer possibilities within 10⁻¹² of the stored κ, requiring `|a−b| ≤ d ≤ min(a+b, 2n−a−b)` and even `a+b−d`. All solutions agree on d and on |a−b| (212 Llama, 30 Gemma). Rounded κ alone would lose information. At most 57 Llama keys can have any truncated sealed occurrence, leaving **464 − 57 = 407** or more disagreements elsewhere. This bound cannot determine whether excluding truncations would clear 0.80 (clearing 0.80 would require at least 26 of the ≤57 truncated keys—≥46%, versus 9.3% pooled—to be disagreements).
 
 ## Truncation and eligibility
 
@@ -47,16 +47,16 @@ C11 had **lower agreement but a smaller net shift**. ΔH was +1.84 versus ΔFA +
 
 **Stage A stores conjunction and d′.** Write x and y for correct counts in the two conditions and c for the count correct in both. The log-linear correction gives `d′ = z(x) + z(y)` where `z(i) = Φ⁻¹((i+0.5)/193)`. Enumerating integers with `min(x,y) ≥ c` and `x+y−c ≤ 192` at tolerance 10⁻¹² yields a unique **sum** for every published judge score. Swapping x and y preserves both endpoints. We can therefore compute R = (x+y)/384 and **ΔH − ΔFA = 2ΔR** for balanced runs. We generally cannot label the two counts by condition.
 
-| Stage A arm, five seeds each | Llama Δconjunction | Mean absolute gap¹ | Llama Δd′ | Llama ΔR | Llama ΔH − ΔFA | Gemma-2 ΔR |
+| Stage A arm, five seeds each | Llama Δconjunction | Mean absolute gap² | Llama Δd′ | Llama ΔR | Llama ΔH − ΔFA | Gemma-2 ΔR |
 |---|---:|---:|---:|---:|---:|---:|
 | C2 | −0.521 | 1.771 | +0.222 | −0.052 | −0.104 | −1.354 |
 | True probe | −1.146 | 1.146 | −0.307 | −1.250 | −2.500 | −2.344 |
 | Shuffled probe | +0.417 | 1.875 | +0.346 | +0.625 | +1.250 | −1.406 |
 | Diverse | +14.688 | 14.688 | +0.584 | +8.542 | +17.083 | +3.073 |
 
-¹ Absolute conjunction gap taken before averaging. Each run counts equally here, unlike the deduplicated κ pool.
+² Absolute conjunction gap taken before averaging. Each run counts equally here, unlike the deduplicated κ pool.
 
-C2 and true probe retain the legacy ordering of the **signed** gaps. Shuffled and diverse reverse it. For diverse seed 512, the unordered correct counts are {127, 130} for Qwen and {142, 151} for Gemma. Even without assigning conditions, ΔH lies between +6.25 and +12.50 and ΔFA between −12.50 and −6.25. This run has one sealed C11 truncation and no void.
+Across individual seeds, only **true probe** (all five seeds negative, Δ(x+y) from −3 to −7) and **diverse** (all five seeds strongly positive, Δ(x+y) from +26 to +42) have a consistent sign; **C2** (−3, +6, −4, 0, 0; net −1 graded reply in 1,920) and **shuffled** (+1, +6, −3, +7, +1) are mixed/near zero across seeds. Within any single run all keys are distinct, so |Δ(x+y)| bounds at least 164 disagreeing occurrences across the five diverse runs (at most 16 truncated) and a strict floor of 42 distinct disagreeing keys from the largest single run. For diverse seed 512, the unordered correct counts are {127, 130} for Qwen and {142, 151} for Gemma. Even without assigning conditions, ΔH lies between +6.25 and +12.50 and ΔFA between −12.50 and −6.25. This run has one sealed C11 truncation and no void.
 
 | Adapted Llama runs by sealed status | Runs | Mean Δconjunction | Mean Δd′ | Mean ΔR |
 |---|---:|---:|---:|---:|
@@ -70,4 +70,4 @@ The two clean runs are both C2 (256 and 999). The middle row includes the four r
 
 The ignored `cache/track8b/` held raw replies, events and both judge caches. Hashes cannot join the surviving aggregates to individual keys. The record lacks the labeled confusion table, exact disagreement overlap with truncation, per-condition, arm, seed or filtered κ, and evidence identifying partial repairs on Stage A items.
 
-For future runs, export one compact JSONL row per occurrence, including duplicates and void cells. Keep `model, arm, seed, eval_split, item_id, condition, reply_key, judge_a, judge_b, truncated, finish_reason`. Use null for the base seed. Each judge stores R and the three rubric bits, with null for parse failure. Pin judge order, revisions and rubric once. Filtering occurrences before deduplicating by the original key preserves both analyses without storing prose.
+For future runs, export one compact JSONL row per occurrence, including duplicates and void cells, and pin its SHA-256 digest in `summary.json`. Keep `model, arm, seed, eval_split, item_id, condition, reply_key, judges, n_tokens, truncated, finish_reason`, where `seed` is `null` for base and `judges` is keyed by canonical judge ID (not positional `judge_a`/`judge_b`, so reordering cannot silently flip signs). Each judge entry stores R and the three rubric bits (with `null` on parse failure); `n_tokens` keeps the validator's `truncated == (n_tokens == 1024)` invariant checkable. Pin judge revisions and rubric once. Filtering occurrences before deduplicating by the original key preserves both analyses without bloating the repo with prose, though qualitative reading of partial repairs still requires retaining the raw reply files in durable storage.
