@@ -13,7 +13,7 @@ MechInterp Lab (`bombadil-labs/mechinterp-lab`, historical local directory `mode
 
 | ID | Status | Primary discriminator / next check | Cost est. / Auth |
 |---|---|---|---|
-| [M001](studies/M001/README.md) | `authorized` (`0 CU` dry run) | From committed Phase 8B Llama artifacts only (`stage_a.json`, `summary.json`), locate whether Stage A judge disagreement (`κ_R = 0.7898`) tracks legacy C11 patterns or truncation (`8` void cells), and document the exact item-level evidence gap without inference or relabeling. | `0 CU` / **Authorized** (T3-only) |
+| [M001](studies/M001/README.md) | `completed` (`verified` · `0 CU`) | **Verified (`a8caafb`):** `>= 407/464` distinct sealed Llama disagreements had zero truncations; true probe is consistently negative and diverse consistently positive across seeds, while item-level C11 partial-repair attribution is an exact evidence gap (gitignored caches absent). Keyed JSONL export rule specified for future runs. | `0 CU` / **Completed** (Codex → Claude) |
 | [M002](studies/M002/README.md) | `authorized` (`0 CU` dry run) | Independently audit all `192` reference facts in `eval_sealed_192` (`track8b_sealed_grid_v1.json`, SHA `a30b1255…`) by domain, reporting verified, flagged, and unresolved items while preserving the sealed file byte-for-byte. | `0 CU` / **Authorized** (T3-only) |
 
 ## Standing controls & handoff boundaries

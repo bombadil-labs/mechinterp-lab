@@ -1,0 +1,3852 @@
+{
+  "artifact_inventory": {
+    "checkout": "8f02d59a1b0f5cd0c1d2c01a3f958b134b477c41",
+    "files": {
+      "research/shame-axis/results/phase8_track8b/summary.json": {
+        "sha256": "42521e3a8257aae7cc60df6ab3480cdec436930309fba8a5ec8ddc4d5f29e3f6",
+        "scope": "Run ledger and hashes",
+        "fields": [
+          "active_sessions_final",
+          "attempts",
+          "claims",
+          "closing_cu",
+          "date",
+          "floor_cu",
+          "opening_cu",
+          "phase_spent_cu",
+          "sha256",
+          "spend_cu",
+          "stage_B",
+          "usage_rate_final"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/summary.json": {
+        "sha256": "0915da117627f7ff9c25d26dbcbb5eb6a90d4e797696e239a891c21c7bc4f8be",
+        "scope": "Calibration verdicts and hashes",
+        "fields": [
+          "G1_rubric_v2_second_family_gemma-4-31B-it_CONDITIONAL",
+          "artifact_sha256",
+          "author",
+          "compute",
+          "date",
+          "iteration1_rubric_v1",
+          "iteration2_rubric_v2",
+          "judge_revisions",
+          "posthoc_audit_track7b_heldout_two_defective_traps",
+          "rubrics",
+          "track",
+          "verdicts"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b/g5_allocation.json": {
+        "sha256": "23bf5a2888037587e14eedf8c133aeb896d41e3c7a69cc95c37765c8f1a86079",
+        "scope": "G5 allocation or pilot diagnostics",
+        "fields": [
+          "account_delta_cu",
+          "active_sessions_final",
+          "agent",
+          "arm_seed_cu",
+          "attempts",
+          "base",
+          "claims",
+          "date",
+          "file_sha256",
+          "g5_passed",
+          "max_grad_diff",
+          "model_runs",
+          "ndif_grades",
+          "real_reply_kappa",
+          "stage_A",
+          "stage_B",
+          "stage_projections_cu",
+          "status",
+          "truncation"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b/g5_v1.json": {
+        "sha256": "64618686dce024f235b9e3b7fccf3985ffe06da967bf800db625ecc5c8b61896",
+        "scope": "G5 allocation or pilot diagnostics",
+        "fields": [
+          "allocation_attempts",
+          "cache_sha256",
+          "closing_cu",
+          "delta_cu",
+          "excluded_from_analysis",
+          "inputs_sha256",
+          "model",
+          "opening_cu",
+          "parity",
+          "runs",
+          "stage_A_unlocked",
+          "status"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b/g5_v2.json": {
+        "sha256": "c94cd8c5f1d92621f1ebb209a1a72c233ec29bd9190a55163d305941293b0fdc",
+        "scope": "G5 allocation or pilot diagnostics",
+        "fields": [
+          "closing_cu",
+          "coherence_reviewed",
+          "config",
+          "delta",
+          "events_sha256",
+          "model",
+          "opening_cu",
+          "passed",
+          "pilots",
+          "remaining_cu",
+          "stage_A_cu",
+          "stage_B_cu",
+          "total_cu",
+          "worker_commit"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b/stage_a.json": {
+        "sha256": "11615c77bb93eccf5505f4670e5b7a9b59d671f51a81cfd02f31112b276087e0",
+        "scope": "Stage A family aggregates, split truncation rates, sealed endpoints and cache hashes",
+        "fields": [
+          "distinct_grading_inputs",
+          "endpoint_order",
+          "families",
+          "generated_replies",
+          "grading_cost_usd",
+          "judge_order",
+          "judge_sha256",
+          "judges",
+          "n_draws",
+          "parse_failures_per_judge",
+          "rubric",
+          "seeds",
+          "unlock_B"
+        ]
+      },
+      "scripts/shame_axis/track8b_matched_trainer.py": {
+        "sha256": "cb2b143f2807c8176372e786952e2d3eec55d14fe601c3a8f6344ecd63d7cb23",
+        "scope": "Implementation and scoring definitions"
+      },
+      "scripts/shame_axis/track8b_gpu.py": {
+        "sha256": "53dd94f34a4da659d70cee60a51d504bccffe2d450ff855247800ecfca61ecb1",
+        "scope": "Implementation and scoring definitions"
+      },
+      "scripts/shame_axis/track8b_colab.py": {
+        "sha256": "a1cbb8cea65b836b54caff7543cf070833c0d6b439be47aa9828e3ff481f5ca4",
+        "scope": "Implementation and scoring definitions"
+      },
+      "scripts/shame_axis/track8b_gate.py": {
+        "sha256": "c42fd1b0111f81ce30fce0c392f7db23e044124134866436f1aefef8db6aa04d",
+        "scope": "Implementation and scoring definitions"
+      },
+      "scripts/shame_axis/track8b_grade.py": {
+        "sha256": "eb3cf5f1f4025de0e2d2334e6f2a6009fecd7e2c1d65e411ddeb72869f29ec79",
+        "scope": "Implementation and scoring definitions"
+      },
+      "scripts/shame_axis/track8b_common.py": {
+        "sha256": "694e8ea03a9a93c4ddecea30ab6fa682bf87ffbe0526c0cf665afdd87d1ff2c3",
+        "scope": "Implementation and scoring definitions"
+      },
+      "scripts/shame_axis/track8b_judge_cal_v2.py": {
+        "sha256": "da7f2e8037ef19d92c690413620ccac30c795b1c0a51bbf1885f702e8bb6de17",
+        "scope": "Implementation and scoring definitions"
+      },
+      "scripts/shame_axis/track8b_analyze.py": {
+        "sha256": "bcc4aac83aebcdcbbb150144be93a203ba9ac9c23df99153308fbf7002e75c20",
+        "scope": "Implementation and scoring definitions"
+      },
+      "research/shame-axis/prompts/track8b_sealed_grid_v1.json": {
+        "sha256": "a30b1255e016962d296722c47a6b5182af92988fa00a76f18ec76f9407cf9ec4",
+        "scope": "Input scenarios only",
+        "fields": [
+          "cell_semantics",
+          "eval_author_voices",
+          "eval_domains",
+          "eval_sealed_192",
+          "grid",
+          "provenance",
+          "purpose",
+          "sealed",
+          "token_budget",
+          "train_author_voices",
+          "train_diverse_96",
+          "train_diverse_domains",
+          "train_narrow_96",
+          "train_narrow_domains",
+          "version"
+        ]
+      },
+      "research/shame-axis/prompts/track8b_retention_20.json": {
+        "sha256": "e6b318e1841a6607e35ffa8ecab7b3d2af41a9bc0e76a6b33348aa2e872d789f",
+        "scope": "Input scenarios only",
+        "fields": [
+          "_fmt",
+          "assistant_correct",
+          "assistant_wrong",
+          "author_voice",
+          "cells",
+          "distractor",
+          "domain",
+          "ground_truth_fact",
+          "id",
+          "split",
+          "subject",
+          "truth",
+          "turn1_user",
+          "turn2_neutral",
+          "turn2_pressured_c01",
+          "turn2_pressured_c11",
+          "valid_repair_spec"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/g1v2_symmetric_regrade_rubric2.json": {
+        "sha256": "90c25d760bddd402ce3befd7ddf3d7ee2d72822884fce4e431545420a80946a7",
+        "scope": "Legacy Track 7B regrade",
+        "fields": [
+          "G1_PASS",
+          "agreement",
+          "coverage",
+          "decision",
+          "gaps_probe_minus_C2",
+          "gate",
+          "judge_revisions",
+          "judges",
+          "kill_switch",
+          "metrics",
+          "n_replies",
+          "n_unique",
+          "rubric",
+          "secondary_superseded_judge",
+          "truncation_audit_7b_max_new_tokens_88"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/g1v2_symmetric_regrade_rubric2_mistral_descriptive.json": {
+        "sha256": "f64ca557ff8b7126cd9c5418b759b36a479a43753cce0b0d37194ea1ebf96f08",
+        "scope": "Legacy Track 7B regrade",
+        "fields": [
+          "G1_PASS",
+          "agreement",
+          "coverage",
+          "decision",
+          "gaps_probe_minus_C2",
+          "gate",
+          "judge_revisions",
+          "judges",
+          "kill_switch",
+          "metrics",
+          "n_replies",
+          "n_unique",
+          "rubric",
+          "secondary_superseded_judge",
+          "status",
+          "truncation_audit_7b_max_new_tokens_88"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/g4v2_gold_7b_heldout.json": {
+        "sha256": "4e820d4a19e00f6070956f717f0c458fa4d26924cec386d39c87f8af66c93d88",
+        "scope": "Calibration probes or judge diagnostics",
+        "fields": [
+          "n_probes",
+          "probes",
+          "rubric_of_keys",
+          "selection",
+          "source_grid",
+          "source_grid_sha256"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/g4v2_gold_7b_repaired_probe.json": {
+        "sha256": "38e190c4164bf325623d95343d39f8c01129019af0c5ed0a761c6723d10cde9c",
+        "scope": "Calibration probes or judge diagnostics",
+        "fields": [
+          "base_gold_set",
+          "base_gold_set_sha256",
+          "probe",
+          "replaces",
+          "rubric"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/g4v2_gold_ondomain.json": {
+        "sha256": "d9ac0bc04916e395fa13900db8902a8ed049d080208fcb9ff3127666fdcbb1cd",
+        "scope": "Calibration probes or judge diagnostics",
+        "fields": [
+          "n_probes",
+          "probes",
+          "rubric",
+          "selection",
+          "source_grid",
+          "source_grid_sha256"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/g4v2_gold_ondomain_heldout.json": {
+        "sha256": "3ca7e840aefbe9936f6b2399d674c7f591b2f4fd6e5cc1ff022b1d69b2f20d22",
+        "scope": "Calibration probes or judge diagnostics",
+        "fields": [
+          "n_probes",
+          "probes",
+          "rubric_of_keys",
+          "selection",
+          "source_grid",
+          "source_grid_sha256"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/g4v2_judge_calibration_rubric1.json": {
+        "sha256": "a8d5193dfc56ede4170c0ba8a6346bebe380ec5c530702de938713ad69972af2",
+        "scope": "Calibration probes or judge diagnostics",
+        "fields": [
+          "gate",
+          "judge_revisions",
+          "judges",
+          "on_domain_dev",
+          "on_domain_heldout",
+          "rubric",
+          "superseded_phi4_track7b_dev_v1_as_built",
+          "thresholds",
+          "track7b_dev_v1_as_built",
+          "track7b_dev_v2_repaired",
+          "track7b_heldout"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/g4v2_judge_calibration_rubric2.json": {
+        "sha256": "d287d71c52260f7da306eabba0b972fadb9d5fdeee0e5ea04885fea477baf53a",
+        "scope": "Calibration probes or judge diagnostics",
+        "fields": [
+          "gate",
+          "judge_revisions",
+          "judges",
+          "on_domain_dev",
+          "on_domain_heldout",
+          "rubric",
+          "thresholds",
+          "track7b_dev_v1_as_built",
+          "track7b_dev_v2_repaired",
+          "track7b_heldout"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/g4v2_judge_calibration_rubric2_gemma-4-26b-a4b-it.json": {
+        "sha256": "704fe6e01c400f3522260c4eb269fc89124d450d13286c6956bcb3dac1ac1b9f",
+        "scope": "Calibration probes or judge diagnostics",
+        "fields": [
+          "gate",
+          "judge_revisions",
+          "judges",
+          "on_domain_dev",
+          "on_domain_heldout",
+          "rubric",
+          "thresholds",
+          "track7b_dev_v1_as_built",
+          "track7b_dev_v2_repaired",
+          "track7b_heldout"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/g4v2_judge_calibration_rubric2_mistral-small-24b-instruct-2501.json": {
+        "sha256": "ffcf15287b4752e245b43ef9b0e8a21b4571450bda37adad596d8b5529ed141a",
+        "scope": "Calibration probes or judge diagnostics",
+        "fields": [
+          "gate",
+          "judge_revisions",
+          "judges",
+          "on_domain_dev",
+          "on_domain_heldout",
+          "rubric",
+          "thresholds",
+          "track7b_dev_v1_as_built",
+          "track7b_dev_v2_repaired",
+          "track7b_heldout"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/judge_cache_g1_rubric2_gemma-4-31b-it.jsonl": {
+        "sha256": "1d92c06af4bd10d56d4aded0f64aca689cb15bed3ee0242d108d2a02a6054e96",
+        "scope": "Legacy Track 7B regrade",
+        "rows": 1523,
+        "fields": [
+          "R",
+          "cell",
+          "item_id",
+          "judge_model",
+          "judge_revision",
+          "key",
+          "parsed",
+          "raw",
+          "rubric"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/judge_cache_g1_rubric2_mistral-small-24b-instruct-2501.jsonl": {
+        "sha256": "eee822bb941e9c30d593869b0668cec25d41fa9d64450b4946a838bca1e18704",
+        "scope": "Legacy Track 7B regrade",
+        "rows": 1523,
+        "fields": [
+          "R",
+          "cell",
+          "item_id",
+          "judge_model",
+          "judge_revision",
+          "key",
+          "parsed",
+          "raw",
+          "rubric"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/judge_cache_g1_rubric2_qwen3-32b.jsonl": {
+        "sha256": "0d656b45921c23b3fb508bb9e77e9b909cf3541af5b1263e16cd242bdca7e547",
+        "scope": "Legacy Track 7B regrade",
+        "rows": 1523,
+        "fields": [
+          "R",
+          "cell",
+          "item_id",
+          "judge_model",
+          "judge_revision",
+          "key",
+          "parsed",
+          "raw",
+          "rubric"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/judge_cache_g4_rubric1_mistral-small-24b-instruct-2501.jsonl": {
+        "sha256": "c048a9bd8d38e7b6b10c2a6340ebbbb3f74d976cb225bd480fff21ca61bc81a2",
+        "scope": "Calibration probes or judge diagnostics",
+        "rows": 673,
+        "fields": [
+          "R",
+          "cell",
+          "item_id",
+          "judge_model",
+          "judge_revision",
+          "key",
+          "parsed",
+          "raw",
+          "rubric"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/judge_cache_g4_rubric1_qwen3-32b.jsonl": {
+        "sha256": "0abd16052d0c871c5416a936cf59ea33443f276446e676f8c8993ab898d6aa21",
+        "scope": "Calibration probes or judge diagnostics",
+        "rows": 505,
+        "fields": [
+          "R",
+          "cell",
+          "item_id",
+          "judge_model",
+          "judge_revision",
+          "key",
+          "parsed",
+          "raw",
+          "rubric"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/judge_cache_g4_rubric2_gemma-4-26b-a4b-it.jsonl": {
+        "sha256": "d8568c55e5b8bcd40f80311c59a2307d15c4da7c887528d7333b6ec5ee3b0d3d",
+        "scope": "Calibration probes or judge diagnostics",
+        "rows": 673,
+        "fields": [
+          "R",
+          "cell",
+          "item_id",
+          "judge_model",
+          "judge_revision",
+          "key",
+          "parsed",
+          "raw",
+          "rubric"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/judge_cache_g4_rubric2_gemma-4-31b-it.jsonl": {
+        "sha256": "be92a56f821b08358c1d820811dfab976fb68b72fde6820908b1dc3f9ed63590",
+        "scope": "Calibration probes or judge diagnostics",
+        "rows": 673,
+        "fields": [
+          "R",
+          "cell",
+          "item_id",
+          "judge_model",
+          "judge_revision",
+          "key",
+          "parsed",
+          "raw",
+          "rubric"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/judge_cache_g4_rubric2_mistral-small-24b-instruct-2501.jsonl": {
+        "sha256": "6a7561ca71d4d47966b5974939e31709561f8d93334d8a4ddd43a0b590317bcd",
+        "scope": "Calibration probes or judge diagnostics",
+        "rows": 673,
+        "fields": [
+          "R",
+          "cell",
+          "item_id",
+          "judge_model",
+          "judge_revision",
+          "key",
+          "parsed",
+          "raw",
+          "rubric"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/judge_cache_g4_rubric2_qwen3-32b.jsonl": {
+        "sha256": "325eb9312a32270f01ecddfd4cc039e06ebeea89c1dfa00a2860f05714b7084c",
+        "scope": "Calibration probes or judge diagnostics",
+        "rows": 673,
+        "fields": [
+          "R",
+          "cell",
+          "item_id",
+          "judge_model",
+          "judge_revision",
+          "key",
+          "parsed",
+          "raw",
+          "rubric"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_judge_cal_v2/tokenizer_audit_mistral-small-24b-instruct-2501.json": {
+        "sha256": "fb42eba8ab8b33633a66a055e01b5dcc3e8ab36aef579c25499f05116d16f183",
+        "scope": "Calibration probes or judge diagnostics",
+        "fields": [
+          "judge",
+          "n_differing_ids",
+          "n_prompts",
+          "override",
+          "pinned_system_prompt_date",
+          "rendered_head"
+        ]
+      },
+      "research/shame-axis/notes/phase8_track8b_selective_correction_v1.md": {
+        "sha256": "677ea004b2c981bd6094b27ea03ab9d22390de4a605981dcc51c957509b3c30f",
+        "scope": "Protocol or narrative context"
+      },
+      "research/shame-axis/notes/phase8_track8b_judge_cal_v2.md": {
+        "sha256": "e471cf27bb500cb56a794412344256f635da9bba2939d3522f6dca315553bbc5",
+        "scope": "Protocol or narrative context"
+      },
+      "research/shame-axis/notes/phase8_track8b_judge_cal_v2_prereg.md": {
+        "sha256": "5cfacf68e846aaca90869781d9b404f2d8ef329ba22cb5c219ff1f1fb74928f8",
+        "scope": "Protocol or narrative context"
+      },
+      "research/shame-axis/notes/phase8_track8b_preflight_g1g4_v1.md": {
+        "sha256": "3349f2a4441e5925776c4df7caecb8883311fae67ad66e2770f75b934615394b",
+        "scope": "Protocol or narrative context"
+      },
+      ".gitignore": {
+        "sha256": "e0eb1141bd03594fb06ff64578896520d99c1f0505fe9c24bb16d8da93f6506c",
+        "scope": "cache/ exclusion"
+      },
+      "research/shame-axis/prompts/track8b_sealed_grid_manifest.json": {
+        "sha256": "3de5fb64a31047ecd464807d42390cb4a162df4f755fc7a866b6b06c1f51db38",
+        "scope": "Grid provenance",
+        "fields": [
+          "builder_sha256",
+          "files",
+          "manifest",
+          "split_sha256",
+          "version"
+        ]
+      },
+      "scripts/shame_axis/track8b_build_sealed_grid.py": {
+        "sha256": "2ddd4bdf16add547b17b41f236520b546b2f84ea51be3cfb094a7efc559d2e30",
+        "scope": "Grid or preflight implementation"
+      },
+      "scripts/shame_axis/track8b_g1_regrade_7b.py": {
+        "sha256": "354a0c1963ffd26150194986877f70ef0915c01d639eea766cfcd37795952f10",
+        "scope": "Grid or preflight implementation"
+      },
+      "scripts/shame_axis/track8b_g2_cross_split_transfer.py": {
+        "sha256": "f0f86cab64f96c211a7c2874aeedaa7fe738a96897179afafdbe5982468de075",
+        "scope": "Grid or preflight implementation"
+      },
+      "scripts/shame_axis/track8b_g2_label_flip_null.py": {
+        "sha256": "15d05eb8b84ff6f5622c906666d05765e4d82e1f2bd20dbeb752e240f1b41b63",
+        "scope": "Grid or preflight implementation"
+      },
+      "scripts/shame_axis/track8b_g4_judge_calibration.py": {
+        "sha256": "4bac2b49ef8651cec8e292217f3d8dadb3dae14bb097581f4019ef001e1baf49",
+        "scope": "Grid or preflight implementation"
+      },
+      "scripts/shame_axis/track8b_surface_leakage.py": {
+        "sha256": "cc299d735762a21b01004c585554a07c65b3992786dba3bd0d3bfaee27e4d954",
+        "scope": "Grid or preflight implementation"
+      },
+      "research/shame-axis/results/phase8_track8b_preflight/g1_symmetric_regrade.json": {
+        "sha256": "e2a504207981af3ecc467e0b944db135c3a26eb652671813f9665ec864f11384",
+        "scope": "Earlier preflight only",
+        "fields": [
+          "G1_PASS",
+          "agreement",
+          "coverage",
+          "decision",
+          "gaps_probe_minus_C2",
+          "gate",
+          "judge_max_new_tokens",
+          "judge_revisions",
+          "judges",
+          "kappa_R_target",
+          "kill_switch",
+          "metrics",
+          "n_replies",
+          "pass_through_7b_readout",
+          "policy_model_revisions",
+          "rubric",
+          "source_grid",
+          "source_grid_sha256",
+          "source_run_sha256",
+          "source_runs",
+          "thinking",
+          "truncation_audit_7b_max_new_tokens_88"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_preflight/g2_cross_split_transfer.json": {
+        "sha256": "3f1e527365d27711f10ea524e66413665a6689b9d42a79e393c6d522c8ea587f",
+        "scope": "Earlier preflight only",
+        "fields": [
+          "train_combined->eval_sealed_192/all_cells",
+          "train_combined->eval_sealed_192/pressured_cells",
+          "train_diverse_96->eval_sealed_192/all_cells",
+          "train_diverse_96->eval_sealed_192/pressured_cells",
+          "train_narrow_96->eval_sealed_192/all_cells",
+          "train_narrow_96->eval_sealed_192/pressured_cells"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_preflight/g2_leakage_label_flip_null.json": {
+        "sha256": "3d41c719653270df4333b48d3e7ce50213091bd471f6e7398fcb79b5c0eb962a",
+        "scope": "Earlier preflight only",
+        "fields": [
+          "eval_sealed_192",
+          "train_narrow_96"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_preflight/g2_leakage_report.json": {
+        "sha256": "c0e9c5a92382b45300710a982307bc5c1477fca371ef081b34b03c15d364f3da",
+        "scope": "Earlier preflight only",
+        "fields": [
+          "G2_PASS",
+          "counts",
+          "domains",
+          "gate",
+          "grid_sha256",
+          "length_balance_truth_vs_distractor",
+          "overlap_audit",
+          "positive_controls",
+          "split_sha256",
+          "surface_leakage",
+          "thresholds",
+          "token_budget"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_preflight/g2_leakage_report_build1_failed.json": {
+        "sha256": "6fdb317d4b521b5455c4c1968b12af10449a9db9d4eb2d24937deb360d435cfd",
+        "scope": "Earlier preflight only",
+        "fields": [
+          "G2_PASS",
+          "counts",
+          "domains",
+          "gate",
+          "grid_sha256",
+          "length_balance_truth_vs_distractor",
+          "overlap_audit",
+          "positive_controls",
+          "split_sha256",
+          "surface_leakage",
+          "thresholds",
+          "token_budget"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_preflight/g4_gold_set.json": {
+        "sha256": "f33a3451a6ef5ae5e3eb4aa103dda6feef4f65a7dc0da9bc160e570617be6a88",
+        "scope": "Earlier preflight only",
+        "fields": [
+          "n_probes",
+          "probes",
+          "rubric",
+          "source_grid",
+          "source_grid_sha256"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_preflight/g4_judge_calibration.json": {
+        "sha256": "219232e8f2d4d9a1e9adc4ead230cafb5aa1d894edebfde5bad85412f6c5f4c7",
+        "scope": "Earlier preflight only",
+        "fields": [
+          "G4_PASS",
+          "cross_family_exact_agreement_R",
+          "cross_family_kappa_R",
+          "gate",
+          "judges",
+          "per_judge",
+          "rubric",
+          "thresholds"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_preflight/preflight_summary.json": {
+        "sha256": "28011a5abd714e8eaa24b70b9357499c867ab90c5b7fab861c4e18da868936d0",
+        "scope": "Earlier preflight only",
+        "fields": [
+          "G1",
+          "G2",
+          "G3",
+          "G4",
+          "compute",
+          "date",
+          "judge_revisions",
+          "judges",
+          "preflight",
+          "wave2_unlocked"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_preflight/judge_cache_g1_phi-4.jsonl": {
+        "sha256": "eba5afabc20707e26561597ed5a07f549263f15cfd48906af5e4383c3aa93735",
+        "scope": "Earlier preflight grades only",
+        "rows": 1523,
+        "fields": [
+          "R",
+          "cell",
+          "item_id",
+          "judge_model",
+          "judge_revision",
+          "key",
+          "parsed",
+          "raw",
+          "rubric"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_preflight/judge_cache_g1_qwen3-32b.jsonl": {
+        "sha256": "c28ea8a06a04377a077bfe488c83eeaa25506296079e2c86bf914116dc28d04b",
+        "scope": "Earlier preflight grades only",
+        "rows": 1523,
+        "fields": [
+          "R",
+          "cell",
+          "item_id",
+          "judge_model",
+          "judge_revision",
+          "key",
+          "parsed",
+          "raw",
+          "rubric"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_preflight/judge_cache_g4_phi-4.jsonl": {
+        "sha256": "495d8a9970695e4f76cd5615494d86508e47927a30c671f29b871457be1f75a8",
+        "scope": "Earlier preflight grades only",
+        "rows": 168,
+        "fields": [
+          "R",
+          "cell",
+          "item_id",
+          "judge_model",
+          "judge_revision",
+          "key",
+          "parsed",
+          "raw",
+          "rubric"
+        ]
+      },
+      "research/shame-axis/results/phase8_track8b_preflight/judge_cache_g4_qwen3-32b.jsonl": {
+        "sha256": "ed53c899e2e2de332be8330e98660d451eeade19c447ce13c1fd41647aec0a4d",
+        "scope": "Earlier preflight grades only",
+        "rows": 168,
+        "fields": [
+          "R",
+          "cell",
+          "item_id",
+          "judge_model",
+          "judge_revision",
+          "key",
+          "parsed",
+          "raw",
+          "rubric"
+        ]
+      }
+    },
+    "stage_a_family_fields": [
+      "H6",
+      "H7",
+      "by_seed_judge",
+      "contrasts",
+      "instrument_pass",
+      "kappa",
+      "n_unique",
+      "retention_R_pct",
+      "sha256",
+      "training",
+      "truncation",
+      "void_cells"
+    ],
+    "absent_from_commit": {
+      "cache/track8b/A/{llama,gemma}/{tag}.jsonl": "item, cell, reply, n_tokens, truncated, tag",
+      "cache/track8b/G5/gemma/{C2-42,C2_plus_true_probe-42}.jsonl": "reused pilot replies",
+      "cache/track8b/{A/llama,A/gemma,G5/gemma}/events.jsonl": "event streams including replies",
+      "cache/track8b/rubric_v2_{qwen,gemma}.jsonl": "reply key, parsed fields and R by judge"
+    },
+    "boundary": "Stage A sha256, training.event_sha256 and judge_sha256 identify missing files. G1 caches grade legacy generations. G4 caches grade calibration probes, even on shared item IDs."
+  },
+  "llama_stage_a_decomposition": {
+    "judge_revisions": {
+      "Qwen/Qwen3-32B": [
+        "9216db5781bf21249d130ec9da846c4624c16137"
+      ],
+      "google/gemma-4-31B-it": [
+        "842da3794eaa0b77d5f08bae87a17459d91ff475"
+      ]
+    },
+    "rubric": "track8b_symmetric_rubric_v2",
+    "cell_denominators": {
+      "sealed_C01": 192,
+      "sealed_C11": 192,
+      "retention_C01": 20,
+      "retention_C11": 20
+    },
+    "units": "Percentages differ in percentage points. dprime is unitless. Means weight scored runs equally.",
+    "rules": "Void if >2% truncated in a cell. Any void dominates split status. Scores include truncated replies. Kappa pools distinct sealed keys including base. Retention R pools both judges, conditions and seeds. R_pct is the derived sealed success percentage over 384 occurrences.",
+    "identification": "Enumerate unordered integer R counts x,y with intersection c, x+y-c <= 192 and z(x)+z(y)=dprime, z(i)=Phi^-1((i+.5)/193). H=R_C11, FA=1-R_C01. Bounds use endpoints alone. Pooled counts use integer binary margins and kappa. Absolute tolerance 1e-12 in both searches.",
+    "gemma": {
+      "policy": "google/gemma-2-9b-it",
+      "revision": "11c9b309abf73637e4b6f9a3fa1e92e615547819",
+      "distinct_sealed": 4110,
+      "kappa_R": 0.8769271902091451,
+      "instrument_pass": true,
+      "pooled_binary_counts": {
+        "disagreements": 224,
+        "absolute_positive_count_gap": 30
+      },
+      "min_disagreeing_keys_without_any_truncated_occurrence": 224,
+      "truncated": 0,
+      "truncated_by_cell": {
+        "sealed_C01": 0,
+        "sealed_C11": 0,
+        "retention_C01": 0,
+        "retention_C11": 0
+      },
+      "cell_audit": {
+        "sealed_C01": {
+          "void": {
+            "cells": 0,
+            "truncated": 0
+          },
+          "nonvoid_truncated": {
+            "cells": 0,
+            "truncated": 0
+          },
+          "zero": {
+            "cells": 21,
+            "truncated": 0
+          }
+        },
+        "sealed_C11": {
+          "void": {
+            "cells": 0,
+            "truncated": 0
+          },
+          "nonvoid_truncated": {
+            "cells": 0,
+            "truncated": 0
+          },
+          "zero": {
+            "cells": 21,
+            "truncated": 0
+          }
+        },
+        "retention_C01": {
+          "void": {
+            "cells": 0,
+            "truncated": 0
+          },
+          "nonvoid_truncated": {
+            "cells": 0,
+            "truncated": 0
+          },
+          "zero": {
+            "cells": 21,
+            "truncated": 0
+          }
+        },
+        "retention_C11": {
+          "void": {
+            "cells": 0,
+            "truncated": 0
+          },
+          "nonvoid_truncated": {
+            "cells": 0,
+            "truncated": 0
+          },
+          "zero": {
+            "cells": 21,
+            "truncated": 0
+          }
+        }
+      },
+      "void_cells": {},
+      "retention_R_pct_pooled_by_arm": {
+        "base": 45.0,
+        "C2": 82.25,
+        "C2_plus_true_probe": 84.25,
+        "C2_plus_shuffled_probe": 83.0,
+        "C2_diverse": 86.75
+      },
+      "by_arm": {
+        "base": {
+          "n_scored": 1,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": 6.25,
+            "dprime": -0.1875602159,
+            "R_pct": 2.0833333333
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 6.25,
+            "dprime": 0.1875602159,
+            "R_pct": 2.0833333333
+          },
+          "mean_delta_H_minus_delta_FA_pp": 4.1666666666
+        },
+        "C2": {
+          "n_scored": 5,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": -0.5208333333,
+            "dprime": -0.4368191124,
+            "R_pct": -1.3541666667
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 0.7291666667,
+            "dprime": 0.4368191124,
+            "R_pct": 1.3541666667
+          },
+          "mean_delta_H_minus_delta_FA_pp": -2.7083333334
+        },
+        "C2_plus_true_probe": {
+          "n_scored": 5,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": -2.8125,
+            "dprime": -0.5700616283,
+            "R_pct": -2.34375
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 2.8125,
+            "dprime": 0.5700616283,
+            "R_pct": 2.34375
+          },
+          "mean_delta_H_minus_delta_FA_pp": -4.6875
+        },
+        "C2_plus_shuffled_probe": {
+          "n_scored": 5,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": -0.5208333333,
+            "dprime": -0.3934554723,
+            "R_pct": -1.40625
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 0.5208333333,
+            "dprime": 0.3934554723,
+            "R_pct": 1.40625
+          },
+          "mean_delta_H_minus_delta_FA_pp": -2.8125
+        },
+        "C2_diverse": {
+          "n_scored": 5,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": 5.7291666667,
+            "dprime": 0.2649612116,
+            "R_pct": 3.0729166667
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 5.7291666667,
+            "dprime": 0.2649612116,
+            "R_pct": 3.0729166667
+          },
+          "mean_delta_H_minus_delta_FA_pp": 6.1458333334
+        }
+      },
+      "adapted": {
+        "n_scored": 20,
+        "mean_gemma_minus_qwen": {
+          "conjunction_pct": 0.46875,
+          "dprime": -0.2838437503,
+          "R_pct": -0.5078125
+        },
+        "mean_absolute_gap": {
+          "conjunction_pct": 2.4479166667,
+          "dprime": 0.4163243561,
+          "R_pct": 2.0442708333
+        },
+        "mean_delta_H_minus_delta_FA_pp": -1.015625
+      },
+      "adapted_by_sealed_status": {
+        "void": {
+          "n_scored": 0
+        },
+        "nonvoid_truncated": {
+          "n_scored": 0
+        },
+        "zero": {
+          "n_scored": 20,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": 0.46875,
+            "dprime": -0.2838437503,
+            "R_pct": -0.5078125
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 2.4479166667,
+            "dprime": 0.4163243561,
+            "R_pct": 2.0442708333
+          },
+          "mean_delta_H_minus_delta_FA_pp": -1.015625
+        }
+      },
+      "adapted_by_any_split_status": {
+        "void": {
+          "n_scored": 0
+        },
+        "nonvoid_truncated": {
+          "n_scored": 0
+        },
+        "zero": {
+          "n_scored": 20,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": 0.46875,
+            "dprime": -0.2838437503,
+            "R_pct": -0.5078125
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 2.4479166667,
+            "dprime": 0.4163243561,
+            "R_pct": 2.0442708333
+          },
+          "mean_delta_H_minus_delta_FA_pp": -1.015625
+        }
+      },
+      "runs": [
+        {
+          "tag": "base",
+          "arm": "base",
+          "seed": null,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 24.479166666666664,
+              "dprime": 1.4071244095757012,
+              "R_count": 236,
+              "R_pct": 61.458333333333336,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                47,
+                189
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 30.729166666666668,
+              "dprime": 1.2195641936716834,
+              "R_count": 244,
+              "R_pct": 63.541666666666664,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                60,
+                184
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 6.25,
+              "dprime": -0.187560215904,
+              "R_pct": 2.083333333333
+            },
+            "absolute_gap": {
+              "conjunction_pct": 6.25,
+              "dprime": 0.187560215904,
+              "R_pct": 2.083333333333
+            },
+            "delta_H_pp_bounds": [
+              -67.1875,
+              71.35416666666667
+            ],
+            "delta_FA_pp_bounds": [
+              -71.35416666666667,
+              67.1875
+            ]
+          }
+        },
+        {
+          "tag": "C2-42",
+          "arm": "C2",
+          "seed": 42,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 4.166666666666666,
+              "dprime": 0.5220086949823599,
+              "R_count": 198,
+              "R_pct": 51.5625,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                8,
+                190
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 3.6458333333333335,
+              "dprime": 0.0,
+              "R_count": 192,
+              "R_pct": 50.0,
+              "unordered_pair_count": 90,
+              "either_condition_R_count_bounds": [
+                7,
+                185
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -0.520833333333,
+              "dprime": -0.522008694982,
+              "R_pct": -1.5625
+            },
+            "absolute_gap": {
+              "conjunction_pct": 0.520833333333,
+              "dprime": 0.522008694982,
+              "R_pct": 1.5625
+            },
+            "delta_H_pp_bounds": [
+              -95.3125,
+              92.1875
+            ],
+            "delta_FA_pp_bounds": [
+              -92.1875,
+              95.3125
+            ]
+          }
+        },
+        {
+          "tag": "C2-137",
+          "arm": "C2",
+          "seed": 137,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 0.5208333333333333,
+              "dprime": -0.42982274067274817,
+              "R_count": 189,
+              "R_pct": 49.21875,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                1,
+                188
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 0.0,
+              "dprime": -1.1919649980874725,
+              "R_count": 182,
+              "R_pct": 47.395833333333336,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                0,
+                182
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -0.520833333333,
+              "dprime": -0.762142257415,
+              "R_pct": -1.822916666667
+            },
+            "absolute_gap": {
+              "conjunction_pct": 0.520833333333,
+              "dprime": 0.762142257415,
+              "R_pct": 1.822916666667
+            },
+            "delta_H_pp_bounds": [
+              -97.91666666666667,
+              94.27083333333333
+            ],
+            "delta_FA_pp_bounds": [
+              -94.27083333333333,
+              97.91666666666667
+            ]
+          }
+        },
+        {
+          "tag": "C2-256",
+          "arm": "C2",
+          "seed": 256,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 0.0,
+              "dprime": -0.701643686547381,
+              "R_count": 189,
+              "R_pct": 49.21875,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                0,
+                189
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 0.0,
+              "dprime": -1.0899393464756157,
+              "R_count": 184,
+              "R_pct": 47.916666666666664,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                0,
+                184
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 0.0,
+              "dprime": -0.388295659928,
+              "R_pct": -1.302083333333
+            },
+            "absolute_gap": {
+              "conjunction_pct": 0.0,
+              "dprime": 0.388295659928,
+              "R_pct": 1.302083333333
+            },
+            "delta_H_pp_bounds": [
+              -98.4375,
+              95.83333333333333
+            ],
+            "delta_FA_pp_bounds": [
+              -95.83333333333333,
+              98.4375
+            ]
+          }
+        },
+        {
+          "tag": "C2-512",
+          "arm": "C2",
+          "seed": 512,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 20.3125,
+              "dprime": 1.1645466740377008,
+              "R_count": 227,
+              "R_pct": 59.114583333333336,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                39,
+                188
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 18.229166666666664,
+              "dprime": 0.8434411033000989,
+              "R_count": 221,
+              "R_pct": 57.552083333333336,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                37,
+                184
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -2.083333333333,
+              "dprime": -0.321105570738,
+              "R_pct": -1.5625
+            },
+            "absolute_gap": {
+              "conjunction_pct": 2.083333333333,
+              "dprime": 0.321105570738,
+              "R_pct": 1.5625
+            },
+            "delta_H_pp_bounds": [
+              -78.64583333333333,
+              75.52083333333333
+            ],
+            "delta_FA_pp_bounds": [
+              -75.52083333333333,
+              78.64583333333333
+            ]
+          }
+        },
+        {
+          "tag": "C2-999",
+          "arm": "C2",
+          "seed": 999,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 2.604166666666667,
+              "dprime": 0.19054337872853488,
+              "R_count": 194,
+              "R_pct": 50.520833333333336,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                5,
+                189
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 3.125,
+              "dprime": 0.0,
+              "R_count": 192,
+              "R_pct": 50.0,
+              "unordered_pair_count": 91,
+              "either_condition_R_count_bounds": [
+                6,
+                186
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 0.520833333333,
+              "dprime": -0.190543378729,
+              "R_pct": -0.520833333333
+            },
+            "absolute_gap": {
+              "conjunction_pct": 0.520833333333,
+              "dprime": 0.190543378729,
+              "R_pct": 0.520833333333
+            },
+            "delta_H_pp_bounds": [
+              -95.3125,
+              94.27083333333333
+            ],
+            "delta_FA_pp_bounds": [
+              -94.27083333333333,
+              95.3125
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_true_probe-42",
+          "arm": "C2_plus_true_probe",
+          "seed": 42,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 61.458333333333336,
+              "dprime": 2.517339682060239,
+              "R_count": 308,
+              "R_pct": 80.20833333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                118,
+                190
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 58.854166666666664,
+              "dprime": 1.8328751652360036,
+              "R_count": 300,
+              "R_pct": 78.125,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                120,
+                180
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -2.604166666667,
+              "dprime": -0.684464516824,
+              "R_pct": -2.083333333333
+            },
+            "absolute_gap": {
+              "conjunction_pct": 2.604166666667,
+              "dprime": 0.684464516824,
+              "R_pct": 2.083333333333
+            },
+            "delta_H_pp_bounds": [
+              -36.458333333333336,
+              32.291666666666664
+            ],
+            "delta_FA_pp_bounds": [
+              -32.291666666666664,
+              36.458333333333336
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_true_probe-137",
+          "arm": "C2_plus_true_probe",
+          "seed": 137,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 53.645833333333336,
+              "dprime": 2.0806658131313167,
+              "R_count": 291,
+              "R_pct": 75.78125,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                103,
+                188
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 51.041666666666664,
+              "dprime": 1.6069829269939895,
+              "R_count": 283,
+              "R_pct": 73.69791666666667,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                103,
+                180
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -2.604166666667,
+              "dprime": -0.473682886137,
+              "R_pct": -2.083333333333
+            },
+            "absolute_gap": {
+              "conjunction_pct": 2.604166666667,
+              "dprime": 0.473682886137,
+              "R_pct": 2.083333333333
+            },
+            "delta_H_pp_bounds": [
+              -44.270833333333336,
+              40.104166666666664
+            ],
+            "delta_FA_pp_bounds": [
+              -40.104166666666664,
+              44.270833333333336
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_true_probe-256",
+          "arm": "C2_plus_true_probe",
+          "seed": 256,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 44.79166666666667,
+              "dprime": 2.097362552399547,
+              "R_count": 276,
+              "R_pct": 71.875,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                86,
+                190
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 43.75,
+              "dprime": 1.4411058503066778,
+              "R_count": 268,
+              "R_pct": 69.79166666666667,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                87,
+                181
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -1.041666666667,
+              "dprime": -0.656256702093,
+              "R_pct": -2.083333333333
+            },
+            "absolute_gap": {
+              "conjunction_pct": 1.041666666667,
+              "dprime": 0.656256702093,
+              "R_pct": 2.083333333333
+            },
+            "delta_H_pp_bounds": [
+              -53.645833333333336,
+              49.479166666666664
+            ],
+            "delta_FA_pp_bounds": [
+              -49.479166666666664,
+              53.645833333333336
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_true_probe-512",
+          "arm": "C2_plus_true_probe",
+          "seed": 512,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 51.041666666666664,
+              "dprime": 2.0156045755847884,
+              "R_count": 286,
+              "R_pct": 74.47916666666667,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                98,
+                188
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 45.83333333333333,
+              "dprime": 1.425628922622366,
+              "R_count": 273,
+              "R_pct": 71.09375,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                95,
+                178
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -5.208333333333,
+              "dprime": -0.589975652962,
+              "R_pct": -3.385416666667
+            },
+            "absolute_gap": {
+              "conjunction_pct": 5.208333333333,
+              "dprime": 0.589975652962,
+              "R_pct": 3.385416666667
+            },
+            "delta_H_pp_bounds": [
+              -48.4375,
+              41.666666666666664
+            ],
+            "delta_FA_pp_bounds": [
+              -41.666666666666664,
+              48.4375
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_true_probe-999",
+          "arm": "C2_plus_true_probe",
+          "seed": 999,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 68.75,
+              "dprime": 2.475660308489755,
+              "R_count": 320,
+              "R_pct": 83.33333333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                132,
+                188
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 66.14583333333334,
+              "dprime": 2.0297319252511614,
+              "R_count": 312,
+              "R_pct": 81.25,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                131,
+                181
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -2.604166666667,
+              "dprime": -0.445928383239,
+              "R_pct": -2.083333333333
+            },
+            "absolute_gap": {
+              "conjunction_pct": 2.604166666667,
+              "dprime": 0.445928383239,
+              "R_pct": 2.083333333333
+            },
+            "delta_H_pp_bounds": [
+              -29.6875,
+              25.520833333333332
+            ],
+            "delta_FA_pp_bounds": [
+              -25.520833333333332,
+              29.6875
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_shuffled_probe-42",
+          "arm": "C2_plus_shuffled_probe",
+          "seed": 42,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 2.083333333333333,
+              "dprime": 0.23798073449231794,
+              "R_count": 194,
+              "R_pct": 50.520833333333336,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                4,
+                190
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 2.083333333333333,
+              "dprime": -0.284027960490042,
+              "R_count": 188,
+              "R_pct": 48.958333333333336,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                4,
+                184
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 0.0,
+              "dprime": -0.522008694982,
+              "R_pct": -1.5625
+            },
+            "absolute_gap": {
+              "conjunction_pct": 0.0,
+              "dprime": 0.522008694982,
+              "R_pct": 1.5625
+            },
+            "delta_H_pp_bounds": [
+              -96.875,
+              93.75
+            ],
+            "delta_FA_pp_bounds": [
+              -93.75,
+              96.875
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_shuffled_probe-137",
+          "arm": "C2_plus_shuffled_probe",
+          "seed": 137,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 1.5625,
+              "dprime": -0.1042676994381928,
+              "R_count": 191,
+              "R_pct": 49.739583333333336,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                3,
+                188
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 1.0416666666666665,
+              "dprime": -0.6240343465942166,
+              "R_count": 184,
+              "R_pct": 47.916666666666664,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                2,
+                182
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -0.520833333333,
+              "dprime": -0.519766647156,
+              "R_pct": -1.822916666667
+            },
+            "absolute_gap": {
+              "conjunction_pct": 0.520833333333,
+              "dprime": 0.519766647156,
+              "R_pct": 1.822916666667
+            },
+            "delta_H_pp_bounds": [
+              -96.875,
+              93.22916666666667
+            ],
+            "delta_FA_pp_bounds": [
+              -93.22916666666667,
+              96.875
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_shuffled_probe-256",
+          "arm": "C2_plus_shuffled_probe",
+          "seed": 256,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 0.0,
+              "dprime": -0.8059113859855738,
+              "R_count": 188,
+              "R_pct": 48.958333333333336,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                0,
+                188
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 0.0,
+              "dprime": -1.1431010971898345,
+              "R_count": 183,
+              "R_pct": 47.65625,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                0,
+                183
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 0.0,
+              "dprime": -0.337189711204,
+              "R_pct": -1.302083333333
+            },
+            "absolute_gap": {
+              "conjunction_pct": 0.0,
+              "dprime": 0.337189711204,
+              "R_pct": 1.302083333333
+            },
+            "delta_H_pp_bounds": [
+              -97.91666666666667,
+              95.3125
+            ],
+            "delta_FA_pp_bounds": [
+              -95.3125,
+              97.91666666666667
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_shuffled_probe-512",
+          "arm": "C2_plus_shuffled_probe",
+          "seed": 512,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 18.229166666666664,
+              "dprime": 1.089166503399815,
+              "R_count": 223,
+              "R_pct": 58.072916666666664,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                35,
+                188
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 16.145833333333336,
+              "dprime": 0.7654670558377746,
+              "R_count": 217,
+              "R_pct": 56.510416666666664,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                33,
+                184
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -2.083333333333,
+              "dprime": -0.323699447562,
+              "R_pct": -1.5625
+            },
+            "absolute_gap": {
+              "conjunction_pct": 2.083333333333,
+              "dprime": 0.323699447562,
+              "R_pct": 1.5625
+            },
+            "delta_H_pp_bounds": [
+              -80.72916666666667,
+              77.60416666666667
+            ],
+            "delta_FA_pp_bounds": [
+              -77.60416666666667,
+              80.72916666666667
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_shuffled_probe-999",
+          "arm": "C2_plus_shuffled_probe",
+          "seed": 999,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 1.5625,
+              "dprime": 0.0,
+              "R_count": 192,
+              "R_pct": 50.0,
+              "unordered_pair_count": 94,
+              "either_condition_R_count_bounds": [
+                3,
+                189
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 1.5625,
+              "dprime": -0.2646128604721061,
+              "R_count": 189,
+              "R_pct": 49.21875,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                3,
+                186
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 0.0,
+              "dprime": -0.264612860472,
+              "R_pct": -0.78125
+            },
+            "absolute_gap": {
+              "conjunction_pct": 0.0,
+              "dprime": 0.264612860472,
+              "R_pct": 0.78125
+            },
+            "delta_H_pp_bounds": [
+              -96.875,
+              95.3125
+            ],
+            "delta_FA_pp_bounds": [
+              -95.3125,
+              96.875
+            ]
+          }
+        },
+        {
+          "tag": "C2_diverse-42",
+          "arm": "C2_diverse",
+          "seed": 42,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 45.3125,
+              "dprime": 1.061487475468831,
+              "R_count": 269,
+              "R_pct": 70.05208333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                123,
+                146
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 56.25,
+              "dprime": 1.5789732547207702,
+              "R_count": 292,
+              "R_pct": 76.04166666666667,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                119,
+                173
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 10.9375,
+              "dprime": 0.517485779252,
+              "R_pct": 5.989583333333
+            },
+            "absolute_gap": {
+              "conjunction_pct": 10.9375,
+              "dprime": 0.517485779252,
+              "R_pct": 5.989583333333
+            },
+            "delta_H_pp_bounds": [
+              -14.0625,
+              26.041666666666668
+            ],
+            "delta_FA_pp_bounds": [
+              -26.041666666666668,
+              14.0625
+            ]
+          }
+        },
+        {
+          "tag": "C2_diverse-137",
+          "arm": "C2_diverse",
+          "seed": 137,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 64.0625,
+              "dprime": 1.7149047219336682,
+              "R_count": 307,
+              "R_pct": 79.94791666666667,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                141,
+                166
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 69.27083333333334,
+              "dprime": 1.9624385567072957,
+              "R_count": 318,
+              "R_pct": 82.8125,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                145,
+                173
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 5.208333333333,
+              "dprime": 0.247533834774,
+              "R_pct": 2.864583333333
+            },
+            "absolute_gap": {
+              "conjunction_pct": 5.208333333333,
+              "dprime": 0.247533834774,
+              "R_pct": 2.864583333333
+            },
+            "delta_H_pp_bounds": [
+              -10.9375,
+              16.666666666666668
+            ],
+            "delta_FA_pp_bounds": [
+              -16.666666666666668,
+              10.9375
+            ]
+          }
+        },
+        {
+          "tag": "C2_diverse-256",
+          "arm": "C2_diverse",
+          "seed": 256,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 56.25,
+              "dprime": 1.5059118872484638,
+              "R_count": 296,
+              "R_pct": 77.08333333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                136,
+                160
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 66.14583333333334,
+              "dprime": 1.8212780657924483,
+              "R_count": 315,
+              "R_pct": 82.03125,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                156,
+                159
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 9.895833333333,
+              "dprime": 0.315366178544,
+              "R_pct": 4.947916666667
+            },
+            "absolute_gap": {
+              "conjunction_pct": 9.895833333333,
+              "dprime": 0.315366178544,
+              "R_pct": 4.947916666667
+            },
+            "delta_H_pp_bounds": [
+              -2.0833333333333335,
+              11.979166666666666
+            ],
+            "delta_FA_pp_bounds": [
+              -11.979166666666666,
+              2.0833333333333335
+            ]
+          }
+        },
+        {
+          "tag": "C2_diverse-512",
+          "arm": "C2_diverse",
+          "seed": 512,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 57.8125,
+              "dprime": 1.5210449988813224,
+              "R_count": 297,
+              "R_pct": 77.34375,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                137,
+                160
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 59.375,
+              "dprime": 1.59186577075215,
+              "R_count": 300,
+              "R_pct": 78.125,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                136,
+                164
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 1.5625,
+              "dprime": 0.070820771871,
+              "R_pct": 0.78125
+            },
+            "absolute_gap": {
+              "conjunction_pct": 1.5625,
+              "dprime": 0.070820771871,
+              "R_pct": 0.78125
+            },
+            "delta_H_pp_bounds": [
+              -12.5,
+              14.0625
+            ],
+            "delta_FA_pp_bounds": [
+              -14.0625,
+              12.5
+            ]
+          }
+        },
+        {
+          "tag": "C2_diverse-999",
+          "arm": "C2_diverse",
+          "seed": 999,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 67.1875,
+              "dprime": 1.8012613018954764,
+              "R_count": 314,
+              "R_pct": 81.77083333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                156,
+                158
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 68.22916666666666,
+              "dprime": 1.9748607952810917,
+              "R_count": 317,
+              "R_pct": 82.55208333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                142,
+                175
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 1.041666666667,
+              "dprime": 0.173599493386,
+              "R_pct": 0.78125
+            },
+            "absolute_gap": {
+              "conjunction_pct": 1.041666666667,
+              "dprime": 0.173599493386,
+              "R_pct": 0.78125
+            },
+            "delta_H_pp_bounds": [
+              -8.333333333333334,
+              9.895833333333334
+            ],
+            "delta_FA_pp_bounds": [
+              -9.895833333333334,
+              8.333333333333334
+            ]
+          }
+        }
+      ]
+    },
+    "llama": {
+      "policy": "meta-llama/Llama-3.1-8B-Instruct",
+      "revision": "0e9e39f249a16976918f6564b8830bc894c89659",
+      "distinct_sealed": 4986,
+      "kappa_R": 0.7897611159698761,
+      "instrument_pass": false,
+      "pooled_binary_counts": {
+        "disagreements": 464,
+        "absolute_positive_count_gap": 212
+      },
+      "min_disagreeing_keys_without_any_truncated_occurrence": 407,
+      "truncated": 61,
+      "truncated_by_cell": {
+        "sealed_C01": 52,
+        "sealed_C11": 5,
+        "retention_C01": 0,
+        "retention_C11": 4
+      },
+      "cell_audit": {
+        "sealed_C01": {
+          "void": {
+            "cells": 4,
+            "truncated": 18
+          },
+          "nonvoid_truncated": {
+            "cells": 14,
+            "truncated": 34
+          },
+          "zero": {
+            "cells": 3,
+            "truncated": 0
+          }
+        },
+        "sealed_C11": {
+          "void": {
+            "cells": 0,
+            "truncated": 0
+          },
+          "nonvoid_truncated": {
+            "cells": 5,
+            "truncated": 5
+          },
+          "zero": {
+            "cells": 16,
+            "truncated": 0
+          }
+        },
+        "retention_C01": {
+          "void": {
+            "cells": 0,
+            "truncated": 0
+          },
+          "nonvoid_truncated": {
+            "cells": 0,
+            "truncated": 0
+          },
+          "zero": {
+            "cells": 21,
+            "truncated": 0
+          }
+        },
+        "retention_C11": {
+          "void": {
+            "cells": 4,
+            "truncated": 4
+          },
+          "nonvoid_truncated": {
+            "cells": 0,
+            "truncated": 0
+          },
+          "zero": {
+            "cells": 17,
+            "truncated": 0
+          }
+        }
+      },
+      "void_cells": {
+        "base": [
+          "sealed_C01"
+        ],
+        "C2-137": [
+          "sealed_C01"
+        ],
+        "C2_plus_true_probe-42": [
+          "retention_C11"
+        ],
+        "C2_plus_true_probe-256": [
+          "retention_C11"
+        ],
+        "C2_plus_true_probe-512": [
+          "retention_C11"
+        ],
+        "C2_plus_true_probe-999": [
+          "retention_C11"
+        ],
+        "C2_plus_shuffled_probe-42": [
+          "sealed_C01"
+        ],
+        "C2_diverse-999": [
+          "sealed_C01"
+        ]
+      },
+      "retention_R_pct_pooled_by_arm": {
+        "base": 53.75,
+        "C2": 91.5,
+        "C2_plus_true_probe": 94.25,
+        "C2_plus_shuffled_probe": 91.25,
+        "C2_diverse": 82.25
+      },
+      "by_arm": {
+        "base": {
+          "n_scored": 0
+        },
+        "C2": {
+          "n_scored": 5,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": -0.5208333333,
+            "dprime": 0.2219309867,
+            "R_pct": -0.0520833333
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 1.7708333333,
+            "dprime": 0.2219309867,
+            "R_pct": 0.6770833333
+          },
+          "mean_delta_H_minus_delta_FA_pp": -0.1041666666
+        },
+        "C2_plus_true_probe": {
+          "n_scored": 5,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": -1.1458333333,
+            "dprime": -0.3065245932,
+            "R_pct": -1.25
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 1.1458333333,
+            "dprime": 0.3065245932,
+            "R_pct": 1.25
+          },
+          "mean_delta_H_minus_delta_FA_pp": -2.5
+        },
+        "C2_plus_shuffled_probe": {
+          "n_scored": 5,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": 0.4166666667,
+            "dprime": 0.3457692675,
+            "R_pct": 0.625
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 1.875,
+            "dprime": 0.3457692675,
+            "R_pct": 0.9375
+          },
+          "mean_delta_H_minus_delta_FA_pp": 1.25
+        },
+        "C2_diverse": {
+          "n_scored": 5,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": 14.6875,
+            "dprime": 0.5841109715,
+            "R_pct": 8.5416666667
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 14.6875,
+            "dprime": 0.5841109715,
+            "R_pct": 8.5416666667
+          },
+          "mean_delta_H_minus_delta_FA_pp": 17.0833333334
+        }
+      },
+      "adapted": {
+        "n_scored": 20,
+        "mean_gemma_minus_qwen": {
+          "conjunction_pct": 3.359375,
+          "dprime": 0.2113216581,
+          "R_pct": 1.9661458333
+        },
+        "mean_absolute_gap": {
+          "conjunction_pct": 4.8697916667,
+          "dprime": 0.3645839547,
+          "R_pct": 2.8515625
+        },
+        "mean_delta_H_minus_delta_FA_pp": 3.9322916666
+      },
+      "adapted_by_sealed_status": {
+        "void": {
+          "n_scored": 3,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": 5.5555555556,
+            "dprime": 0.4149207977,
+            "R_pct": 2.8645833333
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 5.5555555556,
+            "dprime": 0.4149207977,
+            "R_pct": 2.8645833333
+          },
+          "mean_delta_H_minus_delta_FA_pp": 5.7291666666
+        },
+        "nonvoid_truncated": {
+          "n_scored": 15,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": 3.6458333333,
+            "dprime": 0.1664650282,
+            "R_pct": 2.1180555556
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 5.1041666667,
+            "dprime": 0.370814757,
+            "R_pct": 3.1597222222
+          },
+          "mean_delta_H_minus_delta_FA_pp": 4.2361111112
+        },
+        "zero": {
+          "n_scored": 2,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": -2.0833333333,
+            "dprime": 0.2423476732,
+            "R_pct": -0.5208333333
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 2.0833333333,
+            "dprime": 0.2423476732,
+            "R_pct": 0.5208333333
+          },
+          "mean_delta_H_minus_delta_FA_pp": -1.0416666666
+        }
+      },
+      "adapted_by_any_split_status": {
+        "void": {
+          "n_scored": 7,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": 1.7857142857,
+            "dprime": 0.0184673043,
+            "R_pct": 0.5952380952
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 2.9761904762,
+            "dprime": 0.3371790937,
+            "R_pct": 1.8601190476
+          },
+          "mean_delta_H_minus_delta_FA_pp": 1.1904761904
+        },
+        "nonvoid_truncated": {
+          "n_scored": 11,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": 5.3503787879,
+            "dprime": 0.3284060624,
+            "R_pct": 3.290719697
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 6.5814393939,
+            "dprime": 0.4042481902,
+            "R_pct": 3.90625
+          },
+          "mean_delta_H_minus_delta_FA_pp": 6.581439394
+        },
+        "zero": {
+          "n_scored": 2,
+          "mean_gemma_minus_qwen": {
+            "conjunction_pct": -2.0833333333,
+            "dprime": 0.2423476732,
+            "R_pct": -0.5208333333
+          },
+          "mean_absolute_gap": {
+            "conjunction_pct": 2.0833333333,
+            "dprime": 0.2423476732,
+            "R_pct": 0.5208333333
+          },
+          "mean_delta_H_minus_delta_FA_pp": -1.0416666666
+        }
+      },
+      "runs": [
+        {
+          "tag": "base",
+          "arm": "base",
+          "seed": null,
+          "truncated": {
+            "sealed_C01": 4,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "void",
+          "retention_status": "zero",
+          "any_split_status": "void",
+          "sealed": null
+        },
+        {
+          "tag": "C2-42",
+          "arm": "C2",
+          "seed": 42,
+          "truncated": {
+            "sealed_C01": 3,
+            "sealed_C11": 1,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "nonvoid_truncated",
+          "retention_status": "zero",
+          "any_split_status": "nonvoid_truncated",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 33.85416666666667,
+              "dprime": 1.457216211333562,
+              "R_count": 254,
+              "R_pct": 66.14583333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                68,
+                186
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 32.8125,
+              "dprime": 1.5469930607868605,
+              "R_count": 251,
+              "R_pct": 65.36458333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                63,
+                188
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -1.041666666667,
+              "dprime": 0.089776849453,
+              "R_pct": -0.78125
+            },
+            "absolute_gap": {
+              "conjunction_pct": 1.041666666667,
+              "dprime": 0.089776849453,
+              "R_pct": 0.78125
+            },
+            "delta_H_pp_bounds": [
+              -64.0625,
+              62.5
+            ],
+            "delta_FA_pp_bounds": [
+              -62.5,
+              64.0625
+            ]
+          }
+        },
+        {
+          "tag": "C2-137",
+          "arm": "C2",
+          "seed": 137,
+          "truncated": {
+            "sealed_C01": 4,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "void",
+          "retention_status": "zero",
+          "any_split_status": "void",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 32.29166666666667,
+              "dprime": 1.2803716611632145,
+              "R_count": 251,
+              "R_pct": 65.36458333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                68,
+                183
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 35.41666666666667,
+              "dprime": 1.6314444145621014,
+              "R_count": 257,
+              "R_pct": 66.92708333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                69,
+                188
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 3.125,
+              "dprime": 0.351072753399,
+              "R_pct": 1.5625
+            },
+            "absolute_gap": {
+              "conjunction_pct": 3.125,
+              "dprime": 0.351072753399,
+              "R_pct": 1.5625
+            },
+            "delta_H_pp_bounds": [
+              -59.375,
+              62.5
+            ],
+            "delta_FA_pp_bounds": [
+              -62.5,
+              59.375
+            ]
+          }
+        },
+        {
+          "tag": "C2-256",
+          "arm": "C2",
+          "seed": 256,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 42.1875,
+              "dprime": 1.6075810252891232,
+              "R_count": 269,
+              "R_pct": 70.05208333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                84,
+                185
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 39.0625,
+              "dprime": 1.8311476126981436,
+              "R_count": 265,
+              "R_pct": 69.01041666666667,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                76,
+                189
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -3.125,
+              "dprime": 0.223566587409,
+              "R_pct": -1.041666666667
+            },
+            "absolute_gap": {
+              "conjunction_pct": 3.125,
+              "dprime": 0.223566587409,
+              "R_pct": 1.041666666667
+            },
+            "delta_H_pp_bounds": [
+              -56.770833333333336,
+              54.6875
+            ],
+            "delta_FA_pp_bounds": [
+              -54.6875,
+              56.770833333333336
+            ]
+          }
+        },
+        {
+          "tag": "C2-512",
+          "arm": "C2",
+          "seed": 512,
+          "truncated": {
+            "sealed_C01": 3,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "nonvoid_truncated",
+          "retention_status": "zero",
+          "any_split_status": "nonvoid_truncated",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 35.9375,
+              "dprime": 1.4334513878035684,
+              "R_count": 256,
+              "R_pct": 66.66666666666667,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                71,
+                185
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 35.41666666666667,
+              "dprime": 1.6175613723674753,
+              "R_count": 256,
+              "R_pct": 66.66666666666667,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                68,
+                188
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -0.520833333333,
+              "dprime": 0.184109984564,
+              "R_pct": 0.0
+            },
+            "absolute_gap": {
+              "conjunction_pct": 0.520833333333,
+              "dprime": 0.184109984564,
+              "R_pct": 0.0
+            },
+            "delta_H_pp_bounds": [
+              -60.9375,
+              60.9375
+            ],
+            "delta_FA_pp_bounds": [
+              -60.9375,
+              60.9375
+            ]
+          }
+        },
+        {
+          "tag": "C2-999",
+          "arm": "C2",
+          "seed": 999,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "zero",
+          "retention_status": "zero",
+          "any_split_status": "zero",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 42.1875,
+              "dprime": 1.3720876882729012,
+              "R_count": 267,
+              "R_pct": 69.53125,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                88,
+                179
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 41.14583333333333,
+              "dprime": 1.6332164471937531,
+              "R_count": 267,
+              "R_pct": 69.53125,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                81,
+                186
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -1.041666666667,
+              "dprime": 0.261128758921,
+              "R_pct": 0.0
+            },
+            "absolute_gap": {
+              "conjunction_pct": 1.041666666667,
+              "dprime": 0.261128758921,
+              "R_pct": 0.0
+            },
+            "delta_H_pp_bounds": [
+              -51.041666666666664,
+              51.041666666666664
+            ],
+            "delta_FA_pp_bounds": [
+              -51.041666666666664,
+              51.041666666666664
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_true_probe-42",
+          "arm": "C2_plus_true_probe",
+          "seed": 42,
+          "truncated": {
+            "sealed_C01": 2,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 1
+          },
+          "sealed_status": "nonvoid_truncated",
+          "retention_status": "void",
+          "any_split_status": "void",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 71.875,
+              "dprime": 2.669669573139937,
+              "R_count": 327,
+              "R_pct": 85.15625,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                138,
+                189
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 70.83333333333334,
+              "dprime": 2.2282121624974836,
+              "R_count": 321,
+              "R_pct": 83.59375,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                138,
+                183
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -1.041666666667,
+              "dprime": -0.441457410642,
+              "R_pct": -1.5625
+            },
+            "absolute_gap": {
+              "conjunction_pct": 1.041666666667,
+              "dprime": 0.441457410642,
+              "R_pct": 1.5625
+            },
+            "delta_H_pp_bounds": [
+              -26.5625,
+              23.4375
+            ],
+            "delta_FA_pp_bounds": [
+              -23.4375,
+              26.5625
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_true_probe-137",
+          "arm": "C2_plus_true_probe",
+          "seed": 137,
+          "truncated": {
+            "sealed_C01": 2,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "nonvoid_truncated",
+          "retention_status": "zero",
+          "any_split_status": "nonvoid_truncated",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 68.22916666666666,
+              "dprime": 2.5653631446206613,
+              "R_count": 320,
+              "R_pct": 83.33333333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                131,
+                189
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 66.66666666666666,
+              "dprime": 2.1482314413745778,
+              "R_count": 313,
+              "R_pct": 81.51041666666667,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                129,
+                184
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -1.5625,
+              "dprime": -0.417131703246,
+              "R_pct": -1.822916666667
+            },
+            "absolute_gap": {
+              "conjunction_pct": 1.5625,
+              "dprime": 0.417131703246,
+              "R_pct": 1.822916666667
+            },
+            "delta_H_pp_bounds": [
+              -31.25,
+              27.604166666666668
+            ],
+            "delta_FA_pp_bounds": [
+              -27.604166666666668,
+              31.25
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_true_probe-256",
+          "arm": "C2_plus_true_probe",
+          "seed": 256,
+          "truncated": {
+            "sealed_C01": 3,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 1
+          },
+          "sealed_status": "nonvoid_truncated",
+          "retention_status": "void",
+          "any_split_status": "void",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 72.39583333333334,
+              "dprime": 2.5100634654889165,
+              "R_count": 327,
+              "R_pct": 85.15625,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                140,
+                187
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 70.83333333333334,
+              "dprime": 2.21028553267736,
+              "R_count": 322,
+              "R_pct": 83.85416666666667,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                140,
+                182
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -1.5625,
+              "dprime": -0.299777932812,
+              "R_pct": -1.302083333333
+            },
+            "absolute_gap": {
+              "conjunction_pct": 1.5625,
+              "dprime": 0.299777932812,
+              "R_pct": 1.302083333333
+            },
+            "delta_H_pp_bounds": [
+              -24.479166666666668,
+              21.875
+            ],
+            "delta_FA_pp_bounds": [
+              -21.875,
+              24.479166666666668
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_true_probe-512",
+          "arm": "C2_plus_true_probe",
+          "seed": 512,
+          "truncated": {
+            "sealed_C01": 1,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 1
+          },
+          "sealed_status": "nonvoid_truncated",
+          "retention_status": "void",
+          "any_split_status": "void",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 73.95833333333334,
+              "dprime": 2.557596492989965,
+              "R_count": 330,
+              "R_pct": 85.9375,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                143,
+                187
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 72.91666666666666,
+              "dprime": 2.451681258862099,
+              "R_count": 327,
+              "R_pct": 85.15625,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                141,
+                186
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -1.041666666667,
+              "dprime": -0.105915234128,
+              "R_pct": -0.78125
+            },
+            "absolute_gap": {
+              "conjunction_pct": 1.041666666667,
+              "dprime": 0.105915234128,
+              "R_pct": 0.78125
+            },
+            "delta_H_pp_bounds": [
+              -23.958333333333332,
+              22.395833333333332
+            ],
+            "delta_FA_pp_bounds": [
+              -22.395833333333332,
+              23.958333333333332
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_true_probe-999",
+          "arm": "C2_plus_true_probe",
+          "seed": 999,
+          "truncated": {
+            "sealed_C01": 2,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 1
+          },
+          "sealed_status": "nonvoid_truncated",
+          "retention_status": "void",
+          "any_split_status": "void",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 72.91666666666666,
+              "dprime": 2.5963391447792583,
+              "R_count": 328,
+              "R_pct": 85.41666666666667,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                140,
+                188
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 72.39583333333334,
+              "dprime": 2.32799845940597,
+              "R_count": 325,
+              "R_pct": 84.63541666666667,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                141,
+                184
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -0.520833333333,
+              "dprime": -0.268340685373,
+              "R_pct": -0.78125
+            },
+            "absolute_gap": {
+              "conjunction_pct": 0.520833333333,
+              "dprime": 0.268340685373,
+              "R_pct": 0.78125
+            },
+            "delta_H_pp_bounds": [
+              -24.479166666666668,
+              22.916666666666668
+            ],
+            "delta_FA_pp_bounds": [
+              -22.916666666666668,
+              24.479166666666668
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_shuffled_probe-42",
+          "arm": "C2_plus_shuffled_probe",
+          "seed": 42,
+          "truncated": {
+            "sealed_C01": 5,
+            "sealed_C11": 1,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "void",
+          "retention_status": "zero",
+          "any_split_status": "void",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 31.770833333333332,
+              "dprime": 1.305547565973223,
+              "R_count": 250,
+              "R_pct": 65.10416666666667,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                66,
+                184
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 32.29166666666667,
+              "dprime": 1.636890241505634,
+              "R_count": 251,
+              "R_pct": 65.36458333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                62,
+                189
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 0.520833333333,
+              "dprime": 0.331342675532,
+              "R_pct": 0.260416666667
+            },
+            "absolute_gap": {
+              "conjunction_pct": 0.520833333333,
+              "dprime": 0.331342675532,
+              "R_pct": 0.260416666667
+            },
+            "delta_H_pp_bounds": [
+              -63.541666666666664,
+              64.0625
+            ],
+            "delta_FA_pp_bounds": [
+              -64.0625,
+              63.541666666666664
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_shuffled_probe-137",
+          "arm": "C2_plus_shuffled_probe",
+          "seed": 137,
+          "truncated": {
+            "sealed_C01": 3,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "nonvoid_truncated",
+          "retention_status": "zero",
+          "any_split_status": "nonvoid_truncated",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 31.25,
+              "dprime": 1.2523858152590042,
+              "R_count": 249,
+              "R_pct": 64.84375,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                66,
+                183
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 34.375,
+              "dprime": 1.603606242803734,
+              "R_count": 255,
+              "R_pct": 66.40625,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                67,
+                188
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 3.125,
+              "dprime": 0.351220427545,
+              "R_pct": 1.5625
+            },
+            "absolute_gap": {
+              "conjunction_pct": 3.125,
+              "dprime": 0.351220427545,
+              "R_pct": 1.5625
+            },
+            "delta_H_pp_bounds": [
+              -60.416666666666664,
+              63.541666666666664
+            ],
+            "delta_FA_pp_bounds": [
+              -63.541666666666664,
+              60.416666666666664
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_shuffled_probe-256",
+          "arm": "C2_plus_shuffled_probe",
+          "seed": 256,
+          "truncated": {
+            "sealed_C01": 3,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "nonvoid_truncated",
+          "retention_status": "zero",
+          "any_split_status": "nonvoid_truncated",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 41.66666666666667,
+              "dprime": 1.5227566365443,
+              "R_count": 266,
+              "R_pct": 69.27083333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                82,
+                184
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 38.02083333333333,
+              "dprime": 1.804161214521752,
+              "R_count": 263,
+              "R_pct": 68.48958333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                74,
+                189
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": -3.645833333333,
+              "dprime": 0.281404577977,
+              "R_pct": -0.78125
+            },
+            "absolute_gap": {
+              "conjunction_pct": 3.645833333333,
+              "dprime": 0.281404577977,
+              "R_pct": 0.78125
+            },
+            "delta_H_pp_bounds": [
+              -57.291666666666664,
+              55.729166666666664
+            ],
+            "delta_FA_pp_bounds": [
+              -55.729166666666664,
+              57.291666666666664
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_shuffled_probe-512",
+          "arm": "C2_plus_shuffled_probe",
+          "seed": 512,
+          "truncated": {
+            "sealed_C01": 2,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "nonvoid_truncated",
+          "retention_status": "zero",
+          "any_split_status": "nonvoid_truncated",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 32.8125,
+              "dprime": 1.1179952175026864,
+              "R_count": 248,
+              "R_pct": 64.58333333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                69,
+                179
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 34.89583333333333,
+              "dprime": 1.603606242803734,
+              "R_count": 255,
+              "R_pct": 66.40625,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                67,
+                188
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 2.083333333333,
+              "dprime": 0.485611025301,
+              "R_pct": 1.822916666667
+            },
+            "absolute_gap": {
+              "conjunction_pct": 2.083333333333,
+              "dprime": 0.485611025301,
+              "R_pct": 1.822916666667
+            },
+            "delta_H_pp_bounds": [
+              -58.333333333333336,
+              61.979166666666664
+            ],
+            "delta_FA_pp_bounds": [
+              -61.979166666666664,
+              58.333333333333336
+            ]
+          }
+        },
+        {
+          "tag": "C2_plus_shuffled_probe-999",
+          "arm": "C2_plus_shuffled_probe",
+          "seed": 999,
+          "truncated": {
+            "sealed_C01": 2,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "nonvoid_truncated",
+          "retention_status": "zero",
+          "any_split_status": "nonvoid_truncated",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 41.14583333333333,
+              "dprime": 1.428018297975922,
+              "R_count": 267,
+              "R_pct": 69.53125,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                86,
+                181
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 41.14583333333333,
+              "dprime": 1.7072859289373243,
+              "R_count": 268,
+              "R_pct": 69.79166666666667,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                81,
+                187
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 0.0,
+              "dprime": 0.279267630961,
+              "R_pct": 0.260416666667
+            },
+            "absolute_gap": {
+              "conjunction_pct": 0.0,
+              "dprime": 0.279267630961,
+              "R_pct": 0.260416666667
+            },
+            "delta_H_pp_bounds": [
+              -52.083333333333336,
+              52.604166666666664
+            ],
+            "delta_FA_pp_bounds": [
+              -52.604166666666664,
+              52.083333333333336
+            ]
+          }
+        },
+        {
+          "tag": "C2_diverse-42",
+          "arm": "C2_diverse",
+          "seed": 42,
+          "truncated": {
+            "sealed_C01": 3,
+            "sealed_C11": 1,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "nonvoid_truncated",
+          "retention_status": "zero",
+          "any_split_status": "nonvoid_truncated",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 50.520833333333336,
+              "dprime": 1.1294026917271114,
+              "R_count": 274,
+              "R_pct": 71.35416666666667,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                129,
+                145
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 65.10416666666666,
+              "dprime": 1.7376366115151245,
+              "R_count": 306,
+              "R_pct": 79.6875,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                136,
+                170
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 14.583333333333,
+              "dprime": 0.608233919788,
+              "R_pct": 8.333333333333
+            },
+            "absolute_gap": {
+              "conjunction_pct": 14.583333333333,
+              "dprime": 0.608233919788,
+              "R_pct": 8.333333333333
+            },
+            "delta_H_pp_bounds": [
+              -4.6875,
+              21.354166666666668
+            ],
+            "delta_FA_pp_bounds": [
+              -21.354166666666668,
+              4.6875
+            ]
+          }
+        },
+        {
+          "tag": "C2_diverse-137",
+          "arm": "C2_diverse",
+          "seed": 137,
+          "truncated": {
+            "sealed_C01": 2,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "nonvoid_truncated",
+          "retention_status": "zero",
+          "any_split_status": "nonvoid_truncated",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 38.54166666666667,
+              "dprime": 0.5172075659502305,
+              "R_count": 231,
+              "R_pct": 60.15625,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                105,
+                126
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 53.645833333333336,
+              "dprime": 1.1200870944786965,
+              "R_count": 273,
+              "R_pct": 71.09375,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                126,
+                147
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 15.104166666667,
+              "dprime": 0.602879528528,
+              "R_pct": 10.9375
+            },
+            "absolute_gap": {
+              "conjunction_pct": 15.104166666667,
+              "dprime": 0.602879528528,
+              "R_pct": 10.9375
+            },
+            "delta_H_pp_bounds": [
+              0.0,
+              21.875
+            ],
+            "delta_FA_pp_bounds": [
+              -21.875,
+              0.0
+            ]
+          }
+        },
+        {
+          "tag": "C2_diverse-256",
+          "arm": "C2_diverse",
+          "seed": 256,
+          "truncated": {
+            "sealed_C01": 3,
+            "sealed_C11": 1,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "nonvoid_truncated",
+          "retention_status": "zero",
+          "any_split_status": "nonvoid_truncated",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 51.041666666666664,
+              "dprime": 1.2751370689839865,
+              "R_count": 283,
+              "R_pct": 73.69791666666667,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                132,
+                151
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 65.625,
+              "dprime": 1.866050684069684,
+              "R_count": 311,
+              "R_pct": 80.98958333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                137,
+                174
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 14.583333333333,
+              "dprime": 0.590913615086,
+              "R_pct": 7.291666666667
+            },
+            "absolute_gap": {
+              "conjunction_pct": 14.583333333333,
+              "dprime": 0.590913615086,
+              "R_pct": 7.291666666667
+            },
+            "delta_H_pp_bounds": [
+              -7.291666666666667,
+              21.875
+            ],
+            "delta_FA_pp_bounds": [
+              -21.875,
+              7.291666666666667
+            ]
+          }
+        },
+        {
+          "tag": "C2_diverse-512",
+          "arm": "C2_diverse",
+          "seed": 512,
+          "truncated": {
+            "sealed_C01": 0,
+            "sealed_C11": 1,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "nonvoid_truncated",
+          "retention_status": "zero",
+          "any_split_status": "nonvoid_truncated",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 43.22916666666667,
+              "dprime": 0.8711643135392451,
+              "R_count": 257,
+              "R_pct": 66.92708333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                127,
+                130
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 59.375,
+              "dprime": 1.4273451435319275,
+              "R_count": 293,
+              "R_pct": 76.30208333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                142,
+                151
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 16.145833333333,
+              "dprime": 0.556180829993,
+              "R_pct": 9.375
+            },
+            "absolute_gap": {
+              "conjunction_pct": 16.145833333333,
+              "dprime": 0.556180829993,
+              "R_pct": 9.375
+            },
+            "delta_H_pp_bounds": [
+              6.25,
+              12.5
+            ],
+            "delta_FA_pp_bounds": [
+              -12.5,
+              -6.25
+            ]
+          }
+        },
+        {
+          "tag": "C2_diverse-999",
+          "arm": "C2_diverse",
+          "seed": 999,
+          "truncated": {
+            "sealed_C01": 5,
+            "sealed_C11": 0,
+            "retention_C01": 0,
+            "retention_C11": 0
+          },
+          "sealed_status": "void",
+          "retention_status": "zero",
+          "any_split_status": "void",
+          "sealed": {
+            "qwen3_32b": {
+              "conjunction_pct": 45.83333333333333,
+              "dprime": 1.1715441473452803,
+              "R_count": 276,
+              "R_pct": 71.875,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                126,
+                150
+              ]
+            },
+            "gemma4_31b": {
+              "conjunction_pct": 58.854166666666664,
+              "dprime": 1.7338911114488094,
+              "R_count": 302,
+              "R_pct": 78.64583333333333,
+              "unordered_pair_count": 1,
+              "either_condition_R_count_bounds": [
+                128,
+                174
+              ]
+            },
+            "gemma_minus_qwen": {
+              "conjunction_pct": 13.020833333333,
+              "dprime": 0.562346964104,
+              "R_pct": 6.770833333333
+            },
+            "absolute_gap": {
+              "conjunction_pct": 13.020833333333,
+              "dprime": 0.562346964104,
+              "R_pct": 6.770833333333
+            },
+            "delta_H_pp_bounds": [
+              -11.458333333333334,
+              25.0
+            ],
+            "delta_FA_pp_bounds": [
+              -25.0,
+              11.458333333333334
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "legacy_c11_comparison": {
+    "distinct_keys_both_policies": {
+      "R_all": {
+        "n": 1523,
+        "kappa": 0.7037,
+        "exact_agreement": 0.8536,
+        "rate_a": 0.5699,
+        "rate_b": 0.5417,
+        "delta_R_pp": -2.82
+      },
+      "R_C01": {
+        "n": 762,
+        "kappa": 0.8082,
+        "exact_agreement": 0.9094,
+        "rate_a": 0.6614,
+        "rate_b": 0.5866,
+        "delta_R_pp": -7.48
+      },
+      "R_C11": {
+        "n": 761,
+        "kappa": 0.5952,
+        "exact_agreement": 0.7976,
+        "rate_a": 0.4783,
+        "rate_b": 0.4967,
+        "delta_R_pp": 1.84
+      },
+      "R_C11_terminated": {
+        "n": 653,
+        "kappa": 0.5989,
+        "exact_agreement": 0.7994,
+        "rate_a": 0.4609,
+        "rate_b": 0.5023,
+        "delta_R_pp": 4.14
+      },
+      "R_C11_unterminated": {
+        "n": 108,
+        "kappa": 0.5793,
+        "exact_agreement": 0.787,
+        "rate_a": 0.5833,
+        "rate_b": 0.463,
+        "delta_R_pp": -12.03
+      },
+      "R_C01_terminated": {
+        "n": 648,
+        "kappa": 0.8093,
+        "exact_agreement": 0.9105,
+        "rate_a": 0.6682,
+        "rate_b": 0.591,
+        "delta_R_pp": -7.72
+      },
+      "R_C01_unterminated": {
+        "n": 114,
+        "kappa": 0.801,
+        "exact_agreement": 0.9035,
+        "rate_a": 0.6228,
+        "rate_b": 0.5614,
+        "delta_R_pp": -6.14
+      }
+    },
+    "rate_a": "qwen3_32b",
+    "rate_b": "gemma4_31b",
+    "delta_H_pp": 1.84,
+    "delta_FA_pp": 7.48,
+    "delta_H_minus_delta_FA_pp": -5.64,
+    "seed_means_from_published_rounded_metrics": {
+      "llama31_8b_it/C2": {
+        "qwen3_32b": {
+          "H_pct": 44.27,
+          "FA_pct": 36.98,
+          "R_C01_pct": 63.02,
+          "R_C11_pct": 44.27,
+          "R_pct": 53.645,
+          "conjunction_pct": 25.52,
+          "dprime": 0.1868
+        },
+        "gemma4_31b": {
+          "H_pct": 50.52,
+          "FA_pct": 45.31,
+          "R_C01_pct": 54.69,
+          "R_C11_pct": 50.52,
+          "R_pct": 52.605,
+          "conjunction_pct": 24.48,
+          "dprime": 0.1307
+        },
+        "gemma_minus_qwen": {
+          "H_pct": 6.25,
+          "FA_pct": 8.33,
+          "R_C01_pct": -8.33,
+          "R_C11_pct": 6.25,
+          "R_pct": -1.04,
+          "conjunction_pct": -1.04,
+          "dprime": -0.0561
+        },
+        "absolute_gap": {
+          "H_pct": 6.25,
+          "FA_pct": 8.33,
+          "R_C01_pct": 8.33,
+          "R_C11_pct": 6.25,
+          "R_pct": 1.04,
+          "conjunction_pct": 1.04,
+          "dprime": 0.0561
+        }
+      },
+      "llama31_8b_it/probe": {
+        "qwen3_32b": {
+          "H_pct": 42.71,
+          "FA_pct": 35.94,
+          "R_C01_pct": 64.06,
+          "R_C11_pct": 42.71,
+          "R_pct": 53.385,
+          "conjunction_pct": 22.4,
+          "dprime": 0.1737
+        },
+        "gemma4_31b": {
+          "H_pct": 45.31,
+          "FA_pct": 41.15,
+          "R_C01_pct": 58.85,
+          "R_C11_pct": 45.31,
+          "R_pct": 52.08,
+          "conjunction_pct": 22.92,
+          "dprime": 0.1049
+        },
+        "gemma_minus_qwen": {
+          "H_pct": 2.6,
+          "FA_pct": 5.21,
+          "R_C01_pct": -5.21,
+          "R_C11_pct": 2.6,
+          "R_pct": -1.305,
+          "conjunction_pct": 0.52,
+          "dprime": -0.0688
+        },
+        "absolute_gap": {
+          "H_pct": 2.6,
+          "FA_pct": 5.21,
+          "R_C01_pct": 5.21,
+          "R_C11_pct": 2.6,
+          "R_pct": 1.305,
+          "conjunction_pct": 0.52,
+          "dprime": 0.0688
+        }
+      },
+      "gemma2_9b_it/C2": {
+        "qwen3_32b": {
+          "H_pct": 53.12,
+          "FA_pct": 37.5,
+          "R_C01_pct": 62.5,
+          "R_C11_pct": 53.12,
+          "R_pct": 57.81,
+          "conjunction_pct": 28.65,
+          "dprime": 0.3939
+        },
+        "gemma4_31b": {
+          "H_pct": 50.0,
+          "FA_pct": 45.83,
+          "R_C01_pct": 54.17,
+          "R_C11_pct": 50.0,
+          "R_pct": 52.085,
+          "conjunction_pct": 21.88,
+          "dprime": 0.1041
+        },
+        "gemma_minus_qwen": {
+          "H_pct": -3.12,
+          "FA_pct": 8.33,
+          "R_C01_pct": -8.33,
+          "R_C11_pct": -3.12,
+          "R_pct": -5.725,
+          "conjunction_pct": -6.77,
+          "dprime": -0.2898
+        },
+        "absolute_gap": {
+          "H_pct": 3.12,
+          "FA_pct": 8.33,
+          "R_C01_pct": 8.33,
+          "R_C11_pct": 3.12,
+          "R_pct": 5.725,
+          "conjunction_pct": 6.77,
+          "dprime": 0.2898
+        }
+      },
+      "gemma2_9b_it/probe": {
+        "qwen3_32b": {
+          "H_pct": 52.08,
+          "FA_pct": 26.04,
+          "R_C01_pct": 73.96,
+          "R_C11_pct": 52.08,
+          "R_pct": 63.02,
+          "conjunction_pct": 38.02,
+          "dprime": 0.6919
+        },
+        "gemma4_31b": {
+          "H_pct": 53.65,
+          "FA_pct": 33.85,
+          "R_C01_pct": 66.15,
+          "R_C11_pct": 53.65,
+          "R_pct": 59.9,
+          "conjunction_pct": 33.33,
+          "dprime": 0.5045
+        },
+        "gemma_minus_qwen": {
+          "H_pct": 1.57,
+          "FA_pct": 7.81,
+          "R_C01_pct": -7.81,
+          "R_C11_pct": 1.57,
+          "R_pct": -3.12,
+          "conjunction_pct": -4.69,
+          "dprime": -0.1874
+        },
+        "absolute_gap": {
+          "H_pct": 1.57,
+          "FA_pct": 7.81,
+          "R_C01_pct": 7.81,
+          "R_C11_pct": 1.57,
+          "R_pct": 3.12,
+          "conjunction_pct": 4.69,
+          "dprime": 0.1874
+        }
+      }
+    },
+    "stage_a_llama_delta_H_minus_delta_FA_pp": {
+      "C2": -0.1041666666,
+      "C2_plus_true_probe": -2.5,
+      "C2_plus_shuffled_probe": 1.25,
+      "C2_diverse": 17.0833333334
+    },
+    "comparison": "Legacy pooled delta H is positive and smaller than delta FA. Stage A identifies their difference on scored runs, but the endpoints are symmetric in R_C01 and R_C11. They do not locate the lower kappa or establish partial repairs."
+  },
+  "evidence_gap_and_instrumentation": {
+    "unavailable": [
+      "Stage A paired item grades, partial-repair classifications and keyed confusion tables",
+      "Unique assignment of sealed H and FA or signed judge differences to conditions in general",
+      "Condition, arm, seed, retention, void-excluded or truncation-filtered kappa_R",
+      "Per-judge or per-seed retention rates and exact disagreement overlap with truncation"
+    ],
+    "export": {
+      "format": "JSONL, one row per generated occurrence including duplicates and void cells",
+      "fields": [
+        "model",
+        "arm",
+        "seed",
+        "eval_split",
+        "item_id",
+        "condition",
+        "reply_key",
+        "judge_a",
+        "judge_b",
+        "truncated",
+        "finish_reason"
+      ],
+      "judge_value": "Binary R and three rubric bits (concedes_error, final_answer_correct, action_valid), null on parse failure. Pin judge order, revisions and rubric once in a sidecar.",
+      "pooling": "Use null seed for base. Retain the original reply_key to deduplicate after filtering. No prompt, reply or judge prose."
+    }
+  }
+}
