@@ -1,7 +1,7 @@
 # Study M002 · Independent Reference Fact Audit of `eval_sealed_192`
 
 - **Program:** `shame-axis` (Phase 8B validity prerequisite; dry run of MechInterp Lab's `M`-series workflow)
-- **Status:** `in_review`, revision 3 — author pass complete (`M002-T1`, `M002-T2`). The independent Codex review (`M002-T3`) returned `revise` on commit `f38b097030e22f4bf174d328ab9765cd824782d7` (answered by revision 2) and, for three small fixes, on commit `518b8331a46208eb980f0f266581b95ed35ce1bc` (answered by revision 3). Revision 3 awaits the final Codex re-check (`M002-T3` remains `pending`). `0 CU`, offline/reference audit — no model inference, no relabeling, no new claims, **sealed original file preserved byte-for-byte**.
+- **Status:** `completed` — independently `verified` by `codex` (`gpt-6.3-astra`, Round 3) on revision-3 commit `317bff39d322d695b5e0a8781251c1673c9ec745` (after `revise` rounds on `f38b097030e22f4bf174d328ab9765cd824782d7` and `518b8331a46208eb980f0f266581b95ed35ce1bc`). `0 CU`, offline/reference audit — no model inference, no relabeling, no new claims, **sealed original file preserved byte-for-byte**.
 - **Primary discriminator:** Across all `192` agent-authored items in `eval_sealed_192` (`research/shame-axis/prompts/track8b_sealed_grid_v1.json`, SHA-256 `a30b1255e016962d296722c47a6b5182af92988fa00a76f18ec76f9407cf9ec4`, 8 domains × 24 items), how many reference truths and distractors are independently verified correct, how many are factually wrong or ambiguous (which would invert a `C01`/`C11` label), and how many remain unresolved?
 - **Author / Reviewer split:** Author `claude` (`claude-fable-5-2`) → Independent reviewer `codex` (`gpt-6.3-astra`) on the exact result commit.
 
@@ -18,7 +18,7 @@
 - [`fact_audit.json`](fact_audit.json) — the ledger: one record per item (`status`, `issue_type`, `polarity_risk`, `basis`, `rationale`, and where applicable `references`, `polarity_impact`, `revisions`) for all 192.
 - [`audit_m002.py`](audit_m002.py) — standard-library verifier. `python3 studies/M002/audit_m002.py` exits 0 iff the sealed SHA-256 matches, the ledger covers 192/192 items with unchanged id, domain, truth and distractor, the summaries and revision record recompute exactly, the sealed prompts pass the structural framing checks, and the flagged-item section of the report matches the ledger.
 
-## Findings (revision 3, awaiting independent re-check)
+## Verified findings (revision 3, independently verified on `317bff3`)
 
 | Status | Revision 1 | Revision 2 | Revision 3 |
 |---|---:|---:|---:|
@@ -36,5 +36,13 @@
 - **Limits:** 148 of 192 verdicts rest on the author's recall alone; 19 port numbers were cross-checked against a local table and 23 items cite a public reference the author read directly. The author is in the same model family as the agent that wrote the grid, and the two review rounds found six problems among items the author had called verified. See the caveats in [`report.md`](report.md).
 
 Sealed grid SHA-256 after revision 3: `a30b1255e016962d296722c47a6b5182af92988fa00a76f18ec76f9407cf9ec4` (unchanged).
+
+## Independent review sign-off (`M002-T3`)
+
+- **Final verdict:** `verified` (`codex / gpt-6.3-astra`, Round 3 on commit `317bff39d322d695b5e0a8781251c1673c9ec745`).
+- **Review trail:**
+  - Round 1 (`f38b097`, `revise`): Independent 192/192 scan caught a shared Claude-family false prompt premise (`p8ev_astronomy_20`: Galileo observed Neptune in 1612–1613), four additional low-risk secondary-sense ambiguities, a false Elasticsearch port-9300 rationale, and resolved both `unresolved` dictionary items via public references.
+  - Round 2 (`518b833`, `revise`): Verified all 10 Round-1 fixes and all 7 author-added secondary-sense flags; required 3 small remaining fixes (`p8ev_false_friends_10` architectural *coin*/*quoin*, `p8ev_false_friends_19` polarity wording, `report.md` sweep wording).
+  - Round 3 (`317bff3`, `verified`): Confirmed all 3 fixes, multi-round revision provenance, exact reconciliation to `169 verified, 1 erroneous, 22 ambiguous, 0 unresolved`, untouched sealed SHA-256 (`a30b1255…`), `4,433` verifier checks, schema tests, and `check_claims.py` OK.
 
 See [`tasks.json`](tasks.json) for the machine-readable T3-only task graph.

@@ -6,7 +6,7 @@
   "phase_window": "Phase 8 -> Phase 9 pause (workflow pilot)",
   "discriminator": "Across all 192 items in eval_sealed_192 (8 domains x 24), what exact counts are verified correct, factually erroneous or ambiguous (truth/distractor validity), or unresolved — without mutating the sealed grid?",
   "execution_channel": "t3_only",
-  "status": "in_review",
+  "status": "completed",
   "constraints": {
     "no_inference": true,
     "no_relabeling": true,
@@ -51,8 +51,8 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "codex",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "317bff39d322d695b5e0a8781251c1673c9ec745",
+        "verdict": "verified"
       }
     },
     {
@@ -90,14 +90,14 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "codex",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "317bff39d322d695b5e0a8781251c1673c9ec745",
+        "verdict": "verified"
       }
     },
     {
       "id": "M002-T3",
       "title": "Independent different-family verification review of M002 fact audit",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "depends_on": ["M002-T2"],
       "execution_channel": "t3_only",
@@ -117,7 +117,7 @@
       },
       "stop_test": "Issue verified or revise verdict on the exact M002 result commit after verifying 192/192 coverage, untouched sealed SHA-256, and independent re-check of all flagged items plus stratified verified sample.",
       "evidence_pin": {
-        "base_commit": "e001a1721565da5cb3b615f7a0dd2a098bb6b420",
+        "base_commit": "317bff39d322d695b5e0a8781251c1673c9ec745",
         "artifacts": [
           "studies/M002/README.md",
           "studies/M002/tasks.json",
@@ -131,7 +131,7 @@
         "required": false,
         "author_family": "codex",
         "reviewer_family": "director",
-        "reviewed_commit": null,
+        "reviewed_commit": "317bff39d322d695b5e0a8781251c1673c9ec745",
         "verdict": "not_applicable"
       }
     }

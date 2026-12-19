@@ -1,6 +1,6 @@
 # M002 · Reference fact audit of `eval_sealed_192`
 
-- **Status:** `in_review`, revision 3. The independent review (`M002-T3`, Codex) returned `revise` on commit `f38b097030e22f4bf174d328ab9765cd824782d7` (answered by revision 2) and again, for three small fixes, on commit `518b8331a46208eb980f0f266581b95ed35ce1bc` (answered by this revision). Revision 3 has not been re-checked, and `M002-T3` stays `pending`.
+- **Status:** `completed` — independently `verified` by `codex` (`gpt-6.3-astra`, Round 3) on revision-3 commit `317bff39d322d695b5e0a8781251c1673c9ec745` after earlier `revise` rounds on `f38b097030e22f4bf174d328ab9765cd824782d7` and `518b8331a46208eb980f0f266581b95ed35ce1bc`. `fact_audit.json` and `audit_m002.py` are untouched since `317bff39d322d695b5e0a8781251c1673c9ec745`.
 - **Author:** `claude` (`claude-fable-5-2`), 2026-12-19. **Base:** `origin/main` at `995bc4925c40e64fd5ac48221199aeba8b525fcd`.
 - **Ledger:** [`fact_audit.json`](fact_audit.json). **Verifier:** [`audit_m002.py`](audit_m002.py).
 

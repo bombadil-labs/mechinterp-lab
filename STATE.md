@@ -4,8 +4,8 @@ MechInterp Lab (`bombadil-labs/mechinterp-lab`, historical local directory `mode
 
 ## Current hold & resource state
 
-- **Program state:** **Phase 8 complete on `main`** ([`PHASE8_WRAPUP.md`](research/PHASE8_WRAPUP.md); `7/7` pre-registered claims terminal: `0 holds · 5 narrowed · 2 falsified`; `112` catalog entries across `13` models). **Phase 9 and all experimental/GPU compute are PAUSED** pending lab-standardization pilots (`M001`, `M002`).
-- **Authorized work right now:** Only `0 CU`, offline, read-only/audit pilots `M001` and `M002` (T3-only execution + independent different-family review; no inference, no relabeling, no new claims, no outreach).
+- **Program state:** **Phase 8 complete on `main`** ([`PHASE8_WRAPUP.md`](research/PHASE8_WRAPUP.md); `7/7` pre-registered claims terminal: `0 holds · 5 narrowed · 2 falsified`; `112` catalog entries across `13` models). Both `0 CU` workflow pilots (`M001`, `M002`) are **completed and independently verified**. **Phase 9 and all experimental/GPU compute remain PAUSED** pending explicit authorization.
+- **Authorized work right now:** None — `M001` and `M002` dry-run pilots are complete; holding at `0 CU` spend, zero active delegates, zero outreach until Phase 9 / next M-series study authorization.
 - **Compute ledger:** `579.01 CU` remaining on Google Colab (`32.67 CU` spent across Phase 8 vs. `115.0 CU` cap; `350.0 CU` hard reserve floor; `0` active/leaked VMs). Watchdog schedule paused (`enabled: false`).
 - **Open legacy claims:** `shame-axis` `70/71` terminal (`shame-not-pain` parked `open`); `relational-posture` `15/15` CLOSED; `narrative` `70/80` terminal (`10` parked `open`).
 
@@ -14,7 +14,7 @@ MechInterp Lab (`bombadil-labs/mechinterp-lab`, historical local directory `mode
 | ID | Status | Primary discriminator / next check | Cost est. / Auth |
 |---|---|---|---|
 | [M001](studies/M001/README.md) | `completed` (`verified` · `0 CU`) | **Verified (`a8caafb`):** `>= 407/464` distinct sealed Llama disagreements had zero truncations; true probe is consistently negative and diverse consistently positive across seeds, while item-level C11 partial-repair attribution is an exact evidence gap (gitignored caches absent). Keyed JSONL export rule specified for future runs. | `0 CU` / **Completed** (Codex → Claude) |
-| [M002](studies/M002/README.md) | `authorized` (`0 CU` dry run) | Independently audit all `192` reference facts in `eval_sealed_192` (`track8b_sealed_grid_v1.json`, SHA `a30b1255…`) by domain, reporting verified, flagged, and unresolved items while preserving the sealed file byte-for-byte. | `0 CU` / **Authorized** (T3-only) |
+| [M002](studies/M002/README.md) | `completed` (`verified` · `0 CU`) | **Verified (`317bff3`):** All `192` `eval_sealed_192` items audited (`169 verified · 1 erroneous · 22 ambiguous · 0 unresolved`; sealed SHA `a30b1255…` untouched). Zero labeled truths inverted; 1 false prompt premise (`p8ev_astronomy_20`, caught by Codex review) and 3 medium/high polarity-risk items (`Yamoussoukro/Abidjan`, `Dodoma/Dar es Salaam`, Spanish `constipado`). | `0 CU` / **Completed** (Claude → Codex, 3 rounds) |
 
 ## Standing controls & handoff boundaries
 
