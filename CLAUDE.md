@@ -1,5 +1,7 @@
 # MechInterp Lab · Bombadil Labs
 
+> Start at [`AGENTS.md`](AGENTS.md) and [`STATE.md`](STATE.md) for current holds, active `M`-series studies (`studies/`), cross-lab handoffs (`exchange/`), and independent-review rules (`CONTRIBUTING.md`).
+
 Activation-level research on transformer internals. Several independent research lines share one
 measurement toolkit (`src/lsx`), one set of rules (below), and one retraction ledger
 (`docs/INSTRUMENTS.md`). Start at `README.md`; each line's own README says what it is for.

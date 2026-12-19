@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "study_id": "M001",
+  "title": "Phase 8B Llama Stage A judge disagreement vs. legacy C11 pattern (committed artifacts only)",
+  "program": "shame-axis",
+  "phase_window": "Phase 8 -> Phase 9 pause (workflow pilot)",
+  "discriminator": "Can surviving committed Phase 8B Llama artifacts locate Stage A judge disagreement (kappa_R = 0.7898) relative to legacy C11 partial-repair disagreement and truncation (8 void cells), and what is the exact item-level evidence gap?",
+  "execution_channel": "t3_only",
+  "status": "authorized",
+  "constraints": {
+    "no_inference": true,
+    "no_relabeling": true,
+    "no_new_claims": true,
+    "no_chat_workers": true,
+    "accept_evidence_gap": true
+  },
+  "tasks": [
+    {
+      "id": "M001-T1",
+      "title": "Audit surviving Phase 8B Llama artifacts and document exact sufficiency boundary",
+      "status": "pending",
+      "priority": "P0",
+      "depends_on": [],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "read_only_committed_artifacts",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "Offline Python inspection of committed JSON and markdown files only."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "Mykola (via R&E Director coordination, 2026-12-19)",
+        "max_colab_cu": 0.0,
+        "notes": "Dry-run pilot authorized at 0 CU; no remote compute or relabeling."
+      },
+      "stop_test": "Complete once every committed Phase 8B artifact is inventoried with exact recoverable fields vs. missing per-item caches; halt immediately if any script attempts network or model calls.",
+      "evidence_pin": {
+        "base_commit": "e001a1721565da5cb3b615f7a0dd2a098bb6b420",
+        "artifacts": [
+          "research/shame-axis/results/phase8_track8b/stage_a.json",
+          "research/shame-axis/results/phase8_track8b/summary.json",
+          "research/shame-axis/results/phase8_track8b_judge_cal_v2/g1v2_symmetric_regrade_rubric2.json",
+          "research/shame-axis/notes/phase8_track8b_selective_correction_v1.md",
+          "research/shame-axis/notes/phase8_track8b_judge_cal_v2.md"
+        ]
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "codex",
+        "reviewer_family": "claude",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M001-T2",
+      "title": "Decompose Llama Stage A judge divergence with truncation separated and log exact evidence gap",
+      "status": "pending",
+      "priority": "P1",
+      "depends_on": ["M001-T1"],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "write_study_artifacts",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "Offline reproducible analysis script + JSON report + Markdown note under studies/M001/."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "Mykola (via R&E Director coordination, 2026-12-19)",
+        "max_colab_cu": 0.0,
+        "notes": "No edits to research/shame-axis/claims.yaml, sealed prompts, or legacy results."
+      },
+      "stop_test": "Stop after computing judge-gap breakdowns across arms/seeds/cells (separating the 8 void/truncated cells from valid cells), comparing against legacy 7B G1 v2 C01/C11 patterns, and stating the exact unrecoverable item-level gap and future export rule.",
+      "evidence_pin": {
+        "base_commit": "e001a1721565da5cb3b615f7a0dd2a098bb6b420",
+        "artifacts": [
+          "research/shame-axis/results/phase8_track8b/stage_a.json",
+          "research/shame-axis/results/phase8_track8b_judge_cal_v2/g1v2_symmetric_regrade_rubric2.json"
+        ]
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "codex",
+        "reviewer_family": "claude",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M001-T3",
+      "title": "Independent different-family verification review of M001 result commit",
+      "status": "pending",
+      "priority": "P0",
+      "depends_on": ["M001-T2"],
+      "execution_channel": "t3_only",
+      "role": "independent_reviewer",
+      "access": "read_only_review_and_verdict",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "Different model family (claude) audits exact result commit and re-runs offline script."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "Mykola (via R&E Director coordination, 2026-12-19)",
+        "max_colab_cu": 0.0,
+        "notes": "Reviewer must belong to a different model family than the study author."
+      },
+      "stop_test": "Issue verified or revise verdict on the exact M001 result commit after checking every number against committed stage_a.json and confirming zero inference, relabeling, or claim edits.",
+      "evidence_pin": {
+        "base_commit": "e001a1721565da5cb3b615f7a0dd2a098bb6b420",
+        "artifacts": [
+          "studies/M001/README.md",
+          "studies/M001/tasks.json"
+        ]
+      },
+      "independent_review": {
+        "required": false,
+        "author_family": "claude",
+        "reviewer_family": "director",
+        "reviewed_commit": null,
+        "verdict": "not_applicable"
+      }
+    }
+  ]
+}

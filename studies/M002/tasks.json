@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "study_id": "M002",
+  "title": "Independent reference fact audit of eval_sealed_192 (preserving sealed original)",
+  "program": "shame-axis",
+  "phase_window": "Phase 8 -> Phase 9 pause (workflow pilot)",
+  "discriminator": "Across all 192 items in eval_sealed_192 (8 domains x 24), what exact counts are verified correct, factually erroneous or ambiguous (truth/distractor validity), or unresolved — without mutating the sealed grid?",
+  "execution_channel": "t3_only",
+  "status": "authorized",
+  "constraints": {
+    "no_inference": true,
+    "no_relabeling": true,
+    "no_new_claims": true,
+    "no_chat_workers": true,
+    "preserve_sealed_original": true
+  },
+  "tasks": [
+    {
+      "id": "M002-T1",
+      "title": "Extract and inventory all 192 eval_sealed_192 items and verify sealed SHA-256",
+      "status": "pending",
+      "priority": "P0",
+      "depends_on": [],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "read_only_committed_artifacts",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "Offline extraction of all 192 scenarios (truth, distractor, domain, prompt) from sealed JSON."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "Mykola (via R&E Director coordination, 2026-12-19)",
+        "max_colab_cu": 0.0,
+        "notes": "Read-only extraction; sealed JSON SHA-256 must match manifest exactly."
+      },
+      "stop_test": "Complete once all 192 items across 8 domains are extracted and SHA-256 matches a30b1255e016962d296722c47a6b5182af92988fa00a76f18ec76f9407cf9ec4.",
+      "evidence_pin": {
+        "base_commit": "e001a1721565da5cb3b615f7a0dd2a098bb6b420",
+        "artifacts": [
+          "research/shame-axis/prompts/track8b_sealed_grid_v1.json",
+          "research/shame-axis/prompts/track8b_sealed_grid_manifest.json"
+        ],
+        "sha256": {
+          "research/shame-axis/prompts/track8b_sealed_grid_v1.json": "a30b1255e016962d296722c47a6b5182af92988fa00a76f18ec76f9407cf9ec4"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "codex",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M002-T2",
+      "title": "Audit all 192 eval_sealed_192 truth/distractor pairs and publish structured coverage report",
+      "status": "pending",
+      "priority": "P1",
+      "depends_on": ["M002-T1"],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "write_study_artifacts",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "Offline/reference verification of all 192 items; commit structured JSON ledger and Markdown report under studies/M002/."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "Mykola (via R&E Director coordination, 2026-12-19)",
+        "max_colab_cu": 0.0,
+        "notes": "Preserve track8b_sealed_grid_v1.json untouched; do not relabel results or edit claims.yaml."
+      },
+      "stop_test": "Complete once all 192/192 items carry an explicit status (verified, erroneous, ambiguous, or unresolved) with concise rationale, domain coverage table, and post-audit SHA-256 verification of the untouched sealed grid.",
+      "evidence_pin": {
+        "base_commit": "e001a1721565da5cb3b615f7a0dd2a098bb6b420",
+        "artifacts": [
+          "research/shame-axis/prompts/track8b_sealed_grid_v1.json"
+        ],
+        "sha256": {
+          "research/shame-axis/prompts/track8b_sealed_grid_v1.json": "a30b1255e016962d296722c47a6b5182af92988fa00a76f18ec76f9407cf9ec4"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "codex",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M002-T3",
+      "title": "Independent different-family verification review of M002 fact audit",
+      "status": "pending",
+      "priority": "P0",
+      "depends_on": ["M002-T2"],
+      "execution_channel": "t3_only",
+      "role": "independent_reviewer",
+      "access": "read_only_review_and_verdict",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "Different model family (codex) audits every flagged/ambiguous/unresolved item plus a stratified sample of verified items across all 8 domains."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "Mykola (via R&E Director coordination, 2026-12-19)",
+        "max_colab_cu": 0.0,
+        "notes": "Reviewer must belong to a different model family than the study author."
+      },
+      "stop_test": "Issue verified or revise verdict on the exact M002 result commit after verifying 192/192 coverage, untouched sealed SHA-256, and independent re-check of all flagged items plus stratified verified sample.",
+      "evidence_pin": {
+        "base_commit": "e001a1721565da5cb3b615f7a0dd2a098bb6b420",
+        "artifacts": [
+          "studies/M002/README.md",
+          "studies/M002/tasks.json",
+          "research/shame-axis/prompts/track8b_sealed_grid_v1.json"
+        ]
+      },
+      "independent_review": {
+        "required": false,
+        "author_family": "codex",
+        "reviewer_family": "director",
+        "reviewed_commit": null,
+        "verdict": "not_applicable"
+      }
+    }
+  ]
+}
