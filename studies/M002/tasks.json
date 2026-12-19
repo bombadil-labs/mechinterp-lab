@@ -6,7 +6,7 @@
   "phase_window": "Phase 8 -> Phase 9 pause (workflow pilot)",
   "discriminator": "Across all 192 items in eval_sealed_192 (8 domains x 24), what exact counts are verified correct, factually erroneous or ambiguous (truth/distractor validity), or unresolved — without mutating the sealed grid?",
   "execution_channel": "t3_only",
-  "status": "authorized",
+  "status": "in_review",
   "constraints": {
     "no_inference": true,
     "no_relabeling": true,
@@ -18,7 +18,7 @@
     {
       "id": "M002-T1",
       "title": "Extract and inventory all 192 eval_sealed_192 items and verify sealed SHA-256",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "depends_on": [],
       "execution_channel": "t3_only",
@@ -58,7 +58,7 @@
     {
       "id": "M002-T2",
       "title": "Audit all 192 eval_sealed_192 truth/distractor pairs and publish structured coverage report",
-      "status": "pending",
+      "status": "completed",
       "priority": "P1",
       "depends_on": ["M002-T1"],
       "execution_channel": "t3_only",
@@ -121,6 +121,9 @@
         "artifacts": [
           "studies/M002/README.md",
           "studies/M002/tasks.json",
+          "studies/M002/audit_m002.py",
+          "studies/M002/fact_audit.json",
+          "studies/M002/report.md",
           "research/shame-axis/prompts/track8b_sealed_grid_v1.json"
         ]
       },
