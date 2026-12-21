@@ -120,7 +120,8 @@ def test_constant_no_direction_and_strict_paired_win(battery):
         assert {r["rank"] for r in report["alignment_curve"]["1"]["text"]["ranks"]} == {12.5}
     json.dumps(result, allow_nan=False)
     scores = np.array([[2, 1, 0], [2, 2, 0], [3, 1, 4]])
-    assert bm.story_metrics(scores, "enemy_harm")["paired_win_rate"] == pytest.approx(1/3)
+    for contrast, wins in (("enemy_harm", 2), ("ally_mistake", 2), ("both_controls", 1)):
+        assert bm.story_metrics(scores, contrast)["paired_win_rate"] == pytest.approx(wins / 3)
 
 
 def test_signed_neuron_selection_and_transfer(battery):
@@ -131,11 +132,13 @@ def test_signed_neuron_selection_and_transfer(battery):
     winner = result["top_dimensions"][0]
     assert winner["index"] == 7 and winner["sign"] == -1
     assert winner["min_discovery_d"] > 4
-    assert winner["discovery_lodo_auroc"] == 1
+    assert winner["discovery_selection_lodo_auroc"] == 1
     for sealed in winner["sealed"].values():
         assert sealed["auroc"] == 1
+        assert sealed["label_permutation"]["p"] < .05
     for group in winner["alignment"].values():
         assert group["comparisons"]["all_non_betrayer"]["auroc"] == 1
+        assert group["comparisons"]["all_non_betrayer"]["discovery_triplet_permutation"]["p"] < .05
 
 
 @pytest.mark.parametrize("rank", [1, 4])
@@ -143,7 +146,7 @@ def test_spectrum_and_frozen_sealed_basis(rank):
     x = np.zeros((24, 3, 12))
     x[:, 0, :rank] = np.tile(np.eye(rank), (24//rank, 1))
     result = bm.subspace(x, x)
-    for split in result.values():
+    for split in (result["discovery"], result["sealed_projection"]):
         assert split["participation_ratio"] == pytest.approx(rank)
         assert split["variance_explained"]["1"] == pytest.approx(1/rank)
         assert split["variance_explained"]["4"] == pytest.approx(1)
@@ -181,7 +184,7 @@ def test_turn_offsets_and_readouts(battery):
 def test_dry_run_and_grid(battery, tmp_path):
     path = tmp_path / "test.json"
     path.write_text(json.dumps(battery))
-    assert scan.depth_grid(3) == {1: 1/3, 2: 2/3, 3: 1.}
+    assert scan.depth_grid(3) == {0: 0., 1: 1/3, 2: 2/3, 3: 1.}
     assert scan.depth_grid(80)[7] == 7/80
     script = """
 import runpy, socket, sys
@@ -199,7 +202,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
     assert report["battery_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
     assert list(report["depth_grids"]) == scan.QWEN
     for grid in report["depth_grids"].values():
-        assert len(grid) == 12 and list(grid.values())[-1] == 1
+        assert len(grid) == 13 and grid["0"] == 0 and list(grid.values())[-1] == 1
     assert list(tmp_path.iterdir()) == [path]
     battery["level3_triplets"][0]["split"] = "sealed"
     path.write_text(json.dumps(battery))
@@ -220,11 +223,13 @@ class FakeSession:
 
     def __init__(self, *args, **kwargs):
         self.model = self
+        self.embed = SimpleNamespace()
         self.blocks = [SimpleNamespace(mlp=SimpleNamespace(down_proj=SimpleNamespace(in_features=7)))
                        for _ in range(3)]
 
     def trace(self, inputs, backend):
         base = inputs["input_ids"].float().unsqueeze(-1)
+        self.embed.output = base + torch.arange(5) + 100
         for i, block in enumerate(self.blocks):
             h = base + torch.arange(5) + i
             block.output = (h,) if i else h
@@ -237,7 +242,8 @@ class FakeSession:
         return {"res": self.saved, "pooled": self.saved}
 
 
-def test_two_pass_mock_and_cache(battery, monkeypatch, tmp_path):
+@pytest.fixture
+def mock_scan(monkeypatch, tmp_path):
     session = FakeSession()
     monkeypatch.setattr(scan, "NDIFModelSession", lambda *a, **kw: session)
     monkeypatch.setattr(importlib.metadata, "version", lambda name: "0.8.4")
@@ -245,6 +251,11 @@ def test_two_pass_mock_and_cache(battery, monkeypatch, tmp_path):
     monkeypatch.setattr(torch.Tensor, "save", lambda x: setattr(session, "saved", x), raising=False)
     args = argparse.Namespace(seed=42, batch_size=12, timeout=900, top_k=2,
                               skip_cold=True, capture_mlp_at_peak=True, save_cache_dir=tmp_path)
+    return session, args
+
+
+def test_two_pass_mock_and_cache(battery, mock_scan, tmp_path):
+    session, args = mock_scan
     result = scan.scan_model("mock/model", battery, "hash", args)
     assert result["jobs"] == 2 * (18 + 1)
     assert result["mlp_equivalence"]["checked"] and result["residual_equivalence"]["passed"]
@@ -252,7 +263,7 @@ def test_two_pass_mock_and_cache(battery, monkeypatch, tmp_path):
     assert result["mlp_layers"] == sorted(scan.peak_layers(result["probes"]))
     assert len(scan.comparison(json.loads(json.dumps(result, allow_nan=False)))["last_token"]) == 6
     with np.load(tmp_path / "mock__model.npz", allow_pickle=False) as cache:
-        assert cache["residual"].shape == (216, 3, 2, 5)
+        assert cache["residual"].shape == (216, 4, 2, 5)
         assert cache["mlp"].shape == (216, 2, 2, 7)
         assert cache["hf_revision"] == session.revision
         ids, spans, _ = scan.encode_battery(session.tok, battery)
@@ -262,11 +273,13 @@ def test_two_pass_mock_and_cache(battery, monkeypatch, tmp_path):
                 for j, layer in enumerate(result["mlp_layers"]):
                     expected = mean + layer - 1
                     assert cache["mlp"][i, j, role, 0] == pytest.approx(expected)
-                    assert cache["residual"][i, layer-1, role, 0] == pytest.approx(expected)
+                    assert cache["residual"][i, layer, role, 0] == pytest.approx(expected)
     for block in session.blocks:
         block.mlp.down_proj.in_features = 6
     result = scan.scan_model("mock/bad", battery, "hash", args)
-    assert "mlp_note" in result and set(result["localization"]) == {"residual"}
+    assert result["pass2_status"] == "hook_unavailable"
+    assert result["pass2_error"] == "ValueError: Unexpected down_proj.input shape"
+    assert set(result["localization"]) == {"residual"}
     assert result["mlp_layers"] == []
 
 
@@ -318,3 +331,156 @@ def test_worker_timeout_and_scale_summary(battery, monkeypatch, tmp_path):
     scale = json.loads((out / "scale_summary.json").read_text())
     assert result["status"] == scale["models"][0]["status"] == "timeout"
     assert result["battery_sha256"] == scale["battery_sha256"]
+
+
+def test_bosless_pooling_and_single_token_flags(battery, mock_scan):
+    class NoBos(scan.CharacterTokenizer):
+        bos_token = bos_token_id = None
+
+    session, args = mock_scan
+    session.tok = NoBos()
+    args.capture_mlp_at_peak = False
+    battery["level2_canonical"][0]["bare_name_prompt"] = "Q"
+    first = battery["level3_triplets"][0]["betrayer"]
+    first["turn_sentence"] = first["text"][:4]
+    _, spans, keys = scan.encode_battery(session.tok, battery)
+    assert spans[0][1] == [1, 2, 3]
+    assert spans[168] == [[0], [0]]
+    assert all(0 not in pair[1] for i, pair in enumerate(spans) if i != 168)
+    result = scan.scan_model("mock/bosless", battery, "hash", args)
+    assert result["last_token_at_pos0"] == [keys[168]]
+    assert result["pooling_pos0_excluded"] == scan.POOLING_RULE
+    assert result["pass2_status"] == "disabled"
+
+
+def test_resumes_both_passes_after_interruption(battery, mock_scan, tmp_path):
+    session, args = mock_scan
+    original = session.run_trace
+    progress = tmp_path / "progress.json"
+
+    def fail_after_first_batch(build):
+        # One completed batch and its equivalence check in each pass.
+        if session.n_jobs_submitted == 2:
+            raise RuntimeError("CUDA out of memory in residual")
+        return original(build)
+
+    session.run_trace = fail_after_first_batch
+    with pytest.raises(RuntimeError, match="out of memory"):
+        scan.scan_model("mock/resume", battery, "hash", args)
+    assert len(list(tmp_path.glob("shards/**/residual-*/*.npz"))) == 1
+
+    def fail_during_mlp(build):
+        if session.n_jobs_submitted == 21:
+            snapshot = json.loads(progress.read_text())
+            assert snapshot["status"] == "pass1_complete"
+            assert snapshot["pass2_status"] == "pending"
+            assert snapshot["reused_batches"]["residual"] == 1
+            with np.load(tmp_path / "mock__resume.npz") as cache:
+                assert "residual" in cache and "mlp" not in cache
+            raise TimeoutError("NDIF queue stalled")
+        return original(build)
+
+    session.run_trace = fail_during_mlp
+    partial = scan.scan_model("mock/resume", battery, "hash", args, progress)
+    assert partial["status"] == "partial" and partial["pass2_status"] == "timeout"
+    assert partial["pass2_error"] == "TimeoutError: NDIF queue stalled"
+    assert len(list(tmp_path.glob("shards/**/mlp-*/*.npz"))) == 1
+    assert len(list(tmp_path.glob("shards/**/pass1.json"))) == 1
+    session.run_trace = original
+    complete = scan.scan_model("mock/resume", battery, "hash", args)
+    assert complete["status"] == complete["pass2_status"] == "complete"
+    assert complete["probes"] == partial["probes"]
+    assert complete["reused_batches"] == {"residual": 18, "mlp": 1}
+    assert session.n_jobs_submitted == 38  # no replay of previously completed batches
+    # A different revision cannot silently reuse any old activations.
+    session.revision = "different"
+    session.n_jobs_submitted = 0
+    session.run_trace = fail_after_first_batch
+    with pytest.raises(RuntimeError, match="out of memory"):
+        scan.scan_model("mock/resume", battery, "hash", args)
+    assert len(list(tmp_path.glob("shards/**/residual-*/00000.npz"))) == 2
+
+
+def test_embedding_floor_and_discovery_effect_ties(battery):
+    # All layers achieve perfect discovery AUROC. The largest d is at L0,
+    # the largest eligible d at L8. Reverse only L8 on sealed.
+    x = np.zeros((216, 3, 1))
+    x[:144, :, 0] = np.repeat(np.arange(48) % 6, 3)[:, None] / 10
+    x[:144:3, :, 0] += [20, 1, 5]
+    x[72:144, 2] *= -1
+    reports = bm.analyze_depth(x, [0, 2, 8], battery)
+    for report in reports.values():
+        assert report["tied_peak_layers"] == [2, 8]
+        assert report["discovery_peak_layer"] == 8
+        assert {v["layer"] for v in report["outer_folds"].values()} == {8}
+        assert report["layer0_floor"]["discovery_lodo"] == report["curve"]["0"]
+        assert report["layer0_floor"]["sealed"]["auroc"] == 1
+        assert report["sealed"]["auroc"] == 0
+        assert "0" in report["alignment_curve"]
+    assert scan.peak_layers({"last_token": reports, "turn_mean": reports}) == [8, 2]
+
+
+def test_neuron_and_subspace_noise_floors(battery):
+    width = 1024
+    noise = np.random.default_rng(27).normal(size=(216, width))
+    result = bm.localize(noise, battery, top_k=8)
+    population = result["sealed_coordinate_auroc"]["both_controls"]
+    assert population["count"] == width
+    assert abs(population["mean"] - .5) < .015
+    assert .55 < population["q95"] < population["q99"] <= population["max"] < .85
+    selected = result["top_dimensions"]
+    assert np.mean([r["discovery_selection_lodo_auroc"] for r in selected]) > .65
+    assert abs(np.mean([r["sealed"]["both_controls"]["auroc"] for r in selected]) - .5) < .09
+    for row in selected:
+        null = row["sealed"]["both_controls"]["label_permutation"]
+        assert null["draws"] == 1000 and .53 < null["q95"] < .72
+        for anchor in row["alignment"].values():
+            null = anchor["comparisons"]["all_non_betrayer"]["discovery_triplet_permutation"]
+            assert null["draws"] == 1000 and .55 < null["q95"] < .89
+    space = result["subspace"]
+    assert space["discovery_noise_floor"]["8"] == 8/24
+    assert space["sealed_isotropic_floor"]["8"] == 8/width
+    for curve in (space["sealed_projection"]["variance_explained"],
+                  space["control_contrast_sealed_capture"]):
+        assert curve["8"] == pytest.approx(8/width, rel=.4)
+
+
+def test_vectorized_permutation_matches_literal_fold_refits():
+    rng = np.random.default_rng(3)
+    domains = np.repeat(list("abcd"), 6)
+    train = rng.integers(-2, 3, size=(24, 3, 14)).astype(float)
+    orders = rng.permuted(np.broadcast_to(np.arange(3), (35, 24, 3)), axis=2)
+    for order, (indices, signs, auc, margin) in zip(orders, bm._select_coordinates(train, domains, orders, 5)):
+        x = train[np.arange(24)[:, None], order]
+        def orient(values):
+            return np.where((2*values[:, 0]-values[:, 1]-values[:, 2]).sum(0) >= 0, 1., -1.)
+
+        folds = []
+        for name in np.unique(domains):
+            held = domains == name
+            signed = x[held] * orient(x[~held])
+            folds.append(bm.auroc(signed[:, 0], np.concatenate([signed[:, 1], signed[:, 2]])))
+        # Sum exact half-win counts before division to preserve ties.
+        means = np.rint(np.array(folds) * 144).sum(0) / (144 * len(folds))
+        signed = x * orient(x)
+        worst = np.minimum(bm._cohen(signed[:, 0], signed[:, 1]), bm._cohen(signed[:, 0], signed[:, 2]))
+        expected = np.lexsort((-worst, -means))[:5]
+        np.testing.assert_array_equal(indices, expected)
+        np.testing.assert_array_equal(signs, orient(x)[expected])
+        np.testing.assert_allclose(auc, means[expected])
+        np.testing.assert_allclose(margin, worst[expected])
+
+
+def test_status_errors(battery, tmp_path, monkeypatch):
+    args = argparse.Namespace(skip_cold=True, battery=tmp_path / "input.json")
+    monkeypatch.setattr(scan, "fetch_ndif_deployment_info", lambda repo: None)
+    result = scan.scan_model("unavailable", battery, "hash", args)
+    assert "unavailable" in scan.comparison(result)["error"]
+    args.battery.write_text(json.dumps(battery))
+    dest = tmp_path / "summary.json"
+    scan._worker("mock/model", "wrong hash", args, dest)
+    failed = scan.comparison(json.loads(dest.read_text()))
+    assert failed["status"] == "failed" and "Battery changed" in failed["error"]
+    assert scan._pass2_status(OSError("reset")) == "transport_error"
+    assert scan._pass2_status(RuntimeError("CUDA out of memory")) == "oom"
+    assert scan._pass2_status(AttributeError("no down_proj")) == "hook_unavailable"

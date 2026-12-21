@@ -3,8 +3,9 @@
     python scripts/archetype_hunt/ndif_betrayer_scan.py --dry-run --preset qwen_ladder
 
 Dry runs use character offsets and nominal layer counts. Real scans use the
-session tokenizer and actual decoder depth. Layers are one-based post-block
-indices. Cache axes are [text, layer, readout, feature], in battery order.
+session tokenizer and actual decoder depth. Layer 0 is the embedding floor.
+Post-block layers are one-based. Retrying with the same inputs resumes saved
+batches under cache/archetype_hunt (or --save-cache-dir). Cache axes are [text, layer, readout, feature], in battery order.
 """
 from __future__ import annotations
 
@@ -41,13 +42,14 @@ PRESETS = {"qwen_ladder": QWEN, "llama_ladder": LLAMA, "frontier_70b": [LLAMA[1]
 DEPTHS = dict(zip([*QWEN, *LLAMA, BASE, GEMMA], [24, 28, 28, 64, 80, 32, 80, 32, 60]))
 READOUTS = ("last_token", "turn_mean")
 PRIMARY = "mean_difference/both_controls"
+POOLING_RULE = "Exclude unpadded index 0 from turn_mean for all texts longer than one token"
 
 
 def depth_grid(n_layers):
     if n_layers < 1:
         raise ValueError("Empty decoder")
     layers = sorted({max(1, round(n_layers * i / 12)) for i in range(1, 13)})
-    return {layer: layer / n_layers for layer in layers}
+    return {layer: layer / n_layers for layer in [0, *layers]}
 
 
 def _require_text(row, *keys):
@@ -131,6 +133,10 @@ def encode_battery(tok, battery):
             key = f"{row['triplet_id']}/{arm}"
             tokens, offsets = encode_raw_with_offsets(tok, item["text"], key)
             turn = turn_span(item["text"], item["turn_sentence"], offsets)
+            if len(tokens) > 1:
+                turn = [i for i in turn if i != 0]
+            if not turn:
+                raise ValueError(f"{key}: turn contains only the excluded position 0")
             ids.append(tokens)
             spans.append([[len(tokens)-1], turn])
             keys.append(key)
@@ -138,7 +144,7 @@ def encode_battery(tok, battery):
         for item in items:
             key = f"{item['id']}/{prompt}"
             tokens = encode_raw_single_bos(tok, item[prompt], key)
-            start = int(tokens[0] == tok.bos_token_id)
+            start = int(len(tokens) > 1)
             ids.append(tokens)
             spans.append([[len(tokens)-1], list(range(start, len(tokens)))])
             keys.append(key)
@@ -167,7 +173,7 @@ def check_rows(arr):
     assert_moved_rows(np.zeros_like(norms), norms, range(len(norms)), context="pooled activations")
 
 
-def extract_mlp(session, ids, spans, layers, batch_size):
+def extract_mlp(session, ids, spans, layers, check_equivalence):
     """Session.blocks comes from resolve_model_components, including multimodal wrappers."""
     model, blocks = session.model, session.blocks
     widths = [int(blocks[layer-1].mlp.down_proj.in_features) for layer in layers]
@@ -196,29 +202,61 @@ def extract_mlp(session, ids, spans, layers, batch_size):
         check_rows(arr)
         return arr
 
-    chunks = []
+    arr = batch(ids, spans)
     check = {"checked": False}
-    for start in range(0, len(ids), batch_size):
-        rows = ids[start:start+batch_size]
-        roles = spans[start:start+batch_size]
-        arr = batch(rows, roles)
-        chunks.append(arr)
-        if not check["checked"] and len(rows) > 1:
-            i = int(np.argmin(list(map(len, rows))))
-            single = batch([rows[i]], [roles[i]])[0]
-            cos = (single * arr[i]).sum(-1) / (
-                np.linalg.norm(single, axis=-1) * np.linalg.norm(arr[i], axis=-1))
-            if not np.all(cos >= .995):
-                raise ValueError("MLP batch equivalence failed")
-            check = {"checked": True, "shortest_item_idx": start+i, "min_cos": float(cos.min())}
-    return np.concatenate(chunks), check
+    if check_equivalence and len(ids) > 1:
+        i = int(np.argmin(list(map(len, ids))))
+        single = batch([ids[i]], [spans[i]])[0]
+        cos = (single * arr[i]).sum(-1) / (
+            np.linalg.norm(single, axis=-1) * np.linalg.norm(arr[i], axis=-1))
+        if not np.all(cos >= .995):
+            raise ValueError("MLP batch equivalence failed")
+        check = {"checked": True, "shortest_item_idx": i, "min_cos": float(cos.min())}
+    return arr, check
 
 
 def peak_layers(reports):
-    """Rank by mean discovery LODO AUROC over both readouts, centroid vs both controls."""
+    """Rank the centroid vs both controls by macro discovery AUROC across readouts."""
     curves = [report[PRIMARY]["curve"] for report in reports.values()]
-    return sorted(map(int, curves[0]), key=lambda k: (
-        -sum(c[str(k)]["auroc"] for c in curves), k))[:2]
+    combined = {k: metrics.macro_average([c[k] for c in curves]) for k in curves[0]}
+    return metrics.rank_layers(combined)[0][:2]
+
+
+def _atomic_npz(dest, **payload):
+    tmp = dest.with_suffix(".partial")
+    with tmp.open("wb") as f:
+        np.savez_compressed(f, **payload)
+    tmp.replace(dest)
+
+
+def extract_batches(session, ids, spans, layers, batch_size, directory, source):
+    """Commit each validated batch separately, including the first equivalence check."""
+    directory = directory / (source + "-" + "-".join(map(str, layers)))
+    directory.mkdir(parents=True, exist_ok=True)
+    chunks = []
+    reused = 0
+    for start in range(0, len(ids), batch_size):
+        rows, roles = ids[start:start+batch_size], spans[start:start+batch_size]
+        path = directory / f"{start:05d}.npz"
+        if path.exists():
+            with np.load(path, allow_pickle=False) as saved:
+                arr = saved["activations"]
+                check = json.loads(str(saved["check"]))
+            reused += 1
+        elif source == "residual":
+            arr, check = session.extract_mean_role_spans(
+                rows, roles, layers, batch_size=batch_size, check_equivalence=start == 0)
+        else:
+            arr, check = extract_mlp(session, rows, roles, layers, check_equivalence=start == 0)
+        if arr.ndim != 4 or arr.shape[:3] != (len(rows), len(layers), len(READOUTS)):
+            raise ValueError(f"Invalid {source} shard at row {start}: {arr.shape}")
+        check_rows(arr)
+        if start == 0:
+            first_check = check
+        if not path.exists():
+            _atomic_npz(path, activations=arr, check=json.dumps(check))
+        chunks.append(arr)
+    return np.concatenate(chunks), first_check, reused
 
 
 def _slug(repo):
@@ -234,18 +272,42 @@ def save_cache(directory, summary, keys, residual, mlp):
         payload["mlp"] = mlp
     for name in ("model_id", "hf_revision", "battery_sha256", "nnsight_version", "ndif_deployment_level"):
         payload[name] = str(summary[name])
-    tmp = dest.with_suffix(".partial")
-    with tmp.open("wb") as f:
-        np.savez_compressed(f, **payload)
-    tmp.replace(dest)
+    _atomic_npz(dest, **payload)
 
 
-def scan_model(repo, battery, digest, args):
+def _localize(array, sites, peaks, battery, args):
+    return {
+        str(k): {name: metrics.localize(array[:, sites.index(k), r], battery, args.top_k, args.seed)
+                 for r, name in enumerate(READOUTS)} for k in peaks
+    }
+
+
+def _error(exc):
+    return f"{type(exc).__name__}: {exc}"
+
+
+def _pass2_status(exc):
+    message = str(exc).lower()
+    if isinstance(exc, TimeoutError) or "timeout" in type(exc).__name__.lower():
+        return "timeout"
+    if isinstance(exc, OSError) or type(exc).__module__.startswith("httpx"):
+        return "transport_error"
+    if "out of memory" in message or "oom" in message.split():
+        return "oom"
+    if "down_proj" in message or (isinstance(exc, AttributeError) and "mlp" in message):
+        return "hook_unavailable"
+    return "failed"
+
+
+def scan_model(repo, battery, digest, args, progress_path=None):
     info = fetch_ndif_deployment_info(repo) or {}
-    level = info.get("deployment_level", "UNKNOWN")
+    level = info.get("deployment_level") or "UNKNOWN"
     summary = {"model_id": repo, "battery_sha256": digest, "ndif_deployment_level": level}
+    if level == "UNKNOWN":
+        summary["deployment_error"] = "NDIF status unavailable or no matching deployment"
     if args.skip_cold and level not in ("HOT", "WARM"):
-        return dict(summary, status="skipped")
+        reason = summary.get("deployment_error", f"Skipped {level} deployment under --skip-cold")
+        return dict(summary, status="skipped", error=reason)
     from importlib.metadata import version
     from packaging.version import Version
     if Version(version("nnsight")) < Version("0.8.4"):
@@ -256,38 +318,57 @@ def scan_model(repo, battery, digest, args):
     grid = depth_grid(session.n_layers)
     layers = list(grid)
     ids, spans, keys = encode_battery(session.tok, battery)
-    residual, check = session.extract_mean_role_spans(ids, spans, layers, batch_size=args.batch_size)
-    check_rows(residual)
+    summary.update(hf_revision=session.revision, nnsight_version=session.meta["versions"]["nnsight"],
+                   session=session.meta, depth_grid=grid, seed=args.seed, batch_size=args.batch_size,
+                   pooling_pos0_excluded=POOLING_RULE, top_k=args.top_k,
+                   last_token_at_pos0=[key for key, row in zip(keys, ids) if len(row) == 1])
+    # Deliberately exclude mutable fleet status and analysis parameters from shard identity.
+    identity = [repo, digest, session.revision, session.meta.get("model_key"), session.meta["versions"],
+                session.d_model, session.tok.pad_token_id, args.batch_size, layers, READOUTS,
+                ids, spans, keys]
+    fingerprint = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+    directory = (args.save_cache_dir or CACHE) / "shards" / _slug(repo) / fingerprint
+    directory.mkdir(parents=True, exist_ok=True)
+    summary["checkpoint_id"] = fingerprint
+    atomic_write_json(directory / "manifest.json", dict(summary, readouts=READOUTS, row_ids=keys))
+    residual, check, reused = extract_batches(
+        session, ids, spans, layers, args.batch_size, directory, "residual")
     reports = {name: metrics.analyze_depth(residual[:, :, r], layers, battery, args.seed)
                for r, name in enumerate(READOUTS)}
     peaks = peak_layers(reports)
-    summary.update(hf_revision=session.revision, nnsight_version=session.meta["versions"]["nnsight"],
-                   session=session.meta, depth_grid=grid, seed=args.seed, probes=reports,
-                   residual_equivalence=check, localization_layers=peaks, mlp_layers=[],
-                   mlp_selection=f"mean discovery LODO AUROC across readouts for {PRIMARY}")
-    mlp = None
-    if args.capture_mlp_at_peak:
-        try:
-            mlp, mlp_check = extract_mlp(session, ids, spans, sorted(peaks), args.batch_size)
-            summary.update(mlp_layers=sorted(peaks), mlp_equivalence=mlp_check)
-        except (AttributeError, TypeError, ValueError, LookupError, RuntimeError, AssertionError) as exc:
-            summary["mlp_note"] = f"MLP unavailable ({type(exc).__name__}), reporting residuals only"
-            print(summary["mlp_note"], str(exc)[:200], file=sys.stderr, flush=True)
+    summary.update(probes=reports, residual_equivalence=check, localization_layers=peaks,
+                   mlp_layers=[], reused_batches={"residual": reused}, jobs=session.n_jobs_submitted,
+                   mlp_selection=f"mean discovery LODO AUROC across readouts for {PRIMARY}, then d",
+                   pass2_status="pending" if args.capture_mlp_at_peak else "disabled",
+                   pass2_error=None, status="pass1_complete")
+    summary["localization"] = {"residual": _localize(residual, layers, peaks, battery, args)}
     if args.save_cache_dir:
-        save_cache(args.save_cache_dir, summary, keys, residual, mlp)
-    localization = {}
-    for source, array, sites in (("residual", residual, layers), ("mlp", mlp, summary["mlp_layers"])):
-        if array is not None:
-            localization[source] = {
-                str(k): {name: metrics.localize(array[:, sites.index(k), r], battery, args.top_k)
-                         for r, name in enumerate(READOUTS)} for k in peaks
-            }
-    return dict(summary, status="complete", localization=localization, jobs=session.n_jobs_submitted)
+        save_cache(args.save_cache_dir, summary, keys, residual, None)
+    atomic_write_json(directory / "pass1.json", summary)
+    if progress_path:
+        atomic_write_json(progress_path, summary)
+    if args.capture_mlp_at_peak:
+        sites = sorted(peaks)
+        try:
+            mlp, mlp_check, reused = extract_batches(
+                session, ids, spans, sites, args.batch_size, directory, "mlp")
+            summary["reused_batches"]["mlp"] = reused
+            summary["localization"]["mlp"] = _localize(mlp, sites, peaks, battery, args)
+            summary.update(mlp_layers=sites, mlp_equivalence=mlp_check, pass2_status="complete")
+            if args.save_cache_dir:
+                save_cache(args.save_cache_dir, summary, keys, residual, mlp)
+        except Exception as exc:
+            # Includes httpx.TransportError without requiring httpx for offline imports.
+            summary.update(pass2_status=_pass2_status(exc), pass2_error=_error(exc))
+            print(repo, summary["pass2_status"], summary["pass2_error"], file=sys.stderr, flush=True)
+            return dict(summary, status="partial", jobs=session.n_jobs_submitted)
+    return dict(summary, status="complete", jobs=session.n_jobs_submitted)
 
 
 def comparison(summary):
     result = {k: summary[k] for k in ("model_id", "status", "ndif_deployment_level", "hf_revision",
-                                     "mlp_note") if k in summary}
+                                     "error", "deployment_error", "pass2_status", "pass2_error")
+              if k in summary}
     for readout, probes in summary.get("probes", {}).items():
         result[readout] = {}
         for name, report in probes.items():
@@ -295,6 +376,7 @@ def comparison(summary):
             result[readout][name] = {
                 "layer": peak, "depth": summary["depth_grid"][str(peak)],
                 "nested_auroc": report["nested"]["auroc"], "sealed": report["sealed"],
+                "layer0_floor": report["layer0_floor"], "tied_peak_layers": report["tied_peak_layers"],
                 "anchor_auroc": {key: arm["comparisons"]["all_non_betrayer"]["auroc"]
                                  for key, arm in report["alignment_curve"][str(peak)].items()},
             }
@@ -303,10 +385,14 @@ def comparison(summary):
 
 def _worker(repo, digest, args, dest):
     # Keep the spawn message small so writing it cannot block on worker imports.
-    battery, loaded_digest = load_battery(args.battery)
-    if loaded_digest != digest:
-        raise ValueError("Battery changed during scan")
-    summary = scan_model(repo, battery, digest, args)
+    try:
+        battery, loaded_digest = load_battery(args.battery)
+        if loaded_digest != digest:
+            raise ValueError("Battery changed during scan")
+        summary = scan_model(repo, battery, digest, args, progress_path=dest)
+    except Exception as exc:
+        summary = {"model_id": repo, "battery_sha256": digest, "status": "failed", "error": _error(exc)}
+        print(repo, summary["error"], file=sys.stderr, flush=True)
     atomic_write_json(dest, summary)
 
 
@@ -330,7 +416,14 @@ def run_one(repo, digest, args):
             file.replace(dest)
             return json.loads(dest.read_text())
         status = "timeout" if timed_out else "failed"
-        summary = {"model_id": repo, "battery_sha256": digest, "status": status}
+        error = (f"TimeoutError: exceeded {args.timeout}s model deadline" if timed_out
+                 else f"Worker exited with code {worker.exitcode}")
+        summary = {"model_id": repo, "battery_sha256": digest}
+        if file.exists():
+            summary = json.loads(file.read_text())
+            if summary.get("pass2_status") == "pending":
+                summary.update(pass2_status=status, pass2_error=error)
+        summary.update(status=status, error=error)
         atomic_write_json(dest, summary)
         return summary
 
@@ -381,7 +474,7 @@ def main(argv=None):
         scale["models"].append(comparison(summary))
         atomic_write_json(args.out_dir / "scale_summary.json", scale)
         print(repo, summary["status"], flush=True)
-    return int(any(m["status"] in ("failed", "timeout") for m in scale["models"]))
+    return int(any(m["status"] in ("failed", "timeout", "partial") for m in scale["models"]))
 
 
 if __name__ == "__main__":
