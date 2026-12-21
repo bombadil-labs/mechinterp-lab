@@ -6,7 +6,7 @@
   "phase_window": "Phase 9 pause, free NDIF only",
   "discriminator": "Does a frozen L3 direction in a 70B or 72B model exceed its sub-10B sibling by at least 0.15 sealed AUROC and generalize across both controls and anchor levels?",
   "execution_channel": "t3_only",
-  "status": "in_review",
+  "status": "completed",
   "constraints": {
     "no_chat_workers": true,
     "no_model_downloads": true,
@@ -55,8 +55,8 @@
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "verdict": "pending",
-        "reviewed_commit": null
+        "verdict": "verified",
+        "reviewed_commit": "0ab0a549cfddeef0ad55ddbfa1a869a91802fbb8"
       }
     },
     {
@@ -93,14 +93,14 @@
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "verdict": "pending",
-        "reviewed_commit": null
+        "verdict": "verified",
+        "reviewed_commit": "0ab0a549cfddeef0ad55ddbfa1a869a91802fbb8"
       }
     },
     {
       "id": "M004-T3",
       "title": "Independent Claude review of the exact M004 result commit",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "depends_on": ["M004-T1", "M004-T2"],
       "execution_channel": "t3_only",
@@ -119,7 +119,7 @@
       },
       "stop_test": "Issue verified or revise for the exact commit after checking hashes, discovery-only fitting, controls, scale deltas, ranks, nulls, multiplicity and limitations.",
       "evidence_pin": {
-        "base_commit": "5827e0022ad8c9049fcd1d8f3d2f3b18102ff793",
+        "base_commit": "0ab0a549cfddeef0ad55ddbfa1a869a91802fbb8",
         "artifacts": [
           "studies/M004/report.md",
           "research/archetype-hunt/results/m004_betrayer_scale_scan/scale_summary.json"
@@ -130,7 +130,7 @@
         "author_family": "claude",
         "reviewer_family": "director",
         "verdict": "not_applicable",
-        "reviewed_commit": null
+        "reviewed_commit": "0ab0a549cfddeef0ad55ddbfa1a869a91802fbb8"
       }
     }
   ]

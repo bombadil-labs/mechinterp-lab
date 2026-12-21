@@ -2,7 +2,7 @@
 
 [Report](report.md) · [Study tasks](tasks.json) · [Scale summary](../../research/archetype-hunt/results/m004_betrayer_scale_scan/scale_summary.json) · [Protocol](../../research/archetype-hunt/PROGRAM.md)
 
-Codex executed the scan and analysis through T3. Independent Claude review of the result commit is pending under M004-T3. The claim ledger remains open. This is a read-only probe study with no interventions, local model weights or Colab use.
+Codex executed the scan and analysis through T3 (`af0ed8c`). Independent Claude review (`M004-T3`, `claude-fable-5-2`) verified all 3,673 table cells and 36 recomputed probes on `af0ed8c` (requesting text-only G2 additive caveat and loyal-ally reversal additions) and issued **`verified`** on `0ab0a549cfddeef0ad55ddbfa1a869a91802fbb8` (Round 2). This is a read-only `$0` NDIF probe study with no interventions, local model weights or Colab use (`0.00 CU`).
 
 ## Reproduction
 
