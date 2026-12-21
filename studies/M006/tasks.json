@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "study_id": "M006",
+  "title": "Conjunctive Betrayer interaction and matched Base versus Instruct scan",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause, free NDIF only",
+  "discriminator": "Does a discovery-fitted ally \u00d7 intent interaction generalize to sealed stories beyond additive effects and transfer to canonical figures and lexical terms?",
+  "execution_channel": "t3_only",
+  "status": "in_review",
+  "constraints": {
+    "no_chat_workers": true,
+    "no_model_downloads": true,
+    "max_concurrent_ndif_clients": 1,
+    "max_seconds_per_attempt": 900,
+    "max_model_retries": 1,
+    "max_colab_cu": 0,
+    "no_claim_changes": true
+  },
+  "tasks": [
+    {
+      "id": "M006-T1",
+      "title": "Run the two-pass NDIF scan and retain provenance and failures",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "remote_ndif_readouts_and_local_scoring",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 552,
+        "notes": "Twelve models at 22 batches plus one equivalence check per pass, before tokenizer checks, skips or retries."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "STATE.md at fa15b21 and the T3 M006 brief",
+        "max_colab_cu": 0,
+        "notes": "Free NDIF only, serial execution, no local weights."
+      },
+      "stop_test": "Record each requested model's outcome under the deadline and skip-cold policy. Keep validated shards outside Git and report any missing pass.",
+      "evidence_pin": {
+        "base_commit": "fa15b21e0b0cd75c438c089b0873754ea6250fde",
+        "artifacts": [
+          "research/archetype-hunt/prompts/betrayer_2x2_v1.json",
+          "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py",
+          "scripts/archetype_hunt/betrayer_2x2_metrics.py",
+          "scripts/archetype_hunt/betrayer_metrics.py",
+          "research/archetype-hunt/results/m006_betrayer_2x2_scan/scale_summary.json"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3",
+          "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py": "ef14af1d5e949f3c625b0237e3a478f0482e158a8ef2a041c882877fcbd2c153",
+          "scripts/archetype_hunt/betrayer_2x2_metrics.py": "07625411ca09a005499087c460cdb41db6c0b043f6b7ef7003159a2ba9a8c9ec",
+          "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
+          "research/archetype-hunt/results/m006_betrayer_2x2_scan/scale_summary.json": "976f4ed8cce455c6b4791c4a0d54350baa562ed66f3bacda4a100ec7f2730ed2"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "codex",
+        "reviewer_family": "claude",
+        "verdict": "pending",
+        "reviewed_commit": null
+      },
+      "outcome": {
+        "complete_residual_models": 9,
+        "complete_mlp_models": 7,
+        "first_attempt_timeouts": 5,
+        "recorded_retry_timeouts": 3,
+        "retry_listed_without_second_result": [
+          "meta-llama/Llama-3.1-8B-Instruct",
+          "google/gemma-2-9b"
+        ],
+        "colab_cu": 0,
+        "ndif_usd": 0
+      }
+    },
+    {
+      "id": "M006-T2",
+      "title": "Audit and report frozen transfer, alignment and localization",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [
+        "M006-T1"
+      ],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "offline_analysis_and_study_documents",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Offline analysis of T1 outputs."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "T3 M006 brief",
+        "max_colab_cu": 0
+      },
+      "stop_test": "Pin the battery and model outputs, check the discovery and sealed separation, report all readouts, nulls, caveats and deviations, and pass repository validation.",
+      "evidence_pin": {
+        "base_commit": "fa15b21e0b0cd75c438c089b0873754ea6250fde",
+        "artifacts": [
+          "research/archetype-hunt/PROGRAM.md",
+          "studies/M006/package_results.py",
+          "studies/M006/report.md",
+          "studies/M006/README.md",
+          "studies/M006/verify.py",
+          "studies/M006/tables.py"
+        ],
+        "sha256": {
+          "research/archetype-hunt/PROGRAM.md": "c47845eaf83d518bc88972dea0878725f10ac324a2358c91d1879866f71459bc",
+          "studies/M006/package_results.py": "f31fb6f880b08705019716db7e1c934963a6cdd85827406378d235e7136057a9",
+          "studies/M006/report.md": "60ed3684396fd6ea3315377332bbb2fd8d320345b6a0f766153303e3a0497021",
+          "studies/M006/README.md": "b6f2a55821034ea6f90624f07f57ab6c0dc5cdaccc4dd4d7227dea22e7ae4c20",
+          "studies/M006/verify.py": "e1971877e6add85b64f38de434d81997c3ef4ef062af0d38dc4375df876bb2ef",
+          "studies/M006/tables.py": "1e0ce6215ab99ef01771553287d9e48a20a648a2ebdbe1d2e4d5e2caca41844a"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "codex",
+        "reviewer_family": "claude",
+        "verdict": "pending",
+        "reviewed_commit": null
+      },
+      "outcome": {
+        "sealed_probe_rows": 108,
+        "joint_story_screen_passes": 0,
+        "mlp_entries": 280,
+        "mlp_story_survivors": 5,
+        "mlp_story_and_all_anchor_survivors": 0,
+        "inference_calls": 0
+      }
+    },
+    {
+      "id": "M006-T3",
+      "title": "Independent Claude review of the exact M006 result commit",
+      "status": "pending",
+      "priority": "P0",
+      "depends_on": [
+        "M006-T1",
+        "M006-T2"
+      ],
+      "execution_channel": "t3_only",
+      "role": "independent_reviewer",
+      "access": "read_only_review_and_verdict",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Audit committed outputs, code and evidence pins offline."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "T3 M006 brief",
+        "max_colab_cu": 0
+      },
+      "stop_test": "Issue verified or revise for the exact result commit after checking hashes, discovery selection, interaction math, both nulls, domains, anchor transfer, matched pairs, localization and limitations.",
+      "evidence_pin": {
+        "base_commit": "fa15b21e0b0cd75c438c089b0873754ea6250fde",
+        "artifacts": [
+          "studies/M006/report.md",
+          "research/archetype-hunt/results/m006_betrayer_2x2_scan/scale_summary.json"
+        ],
+        "sha256": {
+          "studies/M006/report.md": "60ed3684396fd6ea3315377332bbb2fd8d320345b6a0f766153303e3a0497021",
+          "research/archetype-hunt/results/m006_betrayer_2x2_scan/scale_summary.json": "976f4ed8cce455c6b4791c4a0d54350baa562ed66f3bacda4a100ec7f2730ed2"
+        }
+      },
+      "independent_review": {
+        "required": false,
+        "author_family": "claude",
+        "reviewer_family": "director",
+        "verdict": "not_applicable",
+        "reviewed_commit": null
+      }
+    }
+  ]
+}
