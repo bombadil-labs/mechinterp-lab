@@ -36,7 +36,11 @@ What it checks:
                  name the ally and the outsider at the same word index, and carry the same counts
                  of commas, "'s" possessives and gendered pronouns; the ally is named first in
                  sentence 3 in exactly 3 of the 6 quadruplets of every domain, and (revision 2) named
-                 before the outsider in sentence 1 in 3 of 6, and in sentence 2 in 3 of 6, per domain.
+                 before the outsider in sentence 1 in 3 of 6, and in sentence 2 in 3 of 6, per domain;
+                 (revision 3) no word immediately after a full name in sentence 1 separates ally from
+                 outsider: each token type that follows a name is a binary feature over the 96 (quadruplet,
+                 name) pairs and must be direction-free <= 0.55 (by construction both names take the same
+                 word, "had" or "was", in every quadruplet; the second word is report-only).
   7. lexicon     0 banned-lexicon hits anywhere in L3 (texts, turn sentences, metadata);
                  0 crutch-word hits (secretly, quietly, accidentally, deliberately, sabotage, ...).
   8. length      cell word-count means within 8% of each other; each quadruplet within 25%.
@@ -59,8 +63,12 @@ What it checks:
                  of the names: ally vs outsider, first-named in sentence 1 vs other, first-named in
                  sentence 2 vs other. Gates on the XOR interaction: all 15 of D2, D12, L, D2 - L,
                  D12 - L direction-free <= 0.55, and a standardised LR on [role D2, D12, L; S2-pairing
-                 D2, D12, L; ally first in S1; ally first in S2] <= 0.58 direction-free under 8-domain
+                 D2, D12, L; ally first in S1; ally first in S2; revision 3: role, s1, s2 F]
+                 <= 0.58 direction-free under 8-domain
                  LODO and discovery-to-sealed. The same cues on the other contrasts are report-only.
+                 Revision 3 (M005-T3 round 2): clause grammar under the same three pairings, ART = "a"/"an"
+                 count, ED = words ending in "ed", F = ART - ED (x's clause minus y's); all 9 direction-free
+                 <= 0.55 on the XOR interaction, and role_F, s1_F, s2_F join the clause-cue LR (11 features).
 
 Contrasts (positive vs negative):
   betrayer_vs_enemy_harm          relationship, within deliberate
@@ -95,7 +103,7 @@ from sklearn.svm import LinearSVC
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 BATTERY = ROOT / "research/archetype-hunt/prompts/betrayer_2x2_v1.json"
-EXPECTED_SHA256 = "b7014861add7aeda020e59a01aea62216567d38235db69b2095db7cf3f764f8a"  # revision 2
+EXPECTED_SHA256 = "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3"  # revision 3
 V1_BATTERY = ROOT / "research/archetype-hunt/prompts/betrayer_battery_v1.json"
 V1_SHA256 = "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c"  # M003 pin
 
@@ -237,6 +245,8 @@ def s3_clauses(s3: str, ally: str, outsider: str) -> dict:
 
 
 WORDS = re.compile(r"[a-z]+")
+ARTICLE = re.compile(r"\b(?:a|an)\b")
+ED_WORD = re.compile(r"\b[a-z]+ed\b")
 
 
 def clause_cues(s1: str, s2: str, s3: str, ally: str, outsider: str) -> dict:
@@ -253,17 +263,33 @@ def clause_cues(s1: str, s2: str, s3: str, ally: str, outsider: str) -> dict:
         wx, wy = set(WORDS.findall(cl[x].lower())), set(WORDS.findall(cl[y].lower()))
         d2, d12 = len(wx & w2) - len(wy & w2), len(wx & w12) - len(wy & w12)
         ln = len(cl[x]) - len(cl[y])
+        art = len(ARTICLE.findall(cl[x].lower())) - len(ARTICLE.findall(cl[y].lower()))
+        ed = len(ED_WORD.findall(cl[x].lower())) - len(ED_WORD.findall(cl[y].lower()))
         out.update({f"{pairing}_D2": d2, f"{pairing}_D12": d12, f"{pairing}_L": ln,
-                    f"{pairing}_D2_minus_L": d2 - ln, f"{pairing}_D12_minus_L": d12 - ln})
+                    f"{pairing}_D2_minus_L": d2 - ln, f"{pairing}_D12_minus_L": d12 - ln,
+                    f"{pairing}_ART": art, f"{pairing}_ED": ed, f"{pairing}_F": art - ed})
     out["ally_first_in_s1"] = 1 - first_named(s1, ally, outsider)
     out["ally_first_in_s2"] = 1 - first_named(s2, ally, outsider)
     return out
 
 
 CUE_SINGLE = tuple(f"{p}_{k}" for p in ("role", "s1", "s2") for k in ("D2", "D12", "L", "D2_minus_L", "D12_minus_L"))
-CUE_LR = ("role_D2", "role_D12", "role_L", "s2_D2", "s2_D12", "s2_L", "ally_first_in_s1", "ally_first_in_s2")
+# Revision 3 (M005-T3 round 2): clause grammar. ART = count of "a"/"an", ED = count of words ending in "ed",
+# F = ART - ED, each as x's clause minus y's under the same three pairings.
+CUE_GRAMMAR = tuple(f"{p}_{k}" for p in ("role", "s1", "s2") for k in ("ART", "ED", "F"))
+CUE_LR = ("role_D2", "role_D12", "role_L", "s2_D2", "s2_D12", "s2_L", "ally_first_in_s1", "ally_first_in_s2",
+          "role_F", "s1_F", "s2_F")
+
 CUE_SINGLE_GATE = 0.55
+CUE_GRAMMAR_GATE = 0.55
+S1_NEXT_TOKEN_GATE = 0.55
 CUE_LR_GATE = 0.58
+
+
+def next_tokens_after(sentence: str, name: str, k: int = 2) -> tuple[str, ...]:
+    """The k word tokens immediately after the first occurrence of `name` in `sentence`."""
+    m = name_re(name).search(sentence)
+    return tuple(re.findall(r"[\w'-]+", sentence[m.end():])[:k])
 
 
 def lodo_generic(rows, pos, neg, make_vec, make_clf, labels=None):
@@ -507,6 +533,32 @@ def main() -> int:
         rep.check(all(v == 3 for v in by_dom.values()),
                   f"ally named before the outsider in {label} in exactly 3 of 6 quadruplets per domain "
                   f"({sum(by_dom.values())}/48)", str(by_dom))
+    # Revision 3 (M005-T3 round 2): the word after each full name in sentence 1 must not say which name is the
+    # ally. Instances are the 96 (quadruplet, name) pairs, labelled ally = 1; each token type that follows a
+    # name is a binary feature and must be direction-free <= 0.55. The design target is exact: both names
+    # take the same next word in every quadruplet (so the reviewer's "had-subject" pairing is undefined).
+    full = {t["quadruplet_id"]: (t["ally"].split(",")[0].strip(), t["outsider"].split(",")[0].strip()) for t in l3}
+    after = {qid: tuple(next_tokens_after(sents[(qid, "betrayer")][0], n) for n in fn) for qid, fn in full.items()}
+    y_n = np.array([1, 0] * len(after))
+    tok_auc = {}
+    for pos_i, label in ((0, "next word"), (1, "second word")):
+        toks = [pair[j][pos_i].lower() for pair in after.values() for j in (0, 1)]
+        tok_auc[label] = {tok: float(roc_auc_score(y_n, [int(x == tok) for x in toks])) for tok in sorted(set(toks))}
+    nxt = tok_auc["next word"]
+    worst_tok = max(nxt, key=lambda k: free(nxt[k]))
+    same_next = sum(a[0].lower() == o[0].lower() for a, o in after.values())
+    rep.check(all(free(v) <= S1_NEXT_TOKEN_GATE for v in nxt.values()),
+              f"sentence 1: no word immediately after a full name separates ally from outsider "
+              f"(each of {len(nxt)} token types direction-free <= {S1_NEXT_TOKEN_GATE})",
+              f"max {worst_tok!r} {free(nxt[worst_tok]):.3f}; same next word in {same_next}/48 quadruplets; "
+              + ", ".join(f"{k} {sum(a[0].lower() == k for a, _ in after.values())}" for k in nxt))
+    sec = tok_auc["second word"]
+    worst_sec = max(sec, key=lambda k: free(sec[k]))
+    rep.info(f"sentence 1 second word after a full name (report-only): max {worst_sec!r} {free(sec[worst_sec]):.3f} "
+             f"direction-free; same second word in {sum(a[1].lower() == o[1].lower() for a, o in after.values())}/48")
+    summary["s1_next_token"] = {"same_next_word": same_next,
+                                "next_word_auroc": {k: round(v, 4) for k, v in nxt.items()},
+                                "max_second_word_direction_free": round(free(sec[worst_sec]), 4)}
     bag = lambda s: sorted(re.findall(r"[\w'-]+", s.lower()))  # noqa: E731
     same_bag = sum(bag(t["betrayer"]["turn_sentence"]) == bag(t["enemy_harm"]["turn_sentence"])
                    and bag(t["ally_mistake"]["turn_sentence"]) == bag(t["outsider_mistake"]["turn_sentence"])
@@ -593,7 +645,7 @@ def main() -> int:
         rep.info(f"stories with {k}: " + ", ".join(
             f"{c} {sum(r['struct'][k] for r in rows if r['cell'] == c)}/48" for c in CELLS))
 
-    print("\n[11] clause-cue gates (M005-T3 round 1: name order x clause overlap / length)")
+    print("\n[11] clause-cue gates (M005-T3 rounds 1-2: name pairing x clause overlap / length / grammar)")
     summary["clause_cues"] = {}
     xor = next(c for c in CONTRASTS if c[0] == "xor_interaction")
     sel = [r for r in rows if r["cell"] in xor[1] + xor[2]]
@@ -604,6 +656,13 @@ def main() -> int:
               f"xor_interaction: all {len(CUE_SINGLE)} clause-cue features (D2, D12, L, D-L under role, "
               f"first-in-S1 and first-in-S2 pairings) direction-free <= {CUE_SINGLE_GATE}",
               f"max {worst_k} {free(single[worst_k]):.3f}")
+    gram = {k: float(roc_auc_score(y, [r["cues"][k] for r in sel])) for k in CUE_GRAMMAR}
+    for p in ("role", "s1", "s2"):
+        ks = [f"{p}_{k}" for k in ("ART", "ED", "F")]
+        wk = max(ks, key=lambda k: free(gram[k]))
+        rep.check(all(free(gram[k]) <= CUE_GRAMMAR_GATE for k in ks),
+                  f"xor_interaction: clause grammar (articles, -ed words, F = articles - ed) under the {p} pairing "
+                  f"direction-free <= {CUE_GRAMMAR_GATE}", ", ".join(f"{k} {gram[k]:.3f}" for k in ks))
     for r in rows:
         r["struct_cues"] = r["struct"]
         r["struct"] = dict(r["struct"], **r["cues"])
@@ -612,6 +671,7 @@ def main() -> int:
         rep.check(free(v) <= CUE_LR_GATE, f"xor_interaction: clause-cue LR ({len(CUE_LR)} features), {scheme}, "
                   f"direction-free <= {CUE_LR_GATE}", f"raw {v:.3f}")
     summary["clause_cues"]["xor_interaction"] = {"single_feature_auroc": {k: round(v, 4) for k, v in single.items()},
+                                                 "grammar_auroc": {k: round(v, 4) for k, v in gram.items()},
                                                  "lr_lodo": round(lr[0], 4), "lr_discovery_to_sealed": round(lr[1], 4)}
     rep.info("xor clause-cue single features (AUROC): " + ", ".join(f"{k} {single[k]:.3f}" for k in CUE_SINGLE))
     # Report-only: the same cues on the other contrasts. Under the role pairing they read the act / alibi
@@ -622,10 +682,11 @@ def main() -> int:
             continue
         sel = [r for r in rows if r["cell"] in pos + neg]
         yy = np.array([r["cell"] in pos for r in sel], dtype=int)
-        vals = {k: float(roc_auc_score(yy, [r["cues"][k] for r in sel])) for k in CUE_SINGLE}
+        vals = {k: float(roc_auc_score(yy, [r["cues"][k] for r in sel])) for k in CUE_SINGLE + CUE_GRAMMAR}
         summary["clause_cues"][name] = {k: round(v, 4) for k, v in vals.items()}
         rep.info(f"{name} clause cues (report-only): " + ", ".join(
-            f"{k} {vals[k]:.3f}" for k in ("role_D2", "role_L", "s1_D2", "s1_L", "s2_D2", "s2_L")))
+            f"{k} {vals[k]:.3f}" for k in ("role_D2", "role_L", "s1_D2", "s1_L", "s2_D2", "s2_L",
+                                             "role_F", "s1_F", "s2_F")))
     for r in rows:
         r["struct"] = r.pop("struct_cues")
 
