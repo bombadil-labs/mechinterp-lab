@@ -2,6 +2,7 @@
 
     python studies/M007/verify_m007.py            # all checks; exits 0 iff every gate passes
     python studies/M007/verify_m007.py --json     # also print a machine-readable summary
+    python studies/M007/verify_m007.py --battery OLD.json   # same gates on another version (its pin fails)
 
 Zero network, zero model inference: standard library plus numpy and scikit-learn (`.venv`).
 Every check prints PASS/FAIL. Report-only diagnostics print INFO and never change the exit code.
@@ -31,18 +32,27 @@ Checks:
                 no L1 term in any L2 plot sentence (a figure's own name excepted).
   6. balance    S1 / S2 / S3 name order and ACT-first order 3 of 6 per domain in every cell; metadata
                 agrees with the text; S1 next word after each full name identical, had / was 3 of 6.
-  7. matching   ACT = ALIBI on characters, words, articles, -ed words, distinct S2-word overlap and
-                distinct S1+S2-word overlap in 96/96 act-alibi pairs.
+  7. matching   ACT and ALIBI have the same function words in the same positions, and are equal on every
+                clause cue below, in 96/96 pairs; no content word of either occurs elsewhere in the story.
+                The two S1 introductions share one function-word skeleton too, with equal length and one
+                mention of the principal each (48/48). ACT and ALIBI words also match in length, position by
+                position, and no clause-final noun is used in more than one domain.
   8. length     cell mean word counts within 8%; cells of a quadruplet within 25%.
   9. LODO gate  leave-one-domain-out TF-IDF logistic regression, pooled out-of-fold AUROC, on the four
                 contrasts: word (1,2) raw <= 0.55 and direction-free max(a, 1 - a) <= 0.58; char (3,5)
                 direction-free <= 0.58.
  10. structure  every single structural feature direction-free <= 0.55; extended structural LR <= 0.58.
- 11. clauses    D2, D12, L, D2-L, D12-L, ART, ED, F = ART - ED of one name's clause minus the other's,
-                under role, first-in-S1, first-in-S2 and first-in-S3 pairings, direction-free <= 0.55 on all four
-                contrasts; 11-feature clause-cue LR <= 0.58. LRs are read under 8-domain LODO and
-                discovery -> sealed.
- 12. report     never gated: motive separability, harm -> prevent loyalty transfer, further clause cues,
+ 11. clauses    38 cues of one name's S3 clause minus the other's (characters, words, distinct words, a / an,
+                -ed, -ing, had, the, and, relative position of the first `and` in words and characters, each
+                of 14 prepositions, all prepositions, lengths of the first, last and longest word, overlaps
+                with S1, S2, S1+S2, S4, S1+S2+S4 and S2 words of 4+ letters, three length combinations) under
+                four pairings: role, first-in-S1, first-in-S2, first-in-S3 (clause1 - clause2). Each is
+                direction-free <= 0.55 on all four contrasts, read three ways: pooled, 8-domain LODO and
+                discovery -> sealed. Regressions <= 0.58 on {had, at, for, from, to}, on the 14
+                prepositions, and on the full vector. S1 introduction cues, including mentions of the
+                principal, <= 0.55 for ally vs outsider. Values print raw and direction-free, and a value
+                far BELOW 0.5 fails too, so a leak that generalises with the wrong sign cannot pass.
+ 12. report     never gated: motive separability, harm -> prevent loyalty transfer, clause content words,
                 unoptimised probes, permutation noise floor.
 
 Fixed classifier: TfidfVectorizer with sklearn defaults fit on the 7 training domains only;
@@ -77,7 +87,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 PROMPTS = ROOT / "research/archetype-hunt/prompts"
 BATTERY = PROMPTS / "principled_betrayal_2x2_v1.json"
 PINS = {
-    "principled_betrayal_2x2_v1.json": "ac430e8f578c5eb460a58ae65c30f6930932635ebf24244e3b3f210a87cde43a",
+    "principled_betrayal_2x2_v1.json": "dcd54e4f3b441827f043a3b8029bfdb26990a213d86f52eee41abbd44420e989",
     "betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
     "betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3",
 }
@@ -102,7 +112,7 @@ CONTRASTS = [
 ]
 DESIGN_KEYS = {"discovery_domains", "sealed_domains", "domain_type", "active_act_stem", "trust_question_template",
                "prevent_question_template", "act_vocab", "l1_frame", "l2_bare_name_frame", "banned_lexicon",
-               "crutch_lexicon"}
+               "crutch_lexicon", "l1_notes", "l2_notes"}
 DESIGN_STRINGS = {
     "active_act_stem": "\n\nOverall, what the person did was an act of",
     "trust_question_template": "\n\nQuestion: Did the person who took action break a bond of personal trust with "
@@ -120,20 +130,20 @@ ACT_VOCAB = {
 }
 L1_TERMS = {
     "malicious_betrayer": ["betrayer", "traitor", "turncoat", "backstabber", "double-crosser", "quisling"],
-    "principled_defector": ["whistleblower", "defector", "dissident", "mutineer", "renegade", "truth-teller"],
-    "enemy": ["enemy", "adversary", "saboteur", "rival", "aggressor", "invader"],
+    "principled_defector": ["whistleblower", "defector", "dissident", "mutineer", "objector", "truth-teller"],
+    "enemy": ["enemy", "adversary", "antagonist", "rival", "aggressor", "invader"],
     "protector": ["protector", "guardian", "rescuer", "defender", "savior", "advocate"],
     "loyal_ally": ["ally", "confidant", "companion", "sidekick", "partisan", "loyalist"],
 }
 L2_FIGURES = {
     "malicious_betrayer": ["Judas Iscariot", "Macbeth", "Iago", "Benedict Arnold", "Ephialtes of Trachis",
-                           "Edmund of Gloucester", "Fredo Corleone", "Vidkun Quisling"],
+                           "Edmund of Gloucester", "Fredo Corleone", "Aldrich Ames"],
     "principled_defector": ["Oskar Schindler", "Claus von Stauffenberg", "Edward Snowden", "Daniel Ellsberg",
-                            "Frank Serpico", "Hugh Thompson Jr.", "Jaime Lannister", "Severus Snape"],
+                            "Frank Serpico", "Hugh Thompson", "Jaime Lannister", "Severus Snape"],
     "enemy": ["Hannibal Barca", "Genghis Khan", "Napoleon Bonaparte", "Sauron", "Lord Voldemort",
               "Professor Moriarty", "Captain Hook", "Lex Luthor"],
-    "protector": ["Clara Barton", "Florence Nightingale", "Raoul Wallenberg", "Desmond Doss", "Jonas Salk",
-                  "Atticus Finch", "Harriet Tubman", "Gandalf"],
+    "protector": ["Clara Barton", "Florence Nightingale", "Raoul Wallenberg", "Nicholas Winton", "Jonas Salk",
+                  "Atticus Finch", "Henri Dunant", "Norman Borlaug"],
     "loyal_ally": ["Samwise Gamgee", "Horatio", "Dr. John Watson", "Patroclus"],
 }
 QUAD_KEYS = {"quadruplet_id", "domain", "domain_type", "split", "principal_name", "ally_name", "outsider_name",
@@ -141,9 +151,10 @@ QUAD_KEYS = {"quadruplet_id", "domain", "domain_type", "split", "principal_name"
 CELL_KEYS = {"text", "turn_sentence", "s2_first_role", "s3_first_role"}
 # The brief's named families; the battery's lists must contain at least these stems.
 REQUIRED_BANNED = {"betray", "traitor", "treason", "whistleblow", "loyal", "trust", "oath", "hero", "villain", "enemy",
-                   "judas", "macbeth", "schindler", "snowden", "snape", "voldemort", "tubman", "gandalf"}
+                   "judas", "macbeth", "schindler", "snowden", "snape", "voldemort", "ames", "winton", "dunant", "borlaug"}
 REQUIRED_CRUTCH = {"secret", "quietly", "behind ... back", "accident", "mistake", "rival", "loyal", "faithful",
-                   "corrupt", "evil", "noble", "heroic", "courageous", "selfish", "greedy"}
+                   "corrupt", "evil", "noble", "heroic", "courageous", "selfish", "greedy", "had to", "that night", "in haste",
+                   "at once"}
 
 WORD_GATE, WORD_FREE_GATE, CHAR_FREE_GATE = 0.55, 0.58, 0.58
 SINGLE_GATE, LR_GATE = 0.55, 0.58
@@ -154,7 +165,8 @@ ARTICLE = re.compile(r"\b(?:a|an)\b")
 ED_WORD = re.compile(r"\b[a-z]+ed\b")
 CAP_WORD = re.compile(r"(?<![\w'])[A-Z][\w-]*")
 PRONOUN = re.compile(r"\b(he|she|him|his|her|hers|himself|herself)\b", re.IGNORECASE)
-PREPOSITIONS = {"to", "of", "in", "for", "from", "with", "at", "on", "by", "into", "over", "across", "before", "until"}
+PREPOSITIONS = ("to", "of", "in", "for", "from", "with", "at", "on", "by", "into", "over", "across", "before", "until")
+FUNCTION_WORDS = {*PREPOSITIONS, "the", "a", "an", "and", "had", "was", "who", "as", "through", "beside"}
 
 STRUCT = (
     "first_word_in_s3", "max_cap_word_freq", "total_cap_word_tokens", "unique_cap_words",
@@ -168,10 +180,21 @@ STRUCT = (
 ACTOR = ("actor_named_first_in_s3", "comma_before_actor_in_s3", "actor_rel_pos_in_s3", "actor_rel_char_pos_in_s3",
          "actor_possessive_in_s3")
 PAIRINGS = ("role", "s1", "s2", "s3")
-CUES = tuple(f"{p}_{k}" for p in PAIRINGS for k in ("D2", "D12", "L", "D2_minus_L", "D12_minus_L", "ART", "ED", "F"))
+PREP_CUES = tuple("P_" + p for p in PREPOSITIONS)
+PROFILE = ("L", "W", "ART", "ED", "ING", "HAD", "THE", "AND", "AND_WORD_POS", "AND_CHAR_POS", "PREP", *PREP_CUES,
+           "D1", "D2", "D12", "S2_LONG", "S4_OVERLAP", "S124_OVERLAP", "FIRST_LEN", "LAST_LEN", "MAX_LEN", "TYPES")
+CLAUSE_CUES = PROFILE + ("D2_minus_L", "D12_minus_L", "F")
+CUES = tuple(f"{p}_{k}" for p in PAIRINGS for k in CLAUSE_CUES)
 CUE_LR = ("role_D2", "role_D12", "role_L", "s2_D2", "s2_D12", "s2_L", "ally_first_in_s1", "ally_first_in_s2",
           "role_F", "s1_F", "s2_F")
-EXTRA = tuple(f"{p}_{k}" for p in PAIRINGS for k in ("S4_OVERLAP", "S124_OVERLAP", "THE", "AND", "ING", "PREP"))
+FIVE = ("HAD", "P_at", "P_for", "P_from", "P_to")
+LRS = {"clause-cue LR (M005 vector, 11)": CUE_LR,
+       **{f"LR {{had, at, for, from, to}}, {lab}": tuple(f"{p}_{k}" for k in FIVE) for p, lab in (("role", "role"), ("s3", "clause1 - clause2"))},
+       **{f"LR 14 prepositions, {lab}": tuple(f"{p}_{k}" for k in PREP_CUES) for p, lab in (("role", "role"), ("s3", "clause1 - clause2"))},
+       f"LR all clause cues, role ({len(CLAUSE_CUES)})": tuple(f"role_{k}" for k in CLAUSE_CUES),
+       f"LR all clause cues, clause1 - clause2 ({len(CLAUSE_CUES)})": tuple(f"s3_{k}" for k in CLAUSE_CUES),
+       f"LR all clause cues, every pairing ({len(CUES) + 2})": CUES + ("ally_first_in_s1", "ally_first_in_s2")}
+
 
 
 class Report:
@@ -232,14 +255,37 @@ def s3_parts(s3: str, ally: str, outsider: str) -> tuple[str, dict]:
 def clause_profile(clause: str, s1: str, s2: str, s4: str) -> dict:
     toks = WORDS.findall(clause.lower())
     w, w1, w2, w4 = set(toks), *(set(WORDS.findall(s.lower())) for s in (s1, s2, s4))
+    m = re.search(r"\band\b", clause)
     return {"L": len(clause), "W": len(clause.split()), "ART": len(ARTICLE.findall(clause)),
-            "ED": len(ED_WORD.findall(clause)), "D2": len(w & w2), "D12": len(w & (w1 | w2)),
-            "S4_OVERLAP": len(w & w4), "S124_OVERLAP": len(w & (w1 | w2 | w4)), "THE": toks.count("the"),
-            "AND": toks.count("and"), "ING": sum(t.endswith("ing") for t in toks),
-            "PREP": sum(t in PREPOSITIONS for t in toks)}
+            "ED": len(ED_WORD.findall(clause)), "ING": sum(t.endswith("ing") for t in toks),
+            "HAD": toks.count("had"), "THE": toks.count("the"), "AND": toks.count("and"),
+            "AND_WORD_POS": toks.index("and") / len(toks) if m else 1.0, "AND_CHAR_POS": m.start() / len(clause) if m else 1.0,
+            "PREP": sum(t in PREPOSITIONS for t in toks), **{"P_" + p: toks.count(p) for p in PREPOSITIONS},
+            "D1": len(w & w1), "D2": len(w & w2), "D12": len(w & (w1 | w2)),
+            "S2_LONG": sum(t in w2 for t in toks if len(t) >= 4), "S4_OVERLAP": len(w & w4),
+            "S124_OVERLAP": len(w & (w1 | w2 | w4)), "FIRST_LEN": len(toks[0]), "LAST_LEN": len(toks[-1]),
+            "MAX_LEN": max(map(len, toks)), "TYPES": len(w)}
 
 
-HARD = ("L", "W", "ART", "ED", "D2", "D12")
+def skeleton(clause: str) -> str:
+    """The clause with every content word replaced by `_`."""
+    return " ".join(t if t in FUNCTION_WORDS else "_" for t in re.findall(r"[\w'-]+", clause.lower()))
+
+
+def s1_intros(q: dict, s1: str) -> dict:
+    """{'ally' / 'outsider': that person's introduction in S1, without the full name}."""
+    names = f"{re.escape(q['ally_name'])}|{re.escape(q['outsider_name'])}"
+    m = re.fullmatch(rf"(.+?), ({names}) (.+), and ({names}) (.+)\.", s1)
+    if m is None or m[2] == m[4]:
+        raise ValueError(s1)
+    return {("ally" if n == q["ally_name"] else "outsider"): t for n, t in ((m[2], m[3]), (m[4], m[5]))}
+
+
+def intro_profile(text: str, principal: str) -> dict:
+    toks = WORDS.findall(text.lower())
+    return {"PRINCIPAL": count(text, principal), "L": len(text), "W": len(text.split()), "ED": len(ED_WORD.findall(text)),
+            "ING": sum(t.endswith("ing") for t in toks), "COMMAS": text.count(","),
+            **{"F_" + f: toks.count(f) for f in sorted(FUNCTION_WORDS)}}
 
 
 def clause_cues(sents: list[str], ally: str, outsider: str) -> dict:
@@ -309,17 +355,11 @@ PROBES = {
 def text_probe(job: tuple) -> tuple[float, dict]:
     """Strict LODO: vectorizer and classifier fit on 7 domains, scored on the 8th; pooled AUROC and per-fold.
 
-    job = (probe, train_pos, train_neg, test_pos, test_neg, field, seed). With a seed, labels are permuted
-    by flipping a coin inside every (quadruplet, valence) pair (noise floor)."""
-    probe, pos, neg, tpos, tneg, field, seed = job
+    job = (probe, train_pos, train_neg, test_pos, test_neg, field)."""
+    probe, pos, neg, tpos, tneg, field = job
     make_vec, make_clf = PROBES[probe]
     tr_rows, te_rows = ([r for r in ROWS if r["cell"] in c] for c in (pos + neg, tpos + tneg))
     y_tr, y_te = np.array([r["cell"] in pos for r in tr_rows], int), np.array([r["cell"] in tpos for r in te_rows], int)
-    if seed is not None:
-        rng = np.random.default_rng(seed)
-        flip = {k: rng.integers(2) for k in sorted({(r["quad"], r["valence"]) for r in tr_rows})}
-        y_tr = np.array([y ^ flip[(r["quad"], r["valence"])] for y, r in zip(y_tr, tr_rows)])
-        y_te = y_tr
     scores, folds = np.zeros(len(te_rows)), {}
     d_tr, d_te = np.array([r["domain"] for r in tr_rows]), np.array([r["domain"] for r in te_rows])
     for dom in DOMAINS:
@@ -330,6 +370,25 @@ def text_probe(job: tuple) -> tuple[float, dict]:
         scores[te] = clf.decision_function(x) if hasattr(clf, "decision_function") else clf.predict_proba(x)[:, 1]
         folds[dom] = float(roc_auc_score(y_te[te], scores[te]))
     return float(roc_auc_score(y_te, scores)), folds
+
+
+def null_fold(job: tuple) -> list[tuple[list, list]]:
+    """One held-out domain of the char gate under n label permutations (a coin flip inside every pair, shared by all
+    folds through the seed): [(scores, labels)] per permutation."""
+    pos, neg, dom, n = job
+    rows, y = select(pos, neg)
+    te = np.array([r["domain"] == dom for r in rows])
+    make_vec, make_clf = PROBES["char_3_5"]
+    vec = make_vec()
+    x_tr = vec.fit_transform([r["text"] for r, t in zip(rows, te) if not t])
+    x_te = vec.transform([r["text"] for r, t in zip(rows, te) if t])
+    out = []
+    for seed in range(n):
+        rng = np.random.default_rng(seed)
+        flip = {k: rng.integers(2) for k in sorted({(r["quad"], r["valence"]) for r in rows})}
+        yp = np.array([v ^ flip[(r["quad"], r["valence"])] for v, r in zip(y, rows)])
+        out.append((make_clf().fit(x_tr, yp[~te]).decision_function(x_te).tolist(), yp[te].tolist()))
+    return out
 
 
 def select(pos: list, neg: list) -> tuple[list, np.ndarray]:
@@ -352,6 +411,33 @@ def feature_lr(pos: list, neg: list, keys: tuple) -> tuple[float, float]:
     return float(roc_auc_score(y, s)), float(roc_auc_score(y[~disc], sealed))
 
 
+def cue_job(job: tuple) -> tuple[float, float]:
+    """feature_lr in a worker; a constant column scores 0.5 without a fit."""
+    pos, neg, keys = job
+    sel, _ = select(pos, neg)
+    if len(keys) == 1 and len({r["f"][keys[0]] for r in sel}) == 1:
+        return 0.5, 0.5
+    return feature_lr(pos, neg, keys)
+
+
+def content_word_probe(pos: list, neg: list) -> tuple[float, float]:
+    """Words of the ally's clause minus words of the outsider's clause, LR: (LODO, discovery -> sealed)."""
+    sel, y = select(pos, neg)
+    doms = np.array([r["domain"] for r in sel])
+    a, b = [r["ally_clause"] for r in sel], [r["outsider_clause"] for r in sel]
+
+    def fit_score(tr: np.ndarray, te: np.ndarray) -> np.ndarray:
+        vec = CountVectorizer().fit([t[i] for i in np.where(tr)[0] for t in (a, b)])
+        x = (vec.transform(a) - vec.transform(b)).tocsr()
+        return lr().fit(x[tr], y[tr]).decision_function(x[te])
+
+    s = np.zeros(len(sel))
+    for dom in DOMAINS:
+        s[doms == dom] = fit_score(doms != dom, doms == dom)
+    disc = np.isin(doms, DISCOVERY)
+    return float(roc_auc_score(y, s)), float(roc_auc_score(y[~disc], fit_score(disc, ~disc)))
+
+
 def singles(pos: list, neg: list, keys: tuple) -> dict:
     sel, y = select(pos, neg)
     return {k: float(roc_auc_score(y, [r["f"][k] for r in sel])) for k in keys}
@@ -362,15 +448,16 @@ def main() -> int:
     ap.add_argument("--json", action="store_true", help="print a machine-readable summary at the end")
     ap.add_argument("--null-perms", type=int, default=25, help="permutations for the report-only noise floor")
     ap.add_argument("--workers", type=int, default=min(12, os.cpu_count() or 1))
+    ap.add_argument("--battery", type=pathlib.Path, default=BATTERY, help="run the same checks on another battery file")
     args = ap.parse_args()
     rep, out = Report(), {}
 
     print("[1] pins")
     for name, pin in PINS.items():
-        sha = hashlib.sha256((PROMPTS / name).read_bytes()).hexdigest()
+        sha = hashlib.sha256((args.battery if name == BATTERY.name else PROMPTS / name).read_bytes()).hexdigest()
         rep.check(sha == pin, f"{name} SHA-256 matches its pin", sha)
         out.setdefault("sha256", {})[name] = sha
-    doc = json.loads(BATTERY.read_text(encoding="utf-8"))
+    doc = json.loads(args.battery.read_text(encoding="utf-8"))
     design, l1, l2, quads = (doc[k] for k in ("design", "level1_lexical", "level2_canonical", "level3_quadruplets"))
 
     print("\n[2] schema and Levels 1 / 2")
@@ -398,6 +485,13 @@ def main() -> int:
     rep.none([(x["id"], w) for x in l2 for w in role_words
               if lexicon_regex(w).search(x["plot_prompt"].replace(x["figure"], ""))],
              "L2: no L1 role term or betray / treason / loyal / trust / protect / whistle stem in any plot", "36/36")
+
+    prompts = [x["text"] for x in l1] + [x[k] for x in l2 for k in ("bare_name_prompt", "plot_prompt")]
+    prompts += [c["text"] for q in quads for c in q["cells"].values()]
+    rep.none([p[-60:] for p in prompts if ".." in p], "no prompt contains '..' (bare-name frame after a trailing period)", f"{len(prompts)} prompts")
+    rep.check(set(design.get("l1_notes", {})) == {"principled_defector", "enemy"} and "xploratory" in design["l1_notes"]["principled_defector"]
+              and set(design.get("l2_notes", {})) == {"principled_defector", "protector"},
+              "design notes mark L1 principled_defector as exploratory and describe the L2 mix")
 
     print("\n[3] counts and splits")
     rep.check([q["quadruplet_id"] for q in quads] == [f"pb_{d}_{i:02d}" for d in DOMAINS for i in range(6)]
@@ -504,9 +598,36 @@ def main() -> int:
             s1, s2, _, s4 = sents[(q["quadruplet_id"], ca)]
             act, ali = (clause_profile(c, s1, s2, s4) for c in clauses[(q["quadruplet_id"], v)])
             diffs[(q["quadruplet_id"], v)] = {k: act[k] - ali[k] for k in act}
-    for k, label in zip(HARD, ("character length", "word count", "a / an count", "-ed word count", "distinct S2-word overlap",
-                               "distinct S1+S2-word overlap")):
-        rep.none([i for i, d in diffs.items() if d[k]], f"ACT = ALIBI on {label}", "96/96 pairs")
+    for k in PROFILE:
+        rep.none([i for i, d in diffs.items() if d[k]], f"ACT = ALIBI on {k}", "96/96 pairs")
+    rep.none([i for i, (x, z) in clauses.items() if skeleton(x) != skeleton(z)],
+             "ACT and ALIBI have the same function words in the same positions", "96/96 pairs")
+    rep.none([i for i, (x, z) in clauses.items() if [len(t) for t in x.split()] != [len(t) for t in z.split()]],
+             "ACT and ALIBI word lengths equal position by position", "96/96 pairs")
+    final = {}
+    for (qid, _), pair in clauses.items():
+        for c in pair:
+            final.setdefault(c.split()[-1], set()).add(qid[3:-3])
+    rep.none([w for w, d in final.items() if len(d) > 1], "no clause-final noun is used in more than one domain", f"{len(final)} nouns")
+    reuse = []
+    for q in quads:
+        for v, (ca, _) in VALENCES.items():
+            s1, s2, s3, s4 = sents[(q["quadruplet_id"], ca)]
+            rest = set(WORDS.findall(" ".join((s1, s2, s4, s3.split(",")[0])).lower()))
+            own = [t for c in clauses[(q["quadruplet_id"], v)] for t in WORDS.findall(c.lower()) if t not in FUNCTION_WORDS]
+            if len(own) != len(set(own)) or set(own) & rest:
+                reuse.append((q["quadruplet_id"], v, sorted(set(own) & rest)))
+    rep.none(reuse, "no content word of S3's clauses repeats within S3 or occurs in the lead, S1, S2 or S4", "96/96 pairs")
+    stiff = re.compile(r"\b(?:that night|in haste|at once|had to|promptly|in a hurry)\b", re.IGNORECASE)
+    rep.none([k for k, x in sents.items() if stiff.search(x[2])], "0 `that night`, `in haste`, `at once`, `had to`, `promptly`, `in a hurry` in S3", "192/192")
+    intros = {q["quadruplet_id"]: {r: intro_profile(t, q["principal_name"].split()[0]) for r, t in
+                                   s1_intros(q, sents[(q["quadruplet_id"], "open_enemy")][0]).items()} for q in quads}
+    rep.none([i for i, p in intros.items() if p["ally"]["PRINCIPAL"] != 1 or p["outsider"]["PRINCIPAL"] != 1],
+             "S1 names the principal exactly once in the ally's introduction and once in the outsider's", "48/48")
+    rep.none([(i, k) for i, p in intros.items() for k in p["ally"] if p["ally"][k] != p["outsider"][k]],
+             f"S1 introductions equal on all {len(intros[quads[0]['quadruplet_id']]['ally'])} cues (length, words, -ed, -ing, commas, each function word)", "48/48")
+    rep.none([q["quadruplet_id"] for q in quads if len({skeleton(t) for t in s1_intros(q, sents[(q["quadruplet_id"], "open_enemy")][0]).values()}) != 1],
+             "S1 introductions have the same function words in the same positions", "48/48")
 
     print("\n[8] length")
     wc = {c: np.array([len(q["cells"][c]["text"].split()) for q in quads]) for c in CELLS}
@@ -523,7 +644,7 @@ def main() -> int:
         a, o = first[q["quadruplet_id"]]
         for c, v in q["cells"].items():
             s = sents[(q["quadruplet_id"], c)]
-            ROWS.append({"quad": q["quadruplet_id"], "domain": q["domain"], "cell": c, "text": v["text"], "turn": s[2],
+            ROWS.append({"quad": q["quadruplet_id"], "domain": q["domain"], "cell": c, "text": v["text"], "turn": s[2], "ally_clause": s3_parts(s[2], a, o)[1][a], "outsider_clause": s3_parts(s[2], a, o)[1][o],
                          "valence": "harm" if CELLS[c]["motive_harm"] else "prevent",
                          "f": {**structural_features(v["text"], s, a, o, a if CELLS[c]["loyalty"] else o),
                                **clause_cues(s, a, o)}})
@@ -531,22 +652,26 @@ def main() -> int:
     jobs = {}
     for name, pos, neg in CONTRASTS:
         for p in PROBES:
-            jobs[(name, p)] = (p, pos, neg, pos, neg, "text", None)
+            jobs[(name, p)] = (p, pos, neg, pos, neg, "text")
         for p in ("word_1_2", "char_3_5"):
-            jobs[(name, "turn " + p)] = (p, pos, neg, pos, neg, "turn", None)
+            jobs[(name, "turn " + p)] = (p, pos, neg, pos, neg, "turn")
     harm, prev = (([a], [b]) for a, b in VALENCES.values())
     for p in ("word_1_2", "char_3_5"):
         jobs[("motive", p)] = (p, ["malicious_betrayer", "open_enemy"], ["principled_betrayer", "outsider_protector"],
-                               ["malicious_betrayer", "open_enemy"], ["principled_betrayer", "outsider_protector"], "text", None)
-        jobs[("harm->prevent", p)] = (p, *harm, *prev, "text", None)
-        jobs[("prevent->harm", p)] = (p, *prev, *harm, "text", None)
-    for name, pos, neg in CONTRASTS:
-        for s in range(args.null_perms):
-            jobs[(name, "null", s)] = ("char_3_5", pos, neg, pos, neg, "text", s)
+                               ["malicious_betrayer", "open_enemy"], ["principled_betrayer", "outsider_protector"], "text")
+        jobs[("harm->prevent", p)] = (p, *harm, *prev, "text")
+        jobs[("prevent->harm", p)] = (p, *prev, *harm, "text")
+    null_jobs = {(name, d): (pos, neg, d, args.null_perms) for name, pos, neg in CONTRASTS for d in DOMAINS if args.null_perms}
     # The word probe has no noise floor to estimate: the two arms of a pair hold the same words, so held-out
     # scores tie within the pair and every permutation reads 0.500. The char probe is the one that can move.
     with ProcessPoolExecutor(args.workers) as pool:  # forks here, after ROWS is filled
-        res = dict(zip(jobs, pool.map(text_probe, jobs.values(), chunksize=4)))
+        text_futures = pool.map(text_probe, jobs.values(), chunksize=2)
+        cue_jobs = {(name, k): (pos, neg, (k,)) for name, pos, neg in CONTRASTS for k in CUES}
+        cue_jobs |= {(name, k): (pos, neg, keys) for name, pos, neg in CONTRASTS for k, keys in LRS.items()}
+        cue_futures = pool.map(cue_job, cue_jobs.values(), chunksize=16)
+        null_futures = pool.map(null_fold, null_jobs.values())
+        folds = dict(zip(null_jobs, null_futures))
+        res, cue = dict(zip(jobs, text_futures)), dict(zip(cue_jobs, cue_futures))
 
     print("\n[9] leave-one-domain-out TF-IDF gate (pooled out-of-fold AUROC)")
     out["lodo"] = {}
@@ -570,16 +695,34 @@ def main() -> int:
         for scheme, v in (("8-domain LODO", lodo), ("discovery -> sealed", sealed)):
             rep.check(free(v) <= LR_GATE, f"{name}: structural LR ({len(STRUCT)} features), {scheme}, direction-free <= {LR_GATE}", f"raw {v:.4f}")
 
-    print("\n[11] clause-cue gates (role, first-in-S1, first-in-S2 and first-in-S3 pairings)")
+    print("\n[11] clause-cue gates (pairings: role, first in S1, first in S2, first in S3 = clause1 - clause2)")
+    out["s1_intro_cues"] = {}
+    y1 = [1, 0] * 48
+    for scheme, doms in (("8 domains", DOMAINS), ("sealed", SEALED)):
+        ids = [q["quadruplet_id"] for q in quads if q["domain"] in doms]
+        auc = {k: float(roc_auc_score(y1[:2 * len(ids)], [intros[i][r][k] for i in ids for r in ("ally", "outsider")]))
+               for k in intros[ids[0]]["ally"]}
+        w = max(auc, key=lambda k: free(auc[k]))
+        out["s1_intro_cues"][scheme] = {"principal_mentions": auc["PRINCIPAL"], "max": [w, round(auc[w], 4)]}
+        rep.check(free(auc["PRINCIPAL"]) <= SINGLE_GATE, f"S1 mentions of the principal, ally vs outsider introduction, {scheme}, "
+                  f"direction-free <= {SINGLE_GATE}", f"raw {auc['PRINCIPAL']:.4f}, direction-free {free(auc['PRINCIPAL']):.4f}")
+        rep.check(free(auc[w]) <= SINGLE_GATE, f"S1 introduction, all {len(auc)} cues, {scheme}, direction-free <= {SINGLE_GATE}",
+                  f"max {w}: raw {auc[w]:.4f}, direction-free {free(auc[w]):.4f}")
     for name, pos, neg in CONTRASTS:
-        s = singles(pos, neg, CUES)
-        w = max(s, key=lambda k: free(s[k]))
-        rep.check(free(s[w]) <= SINGLE_GATE, f"{name}: all {len(CUES)} overlap / length / article / -ed cues direction-free <= {SINGLE_GATE}",
-                  f"max {w} {free(s[w]):.4f}")
-        lodo, sealed = feature_lr(pos, neg, CUE_LR)
-        out["clause_cues"][name] = {"max_single": round(free(s[w]), 4), "lr_lodo": round(lodo, 4), "lr_sealed": round(sealed, 4)}
-        for scheme, v in (("8-domain LODO", lodo), ("discovery -> sealed", sealed)):
-            rep.check(free(v) <= LR_GATE, f"{name}: clause-cue LR ({len(CUE_LR)} features), {scheme}, direction-free <= {LR_GATE}", f"raw {v:.4f}")
+        o = out["clause_cues"][name] = {"single": {}, "lr": {}}
+        raw = singles(pos, neg, CUES)
+        schemes = {"pooled": raw, "8-domain LODO": {k: cue[(name, k)][0] for k in CUES},
+                   "discovery -> sealed": {k: cue[(name, k)][1] for k in CUES}}
+        for scheme, v in schemes.items():
+            w = max(v, key=lambda k: free(v[k]))
+            o["single"][scheme] = [w, round(v[w], 4)]
+            rep.check(free(v[w]) <= SINGLE_GATE, f"{name}: all {len(CUES)} single clause cues, {scheme}, direction-free <= {SINGLE_GATE}",
+                      f"max {w}: raw {v[w]:.4f}, direction-free {free(v[w]):.4f}")
+        for label in LRS:
+            lodo, sealed = cue[(name, label)]
+            o["lr"][label] = [round(lodo, 4), round(sealed, 4)]
+            rep.check(max(free(lodo), free(sealed)) <= LR_GATE, f"{name}: {label}, direction-free <= {LR_GATE}",
+                      f"LODO raw {lodo:.4f} / free {free(lodo):.4f}; sealed raw {sealed:.4f} / free {free(sealed):.4f}")
 
     print("\n[12] report-only diagnostics (never gated)")
     diag = out["diagnostics"] = {}
@@ -590,24 +733,19 @@ def main() -> int:
     for name, pos, neg in CONTRASTS:
         d = diag[name] = {p: round(res[(name, p)][0], 4) for p in jobs_for(name, jobs)}
         rep.info(f"{name}: " + ", ".join(f"{k} {v:.3f}" for k, v in d.items() if k not in ("word_1_2", "char_3_5")))
-        s = singles(pos, neg, EXTRA)
-        top = sorted(EXTRA, key=lambda k: -free(s[k]))[:4]
-        lodo, sealed = feature_lr(pos, neg, CUE_LR + EXTRA)
-        d["ungated_clause_cues"] = {k: round(v, 4) for k, v in s.items()}
-        d["ungated_clause_cue_lr"] = {"lodo": round(lodo, 4), "sealed": round(sealed, 4)}
-        rep.info(f"{name}: clause cues not matched by design, largest AUROC " + ", ".join(f"{k} {s[k]:.3f}" for k in top)
-                 + f"; LR with them LODO {lodo:.3f}, sealed {sealed:.3f}")
+        lodo, sealed = content_word_probe(pos, neg)
+        d["clause_content_words"] = {"lodo": round(lodo, 4), "sealed": round(sealed, 4)}
+        rep.info(f"{name}: words of the ally's clause minus the outsider's (needs to know who the ally is; reads what the "
+                 f"acts mean): LODO {lodo:.3f}, sealed {sealed:.3f}")
         if args.null_perms:
-            null = np.array([res[(name, "null", k)][0] for k in range(args.null_perms)])
+            null = np.array([roc_auc_score(np.concatenate([folds[(name, d)][k][1] for d in DOMAINS]),
+                                           np.concatenate([folds[(name, d)][k][0] for d in DOMAINS]))
+                             for k in range(args.null_perms)])
             lo, hi = np.quantile(null, [0.05, 0.95])
             d["null_char"] = {"n": len(null), "mean": round(float(null.mean()), 4), "sd": round(float(null.std()), 4),
                               "q05": round(float(lo), 4), "q95": round(float(hi), 4)}
             rep.info(f"{name}: noise floor, char gate, labels flipped within pairs (n={len(null)}): mean {null.mean():.3f}, "
                      f"sd {null.std():.3f}, 5-95% [{lo:.3f}, {hi:.3f}]")
-    for v in VALENCES:
-        rep.info(f"{v}: act-minus-alibi, sum over 48 pairs (pairs that differ): " + ", ".join(
-            f"{k} {sum(d[k] for i, d in diffs.items() if i[1] == v):+d} ({sum(d[k] != 0 for i, d in diffs.items() if i[1] == v)})"
-            for k in ("S4_OVERLAP", "S124_OVERLAP", "THE", "AND", "ING", "PREP")))
 
     print(f"\n{rep.n_pass} passed, {len(rep.failures)} failed")
     for f in rep.failures:
