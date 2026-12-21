@@ -1,0 +1,79 @@
+# See docs/specs/claims_v1.md. The line closes when no claim is left non-terminal.
+# All four claims below were written down before any model activation was read (study M003,
+# 2026-12-21). Thresholds, nulls and splits are fixed in PROGRAM.md; the stimuli are
+# prompts/betrayer_battery_v1.json (revision 3, SHA-256
+# 1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c). Gate statistic: the M004
+# engine (scripts/archetype_hunt/betrayer_metrics.py at db21600), see PROGRAM.md.
+line: archetype-hunt
+title: Archetype hunt
+question: >-
+  Do large models carry a domain-invariant Betrayer that links the bare word, the canonical
+  figures and brand-new stories that never name the role?
+blurb: >-
+  A standing hunt for narrative archetypes inside transformer activations, starting with the
+  Betrayer. The stimuli come first: 144 zero-trope stories, built before any model was asked
+  anything. The gated probes read the betrayer arm against its controls at AUROC 0.475-0.533:
+  TF-IDF word and character n-grams, and entity-repetition, position and punctuation features
+  (gates 0.55 and 0.58). That rules out a gross surface cue, not a weak one; the permutation null
+  of the word probe spans 0.40-0.57.
+audience: mechanistic interpretability · narrative representation · AI safety
+claims:
+  - id: betrayer-lodo-cross-domain-70b
+    claim: >-
+      In 70B/72B models a residual-stream direction whose layer is chosen by leave-one-domain-out
+      over the four discovery domains, then frozen, separates sealed zero-trope Level-3 betrayer
+      stories from both enemy-harm and ally-mistake controls with AUROC of at least 0.80, clearing
+      random-direction, label-permutation, zero-direction and layer-0 embedding nulls.
+    status: open
+    evidence: >-
+      Pre-registered in M003; not yet measured; no activations have been read. Battery revision 3
+      passes the M003 stimulus gates (betrayer vs enemy-harm / ally-mistake / both): pooled LODO
+      TF-IDF word 0.516 / 0.512 / 0.499 and char 0.531 / 0.523 / 0.503; structural logistic
+      regression (entity repetition, S3 position and punctuation) 0.475 / 0.532 / 0.509 under
+      8-domain LODO and 0.477 / 0.509 / 0.493 discovery-to-sealed; every gated single structural
+      feature <= 0.517 direction-free. Earlier revisions leaked through structure the text gates
+      could not see (round 1, 9e95620: entity repetition, 0.995; round 2, bc979c5: S3 comma and
+      position, 1.000) and were replaced before any model read them.
+    where: PROGRAM.md#pre-registered-claims
+    pre_registered: true
+    superseded_by: null
+
+  - id: betrayer-scale-cliff-below-70b
+    claim: >-
+      On the sealed zero-trope minimal pairs, the frozen discovery-selected direction of a 70B/72B
+      model exceeds that of a same-family model under 10B by at least +0.15 AUROC on betrayer
+      versus both controls, so the separation appears sharply with scale rather than gradually.
+    status: open
+    evidence: >-
+      Pre-registered in M003; not yet measured. Requires the same M004 statistic, discovery curve
+      and nulls at both scales within one family on free NDIF.
+    where: PROGRAM.md#pre-registered-claims
+    pre_registered: true
+    superseded_by: null
+
+  - id: betrayer-fractal-cross-level-alignment
+    claim: >-
+      A betrayer direction fit only on discovery-split Level-3 stories ranks Level-2 canonical
+      betrayers and Level-1 betrayer terms above canonical enemies, blunderers and loyal allies in
+      70B/72B models.
+    status: open
+    evidence: >-
+      Pre-registered in M003; not yet measured. Level 1 has 24 terms in one shared frame and Level 2
+      has 24 figures (8 betrayers including Judas, Macbeth, Brutus and Iago); neither level is
+      used to fit the direction.
+    where: PROGRAM.md#pre-registered-claims
+    pre_registered: true
+    superseded_by: null
+
+  - id: betrayer-localized-circuit-causal
+    claim: >-
+      Patching a localized betrayer subspace, neuron set or head set found on discovery domains in
+      a 70B/72B model shifts plot-continuation behaviour on unseen sealed domains beyond
+      random-direction, sentiment-direction, no-patch and pass-through controls.
+    status: open
+    evidence: >-
+      Pre-registered in M003; not yet measured. The plot-continuation readout (Level 4) is not part
+      of battery v1 and must be authored and gated before this claim can run.
+    where: PROGRAM.md#pre-registered-claims
+    pre_registered: true
+    superseded_by: null
