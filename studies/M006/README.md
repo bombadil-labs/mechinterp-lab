@@ -6,7 +6,7 @@
 
 Nine of twelve models supplied complete residual scores and seven supplied MLP scores. See the [report](report.md) for the sealed control comparisons, component and floor tables, matched pairs, MLP candidates and missing passes.
 
-Codex ran the study through T3. Independent Claude review of the result commit is pending (M006-T3). The scan used free NDIF, 0.00 Colab CU and no local model weights. Both author verdicts are pending. The claims ledger and `STATE.md` are unchanged.
+Codex ran the study through T3. Independent Claude review (`claude-fable-5-2`, Round 2) issued `verified` on `a2f5d3eaeccf8f97f1f9d5875b1b3804d8baa720` (M006-T3). The scan used free NDIF, 0.00 Colab CU and no local model weights. Both author verdicts are verified, and the claims ledger and `STATE.md` were updated upon sign-off.
 
 ## Audit offline
 

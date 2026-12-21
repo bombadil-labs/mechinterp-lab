@@ -6,7 +6,7 @@ None of 18 pure mean interaction directions passes the exploratory sealed story 
 
 [Model files](../../research/archetype-hunt/results/m006_betrayer_2x2_scan/) · [Offline audit](README.md) · [Task manifest](tasks.json) · [Battery](../M005/README.md) · [Evidence tables](#evidence-tables)
 
-Codex analysis, 2026-12-21. Independent Claude review of the result commit is pending under M006-T3. These are exploratory results. Review verdicts for both author tasks remain pending. The claims ledger (`claims.yaml`) and `STATE.md` remain untouched.
+Codex analysis, 2026-12-21. Independently reviewed and verified by Claude (`claude-fable-5-2`, Round 2) on `a2f5d3eaeccf8f97f1f9d5875b1b3804d8baa720` under M006-T3 (all packaged values reproduced from the saved caches to within `7.3e-12`). Both author tasks (`M006-T1`, `M006-T2`) are verified; the claims ledger (`claims.yaml`) and `STATE.md` were updated upon sign-off. These remain exploratory results.
 
 ## 1 · What survives cancellation of the additive components?
 

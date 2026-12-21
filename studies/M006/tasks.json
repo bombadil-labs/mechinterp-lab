@@ -6,7 +6,7 @@
   "phase_window": "Phase 9 pause, free NDIF only",
   "discriminator": "Does a discovery-fitted ally \u00d7 intent interaction generalize to sealed stories beyond additive effects and transfer to canonical figures and lexical terms?",
   "execution_channel": "t3_only",
-  "status": "in_review",
+  "status": "completed",
   "constraints": {
     "no_chat_workers": true,
     "no_model_downloads": true,
@@ -60,8 +60,8 @@
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "verdict": "pending",
-        "reviewed_commit": null
+        "verdict": "verified",
+        "reviewed_commit": "a2f5d3eaeccf8f97f1f9d5875b1b3804d8baa720"
       },
       "outcome": {
         "complete_residual_models": 9,
@@ -110,10 +110,10 @@
           "studies/M006/tables.py"
         ],
         "sha256": {
-          "research/archetype-hunt/PROGRAM.md": "c47845eaf83d518bc88972dea0878725f10ac324a2358c91d1879866f71459bc",
+          "research/archetype-hunt/PROGRAM.md": "b35f32fe8e9782be80a4f65c08f98206e7d61576bfc3501272e627187e56a564",
           "studies/M006/package_results.py": "423934a892fdcf0543799009753aa97a3290a8792c31f3ce98d9b3ffcbe57902",
-          "studies/M006/report.md": "a4ad5523c834df9e67368906bb8db25ac5921fd914f7009bee87f65e2a1472ac",
-          "studies/M006/README.md": "543547ed2be921b106517c95ab1226e0fe18ec8c241409590900c1b5458fe24a",
+          "studies/M006/report.md": "804924438279d2c1e944a92a8dc68113599a2aee9655986da6179425b09ce855",
+          "studies/M006/README.md": "4354bac129fe8982c91d9084c2e585def88a2510381471f2cbadf08ee5e7ad76",
           "studies/M006/verify.py": "674bb3f36702cb279d714ac3e1259b584155994abc40eae1a8d5854dd534ef5d",
           "studies/M006/tables.py": "544f63110b04d9e130d064adfeefc49e663a55ce363c270b7586c91cf005378b"
         }
@@ -122,8 +122,8 @@
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "verdict": "pending",
-        "reviewed_commit": null
+        "verdict": "verified",
+        "reviewed_commit": "a2f5d3eaeccf8f97f1f9d5875b1b3804d8baa720"
       },
       "outcome": {
         "sealed_probe_rows": 108,
@@ -151,7 +151,7 @@
     {
       "id": "M006-T3",
       "title": "Independent Claude review of the exact M006 result commit",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "depends_on": [
         "M006-T1",
@@ -173,13 +173,13 @@
       },
       "stop_test": "Issue verified or revise for the exact result commit after checking hashes, discovery selection, interaction math, both nulls, domains, anchor transfer, matched pairs, localization and limitations.",
       "evidence_pin": {
-        "base_commit": "fa15b21e0b0cd75c438c089b0873754ea6250fde",
+        "base_commit": "a2f5d3eaeccf8f97f1f9d5875b1b3804d8baa720",
         "artifacts": [
           "studies/M006/report.md",
           "research/archetype-hunt/results/m006_betrayer_2x2_scan/scale_summary.json"
         ],
         "sha256": {
-          "studies/M006/report.md": "a4ad5523c834df9e67368906bb8db25ac5921fd914f7009bee87f65e2a1472ac",
+          "studies/M006/report.md": "804924438279d2c1e944a92a8dc68113599a2aee9655986da6179425b09ce855",
           "research/archetype-hunt/results/m006_betrayer_2x2_scan/scale_summary.json": "c1be2538c12779198d6a64c7630ca6f7bbf2b8bfbb9fa43d221e1d5e54fc7a99"
         }
       },
@@ -188,7 +188,7 @@
         "author_family": "claude",
         "reviewer_family": "director",
         "verdict": "not_applicable",
-        "reviewed_commit": null
+        "reviewed_commit": "a2f5d3eaeccf8f97f1f9d5875b1b3804d8baa720"
       }
     }
   ]

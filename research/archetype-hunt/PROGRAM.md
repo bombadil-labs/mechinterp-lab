@@ -1,7 +1,7 @@
 # Archetype Hunt — standing program charter
 
 **Line:** `research/archetype-hunt/` · **Opened:** 2026-12-21 by study [M003](../../studies/M003/README.md)
-· **First archetype:** the Betrayer · **Claims:** [`claims.yaml`](claims.yaml) (2 falsified, 4 open) · **Compute so far:** 0.00 CU Colab (free NDIF scan completed in [M004](../../studies/M004/README.md)).
+· **First archetype:** the Betrayer · **Claims:** [`claims.yaml`](claims.yaml) (7/9 terminal: 1 holds, 1 narrowed, 5 falsified; 2 open) · **Compute so far:** 0.00 CU Colab (free NDIF scans completed in [M004](../../studies/M004/README.md) and [M006](../../studies/M006/README.md)).
 
 *Authorship: drafted by `claude-opus-5-5` (Claude Code) as task M003-T1, working from a director brief
 relayed through T3. Independent review: M003-T3 `verified` by `codex` (`gpt-6.3-astra`, Round 3)
@@ -189,8 +189,10 @@ names checkpoint and revision in its committed artifact.
 ## Completed & next steps
 
 1. **M003 (completed, verified `f085b41`):** Sealed `betrayer_battery_v1.json` (`1a24ac30…`, 77/77 checks) after 3 Codex review rounds.
-2. **M004 (completed, verified `0ab0a54`, `$0` NDIF):** 9 complete residual models (`Qwen2.5` 0.5B→72B, `Llama-3.1-8B` Base/Instruct, `Gemma-4-31B`; `Llama-3.3-70B` discovery-only). Falsified the 70B scale-cliff and strict 72B 3-level fractal pre-registrations; uncovered the L1 loyal-ally reversal (supporting additive `trusted_actor + deliberate_harm` on battery v1) alongside two sharp open leads (`Qwen-72B` bare-name alignment `.8828`, non-bribe `.9688`; `Llama-3.1-8B Base` 3-level alignment `.9609 / .8906 / .8611`).
-3. **Candidate next studies (not yet authorized):**
-   - **2×2 Conjunctive Betrayer Battery (`M005`):** Add the 4th cell (`outsider + accidental_harm`) and remove the unique offer-acceptance cue so conjunctive Betrayer interaction can be cleanly separated from additive `trusted_actor + deliberate_harm`.
-   - **Base-vs-Instruct & 70B Completion:** Test `Llama-3.3-70B` sealed + `Qwen2.5-72B Base` vs. `Instruct` (and `Gemma-2-9B` Base vs. Instruct) to see if pretraining uniformly builds a cleaner fractal Betrayer axis than Instruct.
-   - **Causal Cross-Domain Patching (G4):** Test whether the `Qwen-72B` bare-name / `Llama-8B Base` three-level direction causally shifts unseen story continuations.
+2. **M004 (completed, verified `0ab0a54`, `$0` NDIF):** 9 complete residual models (`Qwen2.5` 0.5B→72B, `Llama-3.1-8B` Base/Instruct, `Gemma-4-31B`; `Llama-3.3-70B` discovery-only). Falsified the 70B scale-cliff and strict 72B 3-level fractal pre-registrations; uncovered the L1 loyal-ally reversal alongside two exploratory leads (`Qwen-72B` bare names `.8828`, `Llama-8B Base` 3-level `.9609 / .8906 / .8611`).
+3. **M005 (completed, verified `dc349a5`, `0 CU`):** Sealed 2×2 conjunctive battery `betrayer_2x2_v1.json` (`acf5d668…`, 48 quadruplets = 192 stories, S1/S2/S4 byte-identical across all four cells, 74/74 checks, 0.500 across all 24 XOR clause/grammar cues) after 3 Codex review rounds.
+4. **M006 (completed, verified `a2f5d3e`, `$0` NDIF):** 9 complete residual models (`Qwen2.5` 0.5B→72B, `Qwen3-14B` Base/Instruct, `Llama-3.1-8B` Base/Instruct, `Gemma-2-9B-it`) + 7 complete MLP models (`Llama-3.3-70B`, `Gemma-4-31B`, `Gemma-2-9B` Base timed out). Found **0/18** pure-mean interaction passes (`ΔR² <= 0.0068`; no linear conjunctive Betrayer axis at `d >= ~0.52`), falsified both M004 exploratory leads, narrowed `betrayer-lodo-cross-domain-70b`, and showed that pooled story-to-anchor transfer is carried predominantly by **`v_intent`** (79.2–91.7% squared norm; 6/9 intent alone, 5/9 interaction removed, 0/9 intent removed; Layer-0 plot floor `.898–.984` in 4 models).
+5. **Candidate next directions (holding — none authorized yet):**
+   - **Nonlinear / relational-circuit or behavioral (L4) test on Betrayer:** Ask whether Betrayer lives in attention-head routing, nonlinear probes, or explicit next-token / narrative-role generation rather than a single residual-stream direction.
+   - **Frontier coverage completion (`Llama-3.3-70B`, `Gemma-4-31B`, `Gemma-2-9B Base`):** Complete the three timed-out M006 models (low priority unless a nonlinear/behavioral readout is added simultaneously).
+   - **Second archetype or Phase 9 return:** Test a contrasting relational archetype (e.g., Mentor, Trickster, Scapegoat) with the hardened 2×2-first methodology, or resume paused Phase 9 `shame-axis` work.
