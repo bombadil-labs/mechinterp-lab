@@ -2,13 +2,14 @@
 
 - **Program:** `archetype-hunt` ([charter](../../research/archetype-hunt/PROGRAM.md)). Follows
   [M005](../M005/README.md) (battery design) and [M006](../M006/README.md) (Betrayer interaction scan).
-- **Status:** `in_review`, Revision 3. `codex` returned `revise` on Revisions 1 and 2; review of Revision 3
-  (M007-T3) is `pending`. 0 CU, no inference, no downloads.
+- **Status:** `in_review`, Revision 4. `codex` asked for changes to Revisions 1, 2 and 3, the last time only wording fixes and
+  one added probe. Review of Revision 4 (M007-T3) is `pending`. 0 CU, no inference, no downloads.
 - **Discriminator:** can loyalty {close ally, outsider} × motive {cause harm, prevent harm} be crossed in 192
   stories so that none of the checked surface, structural or clause cues tells the ally-acts story from the
   outsider-acts story, within either motive, pooled, or in the interaction?
-- **Answer so far:** yes for the cues checked; 250 of 250 verifier checks pass. Each review found leaks the gates of
-  the time missed, and those cues are now matched and gated. The character n-gram gates pass because the name order
+- **Answer so far:** yes for the cues checked; 258 of 258 verifier checks pass. The first two reviews
+  found leaks the gates of the time missed, and those cues are now matched and gated. The third found no new
+  shortcut. The character n-gram and verb-identity gates pass because the name order
   was chosen to pass them, so they are weak evidence. This awaits re-review.
 - **Why:** earlier Betrayer batteries only contain betrayal that does harm. Here one arm betrays a close ally to
   *stop* harm, so a later study can ask what the two kinds of betrayal share.
@@ -23,7 +24,7 @@
 | [`report.md`](report.md) | Design, review findings and fixes, gate tables, report-only results, caveats |
 | [`tasks.json`](tasks.json) | Task graph, checked by `tests/lsx/test_studies_schema.py` |
 
-**Battery SHA-256:** `6cda7268f87fc8a6991840d695f213268e5285ea898c3b7333d2c3b53746a890`
+**Battery SHA-256:** `0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef`
 
 ## Before using it
 

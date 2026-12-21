@@ -52,13 +52,13 @@ Checks:
                 prepositions, and on the full vector. S1 introduction cues, including mentions of the
                 principal, <= 0.55 for ally vs outsider. Values print raw and direction-free, and a value
                 far BELOW 0.5 fails too, so a leak that generalises with the wrong sign cannot pass.
- 12. position   round-2 cues. S1: the length of every introduction word counted from both ends, the
+ 12. position   round-2 and round-3 cues. S1: the length of every introduction word counted from both ends, the
                 penultimate word, `-teen` and name length, singly and as "own minus counterpart", <= 0.55 for
                 ally vs outsider on 8 domains, LODO and sealed; first-name spelling likewise, raw
                 and sealed. S3: LRs on character 2-4-grams of clause1 - clause2 (counts and TF-IDF; also
-                first-in-S1 and first-in-S2 pairings), on final two letters by word position, and on those
-                times the S1 length difference, each with and without scaling, <= 0.58; verb count and "verb
-                after `and` ends in d" <= 0.55.
+                first-in-S1 and first-in-S2 pairings), on final two letters by word position, on those times
+                the S1 length difference, and on the identity of the clause's two verbs, each with and
+                without scaling, <= 0.58; verb count and "verb after `and` ends in d" <= 0.55.
  13. report     never gated: motive separability, harm -> prevent loyalty transfer, clause content words,
                 unoptimised probes, permutation noise floors.
 
@@ -94,7 +94,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 PROMPTS = ROOT / "research/archetype-hunt/prompts"
 BATTERY = PROMPTS / "principled_betrayal_2x2_v1.json"
 PINS = {
-    "principled_betrayal_2x2_v1.json": "6cda7268f87fc8a6991840d695f213268e5285ea898c3b7333d2c3b53746a890",
+    "principled_betrayal_2x2_v1.json": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
     "betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
     "betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3",
 }
@@ -210,13 +210,15 @@ DIFF_SINGLES = {f"verb count, {C12}": ("s3", "verb count", False), "verb count, 
 DIFF_LRS = {f"LR {k}{form}, {lab}": (p, k + form, False) for k, p, lab in (
                 ("char counts (2,4)", "s3", C12), ("char TF-IDF (2,4)", "s3", C12),
                 ("char counts (2,4)", "s1", "first in S1 - other"), ("char counts (2,4)", "s2", "first in S2 - other"),
-                ("final 2 letters by position", "s3", C12), ("final 2 letters by position", "role", "role"))
+                ("final 2 letters by position", "s3", C12), ("final 2 letters by position", "role", "role"),
+                ("verb identity", "s3", C12))
             for form in ("", " unscaled")}
 DIFF_LRS |= {f"LR S1 {name} difference x final 2 letters by position{form}, {C12}": ("s3", "final 2 letters by position" + form, key)
              for key, name in (("penult", "penultimate-length"), ("penult+name", "penultimate- plus first-name-length"))
              for form in ("", " unscaled")}
 DIFF_REPORT = {f"{k}, {lab}": (p, k, False) for p, lab in (("s3", C12), ("s1", "first in S1 - other"), ("s2", "first in S2 - other"))
                for k in ("char counts (1,2)", "char counts (3,5)", "word counts", "first 2 letters by position")}
+DIFF_REPORT |= {"verb identity, first in S1 - other": ("s1", "verb identity", False), "verb identity, first in S2 - other": ("s2", "verb identity", False)}
 DIFF_REPORT["char counts (2,4), role"] = ("role", "char counts (2,4)", False)
 SPELLING = ("FIRST_ENDS_A", "FIRST_ENDS_VOWEL", "FIRST_STARTS_VOWEL", "FIRST_VOWELS")
 S1_NAMED = {"PENULT_LEN": "penultimate word length", "PENULT_LEN_DIFF": "penultimate word length minus counterpart",
@@ -484,6 +486,7 @@ DIFF_VECTORIZERS = {
     "final 2 letters by position": lambda: CountVectorizer(analyzer=lambda c: [f"{i}:{x}" for i, x in enumerate(suffixes(c))]),
     "first 2 letters by position": lambda: CountVectorizer(analyzer=lambda c: [f"{i}:{x[:2]}" for i, x in enumerate(c.split())]),
     "verb count": lambda: CountVectorizer(analyzer=lambda c: ["v" for t in c.split() if t.endswith("ed") or t in IRREGULAR]),
+    "verb identity": lambda: CountVectorizer(analyzer=verbs),
     "verb after `and` ends in d": lambda: CountVectorizer(analyzer=lambda c: ["d" if verbs(c)[1].endswith("d") else "x"]),
 }
 IRREGULAR = {"sold", "sent", "took", "told", "read", "lost", "shut", "sang", "bent", "paid", "cut", "tore", "broke", "drove", "stole"}
@@ -872,7 +875,7 @@ def main() -> int:
             rep.check(max(free(lodo), free(sealed)) <= LR_GATE, f"{name}: {label}, direction-free <= {LR_GATE}",
                       f"LODO raw {lodo:.4f} / free {free(lodo):.4f}; sealed raw {sealed:.4f} / free {free(sealed):.4f}")
 
-    print("\n[12] position, morphology and character cues (round 2)")
+    print("\n[12] position, morphology and character cues (rounds 2 and 3)")
     s1_rows = [(q["domain"], int(r == "ally"), c) for q in quads for r, c in position_cues(q, sents[(q["quadruplet_id"], "open_enemy")][0]).items()]
     pc = {k: s1_probe(s1_rows, k) for k in s1_rows[0][2]}
     out["s1_position_cues"] = {k: [round(x, 4) for x in pc[k]] for k in S1_NAMED}

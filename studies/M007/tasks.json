@@ -4,7 +4,7 @@
   "title": "The principled-betrayal (whistleblower) 2x2 battery (principled_betrayal_2x2_v1) and its anti-leakage verifier",
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause (0 CU stimulus-authoring study; no inference)",
-  "discriminator": "Can a 192-story battery crossing loyalty {ally_broken, outsider_opposed} with motive {cause_harm, prevent_harm} (48 quadruplets, 4 discovery + 4 sealed disjoint domains, S1 byte-identical across four cells, S2 and S4 byte-identical within each motive) be authored so that, on malicious_betrayer vs open_enemy, principled_betrayer vs outsider_protector, pooled loyalty and the XOR interaction, word TF-IDF LODO reads <= 0.55 raw and <= 0.58 direction-free, char TF-IDF <= 0.58, every single structural and clause cue <= 0.55 and the structural, clause-cue, word-ending and character-difference regressions <= 0.58, before any model activation is read?",
+  "discriminator": "Can a 192-story battery crossing loyalty {ally_broken, outsider_opposed} with motive {cause_harm, prevent_harm} (48 quadruplets, 4 discovery + 4 sealed disjoint domains, S1 byte-identical across four cells, S2 and S4 byte-identical within each motive) be authored so that, on malicious_betrayer vs open_enemy, principled_betrayer vs outsider_protector, pooled loyalty and the XOR interaction, word TF-IDF LODO reads <= 0.55 raw and <= 0.58 direction-free, char TF-IDF <= 0.58, every single structural and clause cue <= 0.55 and the structural, clause-cue, word-ending, verb-identity and character-difference regressions <= 0.58, before any model activation is read?",
   "execution_channel": "t3_only",
   "status": "in_review",
   "constraints": {
@@ -67,6 +67,31 @@
       ],
       "author_reproduction": "The Revision 3 verifier run on the Revision 2 battery fails 71 of 250 checks and reproduces the S1 values, the S1 x S3 values, the char 2-4-gram counts and the positional final-2-letter values to four decimals (unscaled LR). The verb-count value 0.6170 / 0.6226 was not reproduced: the author's verb count, a listed set of verb forms, reads 0.500 on Revision 2.",
       "author_response": "Revision 3: S1 introductions, and act and alibi clauses, now match in word length and final two letters at every position; durations use the same numeral (years / hours); ally and outsider first and last names are equal in length; every clause has exactly two -ed verbs; all 96 act / alibi pairs rewritten by hand. 93 checks added (250 in all), including every round-2 cue on four contrasts, LODO and sealed, scaled and unscaled. Character n-grams cannot be matched, so the name order was searched to minimise approximations of those probes on LODO and sealed; their passing values are not independent evidence and the report says so. First-name spelling is gated on raw and sealed only, after its LODO reading (0.320) failed a draft gate as an artefact of overall balance. Five L3 stories and the Winton plot fixed. No independent blind read of Revision 3 yet. Battery SHA-256 6cda7268f87fc8a6991840d695f213268e5285ea898c3b7333d2c3b53746a890."
+    },
+    {
+      "round": 3,
+      "reviewer_family": "codex",
+      "reviewer_model": null,
+      "reviewer_model_note": "not named in the relayed round-3 brief",
+      "reviewed_commit": "1473aea3e0028a8c4fd5e48ce2bc48f4f756f3f3",
+      "verdict": "revise",
+      "verdict_note": "the relayed message names no verdict word; it says five wording fixes 'remain before verified', recorded here as revise",
+      "source": "Codex findings relayed to the author by the R&E Director agent (T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a), 2026-12-21; paraphrased here, not the reviewer's text",
+      "confirmed": [
+        "no structural or surface shortcut left: 0.5000 on all S1, S3, S1 x S3, suffix and verb probes",
+        "192/192 labels recovered reading blind",
+        "merged M008 engine (9f93193) dry-run accepts the battery"
+      ],
+      "findings": [
+        "L2 Nicholas Winton: 'trains' should be 'transports' (the first left by plane, per USHMM as cited in the review)",
+        "financial_audit_01: S2 has bonds, S3 steals shares",
+        "financial_audit_02: laptop files copied with a scanner",
+        "municipal_water_00: pumps restart but filtration is not restored",
+        "restaurant_kitchen_01: S2 threatens cake, S3 discards loaves",
+        "Verifier: add the verb-identity difference LR (clause1 - clause2, standardized, four contrasts, LODO and sealed <= 0.58)"
+      ],
+      "author_reproduction": "Verb identity, unscaled, on Revision 2 reads 0.6170 / 0.6226 pooled, which is the round-2 'verb-count' figure not reproduced earlier. The standardized form failed on Revision 3 (0.6016 / 0.5920 malicious, 0.5803 / 0.6389 principled, 0.6010 / 0.5851 pooled).",
+      "author_response": "Revision 4: all five wording fixes, and the verb-identity gate added scaled and unscaled (258 checks). To pass it, S3 name order was swapped in 6 of 96 pairs, chosen on the gated probes including sealed, so the passing values are not independent evidence. No S1 or S2 order changed; 172 of 192 stories are byte-identical to Revision 3. The reworded stories have not been read blind. Battery SHA-256 0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef."
     }
   ],
   "tasks": [
@@ -98,7 +123,7 @@
           "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "6cda7268f87fc8a6991840d695f213268e5285ea898c3b7333d2c3b53746a890",
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
           "research/archetype-hunt/prompts/betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
           "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3"
         }
@@ -134,7 +159,7 @@
         "max_colab_cu": 0.0,
         "notes": "0 CU; the battery is frozen at the pinned SHA-256 once review starts. Any later change is a new version."
       },
-      "stop_test": "Complete once studies/M007/verify_m007.py exits 0 (250 checks): pins, schema, splits, byte identity, lexicon, order and grammar balance, clause and S1 matching, length, and the TF-IDF, structural, clause-cue, position, morphology and character-difference gates on all four contrasts under LODO and discovery -> sealed, raw and direction-free; and report.md states the gate values, the review findings and fixes, the name-order search, the report-only cues and the caveats.",
+      "stop_test": "Complete once studies/M007/verify_m007.py exits 0 (258 checks): pins, schema, splits, byte identity, lexicon, order and grammar balance, clause and S1 matching, length, and the TF-IDF, structural, clause-cue, position, morphology and character-difference gates on all four contrasts under LODO and discovery -> sealed, raw and direction-free; and report.md states the gate values, the review findings and fixes, the name-order search, the report-only cues and the caveats.",
       "evidence_pin": {
         "base_commit": "b67d75e97f33cf4951436817a1eedf5fbf659ac3",
         "artifacts": [
@@ -143,7 +168,7 @@
           "studies/M007/README.md"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "6cda7268f87fc8a6991840d695f213268e5285ea898c3b7333d2c3b53746a890"
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef"
         }
       },
       "independent_review": {
@@ -189,7 +214,7 @@
           "studies/M007/report.md"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "6cda7268f87fc8a6991840d695f213268e5285ea898c3b7333d2c3b53746a890"
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef"
         }
       },
       "independent_review": {

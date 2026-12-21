@@ -1,15 +1,15 @@
 # M007 · The principled-betrayal 2×2 battery and its anti-leakage gate
 
-- **Status:** `in_review`, Revision 3. All 250 verifier checks pass. `codex` returned `revise` on Revisions 1 and 2;
-  Revision 3 has not been reviewed, so M007-T3 stays `pending`.
+- **Status:** `in_review`, Revision 4. All 258 verifier checks pass. `codex` asked for changes to Revisions 1, 2 and 3;
+  Revision 4 has not been reviewed, so M007-T3 stays `pending`.
 - **Author:** `claude` (`claude-opus-5-6`, Claude Code), 2026-12-21. Study base commit
   `b67d75e97f33cf4951436817a1eedf5fbf659ac3` (M006 merged); Revision 1 is `3f401835897f4051917a505e627f56e02258a8b6`,
-  Revision 2 is `d8deedb3cb5217e0d92d52045f432e8c0df60100`.
+  Revision 2 is `d8deedb3cb5217e0d92d52045f432e8c0df60100`, Revision 3 is `1473aea3e0028a8c4fd5e48ce2bc48f4f756f3f3`.
 - **Battery:** [`principled_betrayal_2x2_v1.json`](../../research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json),
-  SHA-256 `6cda7268f87fc8a6991840d695f213268e5285ea898c3b7333d2c3b53746a890`
-  (Revision 1 `ac430e8f…`, Revision 2 `dcd54e4f…`). No model has been run on any of them.
+  SHA-256 `0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef`
+  (Revision 1 `ac430e8f…`, Revision 2 `dcd54e4f…`, Revision 3 `6cda7268…`). No model has been run on any of them.
 - **Verifier:** [`verify_m007.py`](verify_m007.py), run with `.venv` (Python 3.11.11, scikit-learn 1.9.1,
-  numpy 2.4.6), CPU only, about 15 seconds on 12 worker processes. **250 passed, 0 failed, exit 0.**
+  numpy 2.4.6), CPU only, about 15 seconds on 12 worker processes. **258 passed, 0 failed, exit 0.**
 - **Compute:** 0 CU, $0 NDIF, 0 inference calls, no model downloads.
 - **Untouched, checked by pin:** `betrayer_battery_v1.json` (`1a24ac30…`), `betrayer_2x2_v1.json`
   (`acf5d668…`).
@@ -67,8 +67,40 @@ This study measures none of these. It only builds the stimuli and the gate.
 
 ## Reviews and what changed
 
-Findings from both rounds were relayed by the R&E Director agent (T3 thread
+Findings from all three rounds were relayed by the R&E Director agent (T3 thread
 `dcddd9de-ac3c-4be3-8fa3-a250a773c55a`) and are **paraphrased, not the reviewer's text**.
+
+### Round 3: `codex` on Revision 3 (`1473aea…`), five wording fixes and one added probe
+
+Codex found no structural or surface shortcut left among its probes (0.500 on every S1, S3, S1×S3, ending and verb
+probe), recovered 192/192 labels reading blind, and had the merged M008 engine (`9f93193`) accept the file. It asked
+for these changes before `verified`:
+
+| Finding | Fix in Revision 4 |
+|---|---|
+| **Level 2, Winton:** the first transport left by plane, so "trains" is wrong. | "helped organise transports". The plane detail comes from the relayed review (citing USHMM); the author did not check it. |
+| **`financial_audit_01`:** bonds in the vault, shares stolen. | S2 now has savings in bearer stock, with the certificates in the vault; the shares are stolen. |
+| **`financial_audit_02`:** files on a laptop copied with a scanner. | S2 gives both people the password to the machine that holds the code; the files are copied "from the server". |
+| **`municipal_water_00`:** pumps restarted, but filtering never resumes. | The actor "restarted the purifier with a spanner". |
+| **`restaurant_kitchen_01`:** a dangerous cake, but loaves thrown away. | The prevent stories are now about bread sold as nut free. |
+| **Verifier:** gate the difference in verb identity. | Added on all four contrasts, scaled and unscaled. |
+
+The verb probe is the figure that round 2 could not reproduce. Unscaled, it gives Codex's 0.617 / 0.623 pooled on
+Revision 2 exactly. The scaled form requested as a gate failed on Revision 3, so the name order had to change:
+
+| Verb identity, clause1 − clause2 | malicious | principled | pooled | XOR |
+|---|---:|---:|---:|---:|
+| Revision 2, unscaled | 0.628 / 0.676 | 0.608 / 0.497 | 0.617 / 0.623 | 0.569 / 0.637 |
+| Revision 3, unscaled | 0.512 / 0.483 | 0.456 / 0.545 | 0.497 / 0.503 | 0.466 / 0.509 |
+| Revision 3, scaled | 0.602 / 0.592 | 0.580 / 0.639 | 0.601 / 0.585 | 0.509 / 0.529 |
+| Revision 4, unscaled | 0.499 / 0.455 | 0.455 / 0.446 | 0.470 / 0.446 | 0.488 / 0.494 |
+| Revision 4, scaled | 0.557 / 0.554 | 0.532 / 0.540 | 0.555 / 0.551 | 0.481 / 0.478 |
+
+**The change was kept small.** Three swaps of S3 name order fix it: `expedition_crew_04`, `expedition_crew_05`,
+`municipal_water_03` and `municipal_water_04` in the prevent stories, `financial_audit_00` and `financial_audit_05`
+in the harm stories. No S1 or S2 order changed, and 172 of 192 stories are byte-identical to Revision 3. A full new
+search also passed every gate, but it reordered most stories and did no better on the ungated probes, so it was
+dropped. Revision 3 fails 4 of the current 258 checks: three verb-identity gates and the pin.
 
 ### Round 2: `codex` on Revision 2 (`d8deedb…`), verdict `revise`
 
@@ -92,10 +124,10 @@ the file. It found two new shortcuts and five text problems.
 Matching name lengths meant reassigning and in a few cases changing the ally and outsider names (Priscilla is now
 Cecilia, for example), so quadruplets cannot be compared with Revision 2 by character name.
 
-**The new gates catch Revision 2.** It fails 71 of the 250 checks, and the first three rows below equal the
+**The new gates catch Revision 2.** It fails 78 of the 258 checks, and the first three rows below equal the
 Codex values that were relayed, to four decimals. Codex's figures match a regression on unscaled features. A
 scaled version reads the same leak much lower (0.573 / 0.554 for malicious character counts), so both forms are
-gated. One figure was not reproduced: Codex's verb-count difference (0.617 / 0.623 pooled). The verb list used here reads 0.500 on Revision 2.
+gated. Codex's "verb-count" figure turned out to be verb identity; see round 3.
 
 | Cue on Revision 2 | malicious | principled | pooled | XOR |
 |---|---:|---:|---:|---:|
@@ -117,7 +149,7 @@ On S1 the same run gives 0.829 / 0.834 for second-last word length, 0.978 / 0.97
 | **Level 2:** six wording or placement problems. | Quisling → Aldrich Ames. Doss, Tubman and Gandalf → Nicholas Winton, Henri Dunant and Norman Borlaug. Four plots reworded; `Hugh Thompson` without `Jr.`. |
 | **Level 3:** six implausible stories. | All six rewritten. |
 
-Revision 1 fails 142 of the current 250 checks (some are pins and term lists, which fail for any changed file).
+Revision 1 fails 147 of the current 258 checks (some are pins and term lists, which fail for any changed file).
 
 ## Why the loyalty contrasts have no surface shortcut among the cues checked
 
@@ -148,10 +180,10 @@ scored on the four sealed ones.
 
 | Contrast | word (1,2) `a` | char (3,5) `a` / `|a|` | max single structural `|a|` | structural LR `a`, LODO / sealed |
 |---|---:|---:|---:|---:|
-| malicious_betrayer vs open_enemy | 0.500 | 0.484 / 0.516 | 0.501 | 0.500 / 0.500 |
-| principled_betrayer vs outsider_protector | 0.500 | 0.525 / 0.525 | 0.500 | 0.500 / 0.500 |
-| loyalty_pooled | 0.500 | 0.492 / 0.508 | 0.501 | 0.500 / 0.500 |
-| xor_interaction | 0.500 | 0.503 / 0.503 | 0.501 | 0.500 / 0.500 |
+| malicious_betrayer vs open_enemy | 0.500 | 0.444 / 0.556 | 0.501 | 0.500 / 0.500 |
+| principled_betrayer vs outsider_protector | 0.500 | 0.545 / 0.545 | 0.501 | 0.500 / 0.500 |
+| loyalty_pooled | 0.500 | 0.480 / 0.520 | 0.501 | 0.500 / 0.500 |
+| xor_interaction | 0.500 | 0.488 / 0.512 | 0.502 | 0.500 / 0.500 |
 
 The clause cues read the same on all four contrasts, so one table covers them. Every value holds for raw and
 direction-free alike.
@@ -172,49 +204,53 @@ direction-free alike.
 `-teen` ending, first-name length, the same minus the counterpart, and all 76 word-length, `-teen` and name-length
 cues: 0.500 raw on eight domains, 0.500 LODO, 0.500 sealed. Principal mentions and the 30 earlier S1 cues: 0.500.
 
-**Round-2 gates, S3.** Raw AUROC; the 0.58 limit applies direction-free to each value.
+**Round-2 and round-3 gates, S3.** Raw AUROC; the 0.58 limit applies direction-free to each value.
 
 | LR on S3 features, LODO / sealed | malicious | principled | pooled | XOR |
 |---|---:|---:|---:|---:|
-| char counts (2,4), clause1 − clause2, scaled | 0.497 / 0.493 | 0.469 / 0.444 | 0.499 / 0.511 | 0.456 / 0.457 |
-| char counts (2,4), clause1 − clause2, unscaled | 0.494 / 0.538 | 0.506 / 0.465 | 0.527 / 0.523 | 0.432 / 0.490 |
-| char TF-IDF (2,4), clause1 − clause2, scaled | 0.514 / 0.490 | 0.461 / 0.498 | 0.470 / 0.551 | 0.478 / 0.532 |
-| char TF-IDF (2,4), clause1 − clause2, unscaled | 0.480 / 0.542 | 0.486 / 0.460 | 0.487 / 0.503 | 0.460 / 0.497 |
-| char counts (2,4), first in S1 − other, scaled | 0.517 / 0.561 | 0.486 / 0.514 | 0.491 / 0.509 | 0.442 / 0.447 |
-| char counts (2,4), first in S1 − other, unscaled | 0.579 / 0.540 | 0.485 / 0.547 | 0.561 / 0.530 | 0.464 / 0.479 |
-| char counts (2,4), first in S2 − other, scaled | 0.442 / 0.451 | 0.504 / 0.464 | 0.472 / 0.461 | 0.457 / 0.470 |
-| char counts (2,4), first in S2 − other, unscaled | 0.470 / 0.507 | 0.483 / 0.439 | 0.457 / 0.477 | 0.490 / 0.494 |
+| char counts (2,4), clause1 − clause2, scaled | 0.530 / 0.484 | 0.486 / 0.469 | 0.520 / 0.487 | 0.474 / 0.462 |
+| char counts (2,4), clause1 − clause2, unscaled | 0.522 / 0.524 | 0.561 / 0.503 | 0.560 / 0.488 | 0.516 / 0.531 |
+| char TF-IDF (2,4), clause1 − clause2, scaled | 0.553 / 0.443 | 0.498 / 0.550 | 0.516 / 0.519 | 0.528 / 0.507 |
+| char TF-IDF (2,4), clause1 − clause2, unscaled | 0.494 / 0.514 | 0.554 / 0.455 | 0.525 / 0.476 | 0.499 / 0.502 |
+| char counts (2,4), first in S1 − other, scaled | 0.517 / 0.557 | 0.486 / 0.512 | 0.489 / 0.505 | 0.438 / 0.445 |
+| char counts (2,4), first in S1 − other, unscaled | 0.579 / 0.540 | 0.491 / 0.547 | 0.562 / 0.528 | 0.467 / 0.479 |
+| char counts (2,4), first in S2 − other, scaled | 0.443 / 0.451 | 0.486 / 0.450 | 0.471 / 0.462 | 0.447 / 0.467 |
+| char counts (2,4), first in S2 − other, unscaled | 0.467 / 0.507 | 0.464 / 0.432 | 0.448 / 0.480 | 0.480 / 0.493 |
 | final 2 letters by position, clause1 − clause2, either form | 0.500 / 0.500 | 0.500 / 0.500 | 0.500 / 0.500 | 0.500 / 0.500 |
 | final 2 letters by position, ally − outsider, either form | 0.500 / 0.500 | 0.500 / 0.500 | 0.500 / 0.500 | 0.500 / 0.500 |
 | S1 penultimate-length difference × final 2 letters, either form | 0.500 / 0.500 | 0.500 / 0.500 | 0.500 / 0.500 | 0.500 / 0.500 |
 | S1 penultimate- plus first-name-length difference × final 2 letters, either form | 0.500 / 0.500 | 0.500 / 0.500 | 0.500 / 0.500 | 0.500 / 0.500 |
+| verb identity, clause1 − clause2, scaled | 0.557 / 0.554 | 0.532 / 0.540 | 0.555 / 0.551 | 0.481 / 0.478 |
+| verb identity, clause1 − clause2, unscaled | 0.499 / 0.455 | 0.455 / 0.446 | 0.470 / 0.446 | 0.488 / 0.494 |
 | verb count, both pairings (limit 0.55) | 0.500 / 0.500 | 0.500 / 0.500 | 0.500 / 0.500 | 0.500 / 0.500 |
 | verb after `and` ends in `d`, both pairings (limit 0.55) | 0.500 / 0.500 | 0.500 / 0.500 | 0.500 / 0.500 | 0.500 / 0.500 |
 
 Other checks: S1 48/48 identical across four cells; S2 and S4 48/48 identical within each motive;
 `turn_sentence` 192/192 exact; 0 banned hits (159 terms) and 0 crutch hits (52 terms); cell mean word counts
-125.4 (harm) and 135.0 (prevent), a 7.7% spread; worst quadruplet 16.9%.
+125.4 (harm) and 135.0 (prevent), a 7.6% spread; worst quadruplet 16.9%.
 
 **Most of the 0.500s are true by construction.** A cue that is equal in both clauses cannot differ between
 arms. Those gates confirm that the construction was carried out. They are not independent evidence that the
 battery is hard.
 
-### The character gates pass because the name order was chosen to pass them
+### The character and verb-identity gates pass because the name order was chosen to pass them
 
 - **What was done.** Which name comes first in S1, S2 and S3 (always 3 of 6 per domain) was chosen by a search that
-  minimised close approximations of these same character probes, on LODO **and on the sealed split**. The passing
-  character values, sealed ones included, are therefore not independent evidence.
+  minimised close approximations of these same probes, on LODO **and on the sealed split**. The three swaps in
+  Revision 4 were chosen the same way. The passing values, sealed ones included, are not independent evidence.
 - **How noisy the probe is.** With labels flipped at random within pairs (25 permutations), clause 1 minus clause 2
-  character counts have a standard deviation of 0.067–0.120 on LODO and 0.072–0.135 on sealed. A 0.58 limit is
+  character counts have a standard deviation of 0.074–0.130 on LODO and 0.085–0.143 on sealed. Verb identity is
+  similar (0.075–0.123, 200 permutations, one-off script). A 0.58 limit is
   about one standard deviation from chance, so a battery with no leak and a random name order would usually fail at
   least one of these gates.
-- **How fragile the result is.** Rewording six clauses in four stories moved one gate from 0.513 to 0.589. Two orders found with
-  a less exact approximation passed that approximation and failed the real TF-IDF gate (0.649 and 0.639 sealed). One
+- **How fragile the result is.** While Revision 3 was being made, rewording six clauses in four stories moved one
+  gate from 0.513 to 0.589. Two orders found with a less exact approximation passed that approximation and failed the real TF-IDF gate (0.649 and 0.639 sealed). One
   of them read 0.48 or 0.64 depending only on whether each training clause was counted once or twice. Another
   reasonable character probe may well read above 0.58 on this battery without having found a cue that would hold on
   new stories.
-- **The whole-story char (3,5) gate** has 5–95% bands of 0.344–0.645, 0.409–0.555, 0.396–0.552 and 0.417–0.562 under
-  the same flips, in table order. All four values fall inside. It too was part of the search.
+- **The whole-story char (3,5) gate** has 5–95% bands of 0.357–0.567, 0.409–0.540, 0.425–0.579 and 0.430–0.582 under
+  the same flips, in table order. Three of the four values fall inside; principled vs protector (0.545) is just above
+  its band. This gate was part of the search too.
 
 **First-name spelling is gated on raw and sealed only.** The first draft of this gate also included LODO and failed.
 The ally's name starts with a vowel exactly as often as the outsider's over all 48 (raw 0.500, sealed 0.500), but
@@ -235,15 +271,16 @@ that cancels overall but not by domain. The verifier prints the value.
     **A loyalty direction found here is not evidence of a rich concept of betrayal.**
 - **Motive is trivially readable:** cause_harm vs prevent_harm scores 0.996 (word) and 0.994 (char). S2, S3
   and S4 all differ by design. **Never read a motive main effect from this battery as a motive code.**
-- **Surface loyalty transfer is near chance:** harm → prevent 0.500 (word) and 0.510 (char); prevent → harm
-  0.500 and 0.499, in held-out domains.
+- **Surface loyalty transfer is near chance:** harm → prevent 0.500 (word) and 0.517 (char); prevent → harm
+  0.500 and 0.503, in held-out domains.
 - **Untuned probes:** naive Bayes 0.500 and a linear SVM on word (1,3) 0.500 on every contrast; char_wb
-  regression 0.431–0.502. A char probe on S3 alone reads 0.476, 0.555, 0.493 and 0.518.
+  regression 0.387–0.468. A char probe on S3 alone reads 0.443, 0.555, 0.481 and 0.508.
 - **Other clause-difference probes** (words, character (1,2) and (3,5), first two letters by position, paired by S1,
-  S2 or S3 order): two of 96 readings fall outside 0.42–0.58. First two letters paired by S1 order reads 0.614 on
-  principled vs protector (LODO; 0.488 sealed), and word counts read 0.419 on XOR (sealed). Both are within the noise
-  above.
-- **M008 engine:** a dry run of the engine, at `d48f681` and as merged (`9f93193`), accepts Revision 3 and reports
+  S2 or S3 order, and verb identity paired by S1 or S2 order): 9 of 112 readings fall outside 0.42–0.58. The largest
+  is verb identity paired by S1 order on principled vs protector, 0.579 LODO and **0.686 sealed**. It was the same in
+  Revision 3. Random flips within pairs get that far from 0.5 in 9.5% of 200 draws, so it is not unusual for one of
+  112 readings. A reviewer may still want to look at it.
+- **M008 engine:** a dry run of the engine, at `d48f681` and as merged (`9f93193`), accepts Revision 4 and reports
   192 stories, 384 questions and 102 anchors. It ran offline with its stand-in character tokenizer and no model.
 
 ## Caveats
@@ -253,8 +290,8 @@ that cancels overall but not by domain. The verifier prints the value.
    a beekeeper, a television borrowed from a lecturer), and the recipients are a long list of trades. The S1
    introductions are stiff: twelve hours is an unusual thing to say about a visitor. A model may treat the odd clause
    as filler. Deed versus filler does not depend on loyalty.
-2. **No blind read of Revision 3 yet.** Codex's 192/192 readings were on Revisions 1 and 2, and every S1 and S3 has
-   changed since. The author read all 48 quadruplets while knowing the labels.
+2. **The reworded stories have not been read blind.** Codex's latest 192/192 reading was on Revision 3. Since then 8
+   stories were reworded and 12 had their S3 name order swapped.
 3. **The gates cover only the cues listed.** Each review found leaks that the gates of the time missed, and the
    character gates were optimised against. An independent probe is worth more than any row in the tables; compare it
    with label flips within pairs, not with a fixed 0.58.
@@ -279,8 +316,8 @@ PY=/home/mykola/bombadil-labs/model-research/.venv/bin/python
 $PY studies/M007/verify_m007.py          # exit 0
 $PY studies/M007/verify_m007.py --json   # adds JSON
 
-# Revisions 1 and 2 through the current gates (each exits 1)
-for c in 3f40183 d8deedb; do
+# Revisions 1 to 3 through the current gates (each exits 1)
+for c in 3f40183 d8deedb 1473aea; do
   git show $c:research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json > /tmp/m007_$c.json
   $PY studies/M007/verify_m007.py --battery /tmp/m007_$c.json --null-perms 0
 done
