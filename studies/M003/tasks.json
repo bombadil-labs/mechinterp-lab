@@ -6,7 +6,7 @@
   "phase_window": "Phase 9 pause (0 CU stimulus-authoring study; no inference)",
   "discriminator": "Can a 144-story zero-trope Betrayer battery (48 minimal-pair triplets: betrayer / enemy_harm / ally_mistake, across 4 discovery + 4 sealed disjoint domains) be authored so that neither bag-of-words probes nor entity-repetition, position and punctuation features separate betrayer from either control (pooled LODO AUROC <= 0.55 word TF-IDF, <= 0.58 char TF-IDF; single structural features <= 0.55 direction-free; structural logistic regression <= 0.58 under 8-domain LODO and discovery-to-sealed), before any model activation is read?",
   "execution_channel": "t3_only",
-  "status": "in_review",
+  "status": "completed",
   "constraints": {
     "no_inference": true,
     "no_model_downloads": true,
@@ -46,6 +46,20 @@
         "Make the erroneous attachment in corporate_board_05 ally_mistake explicit"
       ],
       "author_response": "Revision 3: every S3 opens with a lead-in identical across the three arms and ending on the ally's name; S3 commas, possessives and pronouns matched within each triplet; seven single structural features, a core and an extended structural LR (8-domain LODO and discovery-to-sealed) gated in verify_m003.py; corporate_board_05 made explicit (studies/M003/report.md)"
+    },
+    {
+      "round": 3,
+      "reviewer_family": "codex",
+      "reviewer_model": "gpt-6.3-astra",
+      "reviewed_commit": "f085b41f61436a13f08f470bc92317f2fcc3787c",
+      "verdict": "verified",
+      "source": "Independent Codex Round-3 re-check (M003-T3, 2026-12-21)",
+      "confirmed": [
+        "Round-2 two-feature probe collapsed to 0.488-0.512 across LODO and discovery-to-sealed; 36-feature shape vector 0.492-0.533; additional conjunction/clause-marker probes peaked at 0.641 (< 0.70)",
+        "verify_m003.py 77/77 passed (SHA-256 1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c); schema tests 4/4 passed; check_claims.py OK; M004 db21600 dry-run accepted all 216 inputs",
+        "Discovery and sealed spot-checks preserved intended roles including corporate_board_05"
+      ],
+      "findings": []
     }
   ],
   "tasks": [
@@ -82,8 +96,8 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "codex",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "f085b41f61436a13f08f470bc92317f2fcc3787c",
+        "verdict": "verified"
       }
     },
     {
@@ -125,14 +139,14 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "codex",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "f085b41f61436a13f08f470bc92317f2fcc3787c",
+        "verdict": "verified"
       }
     },
     {
       "id": "M003-T3",
       "title": "Independent different-family review of the M003 charter, battery and verifier",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "depends_on": [
         "M003-T1",
@@ -155,7 +169,7 @@
       },
       "stop_test": "Issue verified or revise on the exact M003 result commit after: re-running verify_m003.py (exit 0, SHA-256 match, structural gates included); reading at least 16 triplets blind to arm labels (2 per domain) and confirming each arm's label (betrayer unambiguous; enemy_harm with zero prior trust and the same harm; ally_mistake with no defection); checking all 24 Level-2 facts; and confirming the report's caveats match the verifier output.",
       "evidence_pin": {
-        "base_commit": "611a469c945a46c0940d637f0e870fd53804e99c",
+        "base_commit": "f085b41f61436a13f08f470bc92317f2fcc3787c",
         "artifacts": [
           "research/archetype-hunt/PROGRAM.md",
           "research/archetype-hunt/claims.yaml",
@@ -173,8 +187,8 @@
         "required": false,
         "author_family": "codex",
         "reviewer_family": "director",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "f085b41f61436a13f08f470bc92317f2fcc3787c",
+        "verdict": "not_applicable"
       }
     }
   ]

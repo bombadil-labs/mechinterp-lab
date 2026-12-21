@@ -1,9 +1,6 @@
 # M003 · The Betrayer battery and its anti-leakage gate
 
-- **Status:** `in_review`, revision 3. M003-T1 and M003-T2 are complete. **The independent `codex`
-  review (M003-T3) is still pending.** Round 1 returned `revise` on `9e95620`; round 2 returned
-  `revise` on `bc979c5`. This revision answers round 2 and awaits the round-3 re-check. Nothing
-  here is verified.
+- **Status:** `completed` — independently `verified` by `codex` (`gpt-6.3-astra`, Round 3) on revision-3 commit `f085b41f61436a13f08f470bc92317f2fcc3787c` after earlier `revise` rounds on `9e95620` and `bc979c5`. `betrayer_battery_v1.json`, `verify_m003.py`, `PROGRAM.md`, and `claims.yaml` are untouched since `f085b41f61436a13f08f470bc92317f2fcc3787c`.
 - **Author:** `claude` (`claude-opus-5-5`, Claude Code), 2026-12-21. **Base:** `origin/main` at
   `611a469c945a46c0940d637f0e870fd53804e99c`. The branch was cut from `7421eca`, whose only change
   over `611a469` is `publications/`. M004 (`db21600`) has since merged and reads this battery by

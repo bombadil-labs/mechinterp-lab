@@ -2,10 +2,7 @@
 
 - **Program:** `archetype-hunt` ([charter](../../research/archetype-hunt/PROGRAM.md) ·
   [claims](../../research/archetype-hunt/claims.yaml)). This study opens the line.
-- **Status:** `in_review`, revision 3. M003-T1 and M003-T2 (authoring) are `completed`. **M003-T3,
-  the independent `codex` review, is `pending`.** Round 1 returned `revise` on `9e95620`, round 2
-  returned `revise` on `bc979c5`, and this revision awaits the round-3 re-check. Nothing here is
-  verified yet. 0 CU, no inference, no model downloads.
+- **Status:** `completed` — independently `verified` by `codex` (`gpt-6.3-astra`, Round 3) on revision-3 commit `f085b41f61436a13f08f470bc92317f2fcc3787c` (after `revise` rounds on `9e95620` and `bc979c5`). Battery frozen at SHA-256 `1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c`. 0 CU, no inference, no model downloads.
 - **Primary discriminator:** Can a 144-story zero-trope Betrayer battery be authored so that,
   before any model activation is read, no probe separates the betrayer arm from either control?
   The battery has 48 minimal-pair triplets (`betrayer` / `enemy_harm` / `ally_mistake`) across 4
