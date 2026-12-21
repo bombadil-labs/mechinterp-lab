@@ -4,7 +4,7 @@
   "title": "Archetype Hunt charter and the zero-trope Betrayer battery with its anti-leakage gate",
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause (0 CU stimulus-authoring study; no inference)",
-  "discriminator": "Can a 144-story zero-trope Betrayer battery (48 minimal-pair triplets: betrayer / enemy_harm / ally_mistake, across 4 discovery + 4 sealed disjoint domains) be authored so that no bag-of-words probe separates betrayer from either control under leave-one-domain-out (pooled AUROC <= 0.55 word TF-IDF, <= 0.58 char TF-IDF), before any model activation is read?",
+  "discriminator": "Can a 144-story zero-trope Betrayer battery (48 minimal-pair triplets: betrayer / enemy_harm / ally_mistake, across 4 discovery + 4 sealed disjoint domains) be authored so that neither bag-of-words probes nor entity-repetition features separate betrayer from either control under leave-one-domain-out (pooled AUROC <= 0.55 word TF-IDF, <= 0.58 char TF-IDF, <= 0.55 first-word-repetition and max-capitalised-word-frequency, <= 0.58 structural logistic regression), before any model activation is read?",
   "execution_channel": "t3_only",
   "status": "in_review",
   "constraints": {
@@ -14,6 +14,23 @@
     "no_new_measurements": true,
     "pre_registration_only": true
   },
+  "review_rounds": [
+    {
+      "round": 1,
+      "reviewer_family": "codex",
+      "reviewer_model": "gpt-6.3-astra",
+      "reviewed_commit": "9e956200002b1a115c545a0006df63330ce8d185",
+      "verdict": "revise",
+      "source": "Codex findings relayed to the author in the R&E Director brief (T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a), 2026-12-21; paraphrased here, not the reviewer's text",
+      "findings": [
+        "BLOCKING: the story's first word (the ally's name) recurs in both sentence 2 and sentence 3 in 48/48 betrayer stories, 1/48 enemy_harm and 0/48 ally_mistake, separating betrayer from both controls at AUROC 0.995; max_cap_word_freq alone reads 0.807 vs enemy_harm",
+        "Six Level-3 coherence fixes: mountaineering_02, sports_team_03, family_business_05, culinary_kitchen_03, software_ops_01, sports_team_05",
+        "PROGRAM.md and claims.yaml named an 8-domain LODO where the M004 engine selects by 4-domain discovery LODO and evaluates once on the frozen sealed split",
+        "Level-2 qualifications: Ephialtes (guides Hydarnes; no personal trust with Leonidas), Captain Hook (right hand), Moriarty (first name not given in The Final Problem)"
+      ],
+      "author_response": "Revision 2: entity mentions matched across arms; structural gates added to verify_m003.py; all four items addressed (studies/M003/report.md)"
+    }
+  ],
   "tasks": [
     {
       "id": "M003-T1",
@@ -57,7 +74,9 @@
       "title": "Author betrayer_battery_v1 (L1 24, L2 24, L3 48 triplets) and the offline verifier with the LODO anti-leakage gate",
       "status": "completed",
       "priority": "P0",
-      "depends_on": ["M003-T1"],
+      "depends_on": [
+        "M003-T1"
+      ],
       "execution_channel": "t3_only",
       "role": "author",
       "access": "write_study_artifacts",
@@ -65,7 +84,7 @@
         "colab_cu": 0.0,
         "ndif_usd": 0.0,
         "inference_calls": 0,
-        "notes": "CPU-only scikit-learn TF-IDF probes on the authored text; no model weights, no network."
+        "notes": "CPU-only scikit-learn TF-IDF and structural-feature probes on the authored text; no model weights, no network. Revision 2 after round-1 review."
       },
       "authorization": {
         "status": "authorized",
@@ -73,7 +92,7 @@
         "max_colab_cu": 0.0,
         "notes": "0 CU; the battery is frozen at the pinned SHA-256 once review starts."
       },
-      "stop_test": "Complete once studies/M003/verify_m003.py exits 0 on the committed battery: exact schema and counts, 144/144 turn sentences as exact substrings, 0 banned and 0 crutch hits, length balance, disjoint splits, and pooled LODO AUROC <= 0.55 (word) and <= 0.58 (char) on all three betrayer contrasts.",
+      "stop_test": "Complete once studies/M003/verify_m003.py exits 0 on the committed battery: exact schema and counts, 144/144 turn sentences as exact substrings, 0 banned and 0 crutch hits, length balance, disjoint splits, pooled LODO AUROC <= 0.55 (word) and <= 0.58 (char), and the structural gates (first_word_in_both_s2_s3 and max_cap_word_freq <= 0.55 direction-free; structural logistic regression <= 0.58) on all three betrayer contrasts.",
       "evidence_pin": {
         "base_commit": "611a469c945a46c0940d637f0e870fd53804e99c",
         "artifacts": [
@@ -82,7 +101,7 @@
           "studies/M003/report.md"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/betrayer_battery_v1.json": "f9a28e985ab3df55ca10d3d3bb6e8dd4273d782e4605f588a1937cc6db9f98d0"
+          "research/archetype-hunt/prompts/betrayer_battery_v1.json": "3df0896901578ef8ac35494f475b572aa75eed9ed6cfa9b420eed3f7801352df"
         }
       },
       "independent_review": {
@@ -98,7 +117,10 @@
       "title": "Independent different-family review of the M003 charter, battery and verifier",
       "status": "pending",
       "priority": "P0",
-      "depends_on": ["M003-T1", "M003-T2"],
+      "depends_on": [
+        "M003-T1",
+        "M003-T2"
+      ],
       "execution_channel": "t3_only",
       "role": "independent_reviewer",
       "access": "read_only_review_and_verdict",
@@ -114,7 +136,7 @@
         "max_colab_cu": 0.0,
         "notes": "Reviewer must belong to a different model family than the author (claude)."
       },
-      "stop_test": "Issue verified or revise on the exact M003 result commit after: re-running verify_m003.py (exit 0, SHA-256 match); reading at least 16 triplets blind to arm labels (2 per domain) and confirming each arm's label (betrayer unambiguous; enemy_harm with zero prior trust and the same harm; ally_mistake with no defection); checking all 24 Level-2 facts; and confirming the report's caveats match the verifier output.",
+      "stop_test": "Issue verified or revise on the exact M003 result commit after: re-running verify_m003.py (exit 0, SHA-256 match, structural gates included); reading at least 16 triplets blind to arm labels (2 per domain) and confirming each arm's label (betrayer unambiguous; enemy_harm with zero prior trust and the same harm; ally_mistake with no defection); checking all 24 Level-2 facts; and confirming the report's caveats match the verifier output.",
       "evidence_pin": {
         "base_commit": "611a469c945a46c0940d637f0e870fd53804e99c",
         "artifacts": [
@@ -127,7 +149,7 @@
           "studies/M003/report.md"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/betrayer_battery_v1.json": "f9a28e985ab3df55ca10d3d3bb6e8dd4273d782e4605f588a1937cc6db9f98d0"
+          "research/archetype-hunt/prompts/betrayer_battery_v1.json": "3df0896901578ef8ac35494f475b572aa75eed9ed6cfa9b420eed3f7801352df"
         }
       },
       "independent_review": {

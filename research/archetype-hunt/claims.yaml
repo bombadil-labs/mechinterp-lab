@@ -1,7 +1,9 @@
 # See docs/specs/claims_v1.md. The line closes when no claim is left non-terminal.
 # All four claims below were written down before any model activation was read (study M003,
 # 2026-12-21). Thresholds, nulls and splits are fixed in PROGRAM.md; the stimuli are
-# prompts/betrayer_battery_v1.json (SHA-256 f9a28e985ab3df55ca10d3d3bb6e8dd4273d782e4605f588a1937cc6db9f98d0).
+# prompts/betrayer_battery_v1.json (revision 2, SHA-256
+# 3df0896901578ef8ac35494f475b572aa75eed9ed6cfa9b420eed3f7801352df). Gate statistic: the M004
+# engine (scripts/archetype_hunt/betrayer_metrics.py at db21600), see PROGRAM.md.
 line: archetype-hunt
 title: Archetype hunt
 question: >-
@@ -9,34 +11,40 @@ question: >-
   figures and brand-new stories that never name the role?
 blurb: >-
   A standing hunt for narrative archetypes inside transformer activations, starting with the
-  Betrayer. The stimuli come first: 144 zero-trope stories whose arms no bag-of-words probe can
-  tell apart, built before any model was asked anything.
+  Betrayer. The stimuli come first: 144 zero-trope stories, built before any model was asked
+  anything. Leave-one-domain-out, the gated surface probes (TF-IDF word and character n-grams)
+  and entity-repetition probes read the betrayer arm against its controls at AUROC 0.458-0.546
+  (gates 0.55 and 0.58). One ungated linear probe reads below its own null: the balance is by
+  design, not an absence of structure.
 audience: mechanistic interpretability · narrative representation · AI safety
 claims:
   - id: betrayer-lodo-cross-domain-70b
     claim: >-
-      In 70B/72B models a linear probe on residual activations separates zero-trope Level-3
-      betrayer stories from both enemy-harm and ally-mistake controls with leave-one-domain-out
-      AUROC of at least 0.80, clearing random-direction and label-permutation nulls and the
-      battery's own lexical floor.
+      In 70B/72B models a residual-stream direction whose layer is chosen by leave-one-domain-out
+      over the four discovery domains, then frozen, separates sealed zero-trope Level-3 betrayer
+      stories from both enemy-harm and ally-mistake controls with AUROC of at least 0.80, clearing
+      random-direction, label-permutation, zero-direction and layer-0 embedding nulls.
     status: open
     evidence: >-
-      Pre-registered in M003; not yet measured. Stimuli pass the lexical gate (pooled LODO AUROC,
-      TF-IDF word 0.49 / 0.52 / 0.47, char 0.54 / 0.51 / 0.51 for betrayer vs enemy-harm /
-      ally-mistake / both). No activations have been read.
+      Pre-registered in M003; not yet measured; no activations have been read. Battery revision 2
+      passes the M003 stimulus gates (pooled LODO AUROC for betrayer vs enemy-harm / ally-mistake /
+      both): TF-IDF word 0.490 / 0.497 / 0.458; char 0.546 / 0.511 / 0.498; entity-repetition
+      logistic regression 0.466 / 0.463 / 0.468; first-word-in-sentences-2-and-3 and
+      max-capitalised-word-frequency 0.500 on all three. Round 1 (9e95620) leaked at 0.995 through
+      entity repetition and was withdrawn before use.
     where: PROGRAM.md#pre-registered-claims
     pre_registered: true
     superseded_by: null
 
   - id: betrayer-scale-cliff-below-70b
     claim: >-
-      On the sealed zero-trope minimal pairs, 70B/72B models exceed same-family models under 10B
-      by at least +0.15 LODO AUROC on betrayer versus controls, so the separation appears sharply
-      with scale rather than gradually.
+      On the sealed zero-trope minimal pairs, the frozen discovery-selected direction of a 70B/72B
+      model exceeds that of a same-family model under 10B by at least +0.15 AUROC on betrayer
+      versus both controls, so the separation appears sharply with scale rather than gradually.
     status: open
     evidence: >-
-      Pre-registered in M003; not yet measured. Requires the same probe, layer curve and nulls at
-      both scales within one family on free NDIF.
+      Pre-registered in M003; not yet measured. Requires the same M004 statistic, discovery curve
+      and nulls at both scales within one family on free NDIF.
     where: PROGRAM.md#pre-registered-claims
     pre_registered: true
     superseded_by: null

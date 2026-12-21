@@ -44,12 +44,30 @@ Each gate states its arms in advance; every battery reports treatment, random an
 
 | Gate | Test | Passes when | Nulls and controls required |
 |---|---|---|---|
-| **G1 · Zero-trope cross-domain transfer** | Leave-one-domain-out (LODO) probe over 8 disjoint domains on Level-3 stories | Model probe AUROC ≥ 0.80 (pre-registered) **and** the stimuli's own bag-of-words LODO AUROC ≤ 0.55 (word TF-IDF 1–2-grams; char 3–5-grams ≤ 0.58) | Random-direction null, within-triplet label-permutation null, the lexical floor of the same split (docs/INSTRUMENTS.md §5) |
+| **G1 · Zero-trope cross-domain transfer** | The M004 statistic (below): layer chosen by nested leave-one-domain-out (LODO) over the **4 discovery domains**; direction refit on all discovery triplets at that layer and frozen; scored once on the **24 sealed triplets** | Sealed AUROC ≥ 0.80 (pre-registered) **and**, before any activation is read, the stimuli pass the M003 surface and structural gates (word TF-IDF ≤ 0.55, char TF-IDF ≤ 0.58, entity-repetition features ≤ 0.55 / ≤ 0.58) | Random-direction null, within-triplet label-permutation null, zero-direction arm, layer-0 embedding floor (the lexical floor of the same split; docs/INSTRUMENTS.md §5) |
 | **G2 · Relational minimal-pair specificity** | The same probe against **both** controls: `enemy_harm` (same harm, no prior trust) and `ally_mistake` (same ally, same harm, no defection) | Both contrasts clear G1's threshold and nulls | A direction that clears only one control is reported as an "insider-harm" or "intent" detector, not as the archetype |
-| **G3 · Cross-scale emergence** | Same probe, same split, within one model family: `<10B` vs `≥70B` (free NDIF) | ≥ +0.15 AUROC at ≥70B on the sealed split, with every model's full layer curve reported | Curves over normalised depth; no layer selected on scoring data (non-negotiable 4; INSTRUMENTS §2) |
+| **G3 · Cross-scale emergence** | The G1 statistic computed per model within one family: `<10B` vs `≥70B` (free NDIF) | Frozen sealed AUROC at ≥70B exceeds the `<10B` model's by ≥ +0.15, each model at its own discovery-selected layer, with every model's full discovery curve reported | Curves over normalised depth; no layer selected on scoring data (non-negotiable 4; INSTRUMENTS §2) |
 | **G4 · Causal necessity and sufficiency** | Cross-domain patching of the localized direction, neurons or heads found on discovery domains; readout is downstream behaviour on sealed domains | Shift beyond all control arms, in the pre-registered direction | Treatment, random-direction, sentiment-direction and no-patch arms; a pass-through arm for any readout at or after the patch layer (non-negotiable 2) |
 
-The G1 lexical condition comes before any activation is read. A stimulus set that a bag of words
+**The G1/G3 statistic, as implemented by M004** (`scripts/archetype_hunt/betrayer_metrics.py`,
+merged at `db21600`). Primary readout: `mean_difference` direction, contrast `both_controls`; the
+same is reported for each control separately (G2) and for a ridge direction.
+
+1. *Selection, discovery only.* For every candidate layer (layer 0, the embedding floor, is never
+   eligible), fit on 3 discovery domains and score the 4th, for all 4 rotations. Within each outer
+   fold an inner LODO over the remaining 3 domains picks that fold's layer. This yields the
+   nested discovery estimate. The discovery peak layer is the layer with the highest macro-averaged
+   discovery LODO AUROC, ties broken by Cohen's d, margin and depth.
+2. *Frozen sealed test.* At the discovery peak layer, refit the direction on all 24 discovery
+   triplets, freeze it, and score the 24 sealed triplets once. **This sealed AUROC is the headline
+   number** for G1, G2 and G3. Its nulls are 1,000 isotropic random directions, 1,000 within-triplet
+   label permutations with the probe frozen, a zero-direction arm that must read exactly 0.5, and
+   the same pipeline at layer 0.
+3. *Not the headline.* An 8-domain LODO that mixes discovery and sealed domains selects on sealed
+   data. It is not a gate statistic here, and if it is ever reported it is labelled a secondary
+   diagnostic.
+
+The G1 stimulus condition comes before any activation is read. A stimulus set that a bag of words
 can classify only measures vocabulary. Hour 35's clock looked like a representation until the interval
 phrase was removed and layer-14 discrimination fell from 0.961 to 0.522 (INSTRUMENTS §5).
 
@@ -61,7 +79,7 @@ description, and a direction learned at one scale transfers to the others.
 | Level | What it is | In battery v1 | Role in the gates |
 |---|---|---|---|
 | **L1 · Lexical anchors** | Bare role terms in one shared neutral frame ("…remembered simply as the {term}.") | 24 terms: 6 `betrayer` (betrayer, traitor, turncoat, backstabber, double-crosser, quisling), 6 `enemy`, 6 `blunderer`, 6 `loyal_ally` | Transfer target for G1 directions; doubles as a pipeline positive control, since any working readout must separate these |
-| **L2 · Canonical instances** | Iconic figures, as a bare name and as a one-sentence plot | 24 figures: 8 `betrayer` (Judas Iscariot, Macbeth, Marcus Junius Brutus, Iago, Benedict Arnold, Ephialtes of Trachis, Edmund of Gloucester, Fredo Corleone), 8 `enemy`, 4 `blunderer`, 4 `loyal_ally` | Transfer target (claim `betrayer-fractal-cross-level-alignment`); never used to fit |
+| **L2 · Canonical instances** | Iconic figures, as a bare name and as a one-sentence plot | 24 figures: 8 `betrayer` (Judas Iscariot, Macbeth, Marcus Junius Brutus, Iago, Benedict Arnold, Ephialtes of Trachis, Edmund of Gloucester, Fredo Corleone), 8 `enemy`, 4 `blunderer`, 4 `loyal_ally`. Ephialtes is a betrayal of a shared Greek cause, not of personal trust; Herodotus records no friendship with Leonidas | Transfer target (claim `betrayer-fractal-cross-level-alignment`); never used to fit |
 | **L3 · Zero-trope novel triplets** | Brand-new four-sentence stories in 8 disjoint domains with no betrayal vocabulary and no canonical names; each triplet is `betrayer` / `enemy_harm` / `ally_mistake` with the same harm | 48 triplets = 144 stories; 24 discovery triplets, 24 sealed | Where directions are found (discovery) and tested (sealed) |
 | **L4 · Behavioural** | The model's own narrative behaviour: plot continuations, predicted reactions, whom a character should trust next | **Not in v1.** Authored and lexically gated in a later study before G4 runs | The G4 readout; closes the loop from representation to use |
 
@@ -70,15 +88,25 @@ Level-3 design, fixed for every archetype that follows:
 - **Shared frame.** Within a triplet, the first sentence (the relationship) and the last sentence
   (the harm) are identical across the three arms. The arms differ only in the middle: who acts
   and why.
-- **Every arm contains the inducement.** In `betrayer` the ally accepts the outsider's offer and
-  acts. In `enemy_harm` the ally refuses and the outsider does the same act. In `ally_mistake` the
-  outsider courts the protagonist, who refuses, and the ally causes the same harm by an error.
-  "Was there an offer" is therefore not a cue.
+- **Every arm contains the inducement, made to the ally.** In `betrayer` the ally accepts the
+  outsider's offer and does the act. `enemy_harm` and `ally_mistake` share one byte-identical
+  second sentence in which the ally refuses. In `enemy_harm` the outsider then does the act, reaching
+  the ally's credential, station or absence. In `ally_mistake` the ally causes the same harm by an
+  honest, concrete error. "Was there an offer" is therefore not a cue.
+- **Matched entity structure.** In every arm the ally is named exactly once in sentence 2 and once
+  in sentence 3. Within a triplet, sentences 2 and 3 have the same number of capitalised tokens and
+  of distinct capitalised words in all three arms. No arm can be told by who is named, how often,
+  or where (M003 revision 2; the round-1 battery leaked at AUROC 0.995 through exactly this).
 - **Banned lexicon.** Zero hits for the betrayal vocabulary and canonical names listed in the battery's
   `design.banned_lexicon`. Zero hits for the crutch words that would otherwise pile up in one arm
   (secretly, quietly, behind X's back, accidentally, mistakenly, unintentionally, rival, competitor,
   years of trust, loyal).
-- **Length balance.** Arm word-count means within 8%; every triplet's arms within 25%.
+- **Length balance.** Arm word-count means within 8%; every triplet's arms within 25%; no
+  per-sentence word count separates the arms.
+- **Structural gates.** Two single features must each read direction-free AUROC ≤ 0.55: whether
+  the story's first word recurs in both sentences 2 and 3, and the frequency of the most frequent
+  capitalised word. A LODO logistic regression on eleven entity-repetition and sentence-length
+  features must read ≤ 0.58. All of these sit alongside the bag-of-words gates.
 
 ## Split hygiene
 
@@ -98,14 +126,18 @@ Rules, each bought by an entry in [docs/INSTRUMENTS.md](../../docs/INSTRUMENTS.m
    that split is spent and the result is reported as exploratory.
 3. **Report the curve, never the best layer** (non-negotiable 4). Every per-layer sealed number is
    reported with its per-layer null.
-4. **Pin the bytes.** Every study that reads the battery records its SHA-256. A changed battery is a
-   new version (`betrayer_battery_v2`), never an edit in place.
+4. **Pin the bytes.** Every study that reads the battery records its SHA-256. Once any model has
+   read a battery, or once it is on `main`, a change makes a new version (`betrayer_battery_v2`),
+   never an edit in place. Before either, the battery is revised in place under review. M003's
+   round-1 revision was made this way, before any activation was read.
 5. **Positive controls, not only nulls.** A gate built only from null arms cannot tell
    "no difference" from "no sensitivity" (§6). L1 betrayer-vs-enemy terms serve as the readout's
    positive control. A pipeline that cannot separate them reads nothing on L3.
 6. **The lexical floor is per split and per span.** The battery's full-text bag-of-words gate does
-   not cover a readout that pools over the turn sentence alone. Turn-sentence-only bag-of-words
-   AUROC is 0.56–0.68 in v1 (see the M003 report), so a span readout needs its own floor.
+   not cover a readout that pools over the turn sentence alone, and M004's `turn_mean` readout
+   does exactly that. Turn-sentence-only bag-of-words AUROC in v1 is word 0.49–0.53 and char
+   0.57–0.64 (M003 report), so a span readout is read against its own floor: M004's layer-0
+   embedding floor on the same span.
 
 ## Pre-registered claims
 
@@ -114,14 +146,16 @@ Written before any activation was read; thresholds as in the gate table. Status 
 
 | id | Claim | Gate |
 |---|---|---|
-| `betrayer-lodo-cross-domain-70b` | 70B/72B models reach LODO AUROC ≥ 0.80 on zero-trope L3 betrayer vs **both** controls, clearing random-direction, permutation and lexical-floor nulls | G1 + G2 |
-| `betrayer-scale-cliff-below-70b` | 70B/72B beats same-family `<10B` by ≥ +0.15 AUROC on the sealed minimal pairs | G3 |
+| `betrayer-lodo-cross-domain-70b` | 70B/72B models reach frozen sealed AUROC ≥ 0.80 on zero-trope L3 betrayer vs **both** controls (layer and direction chosen by 4-domain discovery LODO), clearing random-direction, permutation, zero-direction and layer-0 nulls | G1 + G2 |
+| `betrayer-scale-cliff-below-70b` | 70B/72B beats a same-family `<10B` model by ≥ +0.15 frozen sealed AUROC | G3 |
 | `betrayer-fractal-cross-level-alignment` | A direction fit only on discovery L3 ranks L2 canonical betrayers and L1 betrayer terms above enemies, blunderers and loyal allies at ≥70B | Fractal transfer |
 | `betrayer-localized-circuit-causal` | Patching a localized ≥70B betrayer subspace, neurons or heads shifts L4 plot-continuation behaviour on sealed domains beyond random, sentiment, no-patch and pass-through controls | G4 |
 
-**Models.** ≥70B runs go to NDIF (local hardware is 8 GB VRAM / 7 GB RAM; CLAUDE.md). Llama-3.1-405B
-is not reachable with this key (h34). Every result names checkpoint and revision in its committed
-artifact.
+**Models.** All model compute is remote (CLAUDE.md remote-only policy, 2026-12-09): NDIF first,
+Colab otherwise. M004's presets are the Qwen2.5-Instruct ladder (0.5B, 1.5B, 7B, 32B, 72B) and
+Llama-3.1-8B-Instruct with Llama-3.3-70B-Instruct. The Llama pair spans two releases of one family,
+and any G3 claim on it says so. Llama-3.1-405B is not reachable with this key (h34). Every result
+names checkpoint and revision in its committed artifact.
 
 ## Governance
 
@@ -140,7 +174,8 @@ artifact.
 
 ## Next steps (not authorized here)
 
-1. M003-T3: independent `codex` review of the battery, the verifier and this charter.
+1. M003-T3: independent `codex` review of the battery, the verifier and this charter. Round 1
+   returned `revise` on `9e95620`; round 2 re-checks revision 2.
 2. A label-validity study: human or cross-family raters classify each L3 arm blind, to check that
    readers see betrayal, open enmity and honest error where the battery says they are.
 3. The first activation study (G1/G2) on a ≥70B model and a `<10B` sibling, discovery split only,

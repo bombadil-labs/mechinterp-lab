@@ -26,6 +26,15 @@ What it checks on research/archetype-hunt/prompts/betrayer_battery_v1.json:
                  word (1,2)-grams <= 0.55 and char (3,5)-grams <= 0.58 for
                  betrayer vs enemy_harm, betrayer vs ally_mistake, betrayer vs both controls.
                  Top positive/negative features of a full-data fit are printed for transparency.
+ 10. structure   entity-repetition and capitalisation shortcuts (M003-T3 round 1 found one at
+                 AUROC 0.995 that no bag-of-words probe could see). Per story: whether the story's
+                 first word recurs (whole word) in sentence 2, in sentence 3, and in both; how often
+                 it occurs in total; the most frequent capitalised word's count; the number of
+                 capitalised tokens and of distinct capitalised words; the word count of each of the
+                 four sentences. Gates: first_word_in_both_s2_s3 and max_cap_word_freq read
+                 direction-free AUROC (max of AUROC, 1 - AUROC) <= 0.55, and a standardised
+                 logistic regression on all eleven features reads pooled LODO AUROC <= 0.58,
+                 for all three betrayer contrasts. Every single feature's AUROC is printed.
 
 Fixed classifier: TfidfVectorizer(analyzer, ngram_range) with sklearn defaults (lowercase,
 smooth idf, l2 norm) fit on the 7 training domains only; LogisticRegression(C=1.0,
@@ -46,11 +55,13 @@ from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.naive_bayes import MultinomialNB
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 from sklearn.svm import LinearSVC
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 BATTERY = ROOT / "research/archetype-hunt/prompts/betrayer_battery_v1.json"
-EXPECTED_SHA256 = "f9a28e985ab3df55ca10d3d3bb6e8dd4273d782e4605f588a1937cc6db9f98d0"
+EXPECTED_SHA256 = "3df0896901578ef8ac35494f475b572aa75eed9ed6cfa9b420eed3f7801352df"
 
 DISCOVERY = ["software_ops", "hospital_er", "corporate_board", "mountaineering"]
 SEALED = ["family_business", "culinary_kitchen", "maritime_port", "sports_team"]
@@ -81,6 +92,13 @@ CRUTCH_PATTERNS = {
 WORD_GATE = 0.55
 CHAR_GATE = 0.58
 CHAR_IDEAL = 0.55
+STRUCT_SINGLE_GATE = 0.55
+STRUCT_LR_GATE = 0.58
+STRUCT_LR_IDEAL = 0.55
+CAP_WORD = re.compile(r"(?<![\w'])[A-Z][\w-]*")
+STRUCT_FEATURES = ("first_word_in_s2", "first_word_in_s3", "first_word_in_both_s2_s3", "first_word_total_count",
+                   "max_cap_word_freq", "total_cap_word_tokens", "unique_cap_words",
+                   "s1_words", "s2_words", "s3_words", "s4_words")
 WORD_COUNT_GLOBAL_TOL = 0.08
 WORD_COUNT_TRIPLET_TOL = 0.25
 ABBREVIATIONS = ("St.", "Dr.", "Mr.", "Mrs.", "Ms.")
@@ -154,6 +172,48 @@ def lodo_auroc(rows, pos, neg, analyzer, ngram_range):
     """The gated configuration: TF-IDF (sklearn defaults) + logistic regression, pooled LODO AUROC."""
     return lodo_generic(rows, pos, neg, lambda: TfidfVectorizer(analyzer=analyzer, ngram_range=ngram_range),
                         gate_classifier)
+
+
+def whole_word_count(word: str, text: str) -> int:
+    return len(re.findall(rf"(?<!\w){re.escape(word)}(?!\w)", text))
+
+
+def structural_features(text: str) -> dict:
+    """Entity-repetition and shape features of one story (see check 10 in the module docstring).
+
+    Capitalised words are tokens starting with an upper-case letter, cut at an apostrophe, so
+    "Dev's" counts as "Dev" and "St." as "St". Sentence-initial words count too."""
+    sents = sentences(text)
+    first = re.match(r"\w+", text).group(0)
+    caps: dict[str, int] = {}
+    for tok in CAP_WORD.findall(text):
+        caps[tok] = caps.get(tok, 0) + 1
+    f = {
+        "first_word_in_s2": int(len(sents) > 1 and whole_word_count(first, sents[1]) > 0),
+        "first_word_in_s3": int(len(sents) > 2 and whole_word_count(first, sents[2]) > 0),
+    }
+    f["first_word_in_both_s2_s3"] = f["first_word_in_s2"] * f["first_word_in_s3"]
+    f["first_word_total_count"] = whole_word_count(first, text)
+    f["max_cap_word_freq"] = max(caps.values()) if caps else 0
+    f["total_cap_word_tokens"] = sum(caps.values())
+    f["unique_cap_words"] = len(caps)
+    for k in range(4):
+        f[f"s{k + 1}_words"] = len(sents[k].split()) if k < len(sents) else 0
+    return f
+
+
+def structural_lodo(rows, pos, neg):
+    """Pooled LODO AUROC of a standardised logistic regression on all structural features."""
+    sel = [r for r in rows if r["arm"] in pos + neg]
+    y = np.array([r["arm"] in pos for r in sel], dtype=int)
+    x = np.array([[r["struct"][k] for k in STRUCT_FEATURES] for r in sel], dtype=float)
+    doms = np.array([r["domain"] for r in sel])
+    scores = np.zeros(len(sel))
+    for dom in DISCOVERY + SEALED:
+        tr = doms != dom
+        model = make_pipeline(StandardScaler(), gate_classifier()).fit(x[tr], y[tr])
+        scores[~tr] = model.decision_function(x[~tr])
+    return roc_auc_score(y, scores)
 
 
 def top_features(rows, pos, neg, analyzer, ngram_range, k=12):
@@ -319,7 +379,31 @@ def main() -> int:
         rep.info(f"{name} top word features toward betrayer: {pos_f}")
         rep.info(f"{name} top word features toward control:  {neg_f}")
 
-    print("\n[10] report-only diagnostics (never gated)")
+    print("\n[10] structural entity-repetition gates")
+    for r in rows:
+        r["struct"] = structural_features(r["text"])
+    summary["structural"] = {}
+    for name, pos, neg in CONTRASTS:
+        sel = [r for r in rows if r["arm"] in pos + neg]
+        y = np.array([r["arm"] in pos for r in sel], dtype=int)
+        single = {k: float(roc_auc_score(y, [r["struct"][k] for r in sel])) for k in STRUCT_FEATURES}
+        free = {k: max(v, 1 - v) for k, v in single.items()}
+        lr = structural_lodo(rows, pos, neg)
+        summary["structural"][name] = {"single_feature_auroc": {k: round(v, 4) for k, v in single.items()},
+                                       "lodo_logistic_regression": round(lr, 4)}
+        for k in ("first_word_in_both_s2_s3", "max_cap_word_freq"):
+            rep.check(free[k] <= STRUCT_SINGLE_GATE, f"{name}: {k} direction-free AUROC <= {STRUCT_SINGLE_GATE}",
+                      f"{single[k]:.3f}")
+        rep.check(lr <= STRUCT_LR_GATE, f"{name}: structural LODO logistic regression AUROC <= {STRUCT_LR_GATE}",
+                  f"{lr:.3f}; ideal <= {STRUCT_LR_IDEAL}: {'met' if lr <= STRUCT_LR_IDEAL else 'not met'}")
+        rep.info(f"{name} single structural features (AUROC): " +
+                 ", ".join(f"{k} {v:.3f}" for k, v in single.items()))
+    first_in_both = {a: sum(r["struct"]["first_word_in_both_s2_s3"] for r in rows if r["arm"] == a) for a in ARMS}
+    rep.info("stories whose first word recurs in both sentence 2 and sentence 3: " +
+             ", ".join(f"{a} {n}/48" for a, n in first_in_both.items()))
+    summary["structural"]["first_word_in_both_counts"] = first_in_both
+
+    print("\n[11] report-only diagnostics (never gated)")
     turn_rows = [{"domain": t["domain"], "arm": a, "text": t[a]["turn_sentence"]} for t in l3 for a in ARMS]
     summary["diagnostics"] = {"turn_sentence_only": {}, "enemy_harm_vs_ally_mistake": {}}
     for name, pos, neg in CONTRASTS:
@@ -348,7 +432,8 @@ def main() -> int:
     for pname, (mv, mc) in probes.items():
         vals = {name: lodo_generic(rows, pos, neg, mv, mc)[0] for name, pos, neg in CONTRASTS}
         summary["diagnostics"]["unoptimised_probes"][pname] = {k: round(v, 4) for k, v in vals.items()}
-        rep.info(f"unoptimised probe · {pname}: " + ", ".join(f"{k} {v:.3f}" for k, v in vals.items()))
+        rep.info(f"unoptimised probe · {pname}: " + ", ".join(f"{k} {v:.3f}" for k, v in vals.items())
+                 + " · direction-free max(a, 1-a): " + ", ".join(f"{max(v, 1 - v):.3f}" for v in vals.values()))
 
     # Noise floor (non-negotiable 3): the AUROC this gate reads when the arm labels carry no
     # information. Labels are permuted WITHIN each triplet, so every fold keeps one positive per triplet.
@@ -370,6 +455,29 @@ def main() -> int:
             "q05": round(float(q05), 4), "q95": round(float(q95), 4)}
         rep.info(f"noise floor · word gate classifier, within-triplet label permutation (n={args.null_perms}, "
                  f"seed 0): mean {null.mean():.3f}, sd {null.std():.3f}, 5-95% [{q05:.3f}, {q95:.3f}]")
+
+        # Below-chance readings: counterbalancing a token across arms can make a LODO probe score the
+        # held-out domain in reverse. Its own null says whether a low reading is chance or structure.
+        mv, mc = probes["linear SVM, binary word (1,3)"]
+        sel = [r for r in rows if r["arm"] in ("betrayer", "enemy_harm", "ally_mistake")]
+        trip = np.array([r["triplet"] for r in sel])
+        rng = np.random.default_rng(1)
+        svm_null = []
+        for _ in range(args.null_perms):
+            lab = np.zeros(len(sel), dtype=int)
+            for tid in np.unique(trip):
+                lab[rng.choice(np.where(trip == tid)[0])] = 1
+            svm_null.append(lodo_generic(rows, ["betrayer"], ["enemy_harm", "ally_mistake"], mv, mc, labels=lab)[0])
+        svm_null = np.array(svm_null)
+        obs = summary["diagnostics"]["unoptimised_probes"]["linear SVM, binary word (1,3)"]["betrayer_vs_both_controls"]
+        s05, s95 = np.quantile(svm_null, [0.05, 0.95])
+        frac = float((svm_null <= obs).mean())
+        summary["diagnostics"]["permutation_null_svm_betrayer_vs_both"] = {
+            "n": args.null_perms, "seed": 1, "observed": obs, "mean": round(float(svm_null.mean()), 4),
+            "q05": round(float(s05), 4), "q95": round(float(s95), 4), "fraction_at_or_below_observed": frac}
+        rep.info(f"noise floor · linear SVM, betrayer vs both, within-triplet permutation (n={args.null_perms}, seed 1): "
+                 f"mean {svm_null.mean():.3f}, 5-95% [{s05:.3f}, {s95:.3f}]; observed {obs:.3f} "
+                 f"(fraction of null at or below: {frac:.2f})")
 
     n_fail = len(rep.failures)
     print(f"\n{rep.n_pass} passed, {n_fail} failed")
