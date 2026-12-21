@@ -3,14 +3,7 @@
 - **Program:** `archetype-hunt` ([charter](../../research/archetype-hunt/PROGRAM.md) ·
   [claims](../../research/archetype-hunt/claims.yaml)). Follows [M004](../M004/README.md), whose G2
   result was "numerical thresholds met, specificity unresolved" on battery v1.
-- **Status:** `in_review`, **revision 3**.
-  - Round 1: independent `codex` review (`gpt-6.3-astra`) of `82bc989` returned `revise`, with one
-    blocking shortcut, six story fixes and two wording fixes. Revision 2 (`dc8a2ba`) addressed them.
-  - Round 2: the `codex` re-check of `dc8a2ba` returned `revise`, with one blocking shortcut (S1
-    grammar × clause articles / `-ed` words, XOR 0.6025), six story repairs and two report
-    corrections. Revision 3 addresses all of them.
-  - **M005-T3 stays `pending`** until a round-3 re-check.
-  - 0 CU, no inference, no model downloads.
+- **Status:** `completed` — independently **`verified`** by `codex` (`gpt-6.3-astra`, Round 3) on revision-3 commit `dc349a50d628e1dc39233fc520c1846bea355f60` (after `revise` rounds on `82bc989` and `dc8a2ba`). Battery frozen at SHA-256 `acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3`. 0 CU, no inference, no model downloads.
 - **Primary discriminator:** Can a 192-story battery that crosses relationship {ally, outsider} with
   intent {deliberate, accidental} be authored so that none of the *checked* surface, structural or
   clause-cue or clause-grammar probes separates any betrayer contrast, including the XOR interaction? The test runs

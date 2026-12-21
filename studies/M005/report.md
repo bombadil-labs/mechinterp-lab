@@ -1,13 +1,6 @@
 # M005 · The 2×2 conjunctive Betrayer battery and its anti-leakage gate
 
-- **Status:** `in_review`, **revision 3**.
-  - Round 1: the independent `codex` review (`gpt-6.3-astra`) of `82bc989` returned `revise`.
-    Revision 2 (`dc8a2ba`) addressed it.
-  - Round 2: the `codex` re-check of `dc8a2ba` confirmed revision 2's fixes and returned `revise`
-    for one remaining shortcut (S1 grammar × clause articles / `-ed` words), six story repairs and
-    two report corrections. Revision 3 addresses all of them.
-  - **M005-T3 stays `pending`** until a round-3 re-check. Revision 3's rewritten S1s and clauses
-    have not been read by a reviewer from another model family.
+- **Status:** `completed` — independently **`verified`** by `codex` (`gpt-6.3-astra`, Round 3) on revision-3 commit `dc349a50d628e1dc39233fc520c1846bea355f60` after earlier `revise` rounds on `82bc989` and `dc8a2ba`. `betrayer_2x2_v1.json` and `verify_m005.py` are untouched since `dc349a50d628e1dc39233fc520c1846bea355f60`.
 - **Author:** `claude` (`claude-opus-5-5`, Claude Code), 2026-12-21. **Base:** authored on
   `origin/main` at `3786c319ee31cc32de6b41ae34e33e7cc9cece7b`, rebased onto `8033d47` (M006 · #93,
   merged in parallel; it adds only the 2×2 engine and its tests). Revisions 2 and 3 are new commits

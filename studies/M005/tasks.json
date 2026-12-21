@@ -6,7 +6,7 @@
   "phase_window": "Phase 9 pause (0 CU stimulus-authoring study; no inference)",
   "discriminator": "Can a 192-story 2x2 factorial Betrayer battery (48 quadruplets: relationship {ally, outsider} x intent {deliberate, accidental}, across 4 discovery + 4 sealed disjoint domains, with sentences 1, 2 and 4 byte-identical across the four cells) be authored so that no bag-of-words, character, entity, position or punctuation probe separates betrayer from enemy_harm, ally_mistake, outsider_mistake or all three, nor the XOR interaction {betrayer, outsider_mistake} vs {enemy_harm, ally_mistake} (pooled 8-domain LODO word TF-IDF <= 0.55 raw and <= 0.58 direction-free, char TF-IDF <= 0.58 direction-free; single structural features <= 0.55 direction-free; extended structural LR <= 0.58 under 8-domain LODO and discovery-to-sealed; on XOR, round-1 clause-overlap and clause-length cues and round-2 clause article / -ed cues under ally, first-in-S1 and first-in-S2 pairings <= 0.55 and their LR <= 0.58; no word after a full name in S1 separating ally from outsider above 0.55), before any model activation is read, so that M006 can read the additive-cancelled interaction (betrayer - enemy_harm) - (ally_mistake - outsider_mistake)?",
   "execution_channel": "t3_only",
-  "status": "in_review",
+  "status": "completed",
   "constraints": {
     "no_inference": true,
     "no_model_downloads": true,
@@ -54,6 +54,20 @@
       ],
       "author_reproduction": "f XOR AUROC under the had-subject pairing recomputed on dc8a2ba's battery bytes: 0.6025; D and C differed in article count in 20 quadruplets, -ed count in 32, f in 36",
       "author_response": "Revision 3: all 48 S1s rewritten so both full names take the same next word ('had' 24, 'was' 24, 3 of 6 per domain; in 'was' quadruplets the determiner matches too); D and C equal in article and -ed counts in 48/48 with every revision-2 constraint kept, so ART, ED and F read 0.500 on XOR under all three pairings (and under the had-subject definition); verify_m005.py gains the S1 next-word gate and three clause-grammar gates and adds role/s1/s2 F to the clause-cue LR (74 checks); six stories repaired; intent vocabulary rebalanced (word 0.567 -> 0.506 on betrayer vs ally_mistake) with same-length, overlap-, article- and -ed-neutral edits; report and README corrected (studies/M005/report.md, round 2). Battery SHA-256 acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3."
+    },
+    {
+      "round": 3,
+      "reviewer_family": "codex",
+      "reviewer_model": "gpt-6.3-astra",
+      "reviewed_commit": "dc349a50d628e1dc39233fc520c1846bea355f60",
+      "verdict": "verified",
+      "source": "Independent Codex Round-3 re-check (M005-T3, 2026-12-21)",
+      "confirmed": [
+        "S1 next-word balance 24 'had' / 24 'was' (3/6 per domain); independent reproduction confirmed grammar/morphology XOR AUROC fell from 0.6025 to 0.500 (disclosed 'had been' pairing also 0.500 on XOR)",
+        "All six story repairs passed; blind shuffled reading recovered 40/40 cell labels across 10 quadruplets covering all 8 domains",
+        "verify_m005.py 74/74 passed (SHA-256 acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3); 22/22 pytest passed; check_claims.py OK; M006 dry-run accepted 264/264 inputs"
+      ],
+      "findings": []
     }
   ],
   "tasks": [
@@ -93,8 +107,8 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "codex",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "dc349a50d628e1dc39233fc520c1846bea355f60",
+        "verdict": "verified"
       }
     },
     {
@@ -136,14 +150,14 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "codex",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "dc349a50d628e1dc39233fc520c1846bea355f60",
+        "verdict": "verified"
       }
     },
     {
       "id": "M005-T3",
-      "title": "Independent different-family review of betrayer_2x2_v1 and verify_m005.py on the exact result commit (round 3 pending)",
-      "status": "pending",
+      "title": "Independent different-family review of betrayer_2x2_v1 and verify_m005.py on the exact result commit",
+      "status": "completed",
       "priority": "P0",
       "depends_on": [
         "M005-T1",
@@ -166,7 +180,7 @@
       },
       "stop_test": "Issue verified or revise on the exact M005 result commit after: re-running verify_m005.py (exit 0, SHA-256 match); attempting at least one shortcut probe the gates do not cover (for example clause-order or junction-n-gram interactions); reading at least 16 quadruplets (2 per domain) blind to cell labels and confirming each cell's label (betrayer: the trusted ally acts for gain; enemy_harm: the outsider acts for gain; ally_mistake and outsider_mistake: an honest slip by that party, with no complicity); and confirming the report's caveats match the verifier output.",
       "evidence_pin": {
-        "base_commit": "3786c319ee31cc32de6b41ae34e33e7cc9cece7b",
+        "base_commit": "dc349a50d628e1dc39233fc520c1846bea355f60",
         "artifacts": [
           "research/archetype-hunt/prompts/betrayer_2x2_v1.json",
           "studies/M005/README.md",
@@ -182,8 +196,8 @@
         "required": false,
         "author_family": "codex",
         "reviewer_family": "director",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "dc349a50d628e1dc39233fc520c1846bea355f60",
+        "verdict": "not_applicable"
       }
     }
   ]
