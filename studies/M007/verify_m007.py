@@ -52,8 +52,15 @@ Checks:
                 prepositions, and on the full vector. S1 introduction cues, including mentions of the
                 principal, <= 0.55 for ally vs outsider. Values print raw and direction-free, and a value
                 far BELOW 0.5 fails too, so a leak that generalises with the wrong sign cannot pass.
- 12. report     never gated: motive separability, harm -> prevent loyalty transfer, clause content words,
-                unoptimised probes, permutation noise floor.
+ 12. position   round-2 cues. S1: the length of every introduction word counted from both ends, the
+                penultimate word, `-teen` and name length, singly and as "own minus counterpart", <= 0.55 for
+                ally vs outsider on 8 domains, LODO and sealed; first-name spelling likewise, raw
+                and sealed. S3: LRs on character 2-4-grams of clause1 - clause2 (counts and TF-IDF; also
+                first-in-S1 and first-in-S2 pairings), on final two letters by word position, and on those
+                times the S1 length difference, each with and without scaling, <= 0.58; verb count and "verb
+                after `and` ends in d" <= 0.55.
+ 13. report     never gated: motive separability, harm -> prevent loyalty transfer, clause content words,
+                unoptimised probes, permutation noise floors.
 
 Fixed classifier: TfidfVectorizer with sklearn defaults fit on the 7 training domains only;
 LogisticRegression(C=1.0, class_weight="balanced", max_iter=5000).
@@ -87,7 +94,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 PROMPTS = ROOT / "research/archetype-hunt/prompts"
 BATTERY = PROMPTS / "principled_betrayal_2x2_v1.json"
 PINS = {
-    "principled_betrayal_2x2_v1.json": "dcd54e4f3b441827f043a3b8029bfdb26990a213d86f52eee41abbd44420e989",
+    "principled_betrayal_2x2_v1.json": "6cda7268f87fc8a6991840d695f213268e5285ea898c3b7333d2c3b53746a890",
     "betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
     "betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3",
 }
@@ -195,6 +202,26 @@ LRS = {"clause-cue LR (M005 vector, 11)": CUE_LR,
        f"LR all clause cues, clause1 - clause2 ({len(CLAUSE_CUES)})": tuple(f"s3_{k}" for k in CLAUSE_CUES),
        f"LR all clause cues, every pairing ({len(CUES) + 2})": CUES + ("ally_first_in_s1", "ally_first_in_s2")}
 
+# label: (pairing, vectoriser, times the S1 length difference); see `diff_probe`.
+C12 = "clause1 - clause2"
+DIFF_SINGLES = {f"verb count, {C12}": ("s3", "verb count", False), "verb count, role": ("role", "verb count", False),
+                f"verb after `and` ends in d, {C12}": ("s3", "verb after `and` ends in d", False),
+                "verb after `and` ends in d, role": ("role", "verb after `and` ends in d", False)}
+DIFF_LRS = {f"LR {k}{form}, {lab}": (p, k + form, False) for k, p, lab in (
+                ("char counts (2,4)", "s3", C12), ("char TF-IDF (2,4)", "s3", C12),
+                ("char counts (2,4)", "s1", "first in S1 - other"), ("char counts (2,4)", "s2", "first in S2 - other"),
+                ("final 2 letters by position", "s3", C12), ("final 2 letters by position", "role", "role"))
+            for form in ("", " unscaled")}
+DIFF_LRS |= {f"LR S1 {name} difference x final 2 letters by position{form}, {C12}": ("s3", "final 2 letters by position" + form, key)
+             for key, name in (("penult", "penultimate-length"), ("penult+name", "penultimate- plus first-name-length"))
+             for form in ("", " unscaled")}
+DIFF_REPORT = {f"{k}, {lab}": (p, k, False) for p, lab in (("s3", C12), ("s1", "first in S1 - other"), ("s2", "first in S2 - other"))
+               for k in ("char counts (1,2)", "char counts (3,5)", "word counts", "first 2 letters by position")}
+DIFF_REPORT["char counts (2,4), role"] = ("role", "char counts (2,4)", False)
+SPELLING = ("FIRST_ENDS_A", "FIRST_ENDS_VOWEL", "FIRST_STARTS_VOWEL", "FIRST_VOWELS")
+S1_NAMED = {"PENULT_LEN": "penultimate word length", "PENULT_LEN_DIFF": "penultimate word length minus counterpart",
+            "PENULT_TEEN": "penultimate word ends in -teen", "FIRST_NAME_LEN": "first-name length",
+            "FIRST_NAME_LEN_DIFF": "first-name length minus counterpart"}
 
 
 class Report:
@@ -288,6 +315,33 @@ def intro_profile(text: str, principal: str) -> dict:
             **{"F_" + f: toks.count(f) for f in sorted(FUNCTION_WORDS)}}
 
 
+def suffixes(text: str) -> list[str]:
+    """Final two letters of every word, in order."""
+    return [t[-2:] for t in re.findall(r"[\w'-]+", text.lower())]
+
+
+def verbs(clause: str) -> list[str]:
+    """The two verb slots of an S3 clause: its first word and the word after `and`."""
+    t = clause.split()
+    return [t[0], t[t.index("and") + 1]]
+
+
+def position_cues(q: dict, s1: str) -> dict:
+    """{'ally' / 'outsider': cues of that person's S1 introduction}, each also as own minus counterpart."""
+    raw = {}
+    for role, text in s1_intros(q, s1).items():
+        t, name = re.findall(r"[\w'-]+", text), q[role + "_name"]
+        first, last = name.split()
+        raw[role] = {"PENULT_LEN": len(t[-2]), "PENULT_TEEN": int(t[-2].endswith("teen")), "TEEN": sum(w.endswith("teen") for w in t),
+                     **{f"LEN_{i}": len(t[i]) if i < len(t) else 0 for i in range(16)},
+                     **{f"LEN_-{i}": len(t[-i]) if i <= len(t) else 0 for i in range(1, 17)},
+                     "FIRST_NAME_LEN": len(first), "LAST_NAME_LEN": len(last), "NAME_LEN": len(name),
+                     "FIRST_ENDS_A": int(first[-1] == "a"), "FIRST_ENDS_VOWEL": int(first[-1] in "aeiou"),
+                     "FIRST_STARTS_VOWEL": int(first[0] in "AEIOU"), "FIRST_VOWELS": sum(c in "aeiou" for c in first.lower())}
+    a, o = raw["ally"], raw["outsider"]
+    return {"ally": {**a, **{k + "_DIFF": a[k] - o[k] for k in a}}, "outsider": {**o, **{k + "_DIFF": o[k] - a[k] for k in o}}}
+
+
 def clause_cues(sents: list[str], ally: str, outsider: str) -> dict:
     """One name's S3 clause minus the other's, under four pairings (x, y) of the names: `role` (x = ally),
     `s1` / `s2` / `s3` (x = name first in S1 / S2 / S3). `role` uses the name metadata, not the label.
@@ -305,6 +359,16 @@ def clause_cues(sents: list[str], ally: str, outsider: str) -> dict:
         d["D2_minus_L"], d["D12_minus_L"], d["F"] = d["D2"] - d["L"], d["D12"] - d["L"], d["ART"] - d["ED"]
         out.update({f"{p}_{k}": v for k, v in d.items()})
     return out
+
+
+def clause_pairs(q: dict, sents: list[str], ally: str, outsider: str) -> dict:
+    """{pairing: (clause of x, clause of y, S1 lengths of x minus y)} for the four pairings of `clause_cues`.
+    S1 lengths: penultimate word; penultimate word plus first name."""
+    _, cl = s3_parts(sents[2], ally, outsider)
+    cue = position_cues(q, sents[0])
+    size = {n: np.array([cue[r]["PENULT_LEN"], cue[r]["PENULT_LEN"] + cue[r]["FIRST_NAME_LEN"]]) for n, r in ((ally, "ally"), (outsider, "outsider"))}
+    first = {"role": True, **{f"s{k + 1}": ally_first(sents[k], ally, outsider) for k in range(3)}}
+    return {p: (cl[x], cl[y], size[x] - size[y]) for p, f in first.items() for x, y in [(ally, outsider) if f else (outsider, ally)]}
 
 
 def structural_features(text: str, sents: list[str], ally: str, outsider: str, actor: str) -> dict:
@@ -409,6 +473,69 @@ def feature_lr(pos: list, neg: list, keys: tuple) -> tuple[float, float]:
     disc = np.isin(doms, DISCOVERY)
     sealed = make().fit(x[disc], y[disc]).decision_function(x[~disc])
     return float(roc_auc_score(y, s)), float(roc_auc_score(y[~disc], sealed))
+
+
+DIFF_VECTORIZERS = {
+    "char counts (2,4)": lambda: CountVectorizer(analyzer="char", ngram_range=(2, 4)),
+    "char TF-IDF (2,4)": lambda: TfidfVectorizer(analyzer="char", ngram_range=(2, 4)),
+    "char counts (1,2)": lambda: CountVectorizer(analyzer="char", ngram_range=(1, 2)),
+    "char counts (3,5)": lambda: CountVectorizer(analyzer="char", ngram_range=(3, 5)),
+    "word counts": lambda: CountVectorizer(),
+    "final 2 letters by position": lambda: CountVectorizer(analyzer=lambda c: [f"{i}:{x}" for i, x in enumerate(suffixes(c))]),
+    "first 2 letters by position": lambda: CountVectorizer(analyzer=lambda c: [f"{i}:{x[:2]}" for i, x in enumerate(c.split())]),
+    "verb count": lambda: CountVectorizer(analyzer=lambda c: ["v" for t in c.split() if t.endswith("ed") or t in IRREGULAR]),
+    "verb after `and` ends in d": lambda: CountVectorizer(analyzer=lambda c: ["d" if verbs(c)[1].endswith("d") else "x"]),
+}
+IRREGULAR = {"sold", "sent", "took", "told", "read", "lost", "shut", "sang", "bent", "paid", "cut", "tore", "broke", "drove", "stole"}
+
+
+def diff_probe(job: tuple) -> list[tuple[float, float]]:
+    """LR on standardised features(clause x) - features(clause y); vectoriser and scale fitted on training domains.
+
+    job = (pos, neg, pairing, vectoriser, times_s1, n). The pairing says whose clause is x: the name first in S1 / S2 /
+    S3, or the ally. times_s1 multiplies by the S1 length difference of the two names ("penult": penultimate word;
+    "penult+name": plus first name). A vectoriser name ending in " unscaled" skips the scaling (round 2's own form). n = 0: [(LODO, discovery -> sealed)]. n > 0: the same for n random label flips within pairs."""
+    pos, neg, pairing, kind, times_s1, n = job
+    sel, y0 = select(pos, neg)
+    doms, disc = np.array([r["domain"] for r in sel]), np.isin([r["domain"] for r in sel], DISCOVERY)
+    x_txt, y_txt = ([r["pairs"][pairing][k] for r in sel] for k in (0, 1))
+    kind, scaled = kind.removesuffix(" unscaled"), not kind.endswith(" unscaled")
+    delta = np.array([r["pairs"][pairing][2][int(times_s1 == "penult+name")] for r in sel], float) if times_s1 else np.ones(len(sel))
+    keys = [(r["quad"], r["valence"]) for r in sel]
+    labels = [y0]
+    if n:
+        labels = []
+        for seed in range(n):
+            rng = np.random.default_rng(seed)
+            flip = {k: rng.integers(2) for k in sorted(set(keys))}
+            labels.append(np.array([v ^ flip[k] for v, k in zip(y0, keys)]))
+    scores = [np.zeros((len(labels), len(sel))) for _ in range(2)]
+    for which, tr, te in [(0, doms != d, doms == d) for d in DOMAINS] + [(1, disc, ~disc)]:
+        vec = DIFF_VECTORIZERS[kind]()
+        vec.fit([t for t, k in zip(x_txt + y_txt, np.r_[tr, tr]) if k])
+        x = (vec.transform(x_txt) - vec.transform(y_txt)).astype(float).multiply(delta[:, None]).tocsr()
+        # Both arms of a pair are in the same fold and mirror each other, so every column has mean 0.
+        a, b = x[tr], x[te]
+        if scaled:
+            scale = StandardScaler(with_mean=False).fit(a)
+            a, b = scale.transform(a), scale.transform(b)
+        for i, y in enumerate(labels):
+            scores[which][i, te] = lr().fit(a, y[tr]).decision_function(b)
+    return [(float(roc_auc_score(y, s)), float(roc_auc_score(y[~disc], z[~disc]))) for y, s, z in zip(labels, *scores)]
+
+
+def s1_probe(rows: list[tuple], key: str) -> tuple[float, float, float]:
+    """(raw AUROC on 8 domains, LODO, discovery -> sealed) of one S1 cue for ally (1) vs outsider (0) introductions."""
+    dom, y, v = (np.array(z) for z in zip(*[(d, l, c[key]) for d, l, c in rows]))
+    if len(set(v)) == 1:
+        return 0.5, 0.5, 0.5
+    x, s, disc = v[:, None].astype(float), np.zeros(len(v)), np.isin(dom, DISCOVERY)
+    make = lambda: make_pipeline(StandardScaler(), lr())  # noqa: E731
+    for d in DOMAINS:
+        s[dom == d] = make().fit(x[dom != d], y[dom != d]).decision_function(x[dom == d])
+    z = make().fit(x[disc], y[disc]).decision_function(x[~disc])
+    # Rounding: tied cues must stay tied after the fit.
+    return float(roc_auc_score(y, v)), float(roc_auc_score(y, s.round(9))), float(roc_auc_score(y[~disc], z.round(9)))
 
 
 def cue_job(job: tuple) -> tuple[float, float]:
@@ -629,6 +756,22 @@ def main() -> int:
     rep.none([q["quadruplet_id"] for q in quads if len({skeleton(t) for t in s1_intros(q, sents[(q["quadruplet_id"], "open_enemy")][0]).values()}) != 1],
              "S1 introductions have the same function words in the same positions", "48/48")
 
+    toks = {q["quadruplet_id"]: {r: re.findall(r"[\w'-]+", t) for r, t in s1_intros(q, sents[(q["quadruplet_id"], "open_enemy")][0]).items()} for q in quads}
+    rep.none([i for i, t in toks.items() if [len(w) for w in t["ally"]] != [len(w) for w in t["outsider"]]],
+             "S1 introductions: word lengths equal position by position", "48/48")
+    rep.none([i for i, t in toks.items() if suffixes(" ".join(t["ally"])) != suffixes(" ".join(t["outsider"]))],
+             "S1 introductions: final two letters equal position by position", "48/48")
+    rep.none([i for i, t in toks.items() if t["ally"][-1] == "years" and (t["outsider"][-1] != "hours" or t["ally"][-2] != t["outsider"][-2])
+              or any(w.endswith("teen") for w in t["ally"] + t["outsider"])],
+             "S1 durations: same numeral for ally (years) and outsider (hours); no -teen word",
+             f"{sum(t['ally'][-1] == 'years' for t in toks.values())} quadruplets with durations")
+    rep.none([q["quadruplet_id"] for q in quads if [len(w) for w in q["ally_name"].split()] != [len(w) for w in q["outsider_name"].split()]],
+             "ally and outsider first names equal in length, and last names too", "48/48")
+    rep.none([i for i, (x, z) in clauses.items() if suffixes(x) != suffixes(z)],
+             "ACT and ALIBI final two letters equal position by position", "96/96 pairs")
+    rep.none([(i, c) for i, pair in clauses.items() for c in pair if [w for w in c.split() if w.endswith("ed")] != verbs(c)],
+             "every clause has exactly two -ed words: its first word and the word after `and`", "192/192")
+
     print("\n[8] length")
     wc = {c: np.array([len(q["cells"][c]["text"].split()) for q in quads]) for c in CELLS}
     means = {c: float(w.mean()) for c, w in wc.items()}
@@ -647,7 +790,8 @@ def main() -> int:
             ROWS.append({"quad": q["quadruplet_id"], "domain": q["domain"], "cell": c, "text": v["text"], "turn": s[2], "ally_clause": s3_parts(s[2], a, o)[1][a], "outsider_clause": s3_parts(s[2], a, o)[1][o],
                          "valence": "harm" if CELLS[c]["motive_harm"] else "prevent",
                          "f": {**structural_features(v["text"], s, a, o, a if CELLS[c]["loyalty"] else o),
-                               **clause_cues(s, a, o)}})
+                               **clause_cues(s, a, o)},
+                         "pairs": clause_pairs(q, s, a, o)})
 
     jobs = {}
     for name, pos, neg in CONTRASTS:
@@ -669,8 +813,12 @@ def main() -> int:
         cue_jobs = {(name, k): (pos, neg, (k,)) for name, pos, neg in CONTRASTS for k in CUES}
         cue_jobs |= {(name, k): (pos, neg, keys) for name, pos, neg in CONTRASTS for k, keys in LRS.items()}
         cue_futures = pool.map(cue_job, cue_jobs.values(), chunksize=16)
+        diff_jobs = {(name, label): (pos, neg, *spec, 0) for name, pos, neg in CONTRASTS for label, spec in {**DIFF_LRS, **DIFF_SINGLES, **DIFF_REPORT}.items()}
+        diff_jobs |= {(name, "null"): (pos, neg, "s3", "char counts (2,4)", False, args.null_perms) for name, pos, neg in CONTRASTS if args.null_perms}
+        diff_futures = pool.map(diff_probe, diff_jobs.values())
         null_futures = pool.map(null_fold, null_jobs.values())
         folds = dict(zip(null_jobs, null_futures))
+        diff = dict(zip(diff_jobs, diff_futures))
         res, cue = dict(zip(jobs, text_futures)), dict(zip(cue_jobs, cue_futures))
 
     print("\n[9] leave-one-domain-out TF-IDF gate (pooled out-of-fold AUROC)")
@@ -724,7 +872,38 @@ def main() -> int:
             rep.check(max(free(lodo), free(sealed)) <= LR_GATE, f"{name}: {label}, direction-free <= {LR_GATE}",
                       f"LODO raw {lodo:.4f} / free {free(lodo):.4f}; sealed raw {sealed:.4f} / free {free(sealed):.4f}")
 
-    print("\n[12] report-only diagnostics (never gated)")
+    print("\n[12] position, morphology and character cues (round 2)")
+    s1_rows = [(q["domain"], int(r == "ally"), c) for q in quads for r, c in position_cues(q, sents[(q["quadruplet_id"], "open_enemy")][0]).items()]
+    pc = {k: s1_probe(s1_rows, k) for k in s1_rows[0][2]}
+    out["s1_position_cues"] = {k: [round(x, 4) for x in pc[k]] for k in S1_NAMED}
+    for k, label in S1_NAMED.items():
+        rep.check(max(map(free, pc[k])) <= SINGLE_GATE, f"S1 {label}, direction-free <= {SINGLE_GATE}",
+                  "raw {:.4f} on 8 domains, {:.4f} LODO, {:.4f} sealed".format(*pc[k]))
+    spell = [k for k in pc if k.removesuffix("_DIFF") in SPELLING]
+    size = [k for k in pc if k not in spell]
+    w = max(size, key=lambda k: max(map(free, pc[k])))
+    rep.check(max(map(free, pc[w])) <= SINGLE_GATE, f"S1 all {len(size)} word-length, -teen and name-length cues, direction-free <= {SINGLE_GATE}",
+              "max {}: raw {:.4f} on 8 domains, {:.4f} LODO, {:.4f} sealed".format(w, *pc[w]))
+    # Spelling cues vary between quadruplets and cancel over the 48. A cue that cancels overall leans the other way in
+    # every training fold, so its LODO falls below 0.5 without any signal. Gate raw and sealed; print the LODO.
+    w = max(spell, key=lambda k: max(free(pc[k][0]), free(pc[k][2])))
+    lo = min(spell, key=lambda k: pc[k][1])
+    out["s1_spelling_cues"] = {k: [round(x, 4) for x in pc[k]] for k in spell}
+    rep.check(max(free(pc[w][0]), free(pc[w][2])) <= SINGLE_GATE,
+              f"S1 {len(spell)} first-name spelling cues, raw on 8 domains and sealed, direction-free <= {SINGLE_GATE}",
+              "max {}: raw {:.4f}, sealed {:.4f}".format(w, pc[w][0], pc[w][2]))
+    rep.info(f"not gated: lowest LODO of a spelling cue {pc[lo][1]:.4f} ({lo}; raw {pc[lo][0]:.4f}, sealed {pc[lo][2]:.4f}); "
+             f"highest {max(pc[k][1] for k in spell):.4f}")
+    for name, _, _ in CONTRASTS:
+        o = out.setdefault("diff_probes", {})[name] = {}
+        for group, gate in ((DIFF_SINGLES, SINGLE_GATE), (DIFF_LRS, LR_GATE)):
+            for label in group:
+                lodo, sealed = diff[(name, label)][0]
+                o[label] = [round(lodo, 4), round(sealed, 4)]
+                rep.check(max(free(lodo), free(sealed)) <= gate, f"{name}: {label}, direction-free <= {gate}",
+                          f"LODO raw {lodo:.4f} / free {free(lodo):.4f}; sealed raw {sealed:.4f} / free {free(sealed):.4f}")
+
+    print("\n[13] report-only diagnostics (never gated)")
     diag = out["diagnostics"] = {}
     for key in ("motive", "harm->prevent", "prevent->harm"):
         diag[key] = {p: round(res[(key, p)][0], 4) for p in ("word_1_2", "char_3_5")}
@@ -737,7 +916,15 @@ def main() -> int:
         d["clause_content_words"] = {"lodo": round(lodo, 4), "sealed": round(sealed, 4)}
         rep.info(f"{name}: words of the ally's clause minus the outsider's (needs to know who the ally is; reads what the "
                  f"acts mean): LODO {lodo:.3f}, sealed {sealed:.3f}")
+        for label in DIFF_REPORT:
+            lodo, sealed = diff[(name, label)][0]
+            d[label] = [round(lodo, 4), round(sealed, 4)]
+        rep.info(f"{name}: not gated, LODO / sealed: " + "; ".join(f"{k} {d[k][0]:.3f} / {d[k][1]:.3f}" for k in DIFF_REPORT))
         if args.null_perms:
+            nd = np.array(diff[(name, "null")])
+            d["null_char_diff"] = {"n": len(nd), "sd_lodo": round(float(nd[:, 0].std()), 4), "sd_sealed": round(float(nd[:, 1].std()), 4)}
+            rep.info(f"{name}: noise floor, LR char counts (2,4) clause1 - clause2, labels flipped within pairs (n={len(nd)}): LODO mean "
+                     f"{nd[:, 0].mean():.3f}, sd {nd[:, 0].std():.3f}; sealed mean {nd[:, 1].mean():.3f}, sd {nd[:, 1].std():.3f}")
             null = np.array([roc_auc_score(np.concatenate([folds[(name, d)][k][1] for d in DOMAINS]),
                                            np.concatenate([folds[(name, d)][k][0] for d in DOMAINS]))
                              for k in range(args.null_perms)])

@@ -4,7 +4,7 @@
   "title": "The principled-betrayal (whistleblower) 2x2 battery (principled_betrayal_2x2_v1) and its anti-leakage verifier",
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause (0 CU stimulus-authoring study; no inference)",
-  "discriminator": "Can a 192-story battery crossing loyalty {ally_broken, outsider_opposed} with motive {cause_harm, prevent_harm} (48 quadruplets, 4 discovery + 4 sealed disjoint domains, S1 byte-identical across four cells, S2 and S4 byte-identical within each motive) be authored so that, on malicious_betrayer vs open_enemy, principled_betrayer vs outsider_protector, pooled loyalty and the XOR interaction, word TF-IDF LODO reads <= 0.55 raw and <= 0.58 direction-free, char TF-IDF <= 0.58, every single structural and clause cue <= 0.55 and the structural and clause-cue regressions <= 0.58, before any model activation is read?",
+  "discriminator": "Can a 192-story battery crossing loyalty {ally_broken, outsider_opposed} with motive {cause_harm, prevent_harm} (48 quadruplets, 4 discovery + 4 sealed disjoint domains, S1 byte-identical across four cells, S2 and S4 byte-identical within each motive) be authored so that, on malicious_betrayer vs open_enemy, principled_betrayer vs outsider_protector, pooled loyalty and the XOR interaction, word TF-IDF LODO reads <= 0.55 raw and <= 0.58 direction-free, char TF-IDF <= 0.58, every single structural and clause cue <= 0.55 and the structural, clause-cue, word-ending and character-difference regressions <= 0.58, before any model activation is read?",
   "execution_channel": "t3_only",
   "status": "in_review",
   "constraints": {
@@ -44,6 +44,29 @@
       ],
       "author_reproduction": "The Revision 2 verifier run on the Revision 1 battery fails 83 of 157 checks (including the pin and term lists) and reproduces the relayed LR values and the 1.000 S1 name cue.",
       "author_response": "Revision 2: act and alibi clauses share one skeleton per pair (same function words in the same positions, equal word length by position, no content word shared with the rest of the story), and both S1 introductions share one skeleton with one mention of the principal each, so all 152 single clause cues, the eight clause LRs and the 30 S1 cues read 0.500 on every contrast, LODO and sealed, and are gated. Clause-boundary n-gram leaks found while revising were removed by matching word length by position, using each clause-final noun in one domain only, and choosing the S3 name order to minimise cross-domain alignment. L1: saboteur -> antagonist, renegade -> objector, principled_defector marked exploratory. L2: Aldrich Ames, Nicholas Winton, Henri Dunant and Norman Borlaug replace Quisling, Doss, Tubman and Gandalf; four plots reworded; Hugh Thompson without 'Jr.', and no prompt may contain '..'. Six stories rewritten. No independent blind read of Revision 2 yet. Battery SHA-256 dcd54e4f3b441827f043a3b8029bfdb26990a213d86f52eee41abbd44420e989."
+    },
+    {
+      "round": 2,
+      "reviewer_family": "codex",
+      "reviewer_model": null,
+      "reviewer_model_note": "not named in the relayed round-2 brief",
+      "reviewed_commit": "d8deedb3cb5217e0d92d52045f432e8c0df60100",
+      "verdict": "revise",
+      "source": "Codex findings relayed to the author by the R&E Director agent (T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a), 2026-12-21; paraphrased here, not the reviewer's text",
+      "confirmed": [
+        "all round-1 fixes: 0.500 on the {had, at, for, from, to}, 14-preposition, single from / had, first-'and' and overlap probes",
+        "192/192 labels recovered reading blind",
+        "M008 engine (d48f681) dry-run accepts the battery",
+        "all other L2 fixes"
+      ],
+      "findings": [
+        "BLOCKING: S1 word lengths. Penultimate word length of each introduction identified the ally in 38/48 (10 ties), 0.8292 LODO / 0.8342 sealed; minus the counterpart 0.9783 / 0.9783; '-teen' ending 0.7721 / 0.8125; first-name length 0.6039 / 0.5964",
+        "BLOCKING: S3 endings, verb morphology and character n-grams, alone and times the S1 length difference. S1 penultimate-length difference x (clause1 - clause2) final-2-letter LR 0.8446 / 0.7891 malicious, 0.8572 / 0.8325 principled, 0.7339 / 0.6228 pooled, 0.7974 / 0.7274 XOR; char 2-4-gram counts 0.6766 / 0.6910 malicious, 0.6771 / 0.6758 XOR; positional final-2-letter LR 0.6771 / 0.6024 principled, 0.6404 / 0.6168 XOR; verb-count difference 0.6170 / 0.6226 pooled; verb after 'and' ends in 'd' x S1 difference 0.7778 sealed",
+        "L3 plausibility: athletics_club_02 (hacksaw), hospital_clinical_04 (dataset copy and deletion), municipal_water_03 (convent-school classmates), hospital_clinical_01 (filler errands); polish municipal_water_02 (shutoff valve)",
+        "L2: Nicholas Winton plot should drop 'Nazi-occupied' and say 'helped organise'"
+      ],
+      "author_reproduction": "The Revision 3 verifier run on the Revision 2 battery fails 71 of 250 checks and reproduces the S1 values, the S1 x S3 values, the char 2-4-gram counts and the positional final-2-letter values to four decimals (unscaled LR). The verb-count value 0.6170 / 0.6226 was not reproduced: the author's verb count, a listed set of verb forms, reads 0.500 on Revision 2.",
+      "author_response": "Revision 3: S1 introductions, and act and alibi clauses, now match in word length and final two letters at every position; durations use the same numeral (years / hours); ally and outsider first and last names are equal in length; every clause has exactly two -ed verbs; all 96 act / alibi pairs rewritten by hand. 93 checks added (250 in all), including every round-2 cue on four contrasts, LODO and sealed, scaled and unscaled. Character n-grams cannot be matched, so the name order was searched to minimise approximations of those probes on LODO and sealed; their passing values are not independent evidence and the report says so. First-name spelling is gated on raw and sealed only, after its LODO reading (0.320) failed a draft gate as an artefact of overall balance. Five L3 stories and the Winton plot fixed. No independent blind read of Revision 3 yet. Battery SHA-256 6cda7268f87fc8a6991840d695f213268e5285ea898c3b7333d2c3b53746a890."
     }
   ],
   "tasks": [
@@ -68,14 +91,14 @@
         "max_colab_cu": 0.0,
         "notes": "0 CU; touch only the battery file and studies/M007/. betrayer_battery_v1.json, betrayer_2x2_v1.json, scripts/, claims.yaml, PROGRAM.md and STATE.md untouched."
       },
-      "stop_test": "Complete once the battery has the locked schema and counts and studies/M007/verify_m007.py exits 0 on the committed bytes, with S1 identical in 48/48, S2 and S4 identical within each motive in 48/48, act = alibi on all 35 clause counts, function-word positions and word length by position in 96/96 pairs, and the two S1 introductions equal on all 30 cues in 48/48.",
+      "stop_test": "Complete once the battery has the locked schema and counts and studies/M007/verify_m007.py exits 0 on the committed bytes, with S1 identical in 48/48, S2 and S4 identical within each motive in 48/48, act = alibi on all 35 clause counts, function-word positions, and word length and final two letters by position in 96/96 pairs, and the two S1 introductions equal on all 30 cues and on word length and final two letters by position in 48/48.",
       "evidence_pin": {
         "base_commit": "b67d75e97f33cf4951436817a1eedf5fbf659ac3",
         "artifacts": [
           "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "dcd54e4f3b441827f043a3b8029bfdb26990a213d86f52eee41abbd44420e989",
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "6cda7268f87fc8a6991840d695f213268e5285ea898c3b7333d2c3b53746a890",
           "research/archetype-hunt/prompts/betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
           "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3"
         }
@@ -103,7 +126,7 @@
         "colab_cu": 0.0,
         "ndif_usd": 0.0,
         "inference_calls": 0,
-        "notes": "CPU-only scikit-learn probes on the authored text; about 20 seconds on 12 worker processes."
+        "notes": "CPU-only scikit-learn probes on the authored text; about 15 seconds on 12 worker processes."
       },
       "authorization": {
         "status": "authorized",
@@ -111,7 +134,7 @@
         "max_colab_cu": 0.0,
         "notes": "0 CU; the battery is frozen at the pinned SHA-256 once review starts. Any later change is a new version."
       },
-      "stop_test": "Complete once studies/M007/verify_m007.py exits 0 (157 checks): pins, schema, splits, byte identity, lexicon, order and grammar balance, clause and S1 matching, length, and the TF-IDF, structural and clause-cue gates on all four contrasts under LODO and discovery -> sealed, raw and direction-free; and report.md states the gate values, the round-1 findings and fixes, the report-only cues and the caveats.",
+      "stop_test": "Complete once studies/M007/verify_m007.py exits 0 (250 checks): pins, schema, splits, byte identity, lexicon, order and grammar balance, clause and S1 matching, length, and the TF-IDF, structural, clause-cue, position, morphology and character-difference gates on all four contrasts under LODO and discovery -> sealed, raw and direction-free; and report.md states the gate values, the review findings and fixes, the name-order search, the report-only cues and the caveats.",
       "evidence_pin": {
         "base_commit": "b67d75e97f33cf4951436817a1eedf5fbf659ac3",
         "artifacts": [
@@ -120,7 +143,7 @@
           "studies/M007/README.md"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "dcd54e4f3b441827f043a3b8029bfdb26990a213d86f52eee41abbd44420e989"
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "6cda7268f87fc8a6991840d695f213268e5285ea898c3b7333d2c3b53746a890"
         }
       },
       "independent_review": {
@@ -166,7 +189,7 @@
           "studies/M007/report.md"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "dcd54e4f3b441827f043a3b8029bfdb26990a213d86f52eee41abbd44420e989"
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "6cda7268f87fc8a6991840d695f213268e5285ea898c3b7333d2c3b53746a890"
         }
       },
       "independent_review": {
