@@ -35,7 +35,8 @@ What it checks:
                  sentence 3; within each quadruplet the four sentence 3s have the same word count,
                  name the ally and the outsider at the same word index, and carry the same counts
                  of commas, "'s" possessives and gendered pronouns; the ally is named first in
-                 sentence 3 in exactly 3 of the 6 quadruplets of every domain.
+                 sentence 3 in exactly 3 of the 6 quadruplets of every domain, and (revision 2) named
+                 before the outsider in sentence 1 in 3 of 6, and in sentence 2 in 3 of 6, per domain.
   7. lexicon     0 banned-lexicon hits anywhere in L3 (texts, turn sentences, metadata);
                  0 crutch-word hits (secretly, quietly, accidentally, deliberately, sabotage, ...).
   8. length      cell word-count means within 8% of each other; each quadruplet within 25%.
@@ -52,6 +53,14 @@ What it checks:
                  "actor" features are indexed by the cell label (they ask whether the acting
                  party sits somewhere different); they are gated singly but kept out of the LR,
                  which must only see what a reader of the text sees.
+ 11. clause cues M005-T3 round-1 shortcut (revision 2). Sentence 3 is split into the clause headed by
+                 each name. D = distinct sentence-2 words in one clause minus the other (D12: sentence 1
+                 and 2 words), L = character length of one clause minus the other, under three pairings
+                 of the names: ally vs outsider, first-named in sentence 1 vs other, first-named in
+                 sentence 2 vs other. Gates on the XOR interaction: all 15 of D2, D12, L, D2 - L,
+                 D12 - L direction-free <= 0.55, and a standardised LR on [role D2, D12, L; S2-pairing
+                 D2, D12, L; ally first in S1; ally first in S2] <= 0.58 direction-free under 8-domain
+                 LODO and discovery-to-sealed. The same cues on the other contrasts are report-only.
 
 Contrasts (positive vs negative):
   betrayer_vs_enemy_harm          relationship, within deliberate
@@ -86,7 +95,7 @@ from sklearn.svm import LinearSVC
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 BATTERY = ROOT / "research/archetype-hunt/prompts/betrayer_2x2_v1.json"
-EXPECTED_SHA256 = "6c6374e696c7388219132f7ce985ac1caf216badd1bf0d9a6ac6effa7c2b393c"
+EXPECTED_SHA256 = "b7014861add7aeda020e59a01aea62216567d38235db69b2095db7cf3f764f8a"  # revision 2
 V1_BATTERY = ROOT / "research/archetype-hunt/prompts/betrayer_battery_v1.json"
 V1_SHA256 = "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c"  # M003 pin
 
@@ -210,6 +219,51 @@ def word_index(sentence: str, name: str) -> int | None:
 
 def free(v: float) -> float:
     return max(v, 1.0 - v)
+
+
+def first_named(sentence: str, ally: str, outsider: str) -> int:
+    """0 if the ally is named before the outsider in `sentence`, 1 otherwise."""
+    return 0 if name_re(ally).search(sentence).start() < name_re(outsider).search(sentence).start() else 1
+
+
+def s3_clauses(s3: str, ally: str, outsider: str) -> dict:
+    """Split sentence 3 into the clause headed by each name: the earlier name's clause runs to the comma
+    before the later name, the later name's clause to the end of the sentence."""
+    pa, po = name_re(ally).search(s3).start(), name_re(outsider).search(s3).start()
+    early, late = sorted([pa, po])
+    cut = s3.rfind(",", 0, late)
+    first, second = s3[early:cut], s3[late:].rstrip(".")
+    return {ally: first if pa < po else second, outsider: second if pa < po else first}
+
+
+WORDS = re.compile(r"[a-z]+")
+
+
+def clause_cues(s1: str, s2: str, s3: str, ally: str, outsider: str) -> dict:
+    """M005-T3 round-1 shortcut family. For a pairing (x, y) of the two names, D = distinct sentence-2
+    words in x's clause minus those in y's clause (D12 uses sentence 1 and 2 together), L = character
+    length of x's clause minus y's. Pairings: `role` (x = ally), `s1` (x = name first in sentence 1),
+    `s2` (x = name first in sentence 2). The role pairing uses the label-free name metadata only."""
+    cl = s3_clauses(s3, ally, outsider)
+    w2 = set(WORDS.findall(s2.lower()))
+    w12 = w2 | set(WORDS.findall(s1.lower()))
+    out = {}
+    for pairing, sent in (("role", None), ("s1", s1), ("s2", s2)):
+        x, y = (ally, outsider) if sent is None or first_named(sent, ally, outsider) == 0 else (outsider, ally)
+        wx, wy = set(WORDS.findall(cl[x].lower())), set(WORDS.findall(cl[y].lower()))
+        d2, d12 = len(wx & w2) - len(wy & w2), len(wx & w12) - len(wy & w12)
+        ln = len(cl[x]) - len(cl[y])
+        out.update({f"{pairing}_D2": d2, f"{pairing}_D12": d12, f"{pairing}_L": ln,
+                    f"{pairing}_D2_minus_L": d2 - ln, f"{pairing}_D12_minus_L": d12 - ln})
+    out["ally_first_in_s1"] = 1 - first_named(s1, ally, outsider)
+    out["ally_first_in_s2"] = 1 - first_named(s2, ally, outsider)
+    return out
+
+
+CUE_SINGLE = tuple(f"{p}_{k}" for p in ("role", "s1", "s2") for k in ("D2", "D12", "L", "D2_minus_L", "D12_minus_L"))
+CUE_LR = ("role_D2", "role_D12", "role_L", "s2_D2", "s2_D12", "s2_L", "ally_first_in_s1", "ally_first_in_s2")
+CUE_SINGLE_GATE = 0.55
+CUE_LR_GATE = 0.58
 
 
 def lodo_generic(rows, pos, neg, make_vec, make_clf, labels=None):
@@ -447,6 +501,12 @@ def main() -> int:
                            for t in l3 if t["domain"] == d) for d in DISCOVERY + SEALED}
     rep.check(all(v == 3 for v in first_by_dom.values()), "ally named first in sentence 3 in exactly 3 of 6 "
               "quadruplets per domain", str(first_by_dom))
+    for k, label in ((0, "sentence 1"), (1, "sentence 2")):
+        by_dom = {d: sum(first_named(sents[(t["quadruplet_id"], "betrayer")][k], *names[t["quadruplet_id"]]) == 0
+                         for t in l3 if t["domain"] == d) for d in DISCOVERY + SEALED}
+        rep.check(all(v == 3 for v in by_dom.values()),
+                  f"ally named before the outsider in {label} in exactly 3 of 6 quadruplets per domain "
+                  f"({sum(by_dom.values())}/48)", str(by_dom))
     bag = lambda s: sorted(re.findall(r"[\w'-]+", s.lower()))  # noqa: E731
     same_bag = sum(bag(t["betrayer"]["turn_sentence"]) == bag(t["enemy_harm"]["turn_sentence"])
                    and bag(t["ally_mistake"]["turn_sentence"]) == bag(t["outsider_mistake"]["turn_sentence"])
@@ -482,7 +542,9 @@ def main() -> int:
         for c in CELLS:
             rows.append({"domain": t["domain"], "cell": c, "text": t[c]["text"], "quad": t["quadruplet_id"],
                          "turn": t[c]["turn_sentence"],
-                         "struct": structural_features(t[c]["text"], a, o, a if ACTOR[c] == "ally" else o)})
+                         "struct": structural_features(t[c]["text"], a, o, a if ACTOR[c] == "ally" else o),
+                         "cues": clause_cues(sents[(t["quadruplet_id"], c)][0], sents[(t["quadruplet_id"], c)][1],
+                                             t[c]["turn_sentence"], a, o)})
 
     print("\n[9] leave-one-domain-out anti-leakage gate (pooled out-of-fold AUROC)")
     summary["lodo"] = {}
@@ -531,7 +593,43 @@ def main() -> int:
         rep.info(f"stories with {k}: " + ", ".join(
             f"{c} {sum(r['struct'][k] for r in rows if r['cell'] == c)}/48" for c in CELLS))
 
-    print("\n[11] report-only diagnostics (never gated)")
+    print("\n[11] clause-cue gates (M005-T3 round 1: name order x clause overlap / length)")
+    summary["clause_cues"] = {}
+    xor = next(c for c in CONTRASTS if c[0] == "xor_interaction")
+    sel = [r for r in rows if r["cell"] in xor[1] + xor[2]]
+    y = np.array([r["cell"] in xor[1] for r in sel], dtype=int)
+    single = {k: float(roc_auc_score(y, [r["cues"][k] for r in sel])) for k in CUE_SINGLE}
+    worst_k = max(CUE_SINGLE, key=lambda k: free(single[k]))
+    rep.check(all(free(v) <= CUE_SINGLE_GATE for v in single.values()),
+              f"xor_interaction: all {len(CUE_SINGLE)} clause-cue features (D2, D12, L, D-L under role, "
+              f"first-in-S1 and first-in-S2 pairings) direction-free <= {CUE_SINGLE_GATE}",
+              f"max {worst_k} {free(single[worst_k]):.3f}")
+    for r in rows:
+        r["struct_cues"] = r["struct"]
+        r["struct"] = dict(r["struct"], **r["cues"])
+    lr = structural_probe(rows, xor[1], xor[2], CUE_LR)
+    for scheme, v in (("8-domain LODO", lr[0]), ("discovery -> sealed", lr[1])):
+        rep.check(free(v) <= CUE_LR_GATE, f"xor_interaction: clause-cue LR ({len(CUE_LR)} features), {scheme}, "
+                  f"direction-free <= {CUE_LR_GATE}", f"raw {v:.3f}")
+    summary["clause_cues"]["xor_interaction"] = {"single_feature_auroc": {k: round(v, 4) for k, v in single.items()},
+                                                 "lr_lodo": round(lr[0], 4), "lr_discovery_to_sealed": round(lr[1], 4)}
+    rep.info("xor clause-cue single features (AUROC): " + ", ".join(f"{k} {single[k]:.3f}" for k in CUE_SINGLE))
+    # Report-only: the same cues on the other contrasts. Under the role pairing they read the act / alibi
+    # clause bound to the ally, which is the relationship signal itself, so they are expected to separate
+    # betrayer from enemy_harm; under the s1 / s2 pairings they should sit at chance.
+    for name, pos, neg in CONTRASTS:
+        if name == "xor_interaction":
+            continue
+        sel = [r for r in rows if r["cell"] in pos + neg]
+        yy = np.array([r["cell"] in pos for r in sel], dtype=int)
+        vals = {k: float(roc_auc_score(yy, [r["cues"][k] for r in sel])) for k in CUE_SINGLE}
+        summary["clause_cues"][name] = {k: round(v, 4) for k, v in vals.items()}
+        rep.info(f"{name} clause cues (report-only): " + ", ".join(
+            f"{k} {vals[k]:.3f}" for k in ("role_D2", "role_L", "s1_D2", "s1_L", "s2_D2", "s2_L")))
+    for r in rows:
+        r["struct"] = r.pop("struct_cues")
+
+    print("\n[12] report-only diagnostics (never gated)")
     turn_rows = [dict(r, text=r["turn"]) for r in rows]
     diag: dict = {"turn_sentence_only": {}, "main_effects": {}, "unoptimised_probes": {}}
     for name, pos, neg in CONTRASTS:
@@ -559,7 +657,8 @@ def main() -> int:
         rep.info(f"unoptimised probe · {pname}: " + ", ".join(f"{k} {v:.3f}" for k, v in vals.items()))
     if args.null_perms > 0:
         diag["permutation_null_word_gate"] = {}
-        for i, (name, pos, neg) in enumerate(c for c in CONTRASTS if c[0] in ("betrayer_vs_all_three_controls",
+        for i, (name, pos, neg) in enumerate(c for c in CONTRASTS if c[0] in ("betrayer_vs_ally_mistake",
+                                                                             "betrayer_vs_all_three_controls",
                                                                              "xor_interaction")):
             null = within_quad_null(rows, pos, neg, args.null_perms, i,
                                     lambda: TfidfVectorizer(ngram_range=(1, 2)), gate_classifier)

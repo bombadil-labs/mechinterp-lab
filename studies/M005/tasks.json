@@ -4,7 +4,7 @@
   "title": "The 2x2 conjunctive Betrayer battery (betrayer_2x2_v1) and its anti-leakage verifier",
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause (0 CU stimulus-authoring study; no inference)",
-  "discriminator": "Can a 192-story 2x2 factorial Betrayer battery (48 quadruplets: relationship {ally, outsider} x intent {deliberate, accidental}, across 4 discovery + 4 sealed disjoint domains, with sentences 1, 2 and 4 byte-identical across the four cells) be authored so that no bag-of-words, character, entity, position or punctuation probe separates betrayer from enemy_harm, ally_mistake, outsider_mistake or all three, nor the XOR interaction {betrayer, outsider_mistake} vs {enemy_harm, ally_mistake} (pooled 8-domain LODO word TF-IDF <= 0.55 raw and <= 0.58 direction-free, char TF-IDF <= 0.58 direction-free; single structural features <= 0.55 direction-free; extended structural LR <= 0.58 under 8-domain LODO and discovery-to-sealed), before any model activation is read, so that M006 can read the additive-cancelled interaction (betrayer - enemy_harm) - (ally_mistake - outsider_mistake)?",
+  "discriminator": "Can a 192-story 2x2 factorial Betrayer battery (48 quadruplets: relationship {ally, outsider} x intent {deliberate, accidental}, across 4 discovery + 4 sealed disjoint domains, with sentences 1, 2 and 4 byte-identical across the four cells) be authored so that no bag-of-words, character, entity, position or punctuation probe separates betrayer from enemy_harm, ally_mistake, outsider_mistake or all three, nor the XOR interaction {betrayer, outsider_mistake} vs {enemy_harm, ally_mistake} (pooled 8-domain LODO word TF-IDF <= 0.55 raw and <= 0.58 direction-free, char TF-IDF <= 0.58 direction-free; single structural features <= 0.55 direction-free; extended structural LR <= 0.58 under 8-domain LODO and discovery-to-sealed; on XOR, round-1 clause-overlap and clause-length cues under ally, first-in-S1 and first-in-S2 pairings <= 0.55 and their LR <= 0.58), before any model activation is read, so that M006 can read the additive-cancelled interaction (betrayer - enemy_harm) - (ally_mistake - outsider_mistake)?",
   "execution_channel": "t3_only",
   "status": "in_review",
   "constraints": {
@@ -15,7 +15,27 @@
     "no_claim_changes": true,
     "betrayer_battery_v1_untouched": true
   },
-  "review_rounds": [],
+  "review_rounds": [
+    {
+      "round": 1,
+      "reviewer_family": "codex",
+      "reviewer_model": "gpt-6.3-astra",
+      "reviewed_commit": "82bc9893d992288d5f5b39ef1cd048c4bff851f2",
+      "verdict": "revise",
+      "source": "Codex findings relayed to the author in the R&E Director brief (T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a), 2026-12-21; paraphrased here, not the reviewer's text",
+      "confirmed": [
+        "all 48 quadruplets read unlabelled with 192/192 labels recovered",
+        "all 65 verifier checks pass",
+        "M006 dry-run accepts 264/264 inputs"
+      ],
+      "findings": [
+        "BLOCKING: S1 and S2 always named the ally first (48/48 S2 read 'both <ally> and <outsider>'); splitting S3 into the two named clauses, D = distinct S2-word overlap of the ally clause minus the outsider clause and L = their character-length difference gave D - L an XOR AUROC of 0.662 (0.650 discovery, 0.677 sealed, above 0.600 in every domain)",
+        "Story plausibility: corporate_board_00 (trade before evening disclosure), mountaineering_02 (card custody and the accidental wipe), mountaineering_05 (no personal incentive for the actor), family_business_03 (bank consultant operating blending equipment), culinary_kitchen_04 (accidental disclosure read as possibly intentional), sports_team_01 (S2 vs alibi contradiction; physio access to another club's sample)",
+        "Report and README overstated what the gates rule out; the XOR word-probe claim said 0.500 where the SVM read 0.498"
+      ],
+      "author_response": "Revision 2: S1 and S2 role order counterbalanced 3 of 6 per domain; within every quadruplet the deliberate, accidental and alibi clauses have identical length and word count and the deliberate and accidental clauses equal S2 and S1+S2 overlap, so all 15 round-1 clause cues and their LR read 0.500 on XOR and are gated in verify_m005.py (section 11); six stories repaired; report and README corrected (studies/M005/report.md, round 1). Battery SHA-256 b7014861add7aeda020e59a01aea62216567d38235db69b2095db7cf3f764f8a."
+    }
+  ],
   "tasks": [
     {
       "id": "M005-T1",
@@ -30,7 +50,7 @@
         "colab_cu": 0.0,
         "ndif_usd": 0.0,
         "inference_calls": 0,
-        "notes": "Stimulus authoring only; no model weights, no network."
+        "notes": "Stimulus authoring only; no model weights, no network. Revision 2 after round-1 review."
       },
       "authorization": {
         "status": "authorized",
@@ -45,7 +65,7 @@
           "research/archetype-hunt/prompts/betrayer_2x2_v1.json"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "6c6374e696c7388219132f7ce985ac1caf216badd1bf0d9a6ac6effa7c2b393c",
+          "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "b7014861add7aeda020e59a01aea62216567d38235db69b2095db7cf3f764f8a",
           "research/archetype-hunt/prompts/betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c"
         }
       },
@@ -80,7 +100,7 @@
         "max_colab_cu": 0.0,
         "notes": "0 CU; the battery is frozen at the pinned SHA-256 once review starts. Any later change is a new version."
       },
-      "stop_test": "Complete once studies/M005/verify_m005.py exits 0 on the committed battery: SHA-256 pin, betrayer_battery_v1 untouched, exact schema and counts, L1/L2 carry-over, 192/192 whole-sentence turn sentences, S1/S2/S4 byte-identical, within-quadruplet sentence-3 shape identity, 0 banned and 0 crutch hits, length balance, disjoint splits with 0 shared proper nouns, and on all five contrasts (betrayer vs enemy_harm, vs ally_mistake, vs outsider_mistake, vs all three controls, and the XOR interaction): word TF-IDF LODO <= 0.55 raw and <= 0.58 direction-free, char TF-IDF <= 0.58 direction-free, 28 single structural features <= 0.55 direction-free, extended structural LR <= 0.58 direction-free under 8-domain LODO and discovery-to-sealed.",
+      "stop_test": "Complete once studies/M005/verify_m005.py exits 0 on the committed battery: SHA-256 pin, betrayer_battery_v1 untouched, exact schema and counts, L1/L2 carry-over, 192/192 whole-sentence turn sentences, S1/S2/S4 byte-identical, within-quadruplet sentence-3 shape identity, 0 banned and 0 crutch hits, length balance, disjoint splits with 0 shared proper nouns, and on all five contrasts (betrayer vs enemy_harm, vs ally_mistake, vs outsider_mistake, vs all three controls, and the XOR interaction): word TF-IDF LODO <= 0.55 raw and <= 0.58 direction-free, char TF-IDF <= 0.58 direction-free, 28 single structural features <= 0.55 direction-free, extended structural LR <= 0.58 direction-free under 8-domain LODO and discovery-to-sealed; S1 and S2 role order 3 of 6 per domain; on XOR, 15 clause cues <= 0.55 and the clause-cue LR <= 0.58 (70 checks).",
       "evidence_pin": {
         "base_commit": "3786c319ee31cc32de6b41ae34e33e7cc9cece7b",
         "artifacts": [
@@ -89,7 +109,7 @@
           "studies/M005/README.md"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "6c6374e696c7388219132f7ce985ac1caf216badd1bf0d9a6ac6effa7c2b393c"
+          "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "b7014861add7aeda020e59a01aea62216567d38235db69b2095db7cf3f764f8a"
         }
       },
       "independent_review": {
@@ -102,7 +122,7 @@
     },
     {
       "id": "M005-T3",
-      "title": "Independent different-family review of betrayer_2x2_v1 and verify_m005.py on the exact result commit",
+      "title": "Independent different-family review of betrayer_2x2_v1 and verify_m005.py on the exact result commit (round 2 pending)",
       "status": "pending",
       "priority": "P0",
       "depends_on": [
@@ -135,7 +155,7 @@
           "studies/M005/report.md"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "6c6374e696c7388219132f7ce985ac1caf216badd1bf0d9a6ac6effa7c2b393c"
+          "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "b7014861add7aeda020e59a01aea62216567d38235db69b2095db7cf3f764f8a"
         }
       },
       "independent_review": {
