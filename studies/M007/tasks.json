@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "study_id": "M007",
+  "title": "The principled-betrayal (whistleblower) 2x2 battery (principled_betrayal_2x2_v1) and its anti-leakage verifier",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause (0 CU stimulus-authoring study; no inference)",
+  "discriminator": "Can a 192-story battery crossing loyalty {ally_broken, outsider_opposed} with motive {cause_harm, prevent_harm} (48 quadruplets, 4 discovery + 4 sealed disjoint domains, S1 byte-identical across four cells, S2 and S4 byte-identical within each motive) be authored so that, on malicious_betrayer vs open_enemy, principled_betrayer vs outsider_protector, pooled loyalty and the XOR interaction, word TF-IDF LODO reads <= 0.55 raw and <= 0.58 direction-free, char TF-IDF <= 0.58, every single structural and clause cue <= 0.55 and the structural and clause-cue regressions <= 0.58, before any model activation is read?",
+  "execution_channel": "t3_only",
+  "status": "in_review",
+  "constraints": {
+    "no_inference": true,
+    "no_model_downloads": true,
+    "no_chat_workers": true,
+    "no_new_measurements": true,
+    "no_claim_changes": true,
+    "betrayer_battery_v1_untouched": true,
+    "betrayer_2x2_v1_untouched": true
+  },
+  "author": {
+    "family": "claude",
+    "model": "claude-opus-5-6",
+    "harness": "Claude Code"
+  },
+  "tasks": [
+    {
+      "id": "M007-T1",
+      "title": "Author principled_betrayal_2x2_v1: 30 L1 terms, 36 L2 figures, 48 L3 quadruplets (192 stories) with exactly matched act and alibi clauses",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "write_study_artifacts",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "Stimulus authoring only; no model weights, no network."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a, 2026-12-21 (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "0 CU; touch only the battery file and studies/M007/. betrayer_battery_v1.json, betrayer_2x2_v1.json, scripts/, claims.yaml, PROGRAM.md and STATE.md untouched."
+      },
+      "stop_test": "Complete once the battery has the locked schema and counts and studies/M007/verify_m007.py exits 0 on the committed bytes, with S1 identical in 48/48, S2 and S4 identical within each motive in 48/48, and act = alibi on length, words, articles, -ed words and S2 / S1+S2 overlap in 96/96 pairs.",
+      "evidence_pin": {
+        "base_commit": "b67d75e97f33cf4951436817a1eedf5fbf659ac3",
+        "artifacts": [
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "ac430e8f578c5eb460a58ae65c30f6930932635ebf24244e3b3f210a87cde43a",
+          "research/archetype-hunt/prompts/betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
+          "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "codex",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M007-T2",
+      "title": "Author the offline verifier verify_m007.py and the study report",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [
+        "M007-T1"
+      ],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "write_study_artifacts",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "CPU-only scikit-learn probes on the authored text; about a minute on 12 worker processes."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a, 2026-12-21 (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "0 CU; the battery is frozen at the pinned SHA-256 once review starts. Any later change is a new version."
+      },
+      "stop_test": "Complete once studies/M007/verify_m007.py exits 0 (82 checks): pins, schema, splits, byte identity, lexicon, order and grammar balance, clause matching, length, and the TF-IDF, structural and clause-cue gates on all four contrasts; and report.md states the gate values, the report-only cues and the caveats.",
+      "evidence_pin": {
+        "base_commit": "b67d75e97f33cf4951436817a1eedf5fbf659ac3",
+        "artifacts": [
+          "studies/M007/verify_m007.py",
+          "studies/M007/report.md",
+          "studies/M007/README.md"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "ac430e8f578c5eb460a58ae65c30f6930932635ebf24244e3b3f210a87cde43a"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "codex",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M007-T3",
+      "title": "Independent different-family review of principled_betrayal_2x2_v1 and verify_m007.py on the exact result commit",
+      "status": "pending",
+      "priority": "P0",
+      "depends_on": [
+        "M007-T1",
+        "M007-T2"
+      ],
+      "execution_channel": "t3_only",
+      "role": "independent_reviewer",
+      "access": "read_only_review_and_verdict",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "Different model family (codex) re-runs the verifier, probes for cues the gates miss, and reads quadruplets blind to cell labels; no model inference."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a, 2026-12-21 (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "Reviewer must belong to a different model family than the author (claude)."
+      },
+      "stop_test": "Issue verified or revise on the exact M007 result commit after: re-running verify_m007.py (exit 0, SHA-256 match); trying at least one shortcut probe the gates do not cover; reading at least 16 quadruplets (2 per domain) blind to cell labels and recovering each label; checking the 36 L2 plots against sources; and confirming the report's caveats match the verifier output.",
+      "evidence_pin": {
+        "base_commit": "b67d75e97f33cf4951436817a1eedf5fbf659ac3",
+        "artifacts": [
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json",
+          "studies/M007/README.md",
+          "studies/M007/tasks.json",
+          "studies/M007/verify_m007.py",
+          "studies/M007/report.md"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "ac430e8f578c5eb460a58ae65c30f6930932635ebf24244e3b3f210a87cde43a"
+        }
+      },
+      "independent_review": {
+        "required": false,
+        "author_family": "codex",
+        "reviewer_family": "director",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    }
+  ]
+}
