@@ -97,16 +97,32 @@ Level-3 design, fixed for every archetype that follows:
   in sentence 3. Within a triplet, sentences 2 and 3 have the same number of capitalised tokens and
   of distinct capitalised words in all three arms. No arm can be told by who is named, how often,
   or where (M003 revision 2; the round-1 battery leaked at AUROC 0.995 through exactly this).
+- **Matched sentence-3 lead-in.** Within a triplet, sentence 3 opens with a byte-identical lead-in
+  that ends on the ally's name. Whether a comma precedes the name, whether the name opens the
+  sentence, whether it is possessive, and its word position are therefore identical across arms by
+  construction. Across triplets the lead-in shapes vary: comma before the name (24 of 48), name
+  first (10), possessive (9). Within each triplet the three arms also match on sentence-3 commas,
+  possessives and personal pronouns. (M003 revision 3; the round-2 battery leaked at AUROC 1.000
+  through a comma before the name that only two arms had.)
 - **Banned lexicon.** Zero hits for the betrayal vocabulary and canonical names listed in the battery's
   `design.banned_lexicon`. Zero hits for the crutch words that would otherwise pile up in one arm
   (secretly, quietly, behind X's back, accidentally, mistakenly, unintentionally, rival, competitor,
   years of trust, loyal).
 - **Length balance.** Arm word-count means within 8%; every triplet's arms within 25%; no
   per-sentence word count separates the arms.
-- **Structural gates.** Two single features must each read direction-free AUROC ≤ 0.55: whether
-  the story's first word recurs in both sentences 2 and 3, and the frequency of the most frequent
-  capitalised word. A LODO logistic regression on eleven entity-repetition and sentence-length
-  features must read ≤ 0.58. All of these sit alongside the bag-of-words gates.
+- **Structural gates.** Seven single features must each read direction-free AUROC ≤ 0.55:
+  - first word in both sentences 2 and 3;
+  - frequency of the most frequent capitalised word;
+  - comma before the ally in sentence 3;
+  - ally opens sentence 3;
+  - ally's relative word and character position in sentence 3;
+  - ally possessive in sentence 3.
+
+  A logistic regression on the core structural vector, and another on an extended vector (adding
+  per-sentence commas, possessives, pronouns, other punctuation, capitalised-word positions and
+  sentence-3 length), must each read ≤ 0.58. That holds both under 8-domain LODO and when the
+  probe is fit on discovery and scored once on sealed. All of these sit alongside the
+  bag-of-words gates.
 
 ## Split hygiene
 
@@ -129,14 +145,14 @@ Rules, each bought by an entry in [docs/INSTRUMENTS.md](../../docs/INSTRUMENTS.m
 4. **Pin the bytes.** Every study that reads the battery records its SHA-256. Once any model has
    read a battery, or once it is on `main`, a change makes a new version (`betrayer_battery_v2`),
    never an edit in place. Before either, the battery is revised in place under review. M003's
-   round-1 revision was made this way, before any activation was read.
+   round-1 and round-2 revisions were made this way, before any activation was read.
 5. **Positive controls, not only nulls.** A gate built only from null arms cannot tell
    "no difference" from "no sensitivity" (§6). L1 betrayer-vs-enemy terms serve as the readout's
    positive control. A pipeline that cannot separate them reads nothing on L3.
 6. **The lexical floor is per split and per span.** The battery's full-text bag-of-words gate does
    not cover a readout that pools over the turn sentence alone, and M004's `turn_mean` readout
-   does exactly that. Turn-sentence-only bag-of-words AUROC in v1 is word 0.49–0.53 and char
-   0.57–0.64 (M003 report), so a span readout is read against its own floor: M004's layer-0
+   does exactly that. Turn-sentence-only bag-of-words AUROC in v1 is word 0.45–0.57 and char
+   0.45–0.59 (M003 report), so a span readout is read against its own floor: M004's layer-0
    embedding floor on the same span.
 
 ## Pre-registered claims
@@ -175,7 +191,8 @@ names checkpoint and revision in its committed artifact.
 ## Next steps (not authorized here)
 
 1. M003-T3: independent `codex` review of the battery, the verifier and this charter. Round 1
-   returned `revise` on `9e95620`; round 2 re-checks revision 2.
+   returned `revise` on `9e95620` and round 2 returned `revise` on `bc979c5`; round 3 re-checks
+   revision 3.
 2. A label-validity study: human or cross-family raters classify each L3 arm blind, to check that
    readers see betrayal, open enmity and honest error where the battery says they are.
 3. The first activation study (G1/G2) on a ≥70B model and a `<10B` sibling, discovery split only,

@@ -1,8 +1,8 @@
 # See docs/specs/claims_v1.md. The line closes when no claim is left non-terminal.
 # All four claims below were written down before any model activation was read (study M003,
 # 2026-12-21). Thresholds, nulls and splits are fixed in PROGRAM.md; the stimuli are
-# prompts/betrayer_battery_v1.json (revision 2, SHA-256
-# 3df0896901578ef8ac35494f475b572aa75eed9ed6cfa9b420eed3f7801352df). Gate statistic: the M004
+# prompts/betrayer_battery_v1.json (revision 3, SHA-256
+# 1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c). Gate statistic: the M004
 # engine (scripts/archetype_hunt/betrayer_metrics.py at db21600), see PROGRAM.md.
 line: archetype-hunt
 title: Archetype hunt
@@ -12,10 +12,10 @@ question: >-
 blurb: >-
   A standing hunt for narrative archetypes inside transformer activations, starting with the
   Betrayer. The stimuli come first: 144 zero-trope stories, built before any model was asked
-  anything. Leave-one-domain-out, the gated surface probes (TF-IDF word and character n-grams)
-  and entity-repetition probes read the betrayer arm against its controls at AUROC 0.458-0.546
-  (gates 0.55 and 0.58). One ungated linear probe reads below its own null: the balance is by
-  design, not an absence of structure.
+  anything. The gated probes read the betrayer arm against its controls at AUROC 0.475-0.533:
+  TF-IDF word and character n-grams, and entity-repetition, position and punctuation features
+  (gates 0.55 and 0.58). That rules out a gross surface cue, not a weak one; the permutation null
+  of the word probe spans 0.40-0.57.
 audience: mechanistic interpretability · narrative representation · AI safety
 claims:
   - id: betrayer-lodo-cross-domain-70b
@@ -26,12 +26,14 @@ claims:
       random-direction, label-permutation, zero-direction and layer-0 embedding nulls.
     status: open
     evidence: >-
-      Pre-registered in M003; not yet measured; no activations have been read. Battery revision 2
-      passes the M003 stimulus gates (pooled LODO AUROC for betrayer vs enemy-harm / ally-mistake /
-      both): TF-IDF word 0.490 / 0.497 / 0.458; char 0.546 / 0.511 / 0.498; entity-repetition
-      logistic regression 0.466 / 0.463 / 0.468; first-word-in-sentences-2-and-3 and
-      max-capitalised-word-frequency 0.500 on all three. Round 1 (9e95620) leaked at 0.995 through
-      entity repetition and was withdrawn before use.
+      Pre-registered in M003; not yet measured; no activations have been read. Battery revision 3
+      passes the M003 stimulus gates (betrayer vs enemy-harm / ally-mistake / both): pooled LODO
+      TF-IDF word 0.516 / 0.512 / 0.499 and char 0.531 / 0.523 / 0.503; structural logistic
+      regression (entity repetition, S3 position and punctuation) 0.475 / 0.532 / 0.509 under
+      8-domain LODO and 0.477 / 0.509 / 0.493 discovery-to-sealed; every gated single structural
+      feature <= 0.517 direction-free. Earlier revisions leaked through structure the text gates
+      could not see (round 1, 9e95620: entity repetition, 0.995; round 2, bc979c5: S3 comma and
+      position, 1.000) and were replaced before any model read them.
     where: PROGRAM.md#pre-registered-claims
     pre_registered: true
     superseded_by: null

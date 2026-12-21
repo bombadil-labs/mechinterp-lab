@@ -4,7 +4,7 @@
   "title": "Archetype Hunt charter and the zero-trope Betrayer battery with its anti-leakage gate",
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause (0 CU stimulus-authoring study; no inference)",
-  "discriminator": "Can a 144-story zero-trope Betrayer battery (48 minimal-pair triplets: betrayer / enemy_harm / ally_mistake, across 4 discovery + 4 sealed disjoint domains) be authored so that neither bag-of-words probes nor entity-repetition features separate betrayer from either control under leave-one-domain-out (pooled AUROC <= 0.55 word TF-IDF, <= 0.58 char TF-IDF, <= 0.55 first-word-repetition and max-capitalised-word-frequency, <= 0.58 structural logistic regression), before any model activation is read?",
+  "discriminator": "Can a 144-story zero-trope Betrayer battery (48 minimal-pair triplets: betrayer / enemy_harm / ally_mistake, across 4 discovery + 4 sealed disjoint domains) be authored so that neither bag-of-words probes nor entity-repetition, position and punctuation features separate betrayer from either control (pooled LODO AUROC <= 0.55 word TF-IDF, <= 0.58 char TF-IDF; single structural features <= 0.55 direction-free; structural logistic regression <= 0.58 under 8-domain LODO and discovery-to-sealed), before any model activation is read?",
   "execution_channel": "t3_only",
   "status": "in_review",
   "constraints": {
@@ -28,7 +28,24 @@
         "PROGRAM.md and claims.yaml named an 8-domain LODO where the M004 engine selects by 4-domain discovery LODO and evaluates once on the frozen sealed split",
         "Level-2 qualifications: Ephialtes (guides Hydarnes; no personal trust with Leonidas), Captain Hook (right hand), Moriarty (first name not given in The Final Problem)"
       ],
-      "author_response": "Revision 2: entity mentions matched across arms; structural gates added to verify_m003.py; all four items addressed (studies/M003/report.md)"
+      "author_response": "Revision 2 (bc979c50c5b012aca34848dd02bbcdae413a8426): entity mentions matched across arms; structural gates added to verify_m003.py; all four items addressed."
+    },
+    {
+      "round": 2,
+      "reviewer_family": "codex",
+      "reviewer_model": "gpt-6.3-astra",
+      "reviewed_commit": "bc979c50c5b012aca34848dd02bbcdae413a8426",
+      "verdict": "revise",
+      "source": "Codex findings relayed to the author in the R&E Director brief (T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a), 2026-12-21; paraphrased here, not the reviewer's text",
+      "confirmed": [
+        "all four round-1 fixes: entity-repetition feature at 0.500, the six repaired stories, PROGRAM.md and claims.yaml, the Level-2 anchors",
+        "the diagnosis of the below-chance linear SVM (0.380)"
+      ],
+      "findings": [
+        "BLOCKING: a comma immediately precedes the ally's name in S3 in 48/48 betrayer, 0/48 enemy_harm and 48/48 ally_mistake stories (comma_before_ally_in_s3 AUROC 1.000 vs enemy_harm), and the ally's relative position in S3 differs by arm (0.807 vs ally_mistake); a two-feature LR fit on discovery and scored on sealed reads 1.000 / 0.883 / 0.941",
+        "Make the erroneous attachment in corporate_board_05 ally_mistake explicit"
+      ],
+      "author_response": "Revision 3: every S3 opens with a lead-in identical across the three arms and ending on the ally's name; S3 commas, possessives and pronouns matched within each triplet; seven single structural features, a core and an extended structural LR (8-domain LODO and discovery-to-sealed) gated in verify_m003.py; corporate_board_05 made explicit (studies/M003/report.md)"
     }
   ],
   "tasks": [
@@ -84,7 +101,7 @@
         "colab_cu": 0.0,
         "ndif_usd": 0.0,
         "inference_calls": 0,
-        "notes": "CPU-only scikit-learn TF-IDF and structural-feature probes on the authored text; no model weights, no network. Revision 2 after round-1 review."
+        "notes": "CPU-only scikit-learn TF-IDF and structural-feature probes on the authored text; no model weights, no network. Revision 3 after round-2 review."
       },
       "authorization": {
         "status": "authorized",
@@ -92,7 +109,7 @@
         "max_colab_cu": 0.0,
         "notes": "0 CU; the battery is frozen at the pinned SHA-256 once review starts."
       },
-      "stop_test": "Complete once studies/M003/verify_m003.py exits 0 on the committed battery: exact schema and counts, 144/144 turn sentences as exact substrings, 0 banned and 0 crutch hits, length balance, disjoint splits, pooled LODO AUROC <= 0.55 (word) and <= 0.58 (char), and the structural gates (first_word_in_both_s2_s3 and max_cap_word_freq <= 0.55 direction-free; structural logistic regression <= 0.58) on all three betrayer contrasts.",
+      "stop_test": "Complete once studies/M003/verify_m003.py exits 0 on the committed battery: exact schema and counts, 144/144 turn sentences as exact substrings, 0 banned and 0 crutch hits, length balance, disjoint splits, pooled LODO AUROC <= 0.55 (word) and <= 0.58 (char), and the structural gates (seven single features <= 0.55 direction-free, including comma_before_ally_in_s3, ally_starts_s3, ally_rel_pos_in_s3 and ally_possessive_in_s3; core and extended structural logistic regression <= 0.58 under 8-domain LODO and discovery-to-sealed) on all three betrayer contrasts.",
       "evidence_pin": {
         "base_commit": "611a469c945a46c0940d637f0e870fd53804e99c",
         "artifacts": [
@@ -101,7 +118,7 @@
           "studies/M003/report.md"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/betrayer_battery_v1.json": "3df0896901578ef8ac35494f475b572aa75eed9ed6cfa9b420eed3f7801352df"
+          "research/archetype-hunt/prompts/betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c"
         }
       },
       "independent_review": {
@@ -149,7 +166,7 @@
           "studies/M003/report.md"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/betrayer_battery_v1.json": "3df0896901578ef8ac35494f475b572aa75eed9ed6cfa9b420eed3f7801352df"
+          "research/archetype-hunt/prompts/betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c"
         }
       },
       "independent_review": {

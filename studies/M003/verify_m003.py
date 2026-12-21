@@ -26,15 +26,27 @@ What it checks on research/archetype-hunt/prompts/betrayer_battery_v1.json:
                  word (1,2)-grams <= 0.55 and char (3,5)-grams <= 0.58 for
                  betrayer vs enemy_harm, betrayer vs ally_mistake, betrayer vs both controls.
                  Top positive/negative features of a full-data fit are printed for transparency.
- 10. structure   entity-repetition and capitalisation shortcuts (M003-T3 round 1 found one at
-                 AUROC 0.995 that no bag-of-words probe could see). Per story: whether the story's
-                 first word recurs (whole word) in sentence 2, in sentence 3, and in both; how often
-                 it occurs in total; the most frequent capitalised word's count; the number of
-                 capitalised tokens and of distinct capitalised words; the word count of each of the
-                 four sentences. Gates: first_word_in_both_s2_s3 and max_cap_word_freq read
-                 direction-free AUROC (max of AUROC, 1 - AUROC) <= 0.55, and a standardised
-                 logistic regression on all eleven features reads pooled LODO AUROC <= 0.58,
-                 for all three betrayer contrasts. Every single feature's AUROC is printed.
+ 10. structure   entity-repetition, position and punctuation shortcuts. M003-T3 round 1 found an
+                 entity-repetition cue (AUROC 0.995) and round 2 an S3 comma/position cue (AUROC 1.000)
+                 that no bag-of-words probe could see. "ally" = the story's first word (the trusted
+                 agent's name); S3 = sentence 3 (the turn sentence).
+                 CORE features (the reviewer's vector): ally in S2 / in S3 / in both; ally total count;
+                 most frequent capitalised word's count; capitalised tokens; distinct capitalised
+                 words; word count of each sentence; comma immediately before the ally in S3; ally
+                 opens S3; ally's relative word position in S3 (and relative character position);
+                 ally in possessive form in S3; comma count of S3.
+                 EXTENDED features: CORE plus, per sentence, commas, "'s" possessives, personal
+                 pronouns (he/she/him/his/her/hers/himself/herself) and other punctuation (;:-); the
+                 mean and last relative position of non-initial capitalised words in S3; S3 length
+                 in characters.
+                 Gates, for all three betrayer contrasts:
+                   - direction-free AUROC (max of AUROC, 1 - AUROC) <= 0.55 for first_word_in_both_s2_s3,
+                     max_cap_word_freq, comma_before_ally_in_s3, ally_starts_s3, ally_rel_pos_in_s3,
+                     ally_rel_char_pos_in_s3 and ally_possessive_in_s3;
+                   - a standardised logistic regression on CORE and, separately, on EXTENDED features
+                     reads <= 0.58 both as pooled 8-domain LODO AUROC and when fit on the 4 discovery
+                     domains and scored once on the 4 sealed domains.
+                 Every single feature's AUROC is printed.
 
 Fixed classifier: TfidfVectorizer(analyzer, ngram_range) with sklearn defaults (lowercase,
 smooth idf, l2 norm) fit on the 7 training domains only; LogisticRegression(C=1.0,
@@ -61,7 +73,7 @@ from sklearn.svm import LinearSVC
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 BATTERY = ROOT / "research/archetype-hunt/prompts/betrayer_battery_v1.json"
-EXPECTED_SHA256 = "3df0896901578ef8ac35494f475b572aa75eed9ed6cfa9b420eed3f7801352df"
+EXPECTED_SHA256 = "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c"
 
 DISCOVERY = ["software_ops", "hospital_er", "corporate_board", "mountaineering"]
 SEALED = ["family_business", "culinary_kitchen", "maritime_port", "sports_team"]
@@ -98,7 +110,15 @@ STRUCT_LR_IDEAL = 0.55
 CAP_WORD = re.compile(r"(?<![\w'])[A-Z][\w-]*")
 STRUCT_FEATURES = ("first_word_in_s2", "first_word_in_s3", "first_word_in_both_s2_s3", "first_word_total_count",
                    "max_cap_word_freq", "total_cap_word_tokens", "unique_cap_words",
-                   "s1_words", "s2_words", "s3_words", "s4_words")
+                   "s1_words", "s2_words", "s3_words", "s4_words",
+                   "comma_before_ally_in_s3", "ally_starts_s3", "ally_rel_pos_in_s3", "ally_rel_char_pos_in_s3",
+                   "ally_possessive_in_s3", "s3_comma_count")
+STRUCT_SINGLE_GATED = ("first_word_in_both_s2_s3", "max_cap_word_freq", "comma_before_ally_in_s3", "ally_starts_s3",
+                       "ally_rel_pos_in_s3", "ally_rel_char_pos_in_s3", "ally_possessive_in_s3")
+EXTENDED_FEATURES = STRUCT_FEATURES + tuple(
+    f"s{k}_{kind}" for k in range(1, 5) for kind in ("commas", "possessives", "pronouns", "other_punct")
+) + ("s3_cap_mean_rel_pos", "s3_cap_last_rel_pos", "s3_chars")
+PRONOUN = re.compile(r"\b(he|she|him|his|her|hers|himself|herself)\b", re.IGNORECASE)
 WORD_COUNT_GLOBAL_TOL = 0.08
 WORD_COUNT_TRIPLET_TOL = 0.25
 ABBREVIATIONS = ("St.", "Dr.", "Mr.", "Mrs.", "Ms.")
@@ -199,21 +219,46 @@ def structural_features(text: str) -> dict:
     f["unique_cap_words"] = len(caps)
     for k in range(4):
         f[f"s{k + 1}_words"] = len(sents[k].split()) if k < len(sents) else 0
+    s3 = sents[2] if len(sents) > 2 else ""
+    m = re.search(rf"(?<!\w){re.escape(first)}(?!\w)", s3)
+    idx = m.start() if m else len(s3)
+    n_words = len(s3.split())
+    f["comma_before_ally_in_s3"] = int(bool(m) and s3[:idx].rstrip().endswith(","))
+    f["ally_starts_s3"] = int(bool(m) and idx == 0)
+    f["ally_rel_pos_in_s3"] = len(s3[:idx].split()) / max(1, n_words - 1)
+    f["ally_rel_char_pos_in_s3"] = idx / max(1, len(s3))
+    f["ally_possessive_in_s3"] = int(bool(m) and s3[m.end():].startswith("'s"))
+    f["s3_comma_count"] = s3.count(",")
+    for k in range(4):
+        sk = sents[k] if k < len(sents) else ""
+        f[f"s{k + 1}_commas"] = sk.count(",")
+        f[f"s{k + 1}_possessives"] = sk.count("'s")
+        f[f"s{k + 1}_pronouns"] = len(PRONOUN.findall(sk))
+        f[f"s{k + 1}_other_punct"] = len(re.findall(r"[;:\-]", sk))
+    caps_pos = [c.start() / max(1, len(s3)) for c in CAP_WORD.finditer(s3) if c.start() > 0]
+    f["s3_cap_mean_rel_pos"] = float(np.mean(caps_pos)) if caps_pos else 0.0
+    f["s3_cap_last_rel_pos"] = max(caps_pos) if caps_pos else 0.0
+    f["s3_chars"] = len(s3)
     return f
 
 
-def structural_lodo(rows, pos, neg):
-    """Pooled LODO AUROC of a standardised logistic regression on all structural features."""
+def structural_probe(rows, pos, neg, keys):
+    """Standardised logistic regression on structural features `keys`.
+
+    Returns (pooled 8-domain LODO AUROC, AUROC of a model fit on the 4 discovery domains and scored
+    once on the 4 sealed domains)."""
     sel = [r for r in rows if r["arm"] in pos + neg]
     y = np.array([r["arm"] in pos for r in sel], dtype=int)
-    x = np.array([[r["struct"][k] for k in STRUCT_FEATURES] for r in sel], dtype=float)
+    x = np.array([[r["struct"][k] for k in keys] for r in sel], dtype=float)
     doms = np.array([r["domain"] for r in sel])
+    make = lambda: make_pipeline(StandardScaler(), gate_classifier())  # noqa: E731
     scores = np.zeros(len(sel))
     for dom in DISCOVERY + SEALED:
         tr = doms != dom
-        model = make_pipeline(StandardScaler(), gate_classifier()).fit(x[tr], y[tr])
-        scores[~tr] = model.decision_function(x[~tr])
-    return roc_auc_score(y, scores)
+        scores[~tr] = make().fit(x[tr], y[tr]).decision_function(x[~tr])
+    disc = np.isin(doms, DISCOVERY)
+    sealed = roc_auc_score(y[~disc], make().fit(x[disc], y[disc]).decision_function(x[~disc]))
+    return roc_auc_score(y, scores), sealed
 
 
 def top_features(rows, pos, neg, analyzer, ngram_range, k=12):
@@ -379,29 +424,39 @@ def main() -> int:
         rep.info(f"{name} top word features toward betrayer: {pos_f}")
         rep.info(f"{name} top word features toward control:  {neg_f}")
 
-    print("\n[10] structural entity-repetition gates")
+    print("\n[10] structural entity-repetition, position and punctuation gates")
     for r in rows:
         r["struct"] = structural_features(r["text"])
     summary["structural"] = {}
     for name, pos, neg in CONTRASTS:
         sel = [r for r in rows if r["arm"] in pos + neg]
         y = np.array([r["arm"] in pos for r in sel], dtype=int)
-        single = {k: float(roc_auc_score(y, [r["struct"][k] for r in sel])) for k in STRUCT_FEATURES}
+        single = {k: float(roc_auc_score(y, [r["struct"][k] for r in sel])) for k in EXTENDED_FEATURES}
         free = {k: max(v, 1 - v) for k, v in single.items()}
-        lr = structural_lodo(rows, pos, neg)
-        summary["structural"][name] = {"single_feature_auroc": {k: round(v, 4) for k, v in single.items()},
-                                       "lodo_logistic_regression": round(lr, 4)}
-        for k in ("first_word_in_both_s2_s3", "max_cap_word_freq"):
+        core = structural_probe(rows, pos, neg, STRUCT_FEATURES)
+        ext = structural_probe(rows, pos, neg, EXTENDED_FEATURES)
+        summary["structural"][name] = {
+            "single_feature_auroc": {k: round(v, 4) for k, v in single.items()},
+            "core_lr_lodo": round(core[0], 4), "core_lr_discovery_to_sealed": round(core[1], 4),
+            "extended_lr_lodo": round(ext[0], 4), "extended_lr_discovery_to_sealed": round(ext[1], 4)}
+        for k in STRUCT_SINGLE_GATED:
             rep.check(free[k] <= STRUCT_SINGLE_GATE, f"{name}: {k} direction-free AUROC <= {STRUCT_SINGLE_GATE}",
                       f"{single[k]:.3f}")
-        rep.check(lr <= STRUCT_LR_GATE, f"{name}: structural LODO logistic regression AUROC <= {STRUCT_LR_GATE}",
-                  f"{lr:.3f}; ideal <= {STRUCT_LR_IDEAL}: {'met' if lr <= STRUCT_LR_IDEAL else 'not met'}")
+        for label, (lodo, seal) in (("core", core), ("extended", ext)):
+            for scheme, v in (("8-domain LODO", lodo), ("discovery -> sealed", seal)):
+                rep.check(v <= STRUCT_LR_GATE,
+                          f"{name}: {label} structural LR, {scheme}, AUROC <= {STRUCT_LR_GATE}",
+                          f"{v:.3f}; ideal <= {STRUCT_LR_IDEAL}: {'met' if v <= STRUCT_LR_IDEAL else 'not met'}")
+        worst = sorted(free, key=free.get, reverse=True)[:6]
         rep.info(f"{name} single structural features (AUROC): " +
-                 ", ".join(f"{k} {v:.3f}" for k, v in single.items()))
-    first_in_both = {a: sum(r["struct"]["first_word_in_both_s2_s3"] for r in rows if r["arm"] == a) for a in ARMS}
-    rep.info("stories whose first word recurs in both sentence 2 and sentence 3: " +
-             ", ".join(f"{a} {n}/48" for a, n in first_in_both.items()))
-    summary["structural"]["first_word_in_both_counts"] = first_in_both
+                 ", ".join(f"{k} {single[k]:.3f}" for k in EXTENDED_FEATURES))
+        rep.info(f"{name} largest direction-free single readings: " +
+                 ", ".join(f"{k} {free[k]:.3f}" for k in worst))
+    counts = {}
+    for k in ("first_word_in_both_s2_s3", "comma_before_ally_in_s3", "ally_starts_s3", "ally_possessive_in_s3"):
+        counts[k] = {a: int(sum(r["struct"][k] for r in rows if r["arm"] == a)) for a in ARMS}
+        rep.info(f"stories with {k}: " + ", ".join(f"{a} {n}/48" for a, n in counts[k].items()))
+    summary["structural"]["arm_counts"] = counts
 
     print("\n[11] report-only diagnostics (never gated)")
     turn_rows = [{"domain": t["domain"], "arm": a, "text": t[a]["turn_sentence"]} for t in l3 for a in ARMS]
