@@ -1,14 +1,18 @@
-# M006 · Does a story interaction transfer to names, plots and terms?
+# M006 · Intent explains pooled anchor transfer in the 2×2 story scan
 
 [Report](report.md) · [Manifest](tasks.json) · [Model summaries](../../research/archetype-hunt/results/m006_betrayer_2x2_scan/scale_summary.json) · [M005 battery](../M005/README.md)
 
-**Nine of twelve models supplied complete residual scores and seven supplied MLP scores.** None of the 18 pure mean interaction directions cleared the exploratory sealed story screen. Six pooled directions cleared all three pointwise anchor tests. See the [report](report.md) for the main effects, matched pairs, five MLP candidates and missing passes.
+**The pooled turn direction mainly separates deliberate harm from mistakes.** At its discovery peak, five of nine models clear all three pointwise anchor tests. The same five pass after removing the interaction, six pass on intent alone and zero pass after removing intent. The ally component reverses the loyal-ally ordering in all nine. Several plot scores are already high at the embedding layer. No pure mean interaction direction passes the sealed story screen across either readout.
+
+Nine of twelve models supplied complete residual scores and seven supplied MLP scores. See the [report](report.md) for the sealed control comparisons, component and floor tables, matched pairs, MLP candidates and missing passes.
 
 Codex ran the study through T3. Independent Claude review of the result commit is pending (M006-T3). The scan used free NDIF, 0.00 Colab CU and no local model weights. Both author verdicts are pending. The claims ledger and `STATE.md` are unchanged.
 
 ## Audit offline
 
-Run `python studies/M006/verify.py` with the development environment. The verifier checks the pinned inputs and outputs, discovery peak selection and nested averages, sealed raw-score contrasts, floor and null fields, anchor rankings, coordinate summaries, SVD controls and every generated table in the report. The public JSONs do not contain the hidden states needed to independently reconstruct the fits, randomized directions or SVDs.
+Run `python studies/M006/verify.py` with the development environment. The verifier checks the pinned inputs and outputs, discovery peak selection and nested averages, sealed raw-score contrasts, floor and null fields, anchor rankings, coordinate summaries, SVD controls and every generated table in the report. For each readout, `pooled_betrayer.sealed_control_auroc` separates the three controls and `pooled_betrayer.decomposition` records the discovery norm shares, cross terms and anchor scores at that pooled peak. The verifier reconstructs the normalized pooled vector’s item scores from the component scores and checks both orthogonal projections. Every fit has `layer0_floor.anchors` for names, plots and terms in battery order. Null histograms stored once per readout at the pooled peak and pooled floor allow offline checks of the new AUROCs, p-values and 95th percentiles.
+
+The public JSONs do not contain the hidden states needed to independently reconstruct the fits, randomized directions or SVDs.
 
 Each model file with complete residuals retains both readouts, all six probe families, discovery curves, nested folds, sealed and layer-zero scores in battery order, and anchor projections and ranks. The localization sections omit per-coordinate item lists and motive breakdowns. MLP entries also include signed sealed scores and exploratory discovery-reselection nulls. Read the status fields before using any score. The HF revisions describe client metadata. NDIF model keys have null revisions, so the server weights cannot be independently pinned from these results.
 
@@ -31,4 +35,4 @@ python scripts/archetype_hunt/ndif_betrayer_2x2_scan.py \
   Qwen/Qwen2.5-7B-Instruct Qwen/Qwen2.5-1.5B-Instruct Qwen/Qwen2.5-0.5B-Instruct
 ```
 
-After the last invocation, run `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python studies/M006/package_results.py` offline. It validates saved residual projections against discovery-only fits, repeats discovery selection for the MLP nulls, compacts the individual JSONs and rebuilds the summary with per-file SHA-256 hashes. Keep all caches and checkpoints outside Git. Run `python studies/M006/tables.py` to print the evidence section. Reproduction on other deployments may differ from this snapshot.
+After the last invocation, run `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python studies/M006/package_results.py` offline. It validates saved residual projections against discovery-only fits, replays the scan’s random draws for anchor controls, computes the embedding floors and pooled decomposition, repeats discovery selection for the MLP nulls, compacts the individual JSONs and rebuilds the summary with per-file SHA-256 hashes. Keep all caches and checkpoints outside Git. Run `python studies/M006/tables.py` to print the evidence section. Reproduction on other deployments may differ from this snapshot.

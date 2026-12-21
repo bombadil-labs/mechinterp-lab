@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.archetype_hunt import ndif_betrayer_2x2_scan as scan
-from tables import tables
+from tables import screen, tables
 
 SHA = "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3"
 OUT = ROOT / "research/archetype-hunt/results/m006_betrayer_2x2_scan"
@@ -130,6 +130,79 @@ def probe(name, report, grid, battery, domains):
         ranks(report["alignment"][field], items, key)
 
 
+def check_anchors(anchors, histograms, battery):
+    """Recover AUROCs and Monte Carlo tails from item scores and discrete null counts."""
+    for field, items, _ in scan.metrics.anchor_groups(battery):
+        row = anchors[field]
+        scores = row["raw_scores"]
+        assert len(scores) == len(items) and all(map(isfinite, scores))
+        pos, neg = [], []
+        for item, score in zip(items, scores):
+            (pos if item["role_class"] == "betrayer" else neg).append(score)
+        observed = auc(pos, neg)
+        close(row["auroc"], observed)
+        null(row["random_direction"])
+        hist = histograms[field]
+        assert all(0 <= value <= 1 and isinstance(n, int) and n > 0 for value, n in hist)
+        values = [value for value, n in hist for _ in range(n)]
+        assert len(values) == 1000 and values == sorted(values)
+        close(row["random_direction"]["p"], (1 + sum(v >= observed for v in values)) / 1001)
+        close(row["random_direction"]["q95"], .95 * values[949] + .05 * values[950])
+
+
+def decomposition(probes, battery):
+    pool = probes["pooled_betrayer"]
+    for row in probes.values():
+        check_anchors(row["layer0_floor"]["anchors"],
+                      pool["layer0_floor"]["anchor_null_histogram"], battery)
+    cells = list(zip(*pool["sealed"]["raw_scores"]))
+    controls = pool["sealed_control_auroc"]
+    for name, column in zip(scan.metrics.ARMS[1:], cells[1:]):
+        close(controls[name], auc(cells[0], column))
+    close(mean(controls.values()), pool["sealed"]["auroc"])
+
+    d = pool["decomposition"]
+    assert d["layer"] == pool["discovery_peak_layer"] and d["squared_norm_3pool"] > 0
+    shares = d["squared_norm_shares"]
+    cos = pool["geometry"]["discovery"]
+    components = {"intent": "v_intent", "ally": "v_ally", "int": "w_int"}
+    weights = {k: sqrt(shares[k]) for k in components}
+    close(sum(shares.values()), 1)
+    for k, name in components.items():
+        # Dot the normalized sum with each unit component using the saved Gram matrix.
+        dot = weights[k]
+        for other, axis in components.items():
+            if other != k:
+                dot += weights[other] * cos.get(f"{name},{axis}", cos.get(f"{axis},{name}"))
+        close(dot, cos[f"w_pool,{name}"])
+
+    arms = d["anchors"]
+    assert set(arms) == {*components, "without_int", "without_intent"}
+    for results in arms.values():
+        check_anchors(results, d["anchor_null_histogram"], battery)
+    for field, items, _ in scan.metrics.anchor_groups(battery):
+        for k, name in (("intent", "v_intent"), ("ally", "v_ally"), ("int", "pure_interaction")):
+            if probes[name]["discovery_peak_layer"] == d["layer"]:
+                original = probes[name]["alignment"][field]
+                scores = {r["id"]: r["projection"] for r in original["ranks"]}
+                for i, item in enumerate(items):
+                    close(arms[k][field]["raw_scores"][i], scores[item["id"]])
+                close(arms[k][field]["random_direction"]["p"],
+                      original["comparisons"]["all_non_betrayer"]["random_direction"]["p"])
+        primary = pool["alignment"][field]
+        by_id = {r["id"]: r["projection"] for r in primary["ranks"]}
+        obs = primary["comparisons"]["all_non_betrayer"]
+        count = sum(n for v, n in d["anchor_null_histogram"][field] if v >= obs["auroc"])
+        close(obs["random_direction"]["p"], (count + 1) / 1001)
+        for i, item in enumerate(items):
+            score = by_id[item["id"]]
+            values = {k: arm[field]["raw_scores"][i] for k, arm in arms.items()}
+            close(score, sum(weights[k] * values[k] for k in components))
+            for k in ("int", "intent"):
+                cosine = cos["w_pool," + components[k]]
+                close(values["without_" + k], (score - cosine * values[k]) / sqrt(1 - cosine**2))
+
+
 def local(site, source, domains):
     width = site["sealed_coordinate_d_int"]["count"]
     coords = site["top_dimensions"]
@@ -195,6 +268,7 @@ def verify(m, battery):
         assert set(probes) == set(scan.metrics.OBJECTIVES)
         for name, result in probes.items():
             probe(name, result, m["depth_grid"], battery, domains)
+        decomposition(probes, battery)
     peaks = scan.peak_layers(m["probes"])
     assert m["localization_layers"] == peaks
     if m["status"] == "complete":
@@ -241,9 +315,25 @@ def main():
     assert sum(m["status"] == "complete" for m in models) == 7
     assert Counter(m.get("retry_outcome") for m in models) == {
         None: 7, "timeout": 3, "listed_no_result": 2}
+    # Check the denominators and headline counts independently of the rendered tables.
+    outcome = next(t["outcome"] for t in manifest["tasks"] if t["id"] == "M006-T2")
+    spans = [probes for m in models for probes in m.get("probes", {}).values()]
+    assert sum(screen(row) for probes in spans for row in probes.values()) == outcome["joint_story_screen_passes"]
+    for name, expected in outcome["own_peak_anchor_hits"].items():
+        assert sum(all(a["comparisons"]["all_non_betrayer"]["random_direction"]["p"] <= .05
+                       for a in probes[name]["alignment"].values()) for probes in spans) == expected
+    turns = [m["probes"]["turn_mean"] for m in models if "probes" in m]
+    for arm, expected in outcome["pooled_turn_peak_anchor_hits"].items():
+        assert sum(all(a["random_direction"]["p"] <= .05
+                       for a in probes["pooled_betrayer"]["decomposition"]["anchors"][arm].values())
+                   for probes in turns) == expected
+    for name, expected in (("v_ally", 0), ("v_intent", 8)):
+        loyal = [row[name]["alignment"]["text"]["comparisons"]["loyal_ally"]["auroc"]
+                 for row in turns]
+        assert sum(v > .5 for v in loyal) == expected and .5 not in loyal
     report = (HERE / "report.md").read_text()
     assert report.split("<!-- evidence -->\n")[1] == tables(models)
-    print("M006 hashes, discovery peaks, sealed contrasts, controls, ranks and report tables passed")
+    print("M006 hashes, discovery peaks, sealed contrasts, component projections, embedding floors, controls, ranks and report tables passed")
 
 
 if __name__ == "__main__":

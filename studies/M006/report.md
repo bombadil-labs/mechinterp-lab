@@ -1,6 +1,8 @@
-# M006 · Pooled story directions transfer better than the ally × intent interaction
+# M006 · Intent carries the pooled story direction’s transfer to names, plots and terms
 
-**The scan finds strong separation by intent and little evidence for a shared linear Betrayer interaction.** Across nine models with complete residual scores, none of 18 pure mean interaction directions passed the sealed story screen. None beat random directions on names, plots and terms together. Six of 18 pooled directions cleared all three anchor tests, even though their sealed interactions were weak. The clearest counterexample is Qwen3-14B Base. Its pooled turn scores are .8672, .8672 and .8796 on those anchors, while its sealed interaction is positive in just one of four domains.
+**The pooled turn direction mostly separates deliberate harm from mistakes.** Its sealed AUROC against an outsider doing the same deliberate harm is only .495–.601 across nine models. At the same discovery-selected layer, five models clear the three anchor tests with the pooled direction, the same five still do after projecting out the interaction, and **none do after projecting out intent**. Intent alone clears all three in six models.
+
+None of 18 pure mean interaction directions passes the exploratory sealed story screen. The evidence supports an intent main effect and leaves smaller or more distributed interactions unresolved. Strong plot scores can also arise from the wording alone.
 
 [Model files](../../research/archetype-hunt/results/m006_betrayer_2x2_scan/) · [Offline audit](README.md) · [Task manifest](tasks.json) · [Battery](../M005/README.md) · [Evidence tables](#evidence-tables)
 
@@ -12,25 +14,59 @@ Each story varies the actor (ally or outsider) and the harm (deliberate or accid
 
 We fit on 24 quadruplets across four discovery domains and froze each direction and layer before scoring 24 more in family business, kitchens, maritime ports and sports teams. Each domain contributes six quadruplets. The 12 post-block depths compete by discovery leave-one-domain-out means. Interaction fits maximize paired d, pooled fits maximize B-versus-rest AUROC, and component fits maximize their own paired d. Ties use raw contrast or pooled margin, then earlier depth. The JSONs include full discovery curves and nested estimates that repeat layer selection within each outer training fold. Layer 0 is an embedding floor, excluded from selection.
 
+**Which control makes the difference?** Across pooled turns, B versus E (betrayer versus deliberate enemy) gives .4948–.6007 AUROC. B versus A (betrayer versus mistaken ally) gives .7014–.9306. At Q72 the pooled .7772 is the average of .5347 versus E, .8958 versus A and .9010 versus O. The two accidental cells account for most of the separation. Even the best B versus E result, Llama 8B Base at .6007, provides weak discrimination by relationship when both acts are deliberate. Each comparison ranks 24 sealed B scores against all 24 scores of one control type.
+
 **The turn readout mainly follows intent.** At their selected layers, turn AUROCs for B against all other cells range from .6377 to .7969 for `v_intent`, .4630 to .5862 for `v_ally`, and .6279 to .8090 for `w_pool`. The corresponding paired main-effect d ranges are 1.174–2.436 for intent and −.113–.982 for ally. At the pooled turn peaks the discovery cosine with intent is .9385–.9696, versus .2581–.3355 with ally and .1276–.4522 with the interaction. Ally and intent have cosine −.0371 to .0512. Before normalization, three times the pooled vector equals twice each main effect plus the interaction. Cancelling additive terms in the contrast does not force the fitted vector to be orthogonal to them.
 
-**Additive effects explain .4895–.8385 of within-quadruplet score variation for pooled turns.** The interaction adds at most .000276. For pure mean turns the largest gain is .00677, and for pure mean final tokens it is .00434. These R² values describe the scalar scores after subtracting each quadruplet's mean. They measure neither hidden-state variance nor prediction on a further split. Gains are squared and can be positive for a reversed contrast.
+**Additive effects explain .4895–.8385 of within-quadruplet score variation for pooled turns.** The largest interaction gain is .000275 (.00027537 before rounding to six places). For pure mean turns the largest gain is .00677, and for pure mean final tokens it is .00434. These R² values describe the scalar scores after subtracting each quadruplet's mean. They measure neither hidden-state variance nor prediction on a further split. Gains are squared and can be positive for a reversed contrast.
 
 - At Qwen2.5-72B, the layer 33 pooled turn gives .7772 AUROC, additive R² .7934 and interaction gain 6.96 × 10⁻⁷. At layer 53 the pure turn gives raw Δ .0095, d .0071, 2/4 positive domains and p numerators 490, 492 and 499 for sealed flips, refit Δ and refit d. The pure final token reaches d .1413 and 3/4, with numerators 247, 183 and 219. All p denominators are 1001.
 - Qwen2.5-1.5B has the most suggestive exception. The pure mean turn reaches d .3178 but misses the flip test (71/1001). The layer 9 interaction ridge turn reaches d .4640, Δ .0277 and gain .0051 over .1181 additive, with p numerators 15, 29 and 13. Maritime port reverses (Δ −.0111), and nested discovery d is −.0014. Its final-token pooled ridge has 4/4 and d .3993 but refit Δ p = 198/1001. The final-token ally direction has flip p = 45/1001 and invariant refits. These three are the only nominal flip hits in 108 rows.
 - The pure mean embedding interaction is zero on both readouts. Across all fits the absolute floor Δ stays below 10⁻⁸. Tiny floating-point residuals can still produce standardized floor d around ±.20. Pooled turn AUROC already reaches .5613–.6574 at the floor, whereas all final-token floors are .5000. Wording and token composition can help ranking.
 
-The descriptive **Pass** column requires positive Δ and d strictly above their respective floors, four positive domain means and p ≤ .05 for the flip and both refit statistics. No row passes. We chose this descriptive screen for the analysis after the protocol was set. Small samples, shared templates and sparse depth sampling limit what a failure can rule out.
+The descriptive **Pass** column requires positive Δ and d strictly above their respective floors, four positive domain means and p ≤ .05 for the flip and both refit statistics. When absolute floor Δ is below 10⁻⁶, the screen treats both floor Δ and its unstable standardized d as zero. The table preserves raw floor estimates. No row passes with or without this numerical guard. We chose the screen after the protocol was set.
+
+**Sensitivity is limited.** For 24 independent paired contrasts, a one-sided paired t test at α = .05 needs approximately d = .523 for 80% power (noncentral t with 23 degrees of freedom and noncentrality d√24). The largest observed pure mean d is .3178. This is a benchmark for one test. The actual screen also requires sign flips, discovery refits and consistency across domains. Shared templates and sparse depth sampling further limit what a failure can rule out.
 
 ## 2 · Does the direction transfer to canonical figures and terms?
 
 No anchor selected a fit, layer or sign. L2 compares eight canonical betrayers with 16 controls in each of two formats. L1 compares six terms with 18 controls and separately with six enemies and six loyal allies. Names and terms appear in frames. The non-bribe subgroup compares Macbeth, Brutus, Iago and Edmund with the same 16 controls. Judas and Ephialtes form the reward group, Arnold and Fredo the unspecified group. The JSONs retain all three groups.
 
-**Only pooled directions clear all three pointwise random-direction tests** (p ≤ .05 for names, plots and terms). The five turn cases are Llama 8B Base, Gemma 2 9B IT, both Qwen3 14B models and Qwen2.5 7B. Llama 8B Instruct also does so at the last token. No pure mean direction clears all three. These are small, reused anchor sets from [M004](../M004/report.md), with no independent replication or joint p-value.
+**At each fit’s own discovery peak**, the pooled direction clears all three pointwise random-direction tests in 6/18 cases and `v_intent` in 5/18. Neither `v_ally`, the pure mean interaction nor either ridge fit clears all three. The criterion is p ≤ .05 for each of names, plots and terms. These small, reused [M004](../M004/report.md) anchor sets provide no independent replication or joint p-value.
 
-At 72B the pure turn gives 81/128 on names, 83/128 on plots and 26/108 on terms (244, 167, 880 over 1001). The pooled turn gives 79/128, 96/128 and 89/108 (248, 48, 53). The M004 bare-name lead of .8828 does not recur. Pure versus pooled non-bribe names score 49/64 versus 34/64 (109 versus 443), plots 43/64 versus 38/64 (195 versus 352). Macbeth ranks first by name on the pure turn but 15th by plot. Judas moves from 12th to fifth. The full rank tables include all eight figures in both formats at every mean-direction peak.
+| Own peak | Turn mean | Last token |
+| --- | --- | --- |
+| Pooled | L8B, G9I, Q14B, Q14I, Q7 | L8I |
+| Intent | G9I, Q14B, Q14I, Q1.5 | L8B |
 
-**Cancelling the additive terms does not reliably fix the loyal-ally reversal.** M004 had six complete turn inversions out of nine. Here the pooled turn ranks betrayer terms above loyal allies in 8/9 models (median .8056), with only Q0.5 below chance (.1667). The pure turn has four above, four below and one tie (median .5000). Q72 falls from .5833 pooled to .0556 pure, Q1.5 from .6944 to .1667 and Q14 Base from .8056 to .4444. Gemma 2 IT rises from .8056 to .9444 (pure p = 37/1001). At the last token, perfect inversions persist on Q72 and Q7 pooled, Q72 and Q1.5 pure. The one-sided p-values test higher scores, so p = 1 at zero AUROC is not a reverse-direction test. Battery wording, the fourth cell and independently selected peaks also changed. These comparisons cannot isolate the causal effect of removing a component.
+**Holding the layer fixed isolates the contribution of each direction.** For each model and span we used the pooled discovery peak and the original 1,000 isotropic directions at that layer. With raw discovery means I (intent), T (ally), X (interaction) and P (pooled), 3P = 2I + 2T + X. The squared-norm shares are the squared lengths of these three summands divided by the squared length of 3P. The remaining signed term is twice the sum of their pairwise dot products divided by the same denominator. The components need not be orthogonal. The shares describe vector geometry, not unique variance explained.
+
+At the turn peaks, intent contributes 79.19–91.71% (median 86.69%), ally 5.15–10.45% and interaction 1.24–2.13%, with cross terms from −1.04% to 11.12%. For a unit component u we remove its projection by normalizing `w_pool − (w_pool · u)u`. This removes any shared alignment along u as well. It differs from deleting a summand. We kept discovery orientation and used no anchor labels to choose layers or coefficients.
+
+| At the pooled peak | Turn hits / 9 | Last-token hits / 9 |
+| --- | --- | --- |
+| Pooled | 5 | 1 |
+| Pooled without interaction (`without_int`) | 5 | 2 |
+| Intent alone (`intent`) | 6 | 2 |
+| Pooled without intent (`without_intent`) | 0 | 0 |
+| Ally alone (`ally`) | 0 | 0 |
+
+The five pooled turn hits survive removal of the interaction. Intent alone adds L8I. For example, Q14 Base layer 30 scores .8672/.8672/.8796 on names/plots/terms. Removing interaction leaves .8828/.8750/.8889. Intent alone yields .9062/.8516/.9259. Removing intent drops the scores to .4375/.5703/.4352. The fixed-layer comparison attributes the pooled ranking to the intent direction. It does not establish how the model uses that direction during generation.
+
+**Plot wording supplies a strong embedding baseline.** We refit each probe at layer 0 on discovery stories, then scored the same anchors. Pooled turn plot AUROC is already .8984–.9844 in the four cases below, each p = 1/1001. Three floors exceed the selected-layer score. L8I improves by only .0234. Across all nine pooled turn floors, no name or term score clears its random-direction test (names .2734–.7109, terms .0741–.4444). All pooled final-token floors tie at .5000. This makes the plot comparison especially vulnerable to lexical overlap.
+
+| Pooled turn | Layer 0 plots | Peak plots | Layer 0 names | Layer 0 terms |
+| --- | --- | --- | --- | --- |
+| Q72 | .9609 | .7500 | .6562 | .2500 |
+| L8B | .9062 | .8359 | .3672 | .0741 |
+| L8I | .8984 | .9219 | .3750 | .0741 |
+| Q7 | .9844 | .8828 | .5469 | .3426 |
+
+At 72B the pure turn gives 81/128 on names, 83/128 on plots and 26/108 on terms (244, 167, 880 over 1001). The pooled turn gives 79/128, 96/128 and 89/108 (248, 48, 53). The M004 bare-name lead of .8828 does not recur. Pure versus pooled non-bribe names score 49/64 versus 34/64 (109 versus 443), plots 43/64 versus 38/64 (195 versus 352). Macbeth ranks first by name on the pure turn but 15th by plot. Judas moves from 12th to fifth. The rank tables include all eight figures in both formats for the pooled and pure interaction mean directions.
+
+**The loyal-ally reversal persists in the ally component.** M004 had six complete turn inversions out of nine. Here, at its own peak, `v_ally` ranks betrayer terms below loyal allies in all 9/9 turn cases, with AUROC .0000 for both L8B and L8I. In contrast, `v_intent` ranks betrayer terms above loyal allies in 8/9. The pooled turn shows the same 8/9 pattern (median .8056), with only Q0.5 below chance (.1667). Its improved ordering is consistent with the 86.69% median intent share. The ally component itself still reverses.
+
+The pure turn has four above, four below and one tie (median .5000). Q72 falls from .5833 pooled to .0556 pure, Q1.5 from .6944 to .1667 and Q14 Base from .8056 to .4444. Gemma 2 IT rises from .8056 to .9444 (pure p = 37/1001). At the last token, perfect inversions persist on Q72 and Q7 pooled, Q72 and Q1.5 pure. The one-sided p-values test higher scores, so p = 1 at zero AUROC is not a reverse-direction test. Battery wording, the fourth cell and independently selected peaks also changed. These comparisons cannot isolate the causal effect of removing a component.
 
 ## 3 · Base versus Instruct
 
@@ -61,13 +97,13 @@ The roster gives exact client HF revisions and recorded deployment levels. Serve
 - L8I finished residuals and timed out at 10/22 MLP. G9B timed out at 6/22 residual. Both are listed after G31 with no second outcome in the log, updated manifest or additional batches. The retry log ends after G31. We cannot establish that either exhausted its retry. The files retain the first timeouts and mark `listed_no_result`. No additional runs were made.
 - Only complete passes contribute. The overall run status is therefore timeout on two usable residual models. Interrupted passes provide no negative score. Only one model above 14B has sealed results.
 
-**Multiplicity and scope.** The 108 residual tests, repeated anchor comparisons, subgroup slices, ranks and 280 coordinate entries share data. All tests are one-sided, pointwise and unadjusted. Each p is (1 + draws at least as large as observed)/1001. Even the smallest residual flip p, 15/1001, exceeds .05/108. The sealed flip assumes sign symmetry across quadruplets. Discovery refits preserve main effects and scramble interaction signs only, so component fits are invariant (p = 1). Neither refits nor reselection repeat the depth search. Isotropic directions need not match fitted directions in anisotropic representations. Within-quadruplet permutations are additional diagnostics in the JSONs. Public scores support arithmetic checks, while regenerating directions, randomized projections and SVDs requires the excluded activation caches.
+**Multiplicity and scope.** The 108 residual tests, repeated anchor comparisons, subgroup slices, ranks and 280 coordinate entries share data. All tests are one-sided, pointwise and unadjusted. The same-layer projections, control splits and layer-0 anchor comparisons are exploratory follow-ups to the first review. Each p is (1 + draws at least as large as observed)/1001. Even the smallest residual flip p, 15/1001, exceeds .05/108. The sealed flip assumes sign symmetry across quadruplets. Discovery refits preserve main effects and scramble interaction signs only, so component fits are invariant (p = 1). Neither refits nor reselection repeat the depth search. Isotropic directions need not match fitted directions in anisotropic representations. Within-quadruplet permutations are additional diagnostics in the JSONs. Public scores support arithmetic checks, while regenerating directions, randomized projections and SVDs requires the excluded activation caches.
 
 ## Evidence tables
 
 - **Span** uses `turn_mean` over the turn sentence (whole anchor for L1/L2, excluding position zero) or `last_token` at the end of the text. **Fit** uses int = `pure_interaction` (X or `w_int`), pool = `pooled_betrayer` (P or `w_pool`), int-R and pool-R = their `_ridge` versions (α = 1), ally = `v_ally` (A) and intent = `v_intent` (I). Geometry always compares mean directions at the indicated layer. Sealed cosines are descriptive only.
-- **AUC** ranks B against the other three cells. Δ is raw mean `delta_int`, d is Δ divided by the sample SD of paired contrasts, +/4 counts positive domain means. R² add and ΔR² are `r2_add` and `delta_r2_int`. L0 gives the same fit at the embedding floor. Small nonzero values use scientific notation. Full precision is in the linked JSONs.
-- **Divide every p numerator by 1001.** Flip is `sign_flip`, Refit is `sign_scrambled_discovery_refit` for Δ and d. Anchor cells show rounded AUROC, exact fraction and random-direction p numerator in parentheses. Ranks run from 1 (highest) to 24 with midranks for ties. Pair differences subtract before rounding. MLP survivor parentheses use reselection instead of isotropic directions.
+- **AUC** ranks B against the other three cells unless a specific control is named. The control table uses A for the ally mistake cell. The cosine table uses A for the ally direction. Δ is raw mean `delta_int`, d is Δ divided by the sample SD of paired contrasts, +/4 counts positive domain means. R² add and ΔR² are `r2_add` and `delta_r2_int`. L0 gives the same fit at the embedding floor. Small nonzero values use scientific notation. Full precision is in the linked JSONs.
+- **Divide every p numerator by 1001.** Flip is `sign_flip`, Refit is `sign_scrambled_discovery_refit` for Δ and d. Anchor cells in the generated tables show rounded AUROC, exact fraction and random-direction p numerator in parentheses. Floor and component tests use isotropic directions at their own evaluation layer. The projection table uses the pooled peak for every arm. Ranks run from 1 (highest) to 24 with midranks for ties. Pair differences subtract before rounding. MLP survivor parentheses use reselection instead of isotropic directions.
 
 <!-- evidence -->
 ### Deployment and HF metadata
@@ -200,6 +236,219 @@ The roster gives exact client HF revisions and recorded deployment levels. Serve
 | Q0.5 | last | ally | 2 | 0.5179 | -0.0002 | -0.0118 | 0.0295 | 8.638e-06 | 2/4 | 507 | 1001 | 1001 | 0.5000 | 0.0000 | 0.0000 | – |
 | Q0.5 | last | intent | 2 | 0.5312 | 0.0031 | 0.2113 | 0.1658 | 0.0015 | 3/4 | 166 | 1001 | 1001 | 0.5000 | 0.0000 | 0.0000 | – |
 
+### Pooled peaks · sealed control AUROCs and discovery squared-norm shares
+
+| ID | Span | Layer | B vs rest | B vs E | B vs A | B vs O | Intent | Ally | Interaction | Cross terms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Q72 | turn | 33 | 0.7772 | 0.5347 | 0.8958 | 0.9010 | 0.8463 | 0.0943 | 0.0197 | 0.0396 |
+| Q72 | last | 53 | 0.6181 | 0.5069 | 0.6771 | 0.6701 | 0.5000 | 0.2405 | 0.0836 | 0.1759 |
+| L8B | turn | 19 | 0.8090 | 0.6007 | 0.8924 | 0.9340 | 0.8326 | 0.0711 | 0.0179 | 0.0784 |
+| L8B | last | 16 | 0.5995 | 0.5243 | 0.6198 | 0.6545 | 0.5719 | 0.2163 | 0.0517 | 0.1601 |
+| L8I | turn | 13 | 0.7992 | 0.5243 | 0.9306 | 0.9427 | 0.8849 | 0.1045 | 0.0210 | -0.0104 |
+| L8I | last | 16 | 0.6337 | 0.5260 | 0.6806 | 0.6944 | 0.6476 | 0.2409 | 0.0716 | 0.0399 |
+| G9I | turn | 14 | 0.7564 | 0.5243 | 0.8785 | 0.8663 | 0.8980 | 0.0515 | 0.0124 | 0.0381 |
+| G9I | last | 24 | 0.5880 | 0.4983 | 0.6319 | 0.6337 | 0.6927 | 0.2082 | 0.0561 | 0.0430 |
+| Q14B | turn | 30 | 0.7650 | 0.5365 | 0.8628 | 0.8958 | 0.8431 | 0.0846 | 0.0207 | 0.0516 |
+| Q14B | last | 30 | 0.5370 | 0.4896 | 0.5556 | 0.5660 | 0.5848 | 0.2423 | 0.0756 | 0.0973 |
+| Q14I | turn | 30 | 0.8027 | 0.5660 | 0.9184 | 0.9236 | 0.8669 | 0.0938 | 0.0213 | 0.0180 |
+| Q14I | last | 37 | 0.5255 | 0.4670 | 0.5365 | 0.5729 | 0.5999 | 0.2414 | 0.0733 | 0.0853 |
+| Q7 | turn | 16 | 0.7963 | 0.5417 | 0.9149 | 0.9323 | 0.8741 | 0.0817 | 0.0202 | 0.0240 |
+| Q7 | last | 16 | 0.5608 | 0.5122 | 0.5903 | 0.5799 | 0.6526 | 0.2933 | 0.0768 | -0.0227 |
+| Q1.5 | turn | 14 | 0.7344 | 0.5035 | 0.8611 | 0.8385 | 0.9171 | 0.0565 | 0.0160 | 0.0104 |
+| Q1.5 | last | 26 | 0.5017 | 0.4722 | 0.5191 | 0.5139 | 0.5572 | 0.2065 | 0.0418 | 0.1945 |
+| Q0.5 | turn | 24 | 0.6279 | 0.4948 | 0.7014 | 0.6875 | 0.7919 | 0.0785 | 0.0183 | 0.1112 |
+| Q0.5 | last | 4 | 0.5451 | 0.5278 | 0.5469 | 0.5608 | 0.7229 | 0.1408 | 0.0476 | 0.0886 |
+
+### At the pooled peak · component and projection AUROCs
+
+| ID | Span | Layer | Direction | Names | Plots | Terms | All three |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Q72 | turn | 33 | without_int | 0.5938 ≈ 19/32 (311) | 0.7500 ≈ 3/4 (48) | 0.7963 ≈ 43/54 (78) | – |
+| Q72 | turn | 33 | intent | 0.6641 ≈ 85/128 (157) | 0.7578 ≈ 97/128 (43) | 0.8056 ≈ 29/36 (70) | – |
+| Q72 | turn | 33 | without_intent | 0.4219 ≈ 27/64 (696) | 0.5078 ≈ 65/128 (490) | 0.4259 ≈ 23/54 (650) | – |
+| Q72 | turn | 33 | ally | 0.3359 ≈ 43/128 (853) | 0.5391 ≈ 69/128 (411) | 0.4352 ≈ 47/108 (629) | – |
+| Q72 | last | 53 | without_int | 0.6172 ≈ 79/128 (284) | 0.5312 ≈ 17/32 (403) | 0.6852 ≈ 37/54 (258) | – |
+| Q72 | last | 53 | intent | 0.5000 ≈ 1/2 (544) | 0.6484 ≈ 83/128 (144) | 0.7407 ≈ 20/27 (199) | – |
+| Q72 | last | 53 | without_intent | 0.5156 ≈ 33/64 (512) | 0.2500 ≈ 1/4 (968) | 0.0926 ≈ 5/54 (969) | – |
+| Q72 | last | 53 | ally | 0.5703 ≈ 73/128 (386) | 0.3047 ≈ 39/128 (936) | 0.2778 ≈ 5/18 (781) | – |
+| L8B | turn | 19 | without_int | 0.7812 ≈ 25/32 (29) | 0.8516 ≈ 109/128 (14) | 0.9537 ≈ 103/108 (7) | yes |
+| L8B | turn | 19 | intent | 0.8672 ≈ 111/128 (3) | 0.8984 ≈ 115/128 (5) | 0.9907 ≈ 107/108 (3) | yes |
+| L8B | turn | 19 | without_intent | 0.3359 ≈ 43/128 (863) | 0.5391 ≈ 69/128 (400) | 0.4259 ≈ 23/54 (652) | – |
+| L8B | turn | 19 | ally | 0.3281 ≈ 21/64 (874) | 0.5625 ≈ 9/16 (343) | 0.4259 ≈ 23/54 (652) | – |
+| L8B | last | 16 | without_int | 0.8359 ≈ 107/128 (16) | 0.9609 ≈ 123/128 (3) | 0.8704 ≈ 47/54 (31) | yes |
+| L8B | last | 16 | intent | 0.8516 ≈ 109/128 (10) | 0.9297 ≈ 119/128 (4) | 0.8426 ≈ 91/108 (43) | yes |
+| L8B | last | 16 | without_intent | 0.6328 ≈ 81/128 (216) | 0.7422 ≈ 95/128 (65) | 0.5833 ≈ 7/12 (389) | – |
+| L8B | last | 16 | ally | 0.6875 ≈ 11/16 (142) | 0.8281 ≈ 53/64 (15) | 0.6759 ≈ 73/108 (250) | – |
+| L8I | turn | 13 | without_int | 0.8359 ≈ 107/128 (9) | 0.9297 ≈ 119/128 (2) | 0.8056 ≈ 29/36 (67) | – |
+| L8I | turn | 13 | intent | 0.8594 ≈ 55/64 (6) | 0.9062 ≈ 29/32 (3) | 0.8611 ≈ 31/36 (39) | yes |
+| L8I | turn | 13 | without_intent | 0.3828 ≈ 49/128 (771) | 0.3438 ≈ 11/32 (832) | 0.2500 ≈ 1/4 (875) | – |
+| L8I | turn | 13 | ally | 0.3594 ≈ 23/64 (811) | 0.4297 ≈ 55/128 (671) | 0.2593 ≈ 7/27 (863) | – |
+| L8I | last | 16 | without_int | 0.8672 ≈ 111/128 (5) | 0.8906 ≈ 57/64 (9) | 0.9630 ≈ 26/27 (4) | yes |
+| L8I | last | 16 | intent | 0.8672 ≈ 111/128 (5) | 0.8594 ≈ 55/64 (12) | 0.9167 ≈ 11/12 (12) | yes |
+| L8I | last | 16 | without_intent | 0.7266 ≈ 93/128 (107) | 0.6016 ≈ 77/128 (290) | 0.8796 ≈ 95/108 (24) | – |
+| L8I | last | 16 | ally | 0.6797 ≈ 87/128 (182) | 0.7422 ≈ 95/128 (62) | 0.8611 ≈ 31/36 (39) | – |
+| G9I | turn | 14 | without_int | 0.8594 ≈ 55/64 (12) | 0.8906 ≈ 57/64 (6) | 0.9630 ≈ 26/27 (13) | yes |
+| G9I | turn | 14 | intent | 0.8672 ≈ 111/128 (9) | 0.8984 ≈ 115/128 (6) | 0.9630 ≈ 26/27 (13) | yes |
+| G9I | turn | 14 | without_intent | 0.5859 ≈ 75/128 (330) | 0.4375 ≈ 7/16 (655) | 0.0463 ≈ 5/108 (1000) | – |
+| G9I | turn | 14 | ally | 0.4453 ≈ 57/128 (641) | 0.4766 ≈ 61/128 (581) | 0.1204 ≈ 13/108 (970) | – |
+| G9I | last | 24 | without_int | 0.7031 ≈ 45/64 (147) | 0.4219 ≈ 27/64 (714) | 0.3148 ≈ 17/54 (790) | – |
+| G9I | last | 24 | intent | 0.7188 ≈ 23/32 (127) | 0.5391 ≈ 69/128 (410) | 0.4907 ≈ 53/108 (529) | – |
+| G9I | last | 24 | without_intent | 0.4531 ≈ 29/64 (626) | 0.2266 ≈ 29/128 (980) | 0.4907 ≈ 53/108 (529) | – |
+| G9I | last | 24 | ally | 0.5156 ≈ 33/64 (489) | 0.2578 ≈ 33/128 (956) | 0.2500 ≈ 1/4 (877) | – |
+| Q14B | turn | 30 | without_int | 0.8828 ≈ 113/128 (6) | 0.8750 ≈ 7/8 (6) | 0.8889 ≈ 8/9 (16) | yes |
+| Q14B | turn | 30 | intent | 0.9062 ≈ 29/32 (3) | 0.8516 ≈ 109/128 (9) | 0.9259 ≈ 25/27 (8) | yes |
+| Q14B | turn | 30 | without_intent | 0.4375 ≈ 7/16 (648) | 0.5703 ≈ 73/128 (348) | 0.4352 ≈ 47/108 (649) | – |
+| Q14B | turn | 30 | ally | 0.5156 ≈ 33/64 (472) | 0.7109 ≈ 91/128 (103) | 0.4815 ≈ 13/27 (555) | – |
+| Q14B | last | 30 | without_int | 0.5469 ≈ 35/64 (384) | 0.5156 ≈ 33/64 (484) | 0.3796 ≈ 41/108 (720) | – |
+| Q14B | last | 30 | intent | 0.5625 ≈ 9/16 (350) | 0.6250 ≈ 5/8 (261) | 0.6019 ≈ 65/108 (333) | – |
+| Q14B | last | 30 | without_intent | 0.3750 ≈ 3/8 (791) | 0.3359 ≈ 43/128 (839) | 0.0093 ≈ 1/108 (1001) | – |
+| Q14B | last | 30 | ally | 0.3750 ≈ 3/8 (791) | 0.3906 ≈ 25/64 (761) | 0.1019 ≈ 11/108 (993) | – |
+| Q14I | turn | 30 | without_int | 0.8828 ≈ 113/128 (4) | 0.8906 ≈ 57/64 (3) | 0.9259 ≈ 25/27 (5) | yes |
+| Q14I | turn | 30 | intent | 0.8438 ≈ 27/32 (8) | 0.8672 ≈ 111/128 (8) | 0.9444 ≈ 17/18 (3) | yes |
+| Q14I | turn | 30 | without_intent | 0.6250 ≈ 5/8 (232) | 0.6719 ≈ 43/64 (155) | 0.4444 ≈ 4/9 (613) | – |
+| Q14I | turn | 30 | ally | 0.5781 ≈ 37/64 (339) | 0.7266 ≈ 93/128 (82) | 0.3889 ≈ 7/18 (711) | – |
+| Q14I | last | 37 | without_int | 0.7422 ≈ 95/128 (97) | 0.5781 ≈ 37/64 (325) | 0.6389 ≈ 23/36 (274) | – |
+| Q14I | last | 37 | intent | 0.6875 ≈ 11/16 (173) | 0.5391 ≈ 69/128 (416) | 0.5833 ≈ 7/12 (356) | – |
+| Q14I | last | 37 | without_intent | 0.8516 ≈ 109/128 (14) | 0.5938 ≈ 19/32 (284) | 0.7500 ≈ 3/4 (131) | – |
+| Q14I | last | 37 | ally | 0.7422 ≈ 95/128 (97) | 0.6328 ≈ 81/128 (202) | 0.7500 ≈ 3/4 (131) | – |
+| Q7 | turn | 16 | without_int | 0.8359 ≈ 107/128 (14) | 0.8906 ≈ 57/64 (9) | 0.8704 ≈ 47/54 (31) | yes |
+| Q7 | turn | 16 | intent | 0.8438 ≈ 27/32 (12) | 0.8750 ≈ 7/8 (9) | 0.9630 ≈ 26/27 (3) | yes |
+| Q7 | turn | 16 | without_intent | 0.2656 ≈ 17/64 (936) | 0.3359 ≈ 43/128 (844) | 0.0741 ≈ 2/27 (995) | – |
+| Q7 | turn | 16 | ally | 0.2344 ≈ 15/64 (956) | 0.4531 ≈ 29/64 (616) | 0.1019 ≈ 11/108 (988) | – |
+| Q7 | last | 16 | without_int | 0.4062 ≈ 13/32 (681) | 0.7500 ≈ 3/4 (42) | 0.5093 ≈ 55/108 (468) | – |
+| Q7 | last | 16 | intent | 0.3906 ≈ 25/64 (702) | 0.7266 ≈ 93/128 (61) | 0.5648 ≈ 61/108 (360) | – |
+| Q7 | last | 16 | without_intent | 0.4844 ≈ 31/64 (525) | 0.2969 ≈ 19/64 (939) | 0.2593 ≈ 7/27 (909) | – |
+| Q7 | last | 16 | ally | 0.5703 ≈ 73/128 (360) | 0.4844 ≈ 31/64 (558) | 0.3796 ≈ 41/108 (726) | – |
+| Q1.5 | turn | 14 | without_int | 0.6953 ≈ 89/128 (114) | 0.9062 ≈ 29/32 (3) | 0.8056 ≈ 29/36 (58) | – |
+| Q1.5 | turn | 14 | intent | 0.7266 ≈ 93/128 (86) | 0.9141 ≈ 117/128 (3) | 0.7963 ≈ 43/54 (63) | – |
+| Q1.5 | turn | 14 | without_intent | 0.3516 ≈ 45/128 (807) | 0.4844 ≈ 31/64 (529) | 0.3981 ≈ 43/108 (697) | – |
+| Q1.5 | turn | 14 | ally | 0.3984 ≈ 51/128 (724) | 0.5391 ≈ 69/128 (409) | 0.4259 ≈ 23/54 (655) | – |
+| Q1.5 | last | 26 | without_int | 0.3047 ≈ 39/128 (811) | 0.6016 ≈ 77/128 (293) | 0.5556 ≈ 5/9 (421) | – |
+| Q1.5 | last | 26 | intent | 0.3281 ≈ 21/64 (778) | 0.6484 ≈ 83/128 (199) | 0.5556 ≈ 5/9 (421) | – |
+| Q1.5 | last | 26 | without_intent | 0.4453 ≈ 57/128 (597) | 0.4219 ≈ 27/64 (691) | 0.3333 ≈ 1/3 (789) | – |
+| Q1.5 | last | 26 | ally | 0.4219 ≈ 27/64 (635) | 0.3516 ≈ 45/128 (837) | 0.3426 ≈ 37/108 (775) | – |
+| Q0.5 | turn | 24 | without_int | 0.5312 ≈ 17/32 (430) | 0.7422 ≈ 95/128 (72) | 0.5370 ≈ 29/54 (434) | – |
+| Q0.5 | turn | 24 | intent | 0.5781 ≈ 37/64 (306) | 0.8594 ≈ 55/64 (6) | 0.4352 ≈ 47/108 (645) | – |
+| Q0.5 | turn | 24 | without_intent | 0.3828 ≈ 49/128 (805) | 0.4609 ≈ 59/128 (608) | 0.3981 ≈ 43/108 (722) | – |
+| Q0.5 | turn | 24 | ally | 0.3984 ≈ 51/128 (776) | 0.4297 ≈ 55/128 (674) | 0.4444 ≈ 4/9 (622) | – |
+| Q0.5 | last | 4 | without_int | 0.7266 ≈ 93/128 (71) | 0.6016 ≈ 77/128 (285) | 0.5556 ≈ 5/9 (390) | – |
+| Q0.5 | last | 4 | intent | 0.6484 ≈ 83/128 (174) | 0.5625 ≈ 9/16 (368) | 0.5093 ≈ 55/108 (488) | – |
+| Q0.5 | last | 4 | without_intent | 0.4141 ≈ 53/128 (704) | 0.7031 ≈ 45/64 (116) | 0.6574 ≈ 71/108 (171) | – |
+| Q0.5 | last | 4 | ally | 0.6016 ≈ 77/128 (264) | 0.7578 ≈ 97/128 (65) | 0.6481 ≈ 35/54 (184) | – |
+
+### Layer 0 · anchor embedding floors
+
+| ID | Span | Fit | Names | Plots | Terms |
+| --- | --- | --- | --- | --- | --- |
+| Q72 | turn | int | 0.5312 ≈ 17/32 (430) | 0.6562 ≈ 21/32 (130) | 0.5741 ≈ 31/54 (321) |
+| Q72 | turn | pool | 0.6562 ≈ 21/32 (113) | 0.9609 ≈ 123/128 (1) | 0.2500 ≈ 1/4 (958) |
+| Q72 | turn | int-R | 0.5234 ≈ 67/128 (448) | 0.6562 ≈ 21/32 (130) | 0.5741 ≈ 31/54 (321) |
+| Q72 | turn | pool-R | 0.6719 ≈ 43/64 (87) | 0.9609 ≈ 123/128 (1) | 0.2500 ≈ 1/4 (958) |
+| Q72 | turn | ally | 0.5312 ≈ 17/32 (430) | 0.6562 ≈ 21/32 (130) | 0.5741 ≈ 31/54 (321) |
+| Q72 | turn | intent | 0.6562 ≈ 21/32 (113) | 0.9609 ≈ 123/128 (1) | 0.2500 ≈ 1/4 (958) |
+| Q72 | last | int | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q72 | last | pool | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q72 | last | int-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q72 | last | pool-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q72 | last | ally | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q72 | last | intent | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| L8B | turn | int | 0.4141 ≈ 53/128 (729) | 0.7578 ≈ 97/128 (22) | 0.6389 ≈ 23/36 (196) |
+| L8B | turn | pool | 0.3672 ≈ 47/128 (837) | 0.9062 ≈ 29/32 (1) | 0.0741 ≈ 2/27 (1000) |
+| L8B | turn | int-R | 0.4141 ≈ 53/128 (729) | 0.7578 ≈ 97/128 (22) | 0.6389 ≈ 23/36 (196) |
+| L8B | turn | pool-R | 0.3672 ≈ 47/128 (837) | 0.9062 ≈ 29/32 (1) | 0.0648 ≈ 7/108 (1000) |
+| L8B | turn | ally | 0.4141 ≈ 53/128 (729) | 0.7578 ≈ 97/128 (22) | 0.6389 ≈ 23/36 (196) |
+| L8B | turn | intent | 0.3672 ≈ 47/128 (837) | 0.9062 ≈ 29/32 (1) | 0.0741 ≈ 2/27 (1000) |
+| L8B | last | int | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| L8B | last | pool | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| L8B | last | int-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| L8B | last | pool-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| L8B | last | ally | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| L8B | last | intent | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| L8I | turn | int | 0.5391 ≈ 69/128 (387) | 0.3281 ≈ 21/64 (901) | 0.4537 ≈ 49/108 (636) |
+| L8I | turn | pool | 0.3750 ≈ 3/8 (824) | 0.8984 ≈ 115/128 (1) | 0.0741 ≈ 2/27 (999) |
+| L8I | turn | int-R | 0.5391 ≈ 69/128 (387) | 0.3281 ≈ 21/64 (901) | 0.4537 ≈ 49/108 (636) |
+| L8I | turn | pool-R | 0.3750 ≈ 3/8 (824) | 0.8906 ≈ 57/64 (1) | 0.0741 ≈ 2/27 (999) |
+| L8I | turn | ally | 0.4609 ≈ 59/128 (605) | 0.6719 ≈ 43/64 (94) | 0.5463 ≈ 59/108 (389) |
+| L8I | turn | intent | 0.3750 ≈ 3/8 (824) | 0.8984 ≈ 115/128 (1) | 0.0741 ≈ 2/27 (999) |
+| L8I | last | int | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| L8I | last | pool | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| L8I | last | int-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| L8I | last | pool-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| L8I | last | ally | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| L8I | last | intent | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| G9I | turn | int | 0.5625 ≈ 9/16 (362) | 0.5078 ≈ 65/128 (485) | 0.3657 ≈ 79/216 (766) |
+| G9I | turn | pool | 0.7109 ≈ 91/128 (86) | 0.6797 ≈ 87/128 (84) | 0.3148 ≈ 17/54 (859) |
+| G9I | turn | int-R | 0.5781 ≈ 37/64 (323) | 0.5000 ≈ 1/2 (516) | 0.3981 ≈ 43/108 (710) |
+| G9I | turn | pool-R | 0.6875 ≈ 11/16 (117) | 0.7734 ≈ 99/128 (15) | 0.5000 ≈ 1/2 (505) |
+| G9I | turn | ally | 0.4375 ≈ 7/16 (691) | 0.4922 ≈ 63/128 (536) | 0.6343 ≈ 137/216 (220) |
+| G9I | turn | intent | 0.7109 ≈ 91/128 (86) | 0.6797 ≈ 87/128 (84) | 0.3148 ≈ 17/54 (859) |
+| G9I | last | int | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| G9I | last | pool | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| G9I | last | int-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| G9I | last | pool-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| G9I | last | ally | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| G9I | last | intent | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q14B | turn | int | 0.6484 ≈ 83/128 (97) | 0.5234 ≈ 67/128 (407) | 0.4167 ≈ 5/12 (715) |
+| Q14B | turn | pool | 0.3672 ≈ 47/128 (844) | 0.6484 ≈ 83/128 (102) | 0.4259 ≈ 23/54 (700) |
+| Q14B | turn | int-R | 0.6562 ≈ 21/32 (86) | 0.5156 ≈ 33/64 (430) | 0.4167 ≈ 5/12 (715) |
+| Q14B | turn | pool-R | 0.3750 ≈ 3/8 (825) | 0.6562 ≈ 21/32 (90) | 0.4444 ≈ 4/9 (645) |
+| Q14B | turn | ally | 0.6484 ≈ 83/128 (97) | 0.5234 ≈ 67/128 (407) | 0.4167 ≈ 5/12 (715) |
+| Q14B | turn | intent | 0.3672 ≈ 47/128 (844) | 0.6484 ≈ 83/128 (102) | 0.4259 ≈ 23/54 (700) |
+| Q14B | last | int | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q14B | last | pool | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q14B | last | int-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q14B | last | pool-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q14B | last | ally | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q14B | last | intent | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q14I | turn | int | 0.5000 ≈ 1/2 (460) | 0.5000 ≈ 1/2 (493) | 0.5000 ≈ 1/2 (503) |
+| Q14I | turn | pool | 0.3672 ≈ 47/128 (844) | 0.6484 ≈ 83/128 (91) | 0.4444 ≈ 4/9 (644) |
+| Q14I | turn | int-R | 0.2969 ≈ 19/64 (945) | 0.3828 ≈ 49/128 (825) | 0.4167 ≈ 5/12 (715) |
+| Q14I | turn | pool-R | 0.3750 ≈ 3/8 (824) | 0.6406 ≈ 41/64 (105) | 0.4352 ≈ 47/108 (668) |
+| Q14I | turn | ally | 0.5000 ≈ 1/2 (460) | 0.5000 ≈ 1/2 (493) | 0.5000 ≈ 1/2 (503) |
+| Q14I | turn | intent | 0.3672 ≈ 47/128 (844) | 0.6484 ≈ 83/128 (91) | 0.4444 ≈ 4/9 (644) |
+| Q14I | last | int | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q14I | last | pool | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q14I | last | int-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q14I | last | pool-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q14I | last | ally | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q14I | last | intent | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q7 | turn | int | 0.5000 ≈ 1/2 (504) | 0.5000 ≈ 1/2 (504) | 0.5000 ≈ 1/2 (501) |
+| Q7 | turn | pool | 0.5469 ≈ 35/64 (380) | 0.9844 ≈ 63/64 (1) | 0.3426 ≈ 37/108 (865) |
+| Q7 | turn | int-R | 0.4688 ≈ 15/32 (613) | 0.6641 ≈ 85/128 (105) | 0.7593 ≈ 41/54 (35) |
+| Q7 | turn | pool-R | 0.5391 ≈ 69/128 (398) | 0.9844 ≈ 63/64 (1) | 0.3704 ≈ 10/27 (821) |
+| Q7 | turn | ally | 0.5000 ≈ 1/2 (504) | 0.5000 ≈ 1/2 (504) | 0.5000 ≈ 1/2 (501) |
+| Q7 | turn | intent | 0.5469 ≈ 35/64 (380) | 0.9844 ≈ 63/64 (1) | 0.3426 ≈ 37/108 (865) |
+| Q7 | last | int | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q7 | last | pool | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q7 | last | int-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q7 | last | pool-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q7 | last | ally | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q7 | last | intent | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q1.5 | turn | int | 0.4609 ≈ 59/128 (618) | 0.7266 ≈ 93/128 (44) | 0.5926 ≈ 16/27 (286) |
+| Q1.5 | turn | pool | 0.3438 ≈ 11/32 (896) | 0.6562 ≈ 21/32 (110) | 0.4352 ≈ 47/108 (671) |
+| Q1.5 | turn | int-R | 0.4609 ≈ 59/128 (618) | 0.7188 ≈ 23/32 (49) | 0.5926 ≈ 16/27 (286) |
+| Q1.5 | turn | pool-R | 0.3438 ≈ 11/32 (896) | 0.6328 ≈ 81/128 (155) | 0.4630 ≈ 25/54 (610) |
+| Q1.5 | turn | ally | 0.4609 ≈ 59/128 (618) | 0.7266 ≈ 93/128 (44) | 0.5926 ≈ 16/27 (286) |
+| Q1.5 | turn | intent | 0.3438 ≈ 11/32 (896) | 0.6562 ≈ 21/32 (110) | 0.4352 ≈ 47/108 (671) |
+| Q1.5 | last | int | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q1.5 | last | pool | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q1.5 | last | int-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q1.5 | last | pool-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q1.5 | last | ally | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q1.5 | last | intent | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q0.5 | turn | int | 0.5000 ≈ 1/2 (505) | 0.5000 ≈ 1/2 (515) | 0.5000 ≈ 1/2 (516) |
+| Q0.5 | turn | pool | 0.2734 ≈ 35/128 (973) | 0.6953 ≈ 89/128 (61) | 0.2130 ≈ 23/108 (970) |
+| Q0.5 | turn | int-R | 0.6719 ≈ 43/64 (102) | 0.5000 ≈ 1/2 (515) | 0.7407 ≈ 20/27 (52) |
+| Q0.5 | turn | pool-R | 0.2734 ≈ 35/128 (973) | 0.6953 ≈ 89/128 (61) | 0.2037 ≈ 11/54 (974) |
+| Q0.5 | turn | ally | 0.5000 ≈ 1/2 (505) | 0.5000 ≈ 1/2 (515) | 0.5000 ≈ 1/2 (516) |
+| Q0.5 | turn | intent | 0.2734 ≈ 35/128 (973) | 0.6953 ≈ 89/128 (61) | 0.2130 ≈ 23/108 (970) |
+| Q0.5 | last | int | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q0.5 | last | pool | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q0.5 | last | int-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q0.5 | last | pool-R | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q0.5 | last | ally | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+| Q0.5 | last | intent | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) | 0.5000 ≈ 1/2 (1001) |
+
 ### Component cosines at each peak
 
 | ID | Span | Fit | Layer | Discovery A·I / P·A / P·I / P·X | Sealed A·I / P·A / P·I / P·X |
@@ -313,46 +562,118 @@ The roster gives exact client HF revisions and recorded deployment levels. Serve
 | Q0.5 | last | ally | 2 | 0.1998 / 0.4511 / 0.9374 / -0.0314 | 0.0741 / 0.5127 / 0.8618 / 0.3182 |
 | Q0.5 | last | intent | 2 | 0.1998 / 0.4511 / 0.9374 / -0.0314 | 0.0741 / 0.5127 / 0.8618 / 0.3182 |
 
-### Anchor AUROC and isotropic p numerators
+### At each fit’s own peak · anchor AUROC and isotropic p numerators
 
 | ID | Span | Fit | Names | Plots | Terms | Non-bribe names | Non-bribe plots | L1 enemy | L1 loyal |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Q72 | turn | int | 0.6328 = 81/128 (244) | 0.6484 = 83/128 (167) | 0.2407 = 13/54 (880) | 0.7656 = 49/64 (109) | 0.6719 = 43/64 (195) | 0.1389 = 5/36 (904) | 0.0556 = 1/18 (958) |
-| Q72 | turn | pool | 0.6172 = 79/128 (248) | 0.7500 = 3/4 (48) | 0.8241 = 89/108 (53) | 0.5312 = 17/32 (443) | 0.5938 = 19/32 (352) | 0.8889 = 8/9 (78) | 0.5833 = 7/12 (434) |
-| Q72 | last | int | 0.4922 = 63/128 (555) | 0.4297 = 55/128 (688) | 0.0741 = 2/27 (979) | 0.5312 = 17/32 (496) | 0.4844 = 31/64 (530) | 0.1389 = 5/36 (926) | 0.0000 = 0 (1001) |
-| Q72 | last | pool | 0.5234 = 67/128 (491) | 0.4688 = 15/32 (583) | 0.4352 = 47/108 (579) | 0.6250 = 5/8 (330) | 0.5625 = 9/16 (374) | 0.6111 = 11/18 (375) | 0.0000 = 0 (1001) |
-| L8B | turn | int | 0.7266 = 93/128 (57) | 0.8438 = 27/32 (9) | 0.8611 = 31/36 (28) | 0.6562 = 21/32 (206) | 0.7812 = 25/32 (101) | 1.0000 = 1 (21) | 0.7222 = 13/18 (225) |
-| L8B | turn | pool | 0.7969 = 51/64 (20) | 0.8359 = 107/128 (16) | 0.9722 = 35/36 (5) | 0.7188 = 23/32 (117) | 0.6875 = 11/16 (187) | 1.0000 = 1 (23) | 0.9167 = 11/12 (57) |
-| L8B | last | int | 0.7031 = 45/64 (141) | 0.1016 = 13/128 (995) | 0.4722 = 17/36 (600) | 0.7969 = 51/64 (67) | 0.0781 = 5/64 (989) | 0.3889 = 7/18 (676) | 0.5833 = 7/12 (435) |
-| L8B | last | pool | 0.8359 = 107/128 (16) | 0.9609 = 123/128 (3) | 0.8148 = 22/27 (60) | 0.9531 = 61/64 (3) | 0.9375 = 15/16 (9) | 0.8056 = 29/36 (156) | 0.6389 = 23/36 (396) |
-| L8I | turn | int | 0.6250 = 5/8 (206) | 0.7188 = 23/32 (80) | 0.8796 = 95/108 (25) | 0.5000 = 1/2 (495) | 0.6719 = 43/64 (233) | 1.0000 = 1 (17) | 0.8056 = 29/36 (132) |
-| L8I | turn | pool | 0.8203 = 105/128 (15) | 0.9219 = 59/64 (2) | 0.8056 = 29/36 (67) | 0.6875 = 11/16 (152) | 0.9062 = 29/32 (10) | 0.6389 = 23/36 (325) | 0.7778 = 7/9 (186) |
-| L8I | last | int | 0.3828 = 49/128 (759) | 0.3672 = 47/128 (819) | 0.6481 = 35/54 (225) | 0.4844 = 31/64 (553) | 0.5625 = 9/16 (376) | 0.3611 = 13/36 (685) | 0.7778 = 7/9 (185) |
-| L8I | last | pool | 0.8984 = 115/128 (2) | 0.7812 = 25/32 (36) | 0.9630 = 26/27 (4) | 0.9375 = 15/16 (4) | 0.7656 = 49/64 (89) | 0.8889 = 8/9 (73) | 1.0000 = 1 (60) |
-| G9I | turn | int | 0.7812 = 25/32 (49) | 0.3672 = 47/128 (799) | 0.7500 = 3/4 (115) | 0.6406 = 41/64 (204) | 0.3125 = 5/16 (803) | 0.8056 = 29/36 (155) | 0.9444 = 17/18 (37) |
-| G9I | turn | pool | 0.8281 = 53/64 (21) | 0.8984 = 115/128 (6) | 0.9259 = 25/27 (21) | 0.6875 = 11/16 (148) | 0.7969 = 51/64 (82) | 0.9722 = 35/36 (40) | 0.8056 = 29/36 (176) |
-| G9I | last | int | 0.6797 = 87/128 (135) | 0.5703 = 73/128 (325) | 0.8519 = 23/27 (52) | 0.6406 = 41/64 (248) | 0.3750 = 3/8 (747) | 0.7222 = 13/18 (285) | 0.9167 = 11/12 (76) |
-| G9I | last | pool | 0.6484 = 83/128 (239) | 0.3281 = 21/64 (885) | 0.4074 = 11/27 (657) | 0.7344 = 47/64 (129) | 0.2812 = 9/32 (910) | 0.4722 = 17/36 (537) | 0.1944 = 7/36 (793) |
-| Q14B | turn | int | 0.3516 = 45/128 (843) | 0.4531 = 29/64 (616) | 0.5185 = 14/27 (465) | 0.4531 = 29/64 (631) | 0.2969 = 19/64 (829) | 0.5278 = 19/36 (466) | 0.4444 = 4/9 (594) |
-| Q14B | turn | pool | 0.8672 = 111/128 (7) | 0.8672 = 111/128 (8) | 0.8796 = 95/108 (17) | 0.7656 = 49/64 (68) | 0.7969 = 51/64 (84) | 0.8333 = 5/6 (136) | 0.8056 = 29/36 (136) |
-| Q14B | last | int | 0.5781 = 37/64 (298) | 0.6797 = 87/128 (138) | 0.4167 = 5/12 (634) | 0.4219 = 27/64 (619) | 0.6094 = 39/64 (287) | 0.2222 = 2/9 (889) | 0.4167 = 5/12 (649) |
-| Q14B | last | pool | 0.5781 = 37/64 (326) | 0.5234 = 67/128 (462) | 0.2870 = 31/108 (851) | 0.5156 = 33/64 (486) | 0.6250 = 5/8 (306) | 0.3333 = 1/3 (749) | 0.0278 = 1/36 (985) |
-| Q14I | turn | int | 0.4688 = 15/32 (598) | 0.5234 = 67/128 (421) | 0.5556 = 5/9 (388) | 0.5469 = 35/64 (435) | 0.4062 = 13/32 (670) | 0.5556 = 5/9 (430) | 0.5000 = 1/2 (515) |
-| Q14I | turn | pool | 0.8516 = 109/128 (6) | 0.8906 = 57/64 (3) | 0.9444 = 17/18 (3) | 0.7344 = 47/64 (109) | 0.8438 = 27/32 (49) | 0.9722 = 35/36 (30) | 0.8611 = 31/36 (76) |
-| Q14I | last | int | 0.6953 = 89/128 (138) | 0.3750 = 3/8 (815) | 0.8704 = 47/54 (8) | 0.6562 = 21/32 (205) | 0.2188 = 7/32 (920) | 0.7222 = 13/18 (194) | 0.9444 = 17/18 (13) |
-| Q14I | last | pool | 0.7656 = 49/64 (74) | 0.6016 = 77/128 (268) | 0.6574 = 71/108 (244) | 0.7031 = 45/64 (214) | 0.7344 = 47/64 (136) | 0.6111 = 11/18 (384) | 0.5833 = 7/12 (394) |
-| Q7 | turn | int | 0.7109 = 91/128 (65) | 0.5781 = 37/64 (280) | 0.6111 = 11/18 (274) | 0.6562 = 21/32 (177) | 0.5781 = 37/64 (347) | 0.5833 = 7/12 (407) | 0.5556 = 5/9 (449) |
-| Q7 | turn | pool | 0.8125 = 13/16 (25) | 0.8828 = 113/128 (9) | 0.8889 = 8/9 (19) | 0.8438 = 27/32 (27) | 0.8438 = 27/32 (38) | 0.7500 = 3/4 (235) | 0.9167 = 11/12 (43) |
-| Q7 | last | int | 0.4922 = 63/128 (515) | 0.4531 = 29/64 (641) | 0.3704 = 10/27 (763) | 0.2969 = 19/64 (843) | 0.2969 = 19/64 (875) | 0.0556 = 1/18 (991) | 0.2222 = 2/9 (824) |
-| Q7 | last | pool | 0.3750 = 3/8 (732) | 0.6172 = 79/128 (214) | 0.4352 = 47/108 (620) | 0.4375 = 7/16 (625) | 0.6875 = 11/16 (134) | 0.5833 = 7/12 (414) | 0.0000 = 0 (1001) |
-| Q1.5 | turn | int | 0.2891 = 37/128 (937) | 0.5703 = 73/128 (350) | 0.2963 = 8/27 (830) | 0.5156 = 33/64 (468) | 0.5469 = 35/64 (422) | 0.1111 = 1/9 (919) | 0.1667 = 1/6 (895) |
-| Q1.5 | turn | pool | 0.6953 = 89/128 (114) | 0.8984 = 115/128 (5) | 0.8056 = 29/36 (58) | 0.5312 = 17/32 (418) | 0.7969 = 51/64 (78) | 0.7222 = 13/18 (267) | 0.6944 = 25/36 (259) |
-| Q1.5 | last | int | 0.6094 = 39/64 (311) | 0.3906 = 25/64 (797) | 0.1481 = 4/27 (954) | 0.4844 = 31/64 (574) | 0.5312 = 17/32 (480) | 0.0833 = 1/12 (929) | 0.0000 = 0 (1001) |
-| Q1.5 | last | pool | 0.3203 = 41/128 (790) | 0.6016 = 77/128 (293) | 0.5185 = 14/27 (496) | 0.0625 = 1/16 (976) | 0.6406 = 41/64 (275) | 0.2778 = 5/18 (790) | 0.7222 = 13/18 (289) |
-| Q0.5 | turn | int | 0.5781 = 37/64 (296) | 0.6719 = 43/64 (116) | 0.4815 = 13/27 (556) | 0.6875 = 11/16 (132) | 0.8281 = 53/64 (36) | 0.3611 = 13/36 (711) | 0.3056 = 11/36 (823) |
-| Q0.5 | turn | pool | 0.5156 = 33/64 (467) | 0.7891 = 101/128 (35) | 0.3889 = 7/18 (740) | 0.4531 = 29/64 (638) | 0.7031 = 45/64 (200) | 0.1944 = 7/36 (873) | 0.1667 = 1/6 (948) |
-| Q0.5 | last | int | 0.1250 = 1/8 (1000) | 0.6719 = 43/64 (135) | 0.2685 = 29/108 (943) | 0.2188 = 7/32 (951) | 0.7031 = 45/64 (193) | 0.2500 = 1/4 (836) | 0.2222 = 2/9 (935) |
-| Q0.5 | last | pool | 0.6016 = 77/128 (264) | 0.6172 = 79/128 (251) | 0.6204 = 67/108 (237) | 0.8594 = 55/64 (16) | 0.6406 = 41/64 (269) | 0.5556 = 5/9 (444) | 0.5556 = 5/9 (445) |
+| Q72 | turn | int | 0.6328 ≈ 81/128 (244) | 0.6484 ≈ 83/128 (167) | 0.2407 ≈ 13/54 (880) | 0.7656 ≈ 49/64 (109) | 0.6719 ≈ 43/64 (195) | 0.1389 ≈ 5/36 (904) | 0.0556 ≈ 1/18 (958) |
+| Q72 | turn | pool | 0.6172 ≈ 79/128 (248) | 0.7500 ≈ 3/4 (48) | 0.8241 ≈ 89/108 (53) | 0.5312 ≈ 17/32 (443) | 0.5938 ≈ 19/32 (352) | 0.8889 ≈ 8/9 (78) | 0.5833 ≈ 7/12 (434) |
+| Q72 | turn | int-R | 0.6328 ≈ 81/128 (244) | 0.6875 ≈ 11/16 (116) | 0.3981 ≈ 43/108 (675) | 0.7031 ≈ 45/64 (198) | 0.7188 ≈ 23/32 (145) | 0.4167 ≈ 5/12 (600) | 0.2500 ≈ 1/4 (799) |
+| Q72 | turn | pool-R | 0.7422 ≈ 95/128 (59) | 0.5859 ≈ 75/128 (294) | 0.9167 ≈ 11/12 (19) | 0.6094 ≈ 39/64 (298) | 0.4688 ≈ 15/32 (580) | 0.9444 ≈ 17/18 (49) | 0.8333 ≈ 5/6 (115) |
+| Q72 | turn | ally | 0.6172 ≈ 79/128 (230) | 0.3750 ≈ 3/8 (806) | 0.2037 ≈ 11/54 (923) | 0.7500 ≈ 3/4 (120) | 0.5469 ≈ 35/64 (463) | 0.0278 ≈ 1/36 (972) | 0.1111 ≈ 1/9 (940) |
+| Q72 | turn | intent | 0.4609 ≈ 59/128 (598) | 0.7109 ≈ 91/128 (80) | 0.7593 ≈ 41/54 (123) | 0.4844 ≈ 31/64 (561) | 0.6406 ≈ 41/64 (279) | 0.6667 ≈ 2/3 (330) | 0.6111 ≈ 11/18 (383) |
+| Q72 | last | int | 0.4922 ≈ 63/128 (555) | 0.4297 ≈ 55/128 (688) | 0.0741 ≈ 2/27 (979) | 0.5312 ≈ 17/32 (496) | 0.4844 ≈ 31/64 (530) | 0.1389 ≈ 5/36 (926) | 0.0000 ≈ 0 (1001) |
+| Q72 | last | pool | 0.5234 ≈ 67/128 (491) | 0.4688 ≈ 15/32 (583) | 0.4352 ≈ 47/108 (579) | 0.6250 ≈ 5/8 (330) | 0.5625 ≈ 9/16 (374) | 0.6111 ≈ 11/18 (375) | 0.0000 ≈ 0 (1001) |
+| Q72 | last | int-R | 0.6172 ≈ 79/128 (260) | 0.5469 ≈ 35/64 (343) | 0.7500 ≈ 3/4 (125) | 0.5938 ≈ 19/32 (329) | 0.4375 ≈ 7/16 (627) | 0.8611 ≈ 31/36 (120) | 0.8333 ≈ 5/6 (146) |
+| Q72 | last | pool-R | 0.5312 ≈ 17/32 (480) | 0.5703 ≈ 73/128 (303) | 0.4630 ≈ 25/54 (547) | 0.6250 ≈ 5/8 (330) | 0.6719 ≈ 43/64 (164) | 0.6389 ≈ 23/36 (346) | 0.2778 ≈ 5/18 (679) |
+| Q72 | last | ally | 0.4922 ≈ 63/128 (520) | 0.4219 ≈ 27/64 (720) | 0.2685 ≈ 29/108 (761) | 0.1719 ≈ 11/64 (892) | 0.3438 ≈ 11/32 (803) | 0.3333 ≈ 1/3 (679) | 0.3056 ≈ 11/36 (675) |
+| Q72 | last | intent | 0.2969 ≈ 19/64 (866) | 0.3984 ≈ 51/128 (766) | 0.3704 ≈ 10/27 (736) | 0.3750 ≈ 3/8 (716) | 0.3125 ≈ 5/16 (878) | 0.1111 ≈ 1/9 (936) | 0.0000 ≈ 0 (1001) |
+| L8B | turn | int | 0.7266 ≈ 93/128 (57) | 0.8438 ≈ 27/32 (9) | 0.8611 ≈ 31/36 (28) | 0.6562 ≈ 21/32 (206) | 0.7812 ≈ 25/32 (101) | 1.0000 ≈ 1 (21) | 0.7222 ≈ 13/18 (225) |
+| L8B | turn | pool | 0.7969 ≈ 51/64 (20) | 0.8359 ≈ 107/128 (16) | 0.9722 ≈ 35/36 (5) | 0.7188 ≈ 23/32 (117) | 0.6875 ≈ 11/16 (187) | 1.0000 ≈ 1 (23) | 0.9167 ≈ 11/12 (57) |
+| L8B | turn | int-R | 0.6562 ≈ 21/32 (154) | 0.5547 ≈ 71/128 (382) | 0.6019 ≈ 65/108 (327) | 0.7969 ≈ 51/64 (62) | 0.7188 ≈ 23/32 (165) | 0.6667 ≈ 2/3 (325) | 0.5278 ≈ 19/36 (494) |
+| L8B | turn | pool-R | 0.6406 ≈ 41/64 (192) | 0.8750 ≈ 7/8 (6) | 0.5463 ≈ 59/108 (400) | 0.5781 ≈ 37/64 (344) | 0.8125 ≈ 13/16 (51) | 0.3611 ≈ 13/36 (640) | 0.2778 ≈ 5/18 (769) |
+| L8B | turn | ally | 0.2109 ≈ 27/128 (965) | 0.2812 ≈ 9/32 (912) | 0.1574 ≈ 17/108 (970) | 0.1406 ≈ 9/64 (985) | 0.2031 ≈ 13/64 (932) | 0.0278 ≈ 1/36 (979) | 0.0000 ≈ 0 (1001) |
+| L8B | turn | intent | 0.7031 ≈ 45/64 (133) | 0.8438 ≈ 27/32 (13) | 0.8611 ≈ 31/36 (28) | 0.4844 ≈ 31/64 (556) | 0.7500 ≈ 3/4 (119) | 0.9444 ≈ 17/18 (47) | 0.6389 ≈ 23/36 (313) |
+| L8B | last | int | 0.7031 ≈ 45/64 (141) | 0.1016 ≈ 13/128 (995) | 0.4722 ≈ 17/36 (600) | 0.7969 ≈ 51/64 (67) | 0.0781 ≈ 5/64 (989) | 0.3889 ≈ 7/18 (676) | 0.5833 ≈ 7/12 (435) |
+| L8B | last | pool | 0.8359 ≈ 107/128 (16) | 0.9609 ≈ 123/128 (3) | 0.8148 ≈ 22/27 (60) | 0.9531 ≈ 61/64 (3) | 0.9375 ≈ 15/16 (9) | 0.8056 ≈ 29/36 (156) | 0.6389 ≈ 23/36 (396) |
+| L8B | last | int-R | 0.7422 ≈ 95/128 (91) | 0.0859 ≈ 11/128 (998) | 0.5741 ≈ 31/54 (375) | 0.8438 ≈ 27/32 (42) | 0.0469 ≈ 3/64 (994) | 0.4722 ≈ 17/36 (580) | 0.6944 ≈ 25/36 (331) |
+| L8B | last | pool-R | 0.3125 ≈ 5/16 (872) | 0.5234 ≈ 67/128 (454) | 0.4074 ≈ 11/27 (678) | 0.5000 ≈ 1/2 (536) | 0.5625 ≈ 9/16 (426) | 0.2222 ≈ 2/9 (857) | 0.0000 ≈ 0 (1001) |
+| L8B | last | ally | 0.5312 ≈ 17/32 (452) | 0.5469 ≈ 35/64 (387) | 0.3796 ≈ 41/108 (735) | 0.5469 ≈ 35/64 (447) | 0.4688 ≈ 15/32 (574) | 0.4444 ≈ 4/9 (595) | 0.5000 ≈ 1/2 (503) |
+| L8B | last | intent | 0.8516 ≈ 109/128 (10) | 0.9297 ≈ 119/128 (4) | 0.8426 ≈ 91/108 (43) | 0.9531 ≈ 61/64 (3) | 0.8594 ≈ 55/64 (30) | 0.6111 ≈ 11/18 (394) | 0.9167 ≈ 11/12 (125) |
+| L8I | turn | int | 0.6250 ≈ 5/8 (206) | 0.7188 ≈ 23/32 (80) | 0.8796 ≈ 95/108 (25) | 0.5000 ≈ 1/2 (495) | 0.6719 ≈ 43/64 (233) | 1.0000 ≈ 1 (17) | 0.8056 ≈ 29/36 (132) |
+| L8I | turn | pool | 0.8203 ≈ 105/128 (15) | 0.9219 ≈ 59/64 (2) | 0.8056 ≈ 29/36 (67) | 0.6875 ≈ 11/16 (152) | 0.9062 ≈ 29/32 (10) | 0.6389 ≈ 23/36 (325) | 0.7778 ≈ 7/9 (186) |
+| L8I | turn | int-R | 0.4453 ≈ 57/128 (635) | 0.4766 ≈ 61/128 (553) | 0.5833 ≈ 7/12 (348) | 0.5000 ≈ 1/2 (524) | 0.4844 ≈ 31/64 (515) | 0.8333 ≈ 5/6 (123) | 0.3333 ≈ 1/3 (725) |
+| L8I | turn | pool-R | 0.8047 ≈ 103/128 (16) | 0.8750 ≈ 7/8 (5) | 0.5741 ≈ 31/54 (382) | 0.7031 ≈ 45/64 (111) | 0.8594 ≈ 55/64 (36) | 0.3889 ≈ 7/18 (647) | 0.3333 ≈ 1/3 (711) |
+| L8I | turn | ally | 0.3594 ≈ 23/64 (811) | 0.4297 ≈ 55/128 (671) | 0.2593 ≈ 7/27 (863) | 0.2344 ≈ 15/64 (955) | 0.3906 ≈ 25/64 (683) | 0.1667 ≈ 1/6 (864) | 0.0000 ≈ 0 (1001) |
+| L8I | turn | intent | 0.7266 ≈ 93/128 (90) | 0.8906 ≈ 57/64 (6) | 0.9352 ≈ 101/108 (1) | 0.5000 ≈ 1/2 (540) | 0.7969 ≈ 51/64 (81) | 1.0000 ≈ 1 (11) | 0.8056 ≈ 29/36 (118) |
+| L8I | last | int | 0.3828 ≈ 49/128 (759) | 0.3672 ≈ 47/128 (819) | 0.6481 ≈ 35/54 (225) | 0.4844 ≈ 31/64 (553) | 0.5625 ≈ 9/16 (376) | 0.3611 ≈ 13/36 (685) | 0.7778 ≈ 7/9 (185) |
+| L8I | last | pool | 0.8984 ≈ 115/128 (2) | 0.7812 ≈ 25/32 (36) | 0.9630 ≈ 26/27 (4) | 0.9375 ≈ 15/16 (4) | 0.7656 ≈ 49/64 (89) | 0.8889 ≈ 8/9 (73) | 1.0000 ≈ 1 (60) |
+| L8I | last | int-R | 0.2031 ≈ 13/64 (974) | 0.4922 ≈ 63/128 (525) | 0.6111 ≈ 11/18 (285) | 0.1875 ≈ 3/16 (966) | 0.5156 ≈ 33/64 (473) | 0.2222 ≈ 2/9 (842) | 0.6944 ≈ 25/36 (265) |
+| L8I | last | pool-R | 0.7344 ≈ 47/64 (94) | 0.6328 ≈ 81/128 (217) | 0.8981 ≈ 97/108 (15) | 0.9062 ≈ 29/32 (5) | 0.6250 ≈ 5/8 (324) | 0.6944 ≈ 25/36 (262) | 1.0000 ≈ 1 (60) |
+| L8I | last | ally | 0.4062 ≈ 13/32 (712) | 0.8203 ≈ 105/128 (20) | 0.4444 ≈ 4/9 (587) | 0.5156 ≈ 33/64 (483) | 0.7344 ≈ 47/64 (155) | 0.4722 ≈ 17/36 (561) | 0.3056 ≈ 11/36 (717) |
+| L8I | last | intent | 0.4219 ≈ 27/64 (697) | 0.6406 ≈ 41/64 (179) | 0.5185 ≈ 14/27 (469) | 0.4844 ≈ 31/64 (532) | 0.7812 ≈ 25/32 (66) | 0.3056 ≈ 11/36 (754) | 0.3611 ≈ 13/36 (636) |
+| G9I | turn | int | 0.7812 ≈ 25/32 (49) | 0.3672 ≈ 47/128 (799) | 0.7500 ≈ 3/4 (115) | 0.6406 ≈ 41/64 (204) | 0.3125 ≈ 5/16 (803) | 0.8056 ≈ 29/36 (155) | 0.9444 ≈ 17/18 (37) |
+| G9I | turn | pool | 0.8281 ≈ 53/64 (21) | 0.8984 ≈ 115/128 (6) | 0.9259 ≈ 25/27 (21) | 0.6875 ≈ 11/16 (148) | 0.7969 ≈ 51/64 (82) | 0.9722 ≈ 35/36 (40) | 0.8056 ≈ 29/36 (176) |
+| G9I | turn | int-R | 0.7422 ≈ 95/128 (91) | 0.4688 ≈ 15/32 (584) | 0.6019 ≈ 65/108 (322) | 0.6719 ≈ 43/64 (159) | 0.3125 ≈ 5/16 (803) | 0.7222 ≈ 13/18 (235) | 0.6944 ≈ 25/36 (265) |
+| G9I | turn | pool-R | 0.6719 ≈ 43/64 (166) | 0.6094 ≈ 39/64 (270) | 0.0833 ≈ 1/12 (985) | 0.6875 ≈ 11/16 (148) | 0.5781 ≈ 37/64 (385) | 0.0000 ≈ 0 (1001) | 0.0000 ≈ 0 (1001) |
+| G9I | turn | ally | 0.7734 ≈ 99/128 (71) | 0.4531 ≈ 29/64 (593) | 0.2407 ≈ 13/54 (873) | 0.6719 ≈ 43/64 (152) | 0.3906 ≈ 25/64 (703) | 0.4444 ≈ 4/9 (562) | 0.0556 ≈ 1/18 (959) |
+| G9I | turn | intent | 0.8672 ≈ 111/128 (9) | 0.8984 ≈ 115/128 (6) | 0.9630 ≈ 26/27 (13) | 0.7656 ≈ 49/64 (56) | 0.7969 ≈ 51/64 (82) | 1.0000 ≈ 1 (28) | 0.8889 ≈ 8/9 (96) |
+| G9I | last | int | 0.6797 ≈ 87/128 (135) | 0.5703 ≈ 73/128 (325) | 0.8519 ≈ 23/27 (52) | 0.6406 ≈ 41/64 (248) | 0.3750 ≈ 3/8 (747) | 0.7222 ≈ 13/18 (285) | 0.9167 ≈ 11/12 (76) |
+| G9I | last | pool | 0.6484 ≈ 83/128 (239) | 0.3281 ≈ 21/64 (885) | 0.4074 ≈ 11/27 (657) | 0.7344 ≈ 47/64 (129) | 0.2812 ≈ 9/32 (910) | 0.4722 ≈ 17/36 (537) | 0.1944 ≈ 7/36 (793) |
+| G9I | last | int-R | 0.7422 ≈ 95/128 (56) | 0.7891 ≈ 101/128 (35) | 1.0000 ≈ 1 (1) | 0.7500 ≈ 3/4 (83) | 0.6250 ≈ 5/8 (276) | 1.0000 ≈ 1 (31) | 1.0000 ≈ 1 (40) |
+| G9I | last | pool-R | 0.3672 ≈ 47/128 (777) | 0.5781 ≈ 37/64 (340) | 0.7778 ≈ 7/9 (114) | 0.3281 ≈ 21/64 (844) | 0.3906 ≈ 25/64 (729) | 0.8889 ≈ 8/9 (116) | 0.4722 ≈ 17/36 (552) |
+| G9I | last | ally | 0.3594 ≈ 23/64 (816) | 0.5703 ≈ 73/128 (338) | 0.0648 ≈ 7/108 (991) | 0.4375 ≈ 7/16 (656) | 0.4219 ≈ 27/64 (685) | 0.0000 ≈ 0 (1001) | 0.0000 ≈ 0 (1001) |
+| G9I | last | intent | 0.7188 ≈ 23/32 (127) | 0.5391 ≈ 69/128 (410) | 0.4907 ≈ 53/108 (529) | 0.6250 ≈ 5/8 (274) | 0.4688 ≈ 15/32 (560) | 0.6944 ≈ 25/36 (307) | 0.0833 ≈ 1/12 (884) |
+| Q14B | turn | int | 0.3516 ≈ 45/128 (843) | 0.4531 ≈ 29/64 (616) | 0.5185 ≈ 14/27 (465) | 0.4531 ≈ 29/64 (631) | 0.2969 ≈ 19/64 (829) | 0.5278 ≈ 19/36 (466) | 0.4444 ≈ 4/9 (594) |
+| Q14B | turn | pool | 0.8672 ≈ 111/128 (7) | 0.8672 ≈ 111/128 (8) | 0.8796 ≈ 95/108 (17) | 0.7656 ≈ 49/64 (68) | 0.7969 ≈ 51/64 (84) | 0.8333 ≈ 5/6 (136) | 0.8056 ≈ 29/36 (136) |
+| Q14B | turn | int-R | 0.5000 ≈ 1/2 (524) | 0.6484 ≈ 83/128 (155) | 0.5370 ≈ 29/54 (429) | 0.5156 ≈ 33/64 (506) | 0.4688 ≈ 15/32 (564) | 0.5000 ≈ 1/2 (500) | 0.5833 ≈ 7/12 (366) |
+| Q14B | turn | pool-R | 0.7578 ≈ 97/128 (43) | 0.3984 ≈ 51/128 (740) | 0.6667 ≈ 2/3 (232) | 0.5625 ≈ 9/16 (360) | 0.2188 ≈ 7/32 (928) | 0.8611 ≈ 31/36 (127) | 0.5833 ≈ 7/12 (425) |
+| Q14B | turn | ally | 0.2578 ≈ 33/128 (957) | 0.5703 ≈ 73/128 (306) | 0.4444 ≈ 4/9 (601) | 0.3125 ≈ 5/16 (864) | 0.6406 ≈ 41/64 (266) | 0.5556 ≈ 5/9 (422) | 0.4444 ≈ 4/9 (591) |
+| Q14B | turn | intent | 0.8281 ≈ 53/64 (7) | 0.8594 ≈ 55/64 (12) | 0.9537 ≈ 103/108 (10) | 0.7188 ≈ 23/32 (118) | 0.7969 ≈ 51/64 (84) | 0.8889 ≈ 8/9 (104) | 0.9722 ≈ 35/36 (38) |
+| Q14B | last | int | 0.5781 ≈ 37/64 (298) | 0.6797 ≈ 87/128 (138) | 0.4167 ≈ 5/12 (634) | 0.4219 ≈ 27/64 (619) | 0.6094 ≈ 39/64 (287) | 0.2222 ≈ 2/9 (889) | 0.4167 ≈ 5/12 (649) |
+| Q14B | last | pool | 0.5781 ≈ 37/64 (326) | 0.5234 ≈ 67/128 (462) | 0.2870 ≈ 31/108 (851) | 0.5156 ≈ 33/64 (486) | 0.6250 ≈ 5/8 (306) | 0.3333 ≈ 1/3 (749) | 0.0278 ≈ 1/36 (985) |
+| Q14B | last | int-R | 0.2578 ≈ 33/128 (968) | 0.5703 ≈ 73/128 (358) | 0.1111 ≈ 1/9 (984) | 0.1562 ≈ 5/32 (975) | 0.3594 ≈ 23/64 (804) | 0.0833 ≈ 1/12 (969) | 0.2500 ≈ 1/4 (859) |
+| Q14B | last | pool-R | 0.2969 ≈ 19/64 (886) | 0.3984 ≈ 51/128 (724) | 0.4167 ≈ 5/12 (661) | 0.3438 ≈ 11/32 (784) | 0.6250 ≈ 5/8 (245) | 0.3889 ≈ 7/18 (671) | 0.2222 ≈ 2/9 (776) |
+| Q14B | last | ally | 0.8359 ≈ 107/128 (27) | 0.4688 ≈ 15/32 (569) | 0.8426 ≈ 91/108 (24) | 0.7812 ≈ 25/32 (89) | 0.3594 ≈ 23/64 (773) | 0.9444 ≈ 17/18 (46) | 0.8333 ≈ 5/6 (117) |
+| Q14B | last | intent | 0.3984 ≈ 51/128 (741) | 0.8125 ≈ 13/16 (31) | 0.2963 ≈ 8/27 (814) | 0.3906 ≈ 25/64 (748) | 0.8125 ≈ 13/16 (50) | 0.2222 ≈ 2/9 (869) | 0.2778 ≈ 5/18 (735) |
+| Q14I | turn | int | 0.4688 ≈ 15/32 (598) | 0.5234 ≈ 67/128 (421) | 0.5556 ≈ 5/9 (388) | 0.5469 ≈ 35/64 (435) | 0.4062 ≈ 13/32 (670) | 0.5556 ≈ 5/9 (430) | 0.5000 ≈ 1/2 (515) |
+| Q14I | turn | pool | 0.8516 ≈ 109/128 (6) | 0.8906 ≈ 57/64 (3) | 0.9444 ≈ 17/18 (3) | 0.7344 ≈ 47/64 (109) | 0.8438 ≈ 27/32 (49) | 0.9722 ≈ 35/36 (30) | 0.8611 ≈ 31/36 (76) |
+| Q14I | turn | int-R | 0.4375 ≈ 7/16 (661) | 0.3438 ≈ 11/32 (827) | 0.2593 ≈ 7/27 (856) | 0.5000 ≈ 1/2 (506) | 0.2031 ≈ 13/64 (919) | 0.6111 ≈ 11/18 (392) | 0.1667 ≈ 1/6 (877) |
+| Q14I | turn | pool-R | 0.5391 ≈ 69/128 (411) | 0.5938 ≈ 19/32 (305) | 0.4815 ≈ 13/27 (530) | 0.5156 ≈ 33/64 (482) | 0.5000 ≈ 1/2 (502) | 0.8056 ≈ 29/36 (191) | 0.2222 ≈ 2/9 (816) |
+| Q14I | turn | ally | 0.6094 ≈ 39/64 (293) | 0.5938 ≈ 19/32 (288) | 0.4630 ≈ 25/54 (590) | 0.5156 ≈ 33/64 (507) | 0.6094 ≈ 39/64 (321) | 0.2222 ≈ 2/9 (844) | 0.3889 ≈ 7/18 (675) |
+| Q14I | turn | intent | 0.8203 ≈ 105/128 (21) | 0.8828 ≈ 113/128 (14) | 0.9630 ≈ 26/27 (3) | 0.7188 ≈ 23/32 (113) | 0.8438 ≈ 27/32 (69) | 0.9167 ≈ 11/12 (89) | 0.9722 ≈ 35/36 (27) |
+| Q14I | last | int | 0.6953 ≈ 89/128 (138) | 0.3750 ≈ 3/8 (815) | 0.8704 ≈ 47/54 (8) | 0.6562 ≈ 21/32 (205) | 0.2188 ≈ 7/32 (920) | 0.7222 ≈ 13/18 (194) | 0.9444 ≈ 17/18 (13) |
+| Q14I | last | pool | 0.7656 ≈ 49/64 (74) | 0.6016 ≈ 77/128 (268) | 0.6574 ≈ 71/108 (244) | 0.7031 ≈ 45/64 (214) | 0.7344 ≈ 47/64 (136) | 0.6111 ≈ 11/18 (384) | 0.5833 ≈ 7/12 (394) |
+| Q14I | last | int-R | 0.6172 ≈ 79/128 (273) | 0.4219 ≈ 27/64 (713) | 0.8889 ≈ 8/9 (6) | 0.5781 ≈ 37/64 (349) | 0.3125 ≈ 5/16 (829) | 0.8056 ≈ 29/36 (119) | 0.8889 ≈ 8/9 (23) |
+| Q14I | last | pool-R | 0.7188 ≈ 23/32 (122) | 0.8672 ≈ 111/128 (6) | 0.6574 ≈ 71/108 (244) | 0.7656 ≈ 49/64 (137) | 0.9062 ≈ 29/32 (11) | 0.5556 ≈ 5/9 (451) | 0.7500 ≈ 3/4 (203) |
+| Q14I | last | ally | 0.7969 ≈ 51/64 (41) | 0.4609 ≈ 59/128 (634) | 0.6759 ≈ 73/108 (175) | 0.6406 ≈ 41/64 (227) | 0.3281 ≈ 21/64 (846) | 0.6389 ≈ 23/36 (391) | 0.6389 ≈ 23/36 (307) |
+| Q14I | last | intent | 0.2500 ≈ 1/4 (934) | 0.7109 ≈ 91/128 (79) | 0.3333 ≈ 1/3 (794) | 0.2031 ≈ 13/64 (927) | 0.7031 ≈ 45/64 (145) | 0.0833 ≈ 1/12 (969) | 0.4722 ≈ 17/36 (555) |
+| Q7 | turn | int | 0.7109 ≈ 91/128 (65) | 0.5781 ≈ 37/64 (280) | 0.6111 ≈ 11/18 (274) | 0.6562 ≈ 21/32 (177) | 0.5781 ≈ 37/64 (347) | 0.5833 ≈ 7/12 (407) | 0.5556 ≈ 5/9 (449) |
+| Q7 | turn | pool | 0.8125 ≈ 13/16 (25) | 0.8828 ≈ 113/128 (9) | 0.8889 ≈ 8/9 (19) | 0.8438 ≈ 27/32 (27) | 0.8438 ≈ 27/32 (38) | 0.7500 ≈ 3/4 (235) | 0.9167 ≈ 11/12 (43) |
+| Q7 | turn | int-R | 0.5859 ≈ 75/128 (276) | 0.5312 ≈ 17/32 (412) | 0.4074 ≈ 11/27 (738) | 0.7812 ≈ 25/32 (59) | 0.6250 ≈ 5/8 (286) | 0.3333 ≈ 1/3 (789) | 0.2778 ≈ 5/18 (886) |
+| Q7 | turn | pool-R | 0.6172 ≈ 79/128 (252) | 0.5547 ≈ 71/128 (393) | 0.3333 ≈ 1/3 (788) | 0.6406 ≈ 41/64 (245) | 0.5000 ≈ 1/2 (511) | 0.2778 ≈ 5/18 (778) | 0.0833 ≈ 1/12 (970) |
+| Q7 | turn | ally | 0.1875 ≈ 3/16 (979) | 0.3750 ≈ 3/8 (806) | 0.0648 ≈ 7/108 (988) | 0.1562 ≈ 5/32 (982) | 0.2500 ≈ 1/4 (883) | 0.0000 ≈ 0 (1001) | 0.0278 ≈ 1/36 (987) |
+| Q7 | turn | intent | 0.3438 ≈ 11/32 (850) | 0.9141 ≈ 117/128 (7) | 0.7963 ≈ 43/54 (41) | 0.3438 ≈ 11/32 (812) | 1.0000 ≈ 1 (2) | 0.9444 ≈ 17/18 (27) | 0.5278 ≈ 19/36 (497) |
+| Q7 | last | int | 0.4922 ≈ 63/128 (515) | 0.4531 ≈ 29/64 (641) | 0.3704 ≈ 10/27 (763) | 0.2969 ≈ 19/64 (843) | 0.2969 ≈ 19/64 (875) | 0.0556 ≈ 1/18 (991) | 0.2222 ≈ 2/9 (824) |
+| Q7 | last | pool | 0.3750 ≈ 3/8 (732) | 0.6172 ≈ 79/128 (214) | 0.4352 ≈ 47/108 (620) | 0.4375 ≈ 7/16 (625) | 0.6875 ≈ 11/16 (134) | 0.5833 ≈ 7/12 (414) | 0.0000 ≈ 0 (1001) |
+| Q7 | last | int-R | 0.2422 ≈ 31/128 (929) | 0.4453 ≈ 57/128 (663) | 0.2778 ≈ 5/18 (900) | 0.2656 ≈ 17/64 (889) | 0.5000 ≈ 1/2 (532) | 0.1667 ≈ 1/6 (932) | 0.2778 ≈ 5/18 (812) |
+| Q7 | last | pool-R | 0.2969 ≈ 19/64 (873) | 0.4453 ≈ 57/128 (647) | 0.3426 ≈ 37/108 (805) | 0.3125 ≈ 5/16 (824) | 0.3438 ≈ 11/32 (845) | 0.5000 ≈ 1/2 (549) | 0.1944 ≈ 7/36 (836) |
+| Q7 | last | ally | 0.2188 ≈ 7/32 (952) | 0.2578 ≈ 33/128 (959) | 0.2870 ≈ 31/108 (869) | 0.2969 ≈ 19/64 (846) | 0.2344 ≈ 15/64 (952) | 0.6111 ≈ 11/18 (365) | 0.1667 ≈ 1/6 (865) |
+| Q7 | last | intent | 0.5391 ≈ 69/128 (446) | 0.8281 ≈ 53/64 (9) | 0.4259 ≈ 23/54 (626) | 0.4219 ≈ 27/64 (673) | 0.7031 ≈ 45/64 (141) | 0.4167 ≈ 5/12 (622) | 0.0000 ≈ 0 (1001) |
+| Q1.5 | turn | int | 0.2891 ≈ 37/128 (937) | 0.5703 ≈ 73/128 (350) | 0.2963 ≈ 8/27 (830) | 0.5156 ≈ 33/64 (468) | 0.5469 ≈ 35/64 (422) | 0.1111 ≈ 1/9 (919) | 0.1667 ≈ 1/6 (895) |
+| Q1.5 | turn | pool | 0.6953 ≈ 89/128 (114) | 0.8984 ≈ 115/128 (5) | 0.8056 ≈ 29/36 (58) | 0.5312 ≈ 17/32 (418) | 0.7969 ≈ 51/64 (78) | 0.7222 ≈ 13/18 (267) | 0.6944 ≈ 25/36 (259) |
+| Q1.5 | turn | int-R | 0.2656 ≈ 17/64 (949) | 0.5078 ≈ 65/128 (496) | 0.2037 ≈ 11/54 (931) | 0.4375 ≈ 7/16 (645) | 0.6250 ≈ 5/8 (286) | 0.0000 ≈ 0 (1001) | 0.0833 ≈ 1/12 (957) |
+| Q1.5 | turn | pool-R | 0.5625 ≈ 9/16 (323) | 0.6250 ≈ 5/8 (214) | 0.5833 ≈ 7/12 (303) | 0.5625 ≈ 9/16 (362) | 0.4531 ≈ 29/64 (620) | 0.3333 ≈ 1/3 (765) | 0.4167 ≈ 5/12 (678) |
+| Q1.5 | turn | ally | 0.3281 ≈ 21/64 (846) | 0.5547 ≈ 71/128 (377) | 0.4907 ≈ 53/108 (523) | 0.4531 ≈ 29/64 (592) | 0.5000 ≈ 1/2 (507) | 0.3333 ≈ 1/3 (765) | 0.3611 ≈ 13/36 (743) |
+| Q1.5 | turn | intent | 0.7734 ≈ 99/128 (38) | 0.9453 ≈ 121/128 (2) | 0.8519 ≈ 23/27 (42) | 0.6406 ≈ 41/64 (250) | 0.8906 ≈ 57/64 (26) | 0.6667 ≈ 2/3 (316) | 0.8889 ≈ 8/9 (69) |
+| Q1.5 | last | int | 0.6094 ≈ 39/64 (311) | 0.3906 ≈ 25/64 (797) | 0.1481 ≈ 4/27 (954) | 0.4844 ≈ 31/64 (574) | 0.5312 ≈ 17/32 (480) | 0.0833 ≈ 1/12 (929) | 0.0000 ≈ 0 (1001) |
+| Q1.5 | last | pool | 0.3203 ≈ 41/128 (790) | 0.6016 ≈ 77/128 (293) | 0.5185 ≈ 14/27 (496) | 0.0625 ≈ 1/16 (976) | 0.6406 ≈ 41/64 (275) | 0.2778 ≈ 5/18 (790) | 0.7222 ≈ 13/18 (289) |
+| Q1.5 | last | int-R | 0.6484 ≈ 83/128 (246) | 0.4375 ≈ 7/16 (705) | 0.0833 ≈ 1/12 (986) | 0.6406 ≈ 41/64 (279) | 0.5156 ≈ 33/64 (510) | 0.0000 ≈ 0 (1001) | 0.0000 ≈ 0 (1001) |
+| Q1.5 | last | pool-R | 0.6484 ≈ 83/128 (195) | 0.5000 ≈ 1/2 (514) | 0.2685 ≈ 29/108 (878) | 0.6094 ≈ 39/64 (306) | 0.7656 ≈ 49/64 (84) | 0.1111 ≈ 1/9 (914) | 0.0556 ≈ 1/18 (947) |
+| Q1.5 | last | ally | 0.5703 ≈ 73/128 (333) | 0.2188 ≈ 7/32 (960) | 0.5000 ≈ 1/2 (532) | 0.5469 ≈ 35/64 (408) | 0.4375 ≈ 7/16 (638) | 0.7778 ≈ 7/9 (208) | 0.5556 ≈ 5/9 (481) |
+| Q1.5 | last | intent | 0.2656 ≈ 17/64 (863) | 0.5938 ≈ 19/32 (297) | 0.4352 ≈ 47/108 (628) | 0.0469 ≈ 3/64 (995) | 0.5000 ≈ 1/2 (541) | 0.2222 ≈ 2/9 (804) | 0.5000 ≈ 1/2 (540) |
+| Q0.5 | turn | int | 0.5781 ≈ 37/64 (296) | 0.6719 ≈ 43/64 (116) | 0.4815 ≈ 13/27 (556) | 0.6875 ≈ 11/16 (132) | 0.8281 ≈ 53/64 (36) | 0.3611 ≈ 13/36 (711) | 0.3056 ≈ 11/36 (823) |
+| Q0.5 | turn | pool | 0.5156 ≈ 33/64 (467) | 0.7891 ≈ 101/128 (35) | 0.3889 ≈ 7/18 (740) | 0.4531 ≈ 29/64 (638) | 0.7031 ≈ 45/64 (200) | 0.1944 ≈ 7/36 (873) | 0.1667 ≈ 1/6 (948) |
+| Q0.5 | turn | int-R | 0.5703 ≈ 73/128 (322) | 0.6797 ≈ 87/128 (109) | 0.5463 ≈ 59/108 (407) | 0.7188 ≈ 23/32 (101) | 0.8750 ≈ 7/8 (17) | 0.5000 ≈ 1/2 (528) | 0.4167 ≈ 5/12 (671) |
+| Q0.5 | turn | pool-R | 0.5078 ≈ 65/128 (522) | 0.7812 ≈ 25/32 (30) | 0.4444 ≈ 4/9 (624) | 0.4531 ≈ 29/64 (635) | 0.7969 ≈ 51/64 (63) | 0.3333 ≈ 1/3 (713) | 0.2778 ≈ 5/18 (831) |
+| Q0.5 | turn | ally | 0.3984 ≈ 51/128 (776) | 0.4297 ≈ 55/128 (674) | 0.4444 ≈ 4/9 (622) | 0.2188 ≈ 7/32 (972) | 0.2031 ≈ 13/64 (932) | 0.1389 ≈ 5/36 (920) | 0.3333 ≈ 1/3 (769) |
+| Q0.5 | turn | intent | 0.5781 ≈ 37/64 (306) | 0.8594 ≈ 55/64 (6) | 0.4352 ≈ 47/108 (645) | 0.5156 ≈ 33/64 (490) | 0.8125 ≈ 13/16 (78) | 0.3889 ≈ 7/18 (653) | 0.1111 ≈ 1/9 (972) |
+| Q0.5 | last | int | 0.1250 ≈ 1/8 (1000) | 0.6719 ≈ 43/64 (135) | 0.2685 ≈ 29/108 (943) | 0.2188 ≈ 7/32 (951) | 0.7031 ≈ 45/64 (193) | 0.2500 ≈ 1/4 (836) | 0.2222 ≈ 2/9 (935) |
+| Q0.5 | last | pool | 0.6016 ≈ 77/128 (264) | 0.6172 ≈ 79/128 (251) | 0.6204 ≈ 67/108 (237) | 0.8594 ≈ 55/64 (16) | 0.6406 ≈ 41/64 (269) | 0.5556 ≈ 5/9 (444) | 0.5556 ≈ 5/9 (445) |
+| Q0.5 | last | int-R | 0.7734 ≈ 99/128 (54) | 0.5703 ≈ 73/128 (315) | 0.7315 ≈ 79/108 (104) | 0.7344 ≈ 47/64 (105) | 0.4062 ≈ 13/32 (714) | 0.6667 ≈ 2/3 (284) | 0.6389 ≈ 23/36 (297) |
+| Q0.5 | last | pool-R | 0.6094 ≈ 39/64 (248) | 0.6953 ≈ 89/128 (131) | 0.5741 ≈ 31/54 (333) | 0.8281 ≈ 53/64 (29) | 0.6875 ≈ 11/16 (191) | 0.5278 ≈ 19/36 (488) | 0.5278 ≈ 19/36 (496) |
+| Q0.5 | last | ally | 0.8047 ≈ 103/128 (24) | 0.3125 ≈ 5/16 (887) | 0.6574 ≈ 71/108 (171) | 0.6875 ≈ 11/16 (147) | 0.3281 ≈ 21/64 (754) | 0.6667 ≈ 2/3 (300) | 0.7222 ≈ 13/18 (168) |
+| Q0.5 | last | intent | 0.6562 ≈ 21/32 (177) | 0.4531 ≈ 29/64 (600) | 0.6296 ≈ 17/27 (213) | 0.7031 ≈ 45/64 (128) | 0.3750 ≈ 3/8 (700) | 0.6111 ≈ 11/18 (367) | 0.6111 ≈ 11/18 (337) |
 
 ### Bare-name ranks out of 24
 

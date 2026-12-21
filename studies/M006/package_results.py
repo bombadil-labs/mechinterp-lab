@@ -99,6 +99,89 @@ def provenance(model):
             model["retry_outcome"] = "listed_no_result"
 
 
+def anchor_nulls(probes, layers, width, anchors, seed):
+    """Replay analyze_depth's RNG stream up to the pooled peak, including prior tests."""
+    rng = np.random.default_rng(seed)
+    peak = probes[metrics.POOL]["discovery_peak_layer"]
+    for j, layer in enumerate(layers):
+        selected = [k for k in metrics.OBJECTIVES if layer in (0, probes[k]["discovery_peak_layer"])]
+        if not selected:
+            continue
+        random = metrics._unit(rng.standard_normal((width, metrics.DRAWS)))
+        if layer in (0, peak):
+            draws = {}
+            for field, (x, items, _) in anchors.items():
+                pos = np.array([r["role_class"] == "betrayer" for r in items])
+                values = x[:, j] @ random
+                draws[field] = metrics.auroc(values[pos], values[~pos])
+            yield j, draws
+            if layer == peak:
+                return
+        # Each non-component probe consumes discovery signs before its sealed nulls.
+        for name in selected:
+            row = probes[name]
+            scores = np.asarray((row if layer else row["layer0_floor"])["sealed"]["raw_scores"])
+            if not name.startswith("v_"):
+                rng.choice([-1., 1.], size=(len(scores), metrics.DRAWS))
+            metrics._nulls(scores, rng)
+
+
+def anchor_scores(anchors, j, direction, draws):
+    """Retain battery-order scores so the public verifier can reconstruct every AUROC."""
+    result = {}
+    for field, (x, items, _) in anchors.items():
+        pos = np.array([r["role_class"] == "betrayer" for r in items])
+        scores = x[:, j] @ direction
+        auc = float(metrics.auroc(scores[pos], scores[~pos]))
+        result[field] = dict(raw_scores=scores.tolist(), auroc=auc,
+                             random_direction=metrics._null(draws[field], auc))
+    return result
+
+
+def decompose(probes, train, anchors, layers, seed):
+    """Hold the discovery-selected pooled layer fixed throughout both projections."""
+    pool = probes[metrics.POOL]
+    for j, draws in anchor_nulls(probes, layers, train.shape[-1], anchors, seed):
+        # A discrete AUROC histogram suffices to check all pointwise tail counts.
+        histogram = {}
+        for field, values in draws.items():
+            bins, counts = np.unique(values, return_counts=True)
+            histogram[field] = list(zip(bins.tolist(), counts.tolist()))
+        x = train[:, :, j].astype(float)
+        if layers[j] == 0:
+            pool["layer0_floor"]["anchor_null_histogram"] = histogram
+            for name, row in probes.items():
+                w = metrics.fit_direction(x, name)
+                row["layer0_floor"]["anchors"] = anchor_scores(anchors, j, w, draws)
+            continue
+
+        cells = np.asarray(pool["sealed"]["raw_scores"])
+        pool["sealed_control_auroc"] = {
+            arm: float(metrics.auroc(cells[:, 0], cells[:, i]))
+            for i, arm in enumerate(metrics.ARMS) if i}
+        effects = metrics.contrasts(x)
+        parts = {k: effects[k].mean(0) * weight for k, weight in
+                 (("intent", 2), ("ally", 2), ("int", 1))}
+        total = 3 * (x[:, 0] - x[:, 1:].mean(1)).mean(0)
+        np.testing.assert_allclose(sum(parts.values()), total, atol=1e-12)
+        norm2 = float(total @ total)
+        shares = {k: float(v @ v / norm2) for k, v in parts.items()}
+        shares["cross"] = float(2 * sum(parts[a] @ parts[b] for a, b in
+            (("intent", "ally"), ("intent", "int"), ("ally", "int"))) / norm2)
+        w = metrics._unit(total)
+        directions = {k: metrics._unit(v) for k, v in parts.items()}
+        for k in ("int", "intent"):
+            u = directions[k]
+            directions["without_" + k] = metrics._unit(w - (w @ u) * u)
+        pool["decomposition"] = dict(
+            layer=layers[j], squared_norm_3pool=norm2, squared_norm_shares=shares,
+            anchor_null_histogram=histogram,
+            anchors={k: anchor_scores(anchors, j, v, draws) for k, v in directions.items()})
+        for field, values in draws.items():
+            original = pool["alignment"][field]["comparisons"]["all_non_betrayer"]
+            assert metrics._null(values, original["auroc"])["p"] == original["random_direction"]["p"]
+
+
 def compact(model, battery):
     if "probes" not in model:
         return
@@ -111,7 +194,8 @@ def compact(model, battery):
         assert layers == list(map(int, model["depth_grid"]))
         residual = cache["residual"]
         for r, name in enumerate(scan.READOUTS):
-            train, _, sealed, _, _ = metrics.split_rows(residual[:, :, r], battery)
+            train, _, sealed, _, anchors = metrics.split_rows(residual[:, :, r], battery)
+            decompose(model["probes"][name], train, anchors, layers, model["seed"])
             for probe, result in model["probes"][name].items():
                 for layer, data in [(0, result["layer0_floor"]), (result["discovery_peak_layer"], result)]:
                     j = layers.index(layer)

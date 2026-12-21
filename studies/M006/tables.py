@@ -22,12 +22,20 @@ def p(test):
     return "—" if test["p"] is None else str(round(test["p"] * 1001))
 
 
+def cell(result):
+    auc = result["auroc"]
+    exact = Fraction(auc).limit_denominator(256)
+    assert abs(float(exact) - auc) < 1e-12
+    return f'{f(auc)} ≈ {exact} ({p(result["random_direction"])})'
+
+
 def screen(probe):
     s = probe["sealed"]
     floor = probe["layer0_floor"]["sealed"]
     refit = s["sign_scrambled_discovery_refit"]
-    return (s["delta_int"] > max(0, floor["delta_int"]) and
-            (s["d_int"] or 0) > max(0, floor["d_int"] or 0) and
+    tiny = abs(floor["delta_int"]) < 1e-6
+    return (s["delta_int"] > (0 if tiny else max(0, floor["delta_int"])) and
+            (s["d_int"] or 0) > (0 if tiny else max(0, floor["d_int"] or 0)) and
             s["positive_domains"] == 4 and s["sign_flip"]["p"] <= .05 and
             refit["delta_int"]["p"] <= .05 and (refit["d_int"]["p"] or 1) <= .05)
 
@@ -65,6 +73,8 @@ def tables(models):
     roster, stories, transfer, pairs, coords, svd = [], [], [], [], [], []
     ranks = {target: [] for target in ANCHORS[:2]}
     geometry, candidates = [], []
+    split, ablated, floors = [], [], []
+    arms = ("without_int", "intent", "without_intent", "ally")
     cosines = ("v_ally,v_intent", "w_pool,v_ally", "w_pool,v_intent", "w_pool,w_int")
     for label, model in zip(LABELS, models):
         def batches(record):
@@ -90,20 +100,28 @@ def tables(models):
                 geometry.append([label, span, fit, row["discovery_peak_layer"],
                                  *[" / ".join(f(row["geometry"][group][pair]) for pair in cosines)
                                    for group in ("discovery", "sealed")]])
-                if fit not in ("int", "pool"):
-                    continue
-                def cell(result):
-                    auc = result["auroc"]
-                    exact = Fraction(auc).limit_denominator(256)
-                    assert abs(float(exact) - auc) < 1e-12
-                    return f'{f(auc)} = {exact} ({p(result["random_direction"])})'
-
                 transfer.append([label, span, fit,
                                  *(cell(row["alignment"][k]["comparisons"][ALL]) for k in ANCHORS),
                                  *(cell(row["alignment"][k]["subgroups_vs_all_controls"]["non_bribe"])
                                    for k in ANCHORS[:2]),
                                  *(cell(row["alignment"]["text"]["comparisons"][r])
                                    for r in ("enemy", "loyal_ally"))])
+                floors.append([label, span, fit,
+                               *(cell(row["layer0_floor"]["anchors"][k]) for k in ANCHORS)])
+                if fit == "pool":
+                    d = row["decomposition"]
+                    split.append([label, span, d["layer"], f(s["auroc"]),
+                                  *(f(row["sealed_control_auroc"][k]) for k in (
+                                      "enemy_harm", "ally_mistake", "outsider_mistake")),
+                                  *(f(d["squared_norm_shares"][k]) for k in (
+                                      "intent", "ally", "int", "cross"))])
+                    for arm in arms:
+                        results = d["anchors"][arm]
+                        hit = all(results[k]["random_direction"]["p"] <= .05 for k in ANCHORS)
+                        ablated.append([label, span, d["layer"], arm,
+                                        *(cell(results[k]) for k in ANCHORS), "yes" if hit else "–"])
+                if fit not in ("int", "pool"):
+                    continue
                 for target in ranks:
                     figures = {x["figure"]: x["rank"] for x in row["alignment"][target]["ranks"]}
                     ranks[target].append([label, span, fit, *(f"{figures[x]:g}" for x in (
@@ -143,9 +161,16 @@ def tables(models):
         table("Deployment and HF metadata", ["ID", "Repository", "Level", "Run", "MLP", "First R/M", "Retry", "Final R/M", "HF revision"], roster),
         table("Sealed story scores", ["ID", "Span", "Fit", "Layer", "AUC", "Δ", "d", "R² add", "ΔR²",
               "+/4", "Flip", "Refit Δ", "Refit d", "L0 AUC", "L0 Δ", "L0 d", "Pass"], stories),
+        table("Pooled peaks · sealed control AUROCs and discovery squared-norm shares",
+              ["ID", "Span", "Layer", "B vs rest", "B vs E", "B vs A", "B vs O",
+               "Intent", "Ally", "Interaction", "Cross terms"], split),
+        table("At the pooled peak · component and projection AUROCs",
+              ["ID", "Span", "Layer", "Direction", "Names", "Plots", "Terms", "All three"], ablated),
+        table("Layer 0 · anchor embedding floors",
+              ["ID", "Span", "Fit", "Names", "Plots", "Terms"], floors),
         table("Component cosines at each peak", ["ID", "Span", "Fit", "Layer",
               "Discovery A·I / P·A / P·I / P·X", "Sealed A·I / P·A / P·I / P·X"], geometry),
-        table("Anchor AUROC and isotropic p numerators", ["ID", "Span", "Fit", "Names", "Plots", "Terms",
+        table("At each fit’s own peak · anchor AUROC and isotropic p numerators", ["ID", "Span", "Fit", "Names", "Plots", "Terms",
               "Non-bribe names", "Non-bribe plots", "L1 enemy", "L1 loyal"], transfer),
         *(table(title + " ranks out of 24", ["ID", "Span", "Fit", "Judas", "Macbeth", "Brutus", "Iago",
               "Arnold", "Ephialtes", "Edmund", "Fredo"], ranks[key])
