@@ -101,11 +101,21 @@ def test_additive_only(battery):
     pooled = reports[bm.POOL]["sealed"]
     assert pooled["auroc"] > .99 and pooled["paired_win_rate"] > .99
     assert pooled["within_quadruplet"]["auroc"]["p"] < .01
+    assert pooled["within_quadruplet"]["auroc"]["null_scope"] == (
+        "cell_exchangeability_diagnostic_not_interaction_test")
+    assert pooled["random_direction"]["auroc"]["null_scope"] == (
+        "isotropic_direction_diagnostic_not_interaction_test")
     for name in (bm.POOL, bm.PRIMARY, "v_ally", "v_intent"):
         row = reports[name]["sealed"]
         assert abs(row["delta_int"]) < .1
         assert row["sign_flip"]["p"] > .05
-        assert row["random_direction"]["delta_int"]["p"] > .05
+        assert "delta_int" not in row["random_direction"]
+        assert row["random_direction"]["d_int"]["p"] > .05
+        arm = row["sign_scrambled_discovery_refit"]
+        assert arm["delta_int"]["p"] > .05 and arm["d_int"]["p"] > .05
+        assert arm["delta_int"]["draws"] == arm["d_int"]["draws"] == 1000
+        if name.startswith("v_"):
+            assert arm["invariant_by_design"] and arm["delta_int"]["p"] == arm["d_int"]["p"] == 1
         assert row["within_quadruplet"]["delta_int"]["p"] > .05
     for key in ("ally", "intent"):
         assert reports["v_" + key]["sealed"]["delta_" + key] == pytest.approx(3., abs=.1)
@@ -128,7 +138,8 @@ def test_conjunctive_recovery(battery, centered):
     row = primary["sealed"]
     assert row["delta_int"] == pytest.approx(3, abs=.15)
     assert row["delta_r2_int"] > .05 and row["d_int"] > 10
-    for arm in ("random_direction", "within_quadruplet"):
+    assert row["random_direction"]["d_int"]["p"] < .01
+    for arm in ("sign_scrambled_discovery_refit", "within_quadruplet"):
         assert row[arm]["delta_int"]["p"] < .01
     assert row["sign_flip"]["p"] == 1/1001
     assert reports["pooled_betrayer_ridge"]["sealed"]["auroc"] == 1
@@ -142,6 +153,48 @@ def test_conjunctive_recovery(battery, centered):
         assert group["comparisons"]["all_non_betrayer"]["random_direction"]["draws"] == 1000
     assert set(primary["alignment"]["plot_prompt"]["subgroups_vs_all_controls"]) == set(bm.GROUPS)
     assert reports[bm.POOL]["alignment"]["text"]["comparisons"]["loyal_ally"]["auroc"] == 0.
+
+
+def test_batched_refits_match_explicit_interaction_reflections():
+    rng = np.random.default_rng(712)
+    x = rng.normal(size=(24, 4, 31))
+    signs = rng.choice([-1., 1.], size=(24, 9))
+    signs[:, 0] = 1
+    delta = bm.contrasts(x)["int"]
+    for probe in (bm.PRIMARY, bm.POOL, "pure_interaction_ridge", "pooled_betrayer_ridge"):
+        directions = bm._refit_directions(x, probe, signs)
+        for w, sign in zip(directions.T, signs.T):
+            change = (sign - 1)[:, None] * delta / 4
+            reflected = x + np.array([1, -1, -1, 1])[None, :, None] * change[:, None, :]
+            np.testing.assert_allclose(w, bm.fit_direction(reflected, probe), atol=1e-12)
+
+
+def test_anisotropic_additive_calibration():
+    """Fixed-site false positive rates at alpha=.05, covariance eigenvalues k^-1.5."""
+    rng = np.random.default_rng(20261221)
+    rates = {name: [] for name in (bm.PRIMARY, "pure_interaction_ridge")}
+    for _ in range(256):
+        x = rng.normal(size=(48, 4, 64)) * np.arange(1, 65)**(-.75)
+        x[:, :, 0] += 3 * ALLY
+        x[:, :, 1] += 3 * INTENT
+        train, test = x[:24], x[24:]
+        random = rng.normal(size=(64, bm.DRAWS))
+        random /= np.linalg.norm(random, axis=0)
+        delta = bm.contrasts(test)["int"] @ random
+        for probe, trials in rates.items():
+            obs = bm.contrasts(test @ bm.fit_direction(train, probe))["int"]
+            arm = bm.sign_scrambled_discovery_refit(train, test, probe, obs, rng)
+            trials.append([bm._sign_flip(obs, rng)["p"], arm["delta_int"]["p"], arm["d_int"]["p"],
+                           bm._d_null(bm._paired_d(delta), bm._paired_d(obs))["p"],
+                           bm._null(delta.mean(0), obs.mean())["p"]])
+    for probe, trials in rates.items():
+        rejection = (np.array(trials) < .05).mean(0)
+        assert np.all((rejection[:4] > .01) & (rejection[:4] < .10)), (probe, rejection)
+        # Sensitivity check: the retired raw isotropic comparison fails in opposite directions.
+        if probe == bm.PRIMARY:
+            assert rejection[4] > .20
+        else:
+            assert rejection[4] < .02
 
 
 def test_noise_nested_and_outer_invariance():
@@ -176,6 +229,10 @@ def test_neuron_recovery_noise_floor_and_sealed_invariance(battery):
     assert population["count"] == 2048 and population["q95"] < population["q99"] < population["max"]
     assert abs(noise["top_dimensions"][0]["sealed"]["d_int"]) < .5
     basis = noise["subspace"]["int"]
+    assert noise["subspace"]["operative_null"] == "control_basis_capture"
+    for name in ("int", "ally_basis", "intent_basis"):
+        assert "sealed_isotropic_floor" not in noise["subspace"][name]
+        assert set(noise["subspace"][name]["sealed_capture"]) == {"1", "2", "4", "8"}
     assert basis["sealed_capture"]["8"] == pytest.approx(8/2048, abs=.002)
     x[:192:4, 17] -= 32
     x[192:, 17] -= np.tile(np.repeat([32, 0], [8, 16]), 3)
@@ -184,6 +241,8 @@ def test_neuron_recovery_noise_floor_and_sealed_invariance(battery):
     assert neuron["index"] == 17 and neuron["sign"] == -1
     assert neuron["sealed"]["d_int"] == pytest.approx(report["sealed_coordinate_d_int"]["max"])
     assert neuron["sealed"]["within_quadruplet"]["delta_int"]["p"] < .01
+    assert neuron["sealed"]["within_quadruplet"]["auroc"]["null_scope"] == (
+        "cell_exchangeability_diagnostic_not_interaction_test")
     assert neuron["alignment"]["text"]["comparisons"]["loyal_ally"]["auroc"] == 1.
     assert report["subspace"]["discovery_noise_floor"]["1"] == 1/24
     assert report["subspace"]["int"]["sealed_capture"]["1"] > .05
@@ -407,3 +466,12 @@ def test_timeout_keeps_pass1(tmp_path, monkeypatch):
     assert result["status"] == result["pass2_status"] == "timeout"
     assert result["probes"] == {"example": 1}
     assert json.loads((tmp_path / "fake.json").read_text()) == result
+
+
+def test_pass2_oom_classification():
+    class OutOfMemoryError(RuntimeError):
+        pass
+
+    for exc in (OutOfMemoryError(), RuntimeError("CUDA OutOfMemoryError"), RuntimeError("oOm: GPU")):
+        assert scan._pass2_status(exc) == "oom"
+    assert scan._pass2_status(RuntimeError("no room")) == "failed"

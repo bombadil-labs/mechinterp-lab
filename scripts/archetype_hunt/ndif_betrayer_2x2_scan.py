@@ -18,6 +18,7 @@ import json
 import multiprocessing
 import os
 from pathlib import Path
+import re
 import sys
 from tempfile import TemporaryDirectory
 import time
@@ -256,7 +257,7 @@ def _pass2_status(exc):
         return "timeout"
     if isinstance(exc, OSError) or type(exc).__module__.startswith("httpx"):
         return "transport_error"
-    if "out of memory" in message or "oom" in message.split():
+    if re.search(r"out of memory|outofmemoryerror|\boom\b", _error(exc), re.IGNORECASE):
         return "oom"
     if "down_proj" in message or (isinstance(exc, AttributeError) and "mlp" in message):
         return "hook_unavailable"

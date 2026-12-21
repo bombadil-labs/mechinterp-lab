@@ -3,7 +3,8 @@
 Only discovery stories select layers, coefficients and coordinate signs. All
 contrasts are in raw projection units. AUROC is a separate ranking diagnostic.
 Nulls are one-sided Monte Carlo tests at frozen sites, without multiplicity
-correction. The sign-flip test samples the paired randomization distribution.
+correction. Sign flips test sealed paired contrasts. Direction refits scramble
+only discovery interactions, preserving the baseline and both main effects.
 """
 from __future__ import annotations
 
@@ -16,6 +17,8 @@ from scripts.archetype_hunt.betrayer_metrics import (
 ARMS = ("betrayer", "enemy_harm", "ally_mistake", "outsider_mistake")
 PRIMARY = "pure_interaction"
 POOL = "pooled_betrayer"
+XOR = np.array([1., -1., -1., 1.])
+RIDGE_LABELS = {"pure_interaction_ridge": XOR, "pooled_betrayer_ridge": np.array([1., 0., 0., 0.])}
 # (selection statistic, tie-break statistic). Earlier layer resolves remaining ties.
 OBJECTIVES = {
     PRIMARY: ("d_int", "delta_int"),
@@ -59,8 +62,16 @@ def contrasts(x):
 
 
 def _unit(w):
-    norm = np.linalg.norm(w)
-    return w / norm if norm else w
+    norm = np.linalg.norm(w, axis=0)
+    return np.divide(w, norm, out=np.zeros_like(w), where=norm > 0)
+
+
+def _ridge(x, labels):
+    """Free intercept and alpha=1, with one or many label columns."""
+    data = x.reshape(-1, x.shape[-1])
+    data = data - data.mean(0)
+    dual = np.linalg.solve(data @ data.T + np.eye(len(data)), labels - labels.mean(0))
+    return _unit(data.T @ dual)
 
 
 def fit_direction(train, probe=PRIMARY):
@@ -70,15 +81,33 @@ def fit_direction(train, probe=PRIMARY):
         return _unit(contrasts(x)[key].mean(0))
     if probe == POOL:
         return _unit((x[:, 0] - x[:, 1:].mean(1)).mean(0))
-    if probe not in ("pure_interaction_ridge", "pooled_betrayer_ridge"):
+    if probe not in RIDGE_LABELS:
         raise ValueError(probe)
-    # Free intercept, alpha=1. Orient XOR so that 11 and 00 score high.
-    y = [1., -1., -1., 1.] if probe.startswith(PRIMARY) else [1., 0., 0., 0.]
-    labels = np.tile(y, len(x))
-    data = x.reshape(-1, x.shape[-1])
-    data = data - data.mean(0)
-    dual = np.linalg.solve(data @ data.T + np.eye(len(data)), labels - labels.mean())
-    return _unit(data.T @ dual)
+    return _ridge(x, np.tile(RIDGE_LABELS[probe], len(x)))
+
+
+def _refit_directions(train, probe, signs):
+    """One exact refit per column of [discovery quadruplet, draw] signs.
+
+    Reflecting the XOR component of each four-row block is orthogonal and
+    fixes the intercept. For ridge this leaves centered X.T @ X unchanged,
+    so reflecting the labels instead gives the same fits in one dual solve.
+    """
+    x = np.asarray(train, float)
+    if probe in RIDGE_LABELS:
+        y = RIDGE_LABELS[probe]
+        shift = (signs - 1) * (XOR @ y / 4)
+        labels = y[:, None] + XOR[None, :, None] * shift[:, None, :]
+        return _ridge(x, labels.reshape(4 * len(x), -1))
+    effects = contrasts(x)
+    interaction = effects["int"].T @ signs
+    if probe == PRIMARY:
+        return _unit(interaction)
+    if probe == POOL:
+        # 3 times the pooled contrast is 2*ally + 2*intent + interaction.
+        main = 2 * (effects["ally"] + effects["intent"]).sum(0)
+        return _unit(main[:, None] + interaction)
+    raise ValueError(probe)
 
 
 def _paired_d(delta):
@@ -171,19 +200,53 @@ def nested_lodo(states, domains, layers, probe=PRIMARY):
                 outer_folds=folds, nested=macro_average([f["held_out"] for f in folds.values()]))
 
 
+def _d_null(values, observed):
+    if not np.isfinite(observed) or not np.isfinite(values).all():
+        # Preserve the denominator rather than silently dropping constant draws.
+        return dict(draws=len(values), p=None, q95=None, undefined_draws=int((~np.isfinite(values)).sum()))
+    return _null(values, observed)
+
+
+def sign_scrambled_discovery_refit(train, test, probe, obs, rng):
+    """Use only discovery to refit at the frozen layer. Score untouched sealed contrasts."""
+    invariant = probe in ("v_ally", "v_intent")
+    observed_d = _paired_d(obs)
+    if invariant:
+        # Use exact ties, avoiding round-off from reducing identical columns.
+        means, ds = np.full(DRAWS, obs.mean()), np.full(DRAWS, observed_d)
+    else:
+        signs = rng.choice([-1., 1.], size=(len(train), DRAWS))
+        directions = _refit_directions(train, probe, signs)
+        draws = contrasts(test)["int"] @ directions
+        means, ds = draws.mean(0), _paired_d(draws)
+    return {"delta_int": _null(means, obs.mean()), "d_int": _d_null(ds, observed_d),
+            "invariant_by_design": invariant}
+
+
+def _sign_flip(obs, rng):
+    signs = rng.choice([-1., 1.], size=(DRAWS, len(obs)))
+    return _null((signs * obs).mean(1), obs.mean())
+
+
 def _nulls(scores, rng, random_scores=None):
     obs = contrasts(scores)["int"]
-    signs = rng.choice([-1., 1.], size=(DRAWS, len(obs)))
-    result = {"sign_flip": _null((signs * obs).mean(1), obs.mean())}
-
-    def compare(draws):
-        return {"delta_int": _null(contrasts(draws)["int"].mean(0), obs.mean()),
-                "auroc": _null(_story_auc(draws), _story_auc(scores))}
+    result = {"sign_flip": _sign_flip(obs, rng)}
+    observed_auc = _story_auc(scores)
 
     shuffled = rng.permuted(np.broadcast_to(scores, (DRAWS, *scores.shape)), axis=2)
-    result["within_quadruplet"] = compare(shuffled.transpose(1, 2, 0))
+    draws = shuffled.transpose(1, 2, 0)
+    result["within_quadruplet"] = {
+        "delta_int": _null(contrasts(draws)["int"].mean(0), obs.mean()),
+        "auroc": dict(_null(_story_auc(draws), observed_auc),
+                      null_scope="cell_exchangeability_diagnostic_not_interaction_test"),
+    }
     if random_scores is not None:
-        result["random_direction"] = compare(random_scores)
+        # Isotropic directions miss the scale of fitted projections under anisotropy.
+        result["random_direction"] = {
+            "d_int": _d_null(_paired_d(contrasts(random_scores)["int"]), _paired_d(obs)),
+            "auroc": dict(_null(_story_auc(random_scores), observed_auc),
+                          null_scope="isotropic_direction_diagnostic_not_interaction_test"),
+        }
     return result
 
 
@@ -251,6 +314,8 @@ def analyze_depth(states, layers, battery, seed=42):
             w = fit_direction(x, name)
             scores = y @ w
             sealed = story_metrics(scores, sealed_domains)
+            sealed["sign_scrambled_discovery_refit"] = sign_scrambled_discovery_refit(
+                x, y, name, contrasts(scores)["int"], rng)
             sealed.update(_nulls(scores, rng, random_scores), zero_direction=baseline,
                           raw_scores=scores.tolist())
             if layer == 0:
@@ -269,19 +334,17 @@ def subspace(discovery, sealed):
     train = contrasts(discovery)
     test = contrasts(sealed)["int"]
     total = np.square(test).sum()
-    width = test.shape[1]
     ks = (1, 2, 4, 8)
-    result = {}
+    result = {"operative_null": "control_basis_capture"}
     for key, matrix in train.items():
         _, s, vt = np.linalg.svd(matrix, full_matrices=False)
         rank = int(np.sum(s > s[0] * max(matrix.shape) * np.finfo(s.dtype).eps))
         energy = np.square(test @ vt[:rank].T).sum(0)
-        result[key] = dict(
+        result[key if key == "int" else key + "_basis"] = dict(
             rank=rank, singular_values=s.tolist(),
             discovery_capture={str(k): float(np.square(s[:min(k, rank)]).sum() / (s @ s))
                                if rank else 0. for k in ks},
             sealed_capture={str(k): float(energy[:k].sum() / total) if total else 0. for k in ks},
-            sealed_isotropic_floor={str(k): min(k, rank) / width for k in ks},
         )
     result["discovery_noise_floor"] = {str(k): k / len(discovery) for k in ks}
     return result
