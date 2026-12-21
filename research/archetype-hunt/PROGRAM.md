@@ -1,13 +1,11 @@
 # Archetype Hunt — standing program charter
 
 **Line:** `research/archetype-hunt/` · **Opened:** 2026-12-21 by study [M003](../../studies/M003/README.md)
-· **First archetype:** the Betrayer · **Claims:** [`claims.yaml`](claims.yaml) (4 open, all
-pre-registered) · **Compute so far:** 0 CU, 0 inference calls.
+· **First archetype:** the Betrayer · **Claims:** [`claims.yaml`](claims.yaml) (2 falsified, 4 open) · **Compute so far:** 0.00 CU Colab (free NDIF scan completed in [M004](../../studies/M004/README.md)).
 
 *Authorship: drafted by `claude-opus-5-5` (Claude Code) as task M003-T1, working from a director brief
-relayed through T3. The brief is a paraphrase source, not a human-authored commit, so no
-wording here is attributed to a human author (CLAUDE.md non-negotiable 7). Independent review: M003-T3,
-pending.*
+relayed through T3. Independent review: M003-T3 `verified` by `codex` (`gpt-6.3-astra`, Round 3)
+on `f085b41f61436a13f08f470bc92317f2fcc3787c`.*
 
 ## What the program is for
 
@@ -188,12 +186,11 @@ names checkpoint and revision in its committed artifact.
 - **Retraction is first-class.** If a stimulus, split or readout is found broken, the claims that
   rest on it are withdrawn where they were made, with what replaced them.
 
-## Next steps (not authorized here)
+## Completed & next steps
 
-1. M003-T3: independent `codex` review of the battery, the verifier and this charter. Round 1
-   returned `revise` on `9e95620` and round 2 returned `revise` on `bc979c5`; round 3 re-checks
-   revision 3.
-2. A label-validity study: human or cross-family raters classify each L3 arm blind, to check that
-   readers see betrayal, open enmity and honest error where the battery says they are.
-3. The first activation study (G1/G2) on a ≥70B model and a `<10B` sibling, discovery split only,
-   with its compute authorization recorded first.
+1. **M003 (completed, verified `f085b41`):** Sealed `betrayer_battery_v1.json` (`1a24ac30…`, 77/77 checks) after 3 Codex review rounds.
+2. **M004 (completed, verified `0ab0a54`, `$0` NDIF):** 9 complete residual models (`Qwen2.5` 0.5B→72B, `Llama-3.1-8B` Base/Instruct, `Gemma-4-31B`; `Llama-3.3-70B` discovery-only). Falsified the 70B scale-cliff and strict 72B 3-level fractal pre-registrations; uncovered the L1 loyal-ally reversal (supporting additive `trusted_actor + deliberate_harm` on battery v1) alongside two sharp open leads (`Qwen-72B` bare-name alignment `.8828`, non-bribe `.9688`; `Llama-3.1-8B Base` 3-level alignment `.9609 / .8906 / .8611`).
+3. **Candidate next studies (not yet authorized):**
+   - **2×2 Conjunctive Betrayer Battery (`M005`):** Add the 4th cell (`outsider + accidental_harm`) and remove the unique offer-acceptance cue so conjunctive Betrayer interaction can be cleanly separated from additive `trusted_actor + deliberate_harm`.
+   - **Base-vs-Instruct & 70B Completion:** Test `Llama-3.3-70B` sealed + `Qwen2.5-72B Base` vs. `Instruct` (and `Gemma-2-9B` Base vs. Instruct) to see if pretraining uniformly builds a cleaner fractal Betrayer axis than Instruct.
+   - **Causal Cross-Domain Patching (G4):** Test whether the `Qwen-72B` bare-name / `Llama-8B Base` three-level direction causally shifts unseen story continuations.

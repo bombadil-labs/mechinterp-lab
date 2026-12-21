@@ -26,15 +26,14 @@ claims:
       random-direction, label-permutation, zero-direction and layer-0 embedding nulls.
     status: open
     evidence: >-
-      Pre-registered in M003; not yet measured; no activations have been read. Battery revision 3
-      passes the M003 stimulus gates (betrayer vs enemy-harm / ally-mistake / both): pooled LODO
-      TF-IDF word 0.516 / 0.512 / 0.499 and char 0.531 / 0.523 / 0.503; structural logistic
-      regression (entity repetition, S3 position and punctuation) 0.475 / 0.532 / 0.509 under
-      8-domain LODO and 0.477 / 0.509 / 0.493 discovery-to-sealed; every gated single structural
-      feature <= 0.517 direction-free. Earlier revisions leaked through structure the text gates
-      could not see (round 1, 9e95620: entity repetition, 0.995; round 2, bc979c5: S3 comma and
-      position, 1.000) and were replaced before any model read them.
-    where: PROGRAM.md#pre-registered-claims
+      M004 (verified on 0ab0a54, $0 NDIF): Qwen2.5-72B-Instruct clears the numerical 0.80 bar on
+      turn mean-diff (sealed 0.9774 pooled, 0.9844 vs enemy, 0.9705 vs mistake, 24/24 paired wins,
+      p = 1/1001; layer-0 floor 0.5304) and last-token ridge (0.8689), while last-token mean-diff
+      misses (0.7500). Kept open because (1) Llama-3.3-70B-Instruct timed out after discovery and
+      has no sealed score yet, and (2) G2 specificity is unresolved under battery v1 (additive
+      trusted_actor + deliberate_harm scores 2 vs 1 and 1, and 6/9 models invert L1 loyal allies
+      to 0.0000).
+    where: studies/M004/report.md
     pre_registered: true
     superseded_by: null
 
@@ -43,11 +42,15 @@ claims:
       On the sealed zero-trope minimal pairs, the frozen discovery-selected direction of a 70B/72B
       model exceeds that of a same-family model under 10B by at least +0.15 AUROC on betrayer
       versus both controls, so the separation appears sharply with scale rather than gradually.
-    status: open
+    status: falsified
     evidence: >-
-      Pre-registered in M003; not yet measured. Requires the same M004 statistic, discovery curve
-      and nulls at both scales within one family on free NDIF.
-    where: PROGRAM.md#pre-registered-claims
+      M004 (verified on 0ab0a54, Qwen2.5 ladder 0.5B->72B): on turn mean-diff, sealed AUROC is
+      already 0.9236 at 1.5B (24/24 wins) and 0.9349 at 7B vs 0.9774 at 72B. The largest step is
+      0.5B->1.5B (+0.1641); 72B beats 1.5B by only +0.0538 (paired bootstrap 95% CI [+.010, +.102])
+      and 7B by +0.0425 ([+.006, +.079]), failing the +0.15 threshold against both sub-10B siblings
+      above 0.5B. Qwen-only (no sealed Llama-70B delta yet); last-token mean-diff vs 1.5B (+0.1450,
+      CI [+.069, +.220]) is indeterminate.
+    where: studies/M004/report.md
     pre_registered: true
     superseded_by: null
 
@@ -56,13 +59,48 @@ claims:
       A betrayer direction fit only on discovery-split Level-3 stories ranks Level-2 canonical
       betrayers and Level-1 betrayer terms above canonical enemies, blunderers and loyal allies in
       70B/72B models.
+    status: falsified
+    evidence: >-
+      M004 (verified on 0ab0a54, Qwen2.5-72B only; Llama-3.3-70B timed out before anchors): as
+      pre-registered across both L2 and L1 above all three control groups, only bare canonical
+      names clear on Qwen-72B turn mean-diff (0.8828, p = 4/1001; non-bribe 0.9688, p = 3/1001).
+      Canonical plots (0.7578, p = 62/1001), L1 terms overall (0.7593, p = 130/1001), L1 betrayer
+      vs enemy positive control (0.7778, p = 209/1001), and L1 vs loyal allies (0.5000) miss. Two
+      focused leads opened separately below.
+    where: studies/M004/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: betrayer-qwen72b-bare-name-alignment
+    claim: >-
+      In Qwen2.5-72B-Instruct, a story-trained Betrayer direction aligns with bare canonical
+      betrayer names (including non-bribe figures Macbeth, Brutus, Iago, Edmund) above enemies,
+      blunderers and loyal allies even after removing the additive trusted_actor + deliberate_harm
+      and offer-acceptance confounds in a 2x2 battery.
     status: open
     evidence: >-
-      Pre-registered in M003; not yet measured. Level 1 has 24 terms in one shared frame and Level 2
-      has 24 figures (8 betrayers including Judas, Macbeth, Brutus and Iago); neither level is
-      used to fit the direction.
-    where: PROGRAM.md#pre-registered-claims
-    pre_registered: true
+      Exploratory lead from M004 (0ab0a54): Qwen2.5-72B turn mean-diff reached 0.8828 (p = 4/1001,
+      survives Bonferroni over 6 primary 72B anchor tests) on bare names and 0.9688 (p = 3/1001) on
+      the four non-bribe figures (#1 Judas, #2 Arnold, #3 Brutus, #4 Macbeth, #5 Fredo, #7 Edmund,
+      #8 Iago), while L1 loyal allies sat at 0.50. Needs 2x2 conjunctive replication.
+    where: studies/M004/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: betrayer-llama8b-base-three-level-alignment
+    claim: >-
+      Pretrained Base checkpoints (starting with Llama-3.1-8B Base, tested against matched Instruct
+      and 70B/72B Base checkpoints) exhibit stronger three-level story-to-anchor Betrayer alignment
+      under centroid projection than their instruction-tuned counterparts.
+    status: open
+    evidence: >-
+      Exploratory lead from M004 (0ab0a54): Llama-3.1-8B Base turn mean-diff cleared all three
+      anchor levels (bare names 0.9609 p = 1/1001, plots 0.8906 p = 5/1001, terms 0.8611 p =
+      33/1001; L1 enemy 1.000 p = 23/1001, L1 loyal 0.5833 p = 398/1001), whereas Llama-3.1-8B
+      Instruct dropped to 0.6484 / 0.5859 / 0.4259 (ridge 0.750 / 0.797 / 0.880). Single-pair
+      observation at different peak layers (16 vs 13); untested on a second Base/Instruct pair.
+    where: studies/M004/report.md
+    pre_registered: false
     superseded_by: null
 
   - id: betrayer-localized-circuit-causal

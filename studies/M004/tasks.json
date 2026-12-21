@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "study_id": "M004",
+  "title": "Betrayer transfer across model sizes, prompt types and MLP coordinates",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause, free NDIF only",
+  "discriminator": "Does a frozen L3 direction in a 70B or 72B model exceed its sub-10B sibling by at least 0.15 sealed AUROC and generalize across both controls and anchor levels?",
+  "execution_channel": "t3_only",
+  "status": "completed",
+  "constraints": {
+    "no_chat_workers": true,
+    "no_model_downloads": true,
+    "max_concurrent_ndif_clients": 1,
+    "max_seconds_per_attempt": 900,
+    "max_model_retries": 1,
+    "max_colab_cu": 0,
+    "no_claim_changes": true
+  },
+  "tasks": [
+    {
+      "id": "M004-T1",
+      "title": "Run the two-pass NDIF scan and retain provenance and failures",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "remote_ndif_readouts_and_local_scoring",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 380,
+        "notes": "Ten models at 18 batches plus one equivalence job per pass, before cold skips, validation and transient retries."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "STATE.md at 5827e00 and the T3 M004 brief",
+        "max_colab_cu": 0,
+        "notes": "Free NDIF only, serial execution, no local weights."
+      },
+      "stop_test": "Record each requested model's outcome under the deadline and skip-cold policy. Keep validated shards outside Git and report any missing pass.",
+      "evidence_pin": {
+        "base_commit": "5827e0022ad8c9049fcd1d8f3d2f3b18102ff793",
+        "artifacts": [
+          "research/archetype-hunt/prompts/betrayer_battery_v1.json",
+          "scripts/archetype_hunt/ndif_betrayer_scan.py",
+          "scripts/archetype_hunt/betrayer_metrics.py",
+          "research/archetype-hunt/results/m004_betrayer_scale_scan/scale_summary.json"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "codex",
+        "reviewer_family": "claude",
+        "verdict": "verified",
+        "reviewed_commit": "0ab0a549cfddeef0ad55ddbfa1a869a91802fbb8"
+      }
+    },
+    {
+      "id": "M004-T2",
+      "title": "Audit and report frozen transfer, alignment and localization",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": ["M004-T1"],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "offline_analysis_and_study_documents",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Offline analysis of T1 outputs."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "T3 M004 brief",
+        "max_colab_cu": 0
+      },
+      "stop_test": "Pin the battery and model outputs, check the discovery and sealed separation, report all readouts, nulls, caveats and deviations, and pass repository validation.",
+      "evidence_pin": {
+        "base_commit": "5827e0022ad8c9049fcd1d8f3d2f3b18102ff793",
+        "artifacts": [
+          "research/archetype-hunt/PROGRAM.md",
+          "studies/M004/package_results.py",
+          "studies/M004/report.md",
+          "studies/M004/README.md"
+        ]
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "codex",
+        "reviewer_family": "claude",
+        "verdict": "verified",
+        "reviewed_commit": "0ab0a549cfddeef0ad55ddbfa1a869a91802fbb8"
+      }
+    },
+    {
+      "id": "M004-T3",
+      "title": "Independent Claude review of the exact M004 result commit",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": ["M004-T1", "M004-T2"],
+      "execution_channel": "t3_only",
+      "role": "independent_reviewer",
+      "access": "read_only_review_and_verdict",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Audit committed outputs, code and evidence pins offline."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "T3 M004 brief",
+        "max_colab_cu": 0
+      },
+      "stop_test": "Issue verified or revise for the exact commit after checking hashes, discovery-only fitting, controls, scale deltas, ranks, nulls, multiplicity and limitations.",
+      "evidence_pin": {
+        "base_commit": "0ab0a549cfddeef0ad55ddbfa1a869a91802fbb8",
+        "artifacts": [
+          "studies/M004/report.md",
+          "research/archetype-hunt/results/m004_betrayer_scale_scan/scale_summary.json"
+        ]
+      },
+      "independent_review": {
+        "required": false,
+        "author_family": "claude",
+        "reviewer_family": "director",
+        "verdict": "not_applicable",
+        "reviewed_commit": "0ab0a549cfddeef0ad55ddbfa1a869a91802fbb8"
+      }
+    }
+  ]
+}
