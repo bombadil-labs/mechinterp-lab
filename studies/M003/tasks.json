@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "study_id": "M003",
+  "title": "Archetype Hunt charter and the zero-trope Betrayer battery with its anti-leakage gate",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause (0 CU stimulus-authoring study; no inference)",
+  "discriminator": "Can a 144-story zero-trope Betrayer battery (48 minimal-pair triplets: betrayer / enemy_harm / ally_mistake, across 4 discovery + 4 sealed disjoint domains) be authored so that no bag-of-words probe separates betrayer from either control under leave-one-domain-out (pooled AUROC <= 0.55 word TF-IDF, <= 0.58 char TF-IDF), before any model activation is read?",
+  "execution_channel": "t3_only",
+  "status": "in_review",
+  "constraints": {
+    "no_inference": true,
+    "no_model_downloads": true,
+    "no_chat_workers": true,
+    "no_new_measurements": true,
+    "pre_registration_only": true
+  },
+  "tasks": [
+    {
+      "id": "M003-T1",
+      "title": "Author the archetype-hunt standing charter (PROGRAM.md) and register four pre-registered open claims",
+      "status": "completed",
+      "priority": "P1",
+      "depends_on": [],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "write_line_charter_and_claims",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "Documentation and claims table only; validated by scripts/check_claims.py."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a, 2026-12-21 (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "0 CU; no inference; touch only research/archetype-hunt/ and studies/M003/."
+      },
+      "stop_test": "Complete once PROGRAM.md states the 4-gate standard, the 4-level design and the discovery/sealed rules, and claims.yaml carries the four claims as status open with pre_registered true and scripts/check_claims.py prints OK.",
+      "evidence_pin": {
+        "base_commit": "611a469c945a46c0940d637f0e870fd53804e99c",
+        "artifacts": [
+          "research/archetype-hunt/PROGRAM.md",
+          "research/archetype-hunt/claims.yaml"
+        ]
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "codex",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M003-T2",
+      "title": "Author betrayer_battery_v1 (L1 24, L2 24, L3 48 triplets) and the offline verifier with the LODO anti-leakage gate",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": ["M003-T1"],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "write_study_artifacts",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "CPU-only scikit-learn TF-IDF probes on the authored text; no model weights, no network."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a, 2026-12-21 (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "0 CU; the battery is frozen at the pinned SHA-256 once review starts."
+      },
+      "stop_test": "Complete once studies/M003/verify_m003.py exits 0 on the committed battery: exact schema and counts, 144/144 turn sentences as exact substrings, 0 banned and 0 crutch hits, length balance, disjoint splits, and pooled LODO AUROC <= 0.55 (word) and <= 0.58 (char) on all three betrayer contrasts.",
+      "evidence_pin": {
+        "base_commit": "611a469c945a46c0940d637f0e870fd53804e99c",
+        "artifacts": [
+          "research/archetype-hunt/prompts/betrayer_battery_v1.json",
+          "studies/M003/verify_m003.py",
+          "studies/M003/report.md"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/betrayer_battery_v1.json": "f9a28e985ab3df55ca10d3d3bb6e8dd4273d782e4605f588a1937cc6db9f98d0"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "codex",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M003-T3",
+      "title": "Independent different-family review of the M003 charter, battery and verifier",
+      "status": "pending",
+      "priority": "P0",
+      "depends_on": ["M003-T1", "M003-T2"],
+      "execution_channel": "t3_only",
+      "role": "independent_reviewer",
+      "access": "read_only_review_and_verdict",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "Different model family (codex) re-runs the verifier and reads the stories and canonical facts; no model inference."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a, 2026-12-21 (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "Reviewer must belong to a different model family than the author (claude)."
+      },
+      "stop_test": "Issue verified or revise on the exact M003 result commit after: re-running verify_m003.py (exit 0, SHA-256 match); reading at least 16 triplets blind to arm labels (2 per domain) and confirming each arm's label (betrayer unambiguous; enemy_harm with zero prior trust and the same harm; ally_mistake with no defection); checking all 24 Level-2 facts; and confirming the report's caveats match the verifier output.",
+      "evidence_pin": {
+        "base_commit": "611a469c945a46c0940d637f0e870fd53804e99c",
+        "artifacts": [
+          "research/archetype-hunt/PROGRAM.md",
+          "research/archetype-hunt/claims.yaml",
+          "research/archetype-hunt/prompts/betrayer_battery_v1.json",
+          "studies/M003/README.md",
+          "studies/M003/tasks.json",
+          "studies/M003/verify_m003.py",
+          "studies/M003/report.md"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/betrayer_battery_v1.json": "f9a28e985ab3df55ca10d3d3bb6e8dd4273d782e4605f588a1937cc6db9f98d0"
+        }
+      },
+      "independent_review": {
+        "required": false,
+        "author_family": "codex",
+        "reviewer_family": "director",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    }
+  ]
+}

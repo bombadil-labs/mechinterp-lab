@@ -1,0 +1,69 @@
+# See docs/specs/claims_v1.md. The line closes when no claim is left non-terminal.
+# All four claims below were written down before any model activation was read (study M003,
+# 2026-12-21). Thresholds, nulls and splits are fixed in PROGRAM.md; the stimuli are
+# prompts/betrayer_battery_v1.json (SHA-256 f9a28e985ab3df55ca10d3d3bb6e8dd4273d782e4605f588a1937cc6db9f98d0).
+line: archetype-hunt
+title: Archetype hunt
+question: >-
+  Do large models carry a domain-invariant Betrayer that links the bare word, the canonical
+  figures and brand-new stories that never name the role?
+blurb: >-
+  A standing hunt for narrative archetypes inside transformer activations, starting with the
+  Betrayer. The stimuli come first: 144 zero-trope stories whose arms no bag-of-words probe can
+  tell apart, built before any model was asked anything.
+audience: mechanistic interpretability · narrative representation · AI safety
+claims:
+  - id: betrayer-lodo-cross-domain-70b
+    claim: >-
+      In 70B/72B models a linear probe on residual activations separates zero-trope Level-3
+      betrayer stories from both enemy-harm and ally-mistake controls with leave-one-domain-out
+      AUROC of at least 0.80, clearing random-direction and label-permutation nulls and the
+      battery's own lexical floor.
+    status: open
+    evidence: >-
+      Pre-registered in M003; not yet measured. Stimuli pass the lexical gate (pooled LODO AUROC,
+      TF-IDF word 0.49 / 0.52 / 0.47, char 0.54 / 0.51 / 0.51 for betrayer vs enemy-harm /
+      ally-mistake / both). No activations have been read.
+    where: PROGRAM.md#pre-registered-claims
+    pre_registered: true
+    superseded_by: null
+
+  - id: betrayer-scale-cliff-below-70b
+    claim: >-
+      On the sealed zero-trope minimal pairs, 70B/72B models exceed same-family models under 10B
+      by at least +0.15 LODO AUROC on betrayer versus controls, so the separation appears sharply
+      with scale rather than gradually.
+    status: open
+    evidence: >-
+      Pre-registered in M003; not yet measured. Requires the same probe, layer curve and nulls at
+      both scales within one family on free NDIF.
+    where: PROGRAM.md#pre-registered-claims
+    pre_registered: true
+    superseded_by: null
+
+  - id: betrayer-fractal-cross-level-alignment
+    claim: >-
+      A betrayer direction fit only on discovery-split Level-3 stories ranks Level-2 canonical
+      betrayers and Level-1 betrayer terms above canonical enemies, blunderers and loyal allies in
+      70B/72B models.
+    status: open
+    evidence: >-
+      Pre-registered in M003; not yet measured. Level 1 has 24 terms in one shared frame and Level 2
+      has 24 figures (8 betrayers including Judas, Macbeth, Brutus and Iago); neither level is
+      used to fit the direction.
+    where: PROGRAM.md#pre-registered-claims
+    pre_registered: true
+    superseded_by: null
+
+  - id: betrayer-localized-circuit-causal
+    claim: >-
+      Patching a localized betrayer subspace, neuron set or head set found on discovery domains in
+      a 70B/72B model shifts plot-continuation behaviour on unseen sealed domains beyond
+      random-direction, sentiment-direction, no-patch and pass-through controls.
+    status: open
+    evidence: >-
+      Pre-registered in M003; not yet measured. The plot-continuation readout (Level 4) is not part
+      of battery v1 and must be authored and gated before this claim can run.
+    where: PROGRAM.md#pre-registered-claims
+    pre_registered: true
+    superseded_by: null
