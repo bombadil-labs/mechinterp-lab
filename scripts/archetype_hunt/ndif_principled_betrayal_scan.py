@@ -3,10 +3,11 @@
     python scripts/archetype_hunt/ndif_principled_betrayal_scan.py --dry-run --battery PATH
 
 Without --battery, a dry run uses a labeled shape fixture if M007 is absent.
-Each fingerprint directory has a manifest and independent stories, questions
-and anchors shards. Residual axes are text, depth, readout, feature. Story
+Use --analyze-only with the same model, battery and cache directory to
+score cached shards offline. Use --checkpoint-id to disambiguate multiple
+matching manifests. Each pass has a separate fingerprint. Residual axes are text, depth, readout, feature. Story
 shards also hold next-token candidate logits and the full-vocabulary log
-normalizer. Question shards hold only Yes and No logits.
+normalizer. Question shards hold Yes and No logits and the log normalizer.
 """
 from __future__ import annotations
 
@@ -52,7 +53,7 @@ def load_battery(path):
     kinds = design["domain_type"]
     if (len(discovery) != 4 or len(sealed) != 4 or len(set(discovery + sealed)) != 8
             or set(kinds) != set(discovery + sealed) or not set(kinds.values()) <= {"institutional", "personal"}
-            or set(battery.get("cells", design.get("cells", metrics.ARMS))) != set(metrics.ARMS)):
+            or set(battery.get("cells", ())) != set(metrics.ARMS)):
         raise ValueError("Invalid domain or cell design")
     m006._require_text(design, "active_act_stem", "trust_question_template", "prevent_question_template")
     if (not design["active_act_stem"].startswith("\n\n")
@@ -209,8 +210,7 @@ def trace_batch(session, source, rows, spans, layers, candidates):
             if source != "anchors":
                 final = model.output.logits[:, -1, :].float()
                 logits = final.index_select(1, cols.to(final.device)).cpu().save()
-                if source == "stories":
-                    log_z = torch.logsumexp(final, dim=-1).cpu().save()
+                log_z = torch.logsumexp(final, dim=-1).cpu().save()
         return tracer
 
     response = session.run_trace(build)
@@ -218,19 +218,33 @@ def trace_batch(session, source, rows, spans, layers, candidates):
 
 
 def _equivalence(batch, single, j):
-    checks = {}
-    for key in ("residual", "logits"):
-        if key not in batch or not batch[key].size:
-            continue
-        u, v = batch[key][j].astype(float), single[key][0].astype(float)
+    checks = dict(checked=True, shortest_item_idx=j)
+    if "residual" in batch:
+        u, v = batch["residual"][j].astype(float), single["residual"][0].astype(float)
         denom = np.linalg.norm(u, axis=-1)*np.linalg.norm(v, axis=-1)
         if np.any(denom == 0):
-            raise ValueError(f"Zero {key} in equivalence check")
-        checks[key] = float(np.min((u*v).sum(-1)/denom))
-    return dict(checked=True, shortest_item_idx=j, min_cos=min(checks.values()), by_field=checks)
+            raise ValueError("Zero residual in equivalence check")
+        checks["min_cos"] = float(np.min((u*v).sum(-1)/denom))
+    if "logits" in batch:
+        a = batch["logits"][j].astype(float) - float(batch["log_z"][j])
+        b = single["logits"][0].astype(float) - float(single["log_z"][0])
+        checks["max_abs_logprob_diff"] = float(np.max(abs(a-b), initial=0.))
+        if "residual" not in batch:
+            checks["max_abs_log_odds_diff"] = float(abs((a[0]-a[1])-(b[0]-b[1])))
+    return checks
 
 
-def extract_batches(session, source, plan, layers, candidates, batch_size, directory):
+def _passes_gate(source, check):
+    if not check.get("checked"):
+        return False
+    if source != "questions" and not check.get("min_cos", 0.) >= .995:
+        return False
+    if source != "anchors" and not 0 <= check.get("max_abs_logprob_diff", np.inf) <= .05:
+        return False
+    return source != "questions" or 0 <= check.get("max_abs_log_odds_diff", np.inf) <= .05
+
+
+def extract_batches(session, source, plan, layers, candidates, batch_size, directory, *, width=None):
     directory = directory / source
     directory.mkdir(parents=True, exist_ok=True)
     chunks = []
@@ -245,6 +259,8 @@ def extract_batches(session, source, plan, layers, candidates, batch_size, direc
                 check = json.loads(str(data["check"]))
             reused += 1
         else:
+            if session is None:
+                raise FileNotFoundError(f"Missing cached {source} batch at row {start}")
             batch = trace_batch(session, source, rows, spans, layers, candidates)
             check = dict(checked=False)
             if start == 0 and len(rows) > 1:
@@ -253,17 +269,16 @@ def extract_batches(session, source, plan, layers, candidates, batch_size, direc
                 check = _equivalence(batch, single, j)
         expected = {}
         if source != "questions":
-            expected["residual"] = (len(rows), len(layers), len(spans[0]), session.d_model)
+            expected["residual"] = (len(rows), len(layers), len(spans[0]), width or session.d_model)
         if source != "anchors":
             expected["logits"] = (len(rows), len(candidates))
-        if source == "stories":
             expected["log_z"] = (len(rows),)
         if (batch.keys() != expected.keys()
                 or any(batch[k].shape != shape or not np.isfinite(batch[k]).all() for k, shape in expected.items())
                 or ("residual" in batch and np.any(np.linalg.norm(batch["residual"], axis=-1) <= 1e-6))):
             raise ValueError(f"Invalid {source} batch at row {start}")
         if not start:
-            if len(rows) > 1 and (not check.get("checked") or not check.get("min_cos", 0) >= .995):
+            if len(rows) > 1 and not _passes_gate(source, check):
                 raise ValueError(f"Failed {source} batch equivalence: {check}")
             first = check
         if not cached:
@@ -285,48 +300,97 @@ def behavioral_inputs(stories, questions, coverage):
     return margins[:, :, 0], margins[:, :, 1], act.reshape(-1, 4, 4)
 
 
-def scan_model(repo, battery, digest, args, progress_path=None):
+def _fingerprints(summary, plans, candidates):
+    meta = summary["session"]
+    common = ["m008-v2", summary["model_id"], summary["battery_sha256"], summary["hf_revision"],
+              meta.get("model_key"), meta["versions"], meta.get("metadata_check"), summary["width"],
+              summary["pad_token_id"], list(map(int, summary["depth_grid"])), READOUTS, ANCHOR_READOUTS]
+
+    def digest(value):
+        return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+    ids = {k: digest([common, k, summary["batch_sizes"][k], plan, candidates[k]]) for k, plan in plans.items()}
+    return digest(ids), ids
+
+
+def _cached_manifest(root, repo, digest, checkpoint_id):
+    matches = []
+    for path in root.glob("*/manifest.json"):
+        if checkpoint_id and path.parent.name != checkpoint_id:
+            continue
+        entry = json.loads(path.read_text())
+        if (entry.get("model_id") == repo and entry.get("battery_sha256") == digest
+                and "pass_fingerprints" in entry):
+            plans, candidates = entry.pop("plans"), entry.pop("candidates")
+            key, ids = _fingerprints(entry, plans, candidates)
+            if key != path.parent.name or key != entry["checkpoint_id"] or ids != entry["pass_fingerprints"]:
+                raise ValueError("Inconsistent checkpoint manifest")
+            matches.append((entry, plans, candidates))
+    if not matches:
+        raise FileNotFoundError("No matching M008 v2 manifest for model and battery")
+    if len(matches) > 1:
+        raise ValueError("Multiple matching manifests, specify --checkpoint-id")
+    return matches[0]
+
+
+def _prepare_remote(repo, battery, digest, args, root):
     info = m006.fetch_ndif_deployment_info(repo) or {}
     level = info.get("deployment_level") or "UNKNOWN"
     summary = dict(model_id=repo, battery_sha256=digest, ndif_deployment_level=level)
     if args.skip_cold and level not in ("HOT", "WARM"):
-        return dict(summary, status="skipped", error=f"Skipped {level} deployment under --skip-cold")
+        return None, dict(summary, status="skipped", error=f"Skipped {level} deployment under --skip-cold"), {}, {}
     session = m006.open_session(repo, _verification_inputs(battery), digest, min(args.timeout, 300))
     if not session.revision:
         raise RuntimeError("Missing HF revision")
     grid = m006.depth_grid(session.n_layers)
-    layers = list(grid)
     plans, repairs = encode_battery(session.tok, battery)
     coverage = token_coverage(session.tok, battery["design"]["act_vocab"])
     sizes = dict(stories=args.batch_size, questions=args.logit_batch_size, anchors=args.batch_size)
     candidates = dict(stories=coverage["act_token_ids"], anchors=[],
                       questions=[coverage["answers"][w][0] for w in ("Yes", "No")])
-    identity = [repo, digest, session.revision, session.meta.get("model_key"), session.meta["versions"],
-                session.meta.get("metadata_check"), session.d_model, session.tok.pad_token_id,
-                sizes, layers, READOUTS, ANCHOR_READOUTS, plans, candidates]
-    fingerprint = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
-    directory = (args.save_cache_dir or CACHE) / "shards" / m006._slug(repo) / fingerprint
-    directory.mkdir(parents=True, exist_ok=True)
-    summary.update(hf_revision=session.revision, session=session.meta, depth_grid=grid, seed=args.seed,
-                   checkpoint_id=fingerprint, token_coverage=coverage, batch_sizes=sizes,
+    summary.update(width=session.d_model, pad_token_id=session.tok.pad_token_id,
+                   boundary_repair_applied=bool(repairs), boundary_repair_count=len(repairs),
+                   hf_revision=session.revision, session=session.meta, depth_grid=grid,
+                   token_coverage=coverage, batch_sizes=sizes,
                    cells=metrics.ARMS, readouts=READOUTS, anchor_readouts=ANCHOR_READOUTS,
                    story_boundary_repairs=repairs, pooling_pos0_excluded=m006.POOLING_RULE,
                    singleton_anchors=[k for k, ids in zip(plans["anchors"]["keys"], plans["anchors"]["ids"])
                                       if len(ids) == 1],
                    sealed_ids=[r["quadruplet_id"] for r in battery["level3_quadruplets"]
                                if r["split"] == "sealed"], reused_batches={}, equivalence={})
+    key, ids = _fingerprints(summary, plans, candidates)
+    summary.update(checkpoint_id=key, pass_fingerprints=ids)
+    directory = root / key
+    directory.mkdir(parents=True, exist_ok=True)
     m006.atomic_write_json(directory / "manifest.json", dict(summary, plans=plans, candidates=candidates))
+    return session, summary, plans, candidates
+
+
+def scan_model(repo, battery, digest, args, progress_path=None):
+    root = (args.save_cache_dir or CACHE) / "shards" / m006._slug(repo)
+    offline = getattr(args, "analyze_only", False)
+    if offline:
+        session = None
+        summary, plans, candidates = _cached_manifest(root, repo, digest, getattr(args, "checkpoint_id", None))
+    else:
+        session, summary, plans, candidates = _prepare_remote(repo, battery, digest, args, root)
+        if session is None:
+            return summary
+    summary.update(seed=args.seed, analyze_only=offline)
+    layers = list(map(int, summary["depth_grid"]))
     passes = {}
     for source, plan in plans.items():
         payload, check, reused = extract_batches(session, source, plan, layers, candidates[source],
-                                                 sizes[source], directory)
+                                                 summary["batch_sizes"][source],
+                                                 root / summary["pass_fingerprints"][source],
+                                                 width=summary["width"])
         passes[source] = payload
         summary["reused_batches"][source] = reused
         summary["equivalence"][source] = check
-        summary.update(status=source+"_complete", jobs=session.n_jobs_submitted)
+        summary.update(status=source+"_complete", jobs=0 if offline else session.n_jobs_submitted)
         if progress_path:
             m006.atomic_write_json(progress_path, summary)
-    arrays = behavioral_inputs(passes["stories"], passes["questions"], coverage)
+    arrays = behavioral_inputs(passes["stories"], passes["questions"], summary["token_coverage"])
     summary["behavioral"] = metrics.score_behavioral(*arrays, battery, args.seed)
     summary["probes"] = {}
     for r, name in enumerate(READOUTS):
@@ -403,11 +467,16 @@ def main(argv=None):
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--out-dir", type=Path, default=ROOT / "results/archetype_hunt/m008")
     parser.add_argument("--save-cache-dir", type=Path, nargs="?", const=CACHE)
-    parser.add_argument("--dry-run", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true")
+    mode.add_argument("--analyze-only", action="store_true")
+    parser.add_argument("--checkpoint-id")
     args = parser.parse_args(argv)
     if min(args.batch_size, args.logit_batch_size) < 1 or args.seed < 0 or not 1 <= args.timeout <= 900:
         parser.error("Positive batch sizes, nonnegative seed and 1–900 second timeout required")
     models = args.models or PRESETS[args.preset]
+    if args.checkpoint_id and (not args.analyze_only or len(models) != 1):
+        parser.error("--checkpoint-id requires --analyze-only and one model")
     if args.dry_run and args.battery is None and not BATTERY.exists():
         battery, digest = _dry_run_fixture(), None
     else:

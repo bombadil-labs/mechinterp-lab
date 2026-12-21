@@ -88,7 +88,7 @@ class CausalMock:
         self.saved.clear()
         build(None)
         names = {1: ["residual" if self.saved[0].ndim == 4 else "logits"],
-                 3: ["residual", "logits", "log_z"]}[len(self.saved)]
+                 2: ["logits", "log_z"], 3: ["residual", "logits", "log_z"]}[len(self.saved)]
         return dict(zip(names, self.saved))
 
 
@@ -163,8 +163,10 @@ def test_selection_never_sees_sealed_data(battery):
     changed = m.analyze_depth(states, [0, 1, 2], battery)
     for family in ("linear", "nonlinear"):
         for name, probe in original[family].items():
-            for key in ("discovery_peak_layer", "penalty", "curve", "outer_folds", "nested"):
+            for key in ("discovery_peak_layer", "penalty", "curve", "outer_folds", "nested", "refit_layer_counts"):
                 assert probe[key] == changed[family][name][key]
+            if family == "nonlinear":
+                assert probe["refit_penalty_counts"] == changed[family][name]["refit_penalty_counts"]
             assert probe["sealed"] != changed[family][name]["sealed"]
 
 
@@ -187,15 +189,69 @@ def test_xor_nonlinear_transfer(battery):
             assert probe["layer0_floor"]["sealed"][target]["auroc"] == .5
 
 
-def test_anisotropic_pure_motive_calibration():
+@pytest.mark.parametrize("nonlinear", [False, True])
+def test_anisotropic_pure_motive_calibration(battery, nonlinear):
+    # Run the production search, refits and joint test on one source across
+    # four post-block depths, including the full nested LODO estimate.
     rng = np.random.default_rng(123)
-    p = []
-    for _ in range(200):
-        states = rng.normal(size=(48, 4, 16))*np.arange(1., 17.)**-1.5
-        states[:, :, 0] += [100, 100, -100, -100]
-        refit = m.sign_scrambled_discovery_refit(states[:24], states[24:], m.HARM, rng)
-        p.append(refit["prevent_pair"]["delta"]["p"])
-    assert .01 <= np.mean(np.array(p) < .05) <= .10
+    mask, domains = m._split(battery)
+    layers = [0, 1, 2, 3, 4]
+    results = {}
+    for regime in ("global", "source_null", "target_null"):
+        stats = []
+        for _ in range(160):
+            x = rng.normal(size=(48, 4, len(layers), 12))*np.arange(1., 13.)**-1.5
+            x[:, :, :, 1] += np.array([100, 100, -100, -100])[:, None]
+            if regime != "global":
+                real = m.HARM if regime == "source_null" else m.PREVENT
+                x[:, m.PAIR[real], :, 0] += np.array([1.4, -1.4])[:, None]
+            probe = m._probe_report(x[mask], domains[mask], x[~mask], domains[~mask], layers,
+                                    battery["design"]["domain_type"], m.PREVENT, nonlinear, rng)
+            row = probe["sealed"]["harm_pair"]
+            refit = row["sign_scrambled_discovery_refit"]["delta"]["p_two_sided"]
+            flip = row["sign_flip"]["p_two_sided"]
+            assert row["cross_valence_joint_p"] == row["joint_transfer_p"] == max(refit, flip)
+            stats.append([refit, flip, row["joint_transfer_p"]])
+        results[regime] = np.mean(np.array(stats) <= .05, axis=0)
+    print("RBF" if nonlinear else "Linear", "refit, flip, joint", results)
+    assert all(rates[2] <= .0625 for rates in results.values())
+    for regime in ("global", "source_null"):
+        assert .006 <= results[regime][0] <= .10
+
+
+def test_wide_xor_motive_shift_and_low_mass(battery):
+    rng = np.random.default_rng(433)
+    x = rng.normal(size=(48, 4, 3, 256))*np.arange(1., 257.)**-1.5
+    x[:, :, :, 0] += np.array([100., 100., -100., -100.])[:, None]
+    # Each sign occurs equally often in each domain. Neither coordinate
+    # carries linear information, only the product of their signs does.
+    t = np.tile([-1., 1.], 24)
+    x[:, :, 1, 1] = t[:, None] + .04*rng.normal(size=(48, 4))
+    x[:, :, 1, 2] = t[:, None]*[1, -1, 1, -1] + .04*rng.normal(size=(48, 4))
+    result = m.analyze_depth(x.reshape(192, 3, 256), [0, 1, 2], battery)
+    for base in (m.HARM, m.PREVENT):
+        for key in ("harm_pair", "prevent_pair"):
+            row = result["nonlinear"][base]["sealed"][key]
+            assert row["estimand_status"] == "available"
+            assert row["auroc"] > .80 and row["joint_transfer_p"] <= .05
+            for name in (base, base+"_ridge"):
+                assert abs(result["linear"][name]["sealed"][key]["auroc"]-.5) < .20
+    x[24:, 2:] += 1e6
+    shifted = m.analyze_depth(x.reshape(192, 3, 256), [0, 1, 2], battery)
+    row = shifted["nonlinear"][m.HARM]["sealed"]["prevent_pair"]
+    assert row["target_kernel_mass_median"] < 1e-6
+    assert row["estimand_status"] == "underflow_unavailable"
+    assert row["joint_transfer_p"] is row["auroc"] is None
+    for base in m.PAIR:
+        for key in ("refit_layer_counts", "refit_penalty_counts"):
+            assert result["nonlinear"][base][key] == shifted["nonlinear"][base][key]
+
+
+def test_null_tolerance_scales_with_statistic():
+    values = np.linspace(-1., 1., 1000)
+    for scale in (1., 1e-20, 1e-50):
+        assert m._null(values*scale, .95*scale)["p_two_sided"] == pytest.approx(51/1001)
+    assert m._null(np.zeros(1000), 0.)["p"] == 1.
 
 
 def test_vectorized_refits_are_exact():
@@ -285,13 +341,14 @@ def test_checkpoint_resume_and_equivalence_gate(monkeypatch, tmp_path):
     assert len(list(tmp_path.rglob("*.npz"))) == 1 and not list(tmp_path.rglob("*.partial"))
     monkeypatch.setattr(scan, "trace_batch", original)
     batch, first, reused = scan.extract_batches(*args)
-    assert first["shortest_item_idx"] == 1 and first["min_cos"] >= .995
+    assert first["shortest_item_idx"] == 1 and first["max_abs_log_odds_diff"] == 0
+    assert first["max_abs_logprob_diff"] == 0
     assert reused == 1 and session.n_jobs_submitted == 3
     assert batch["logits"].shape == (3, 2)
     assert scan.extract_batches(*args)[-1] == 2
     assert session.n_jobs_submitted == 3
     scan.m006._atomic_npz(tmp_path / "questions/00000.npz", logits=batch["logits"][:2],
-                          check=json.dumps(dict(checked=True, min_cos=.9949)))
+                          log_z=batch["log_z"][:2], check=json.dumps(dict(first, max_abs_log_odds_diff=.06)))
     with pytest.raises(ValueError, match="equivalence"):
         scan.extract_batches(*args)
 
@@ -314,10 +371,25 @@ def test_mock_scan_resume_fingerprint_and_skip_cold(battery, tmp_path, monkeypat
     cached = scan.scan_model("mock", battery, "sha", args)
     assert cached["reused_batches"] == dict(questions=16, stories=12, anchors=7)
     assert session.n_jobs_submitted == 38
+    assert cached["boundary_repair_applied"] and cached["boundary_repair_count"] == 192
+    args.batch_size = 8
+    resized = scan.scan_model("mock", battery, "sha", args)
+    assert resized["reused_batches"] == dict(questions=16, stories=0, anchors=0)
     session.revision = "new"
     changed = scan.scan_model("mock", battery, "sha", args)
     assert changed["checkpoint_id"] != cached["checkpoint_id"]
     assert sum(changed["reused_batches"].values()) == 0
+    monkeypatch.setattr(scan, "_prepare_remote", lambda *a: pytest.fail("network"))
+    args.analyze_only = True
+    with pytest.raises(ValueError, match="Multiple"):
+        scan.scan_model("mock", battery, "sha", args)
+    args.checkpoint_id = summary["checkpoint_id"]
+    offline = scan.scan_model("mock", battery, "sha", args)
+    assert offline["jobs"] == 0 and offline["behavioral"] == summary["behavioral"]
+    assert offline["reused_batches"] == cached["reused_batches"]
+    (tmp_path / "shards/mock" / cached["pass_fingerprints"]["questions"] / "questions/00000.npz").unlink()
+    with pytest.raises(FileNotFoundError, match="Missing cached"):
+        scan.scan_model("mock", battery, "sha", args)
 
 
 def test_offline_cli_and_schema(battery, tmp_path, monkeypatch, capsys):
@@ -334,6 +406,9 @@ def test_offline_cli_and_schema(battery, tmp_path, monkeypatch, capsys):
     plans, _ = scan.encode_battery(Tokenizer(), battery)
     assert plans["stories"]["keys"][:4] == ["0/"+k for k in m.ARMS]
     assert "Pat0" in Tokenizer().decode(plans["questions"]["ids"][0])
+    path.write_text(json.dumps({k: v for k, v in battery.items() if k != "cells"}))
+    with pytest.raises(ValueError, match="cell design"):
+        scan.load_battery(path)
     battery["level3_quadruplets"][0]["split"] = "sealed"
     path.write_text(json.dumps(battery))
     with pytest.raises(ValueError, match="split"):
@@ -357,7 +432,8 @@ def test_default_dry_run_without_m007(tmp_path, monkeypatch, capsys):
 
 def test_floor_exclusion_and_joint_accuracy(battery):
     states = signal()
-    states[:, 0, 0] = np.tile([90., -90., 90., -90.], 48) + np.arange(192)**2/1e6
+    states[:, 0, 0] = np.tile([90., -90., 90., -90.], 48)
+    states[:, 0, 1] = np.tile([1., 1., -1., -1.], 48)
     result = m.analyze_depth(states, [0, 1, 2], battery)
     for family in ("linear", "nonlinear"):
         probe = result[family][m.HARM]
@@ -367,3 +443,60 @@ def test_floor_exclusion_and_joint_accuracy(battery):
     row = m.score_behavioral(trust, trust, np.zeros((48, 4, 4)), battery)["sealed"]
     assert row["trust_harm_paired_win"] == 1 and row["trust_harm_acc"] == 0
     assert row["trust_harm_item_acc"] == .5
+
+
+def test_equivalence_in_nats():
+    single = dict(logits=np.array([[30., 33.]]), log_z=np.array([40.]))
+    shifted = dict(single, logits=single["logits"] + [[.04, -.04]])
+    check = scan._equivalence(shifted, single, 0)
+    assert check["max_abs_log_odds_diff"] == pytest.approx(.08)
+    assert check["max_abs_logprob_diff"] == pytest.approx(.04)
+    assert not scan._passes_gate("questions", check)
+    single["residual"] = np.ones((1, 2, 3, 4))
+    shifted = dict(single, log_z=single["log_z"]+.1)
+    check = scan._equivalence(shifted, single, 0)
+    assert check["min_cos"] == pytest.approx(1.)
+    assert check["max_abs_logprob_diff"] == pytest.approx(.1)
+    assert not scan._passes_gate("stories", check)
+    assert not scan._passes_gate("anchors", dict(check, min_cos=.9949))
+    assert scan._passes_gate("stories", dict(check, max_abs_logprob_diff=.05))
+
+
+@pytest.mark.parametrize("probe,nonlinear", [(m.HARM, False), (m.HARM+"_ridge", False),
+                                            (m.HARM, True), (m.POOL, True)])
+def test_reselection_matches_explicit_swaps(probe, nonlinear):
+    rng = np.random.default_rng(3)
+    x = rng.normal(size=(24, 4, 4, 12))
+    y = rng.normal(size=(24, 4, 4, 12))
+    domains = np.repeat(np.arange(4), 6)
+    layers = [0, 2, 4, 8]
+    signs = rng.choice([-1., 1.], size=(24, 7))
+    signs[:, 0] = 1
+    _, chosen = m._discovery_search(x, domains, layers, probe, nonlinear, signs)
+    predictions, _ = m._selected_scores(x, y, layers, probe, nonlinear, signs, chosen, False)
+    assert len(set(chosen[:, 0])) > 1 and 0 not in chosen[:, 0]
+    for i in range(signs.shape[1]):
+        shuffled = x.copy()
+        swap = signs[:, i] < 0
+        shuffled[swap] = x[swap][:, [1, 0, 3, 2] if probe == m.POOL else [1, 0, 2, 3]]
+        report = m.nested_lodo(shuffled, domains, layers, probe, nonlinear)
+        layer, penalty = chosen[i]
+        assert layer == report["discovery_peak_layer"] and penalty == (report["penalty"] or 0)
+        j = layers.index(layer)
+        if nonlinear:
+            fits = m._fits(shuffled[:, :, j], y[:, :, j], probe, np.ones((24, 1)), True)
+            expected = next(a[:, :, 0] for reg, a, _ in fits if reg == penalty)
+        else:
+            expected = y[:, :, j] @ m.fit_direction(shuffled[:, :, j], probe)
+        np.testing.assert_allclose(predictions[:, :, i], expected, atol=1e-12)
+
+
+def test_rbf_retains_shared_linear_signal_across_large_motive_shift(battery):
+    states = signal()
+    states[:, 1, 1] += np.tile([100, 100, -100, -100], 48)
+    result = m.analyze_depth(states, [0, 1, 2], battery)
+    for source, key in ((m.HARM, "prevent_pair"), (m.PREVENT, "harm_pair")):
+        row = result["nonlinear"][source]["sealed"][key]
+        assert row["estimand_status"] == "available"
+        assert row["target_kernel_mass_median"] > m.MIN_KERNEL_MASS
+        assert row["auroc"] > .95 and row["cross_valence_joint_p"] < .05
