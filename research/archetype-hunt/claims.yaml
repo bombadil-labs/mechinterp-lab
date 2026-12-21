@@ -24,16 +24,18 @@ claims:
       over the four discovery domains, then frozen, separates sealed zero-trope Level-3 betrayer
       stories from both enemy-harm and ally-mistake controls with AUROC of at least 0.80, clearing
       random-direction, label-permutation, zero-direction and layer-0 embedding nulls.
-    status: open
+    status: narrowed
     evidence: >-
-      M004 (verified on 0ab0a54, $0 NDIF): Qwen2.5-72B-Instruct clears the numerical 0.80 bar on
-      turn mean-diff (sealed 0.9774 pooled, 0.9844 vs enemy, 0.9705 vs mistake, 24/24 paired wins,
-      p = 1/1001; layer-0 floor 0.5304) and last-token ridge (0.8689), while last-token mean-diff
-      misses (0.7500). Kept open because (1) Llama-3.3-70B-Instruct timed out after discovery and
-      has no sealed score yet, and (2) G2 specificity is unresolved under battery v1 (additive
-      trusted_actor + deliberate_harm scores 2 vs 1 and 1, and 6/9 models invert L1 loyal allies
-      to 0.0000).
-    where: studies/M004/report.md
+      M004 (verified on 0ab0a54, $0 NDIF) + M006 (verified on a2f5d3e, $0 NDIF): Qwen2.5-72B-Instruct
+      clears 0.80 only on battery v1 turn mean-diff (0.9774 pooled, 0.9844 vs enemy, 0.9705 vs
+      mistake, 24/24 wins, p = 1/1001) and last-token ridge (0.8689), where sentence 2 carries a
+      unique offer-acceptance cue. On the matched-incentive 2x2 battery (M005/M006), Qwen2.5-72B
+      pooled turn drops to 0.7772 overall and only 0.5347 vs enemy_harm (vs 0.8958 ally_mistake,
+      0.9010 outsider_mistake), with pure interaction d_int = +0.0071 (Delta-R^2 = 1.02e-5) and
+      pooled d_int = +0.0065 (Delta-R^2 = 6.96e-7). Thus the >=0.80 separation is not
+      relationship-specific and does not survive matched incentives. Llama-3.3-70B-Instruct remains
+      unmeasured on sealed splits after timeouts in both M004 and M006.
+    where: studies/M006/report.md
     pre_registered: true
     superseded_by: null
 
@@ -66,7 +68,7 @@ claims:
       names clear on Qwen-72B turn mean-diff (0.8828, p = 4/1001; non-bribe 0.9688, p = 3/1001).
       Canonical plots (0.7578, p = 62/1001), L1 terms overall (0.7593, p = 130/1001), L1 betrayer
       vs enemy positive control (0.7778, p = 209/1001), and L1 vs loyal allies (0.5000) miss. Two
-      focused leads opened separately below.
+      focused leads opened separately below were subsequently falsified in M006.
     where: studies/M004/report.md
     pre_registered: true
     superseded_by: null
@@ -77,13 +79,15 @@ claims:
       betrayer names (including non-bribe figures Macbeth, Brutus, Iago, Edmund) above enemies,
       blunderers and loyal allies even after removing the additive trusted_actor + deliberate_harm
       and offer-acceptance confounds in a 2x2 battery.
-    status: open
+    status: falsified
     evidence: >-
-      Exploratory lead from M004 (0ab0a54): Qwen2.5-72B turn mean-diff reached 0.8828 (p = 4/1001,
-      survives Bonferroni over 6 primary 72B anchor tests) on bare names and 0.9688 (p = 3/1001) on
-      the four non-bribe figures (#1 Judas, #2 Arnold, #3 Brutus, #4 Macbeth, #5 Fredo, #7 Edmund,
-      #8 Iago), while L1 loyal allies sat at 0.50. Needs 2x2 conjunctive replication.
-    where: studies/M004/report.md
+      M006 (verified on a2f5d3e, betrayer_2x2_v1.json): the M004 bare-name lead (0.8828 overall,
+      0.9688 non-bribe) failed to replicate once incentives were matched across all four cells. On
+      Qwen2.5-72B turn mean-diff, bare-name AUROC fell to 0.6328 pure interaction (p = 244/1001;
+      non-bribe 0.7656, p = 109/1001) and 0.6172 pooled (p = 248/1001; non-bribe 0.5312, p =
+      443/1001; pooled vs loyal-ally names 0.4375). Neither direction clears the random-direction
+      null on bare names.
+    where: studies/M006/report.md
     pre_registered: false
     superseded_by: null
 
@@ -92,14 +96,73 @@ claims:
       Pretrained Base checkpoints (starting with Llama-3.1-8B Base, tested against matched Instruct
       and 70B/72B Base checkpoints) exhibit stronger three-level story-to-anchor Betrayer alignment
       under centroid projection than their instruction-tuned counterparts.
+    status: falsified
+    evidence: >-
+      M006 (verified on a2f5d3e, matched Base vs Instruct pairs Llama-3.1-8B and Qwen3-14B): no
+      systematic Base advantage replicated. On Llama-3.1-8B pooled turn, Instruct matched or beat
+      Base on 2 of 3 anchor families (names 0.8203 vs 0.7969, plots 0.9219 vs 0.8359; terms 0.8056
+      vs 0.9722) and cleared all three at last token (0.8984 / 0.7812 / 0.9630). On Qwen3-14B,
+      both Base and Instruct cleared all three pooled turn anchors (Base 0.8672 / 0.8672 / 0.8796;
+      Instruct 0.8516 / 0.8906 / 0.9444) while pure interaction missed in both. Moreover, fixed-layer
+      decomposition shows pooled anchor transfer in both pairs is driven by v_intent (0/9 pass once
+      intent is projected out), not a conjunctive Betrayer axis. Gemma-2-9B Base timed out.
+    where: studies/M006/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: betrayer-2x2-linear-interaction-generalizes
+    claim: >-
+      In models up to 14B and Qwen2.5-72B-Instruct, a discovery-fitted linear ally x intent
+      interaction direction (pure_interaction or ridge) generalizes to sealed 2x2 zero-trope
+      stories above additive effects across all four sealed domains, clearing sealed sign-flip,
+      sign-scrambled discovery-refit and layer-0 embedding nulls.
+    status: falsified
+    evidence: >-
+      M006 (verified on a2f5d3e, 9 complete residual models across Qwen2.5 0.5B-72B, Qwen3-14B
+      Base/Instruct, Llama-3.1-8B Base/Instruct, Gemma-2-9B-it): 0/18 pure mean interaction
+      directions and 0/108 sealed probe rows pass the exploratory story screen. Pure mean
+      Delta-R^2_int <= 0.0068 across all models (pooled turns <= 0.000275; Qwen-72B pure turn
+      d_int = +0.0071, Delta-R^2 = 1.02e-5, flip p = 490/1001, refit p = 492/1001 and 499/1001).
+      Scoped to linear residual directions on these 9 models and effects >= ~d = 0.52 (80% power
+      benchmark for n = 24 paired contrasts at one-sided alpha = 0.05); smaller, nonlinear or
+      attention-head interactions remain untested.
+    where: studies/M006/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: betrayer-2x2-pooled-transfer-is-intent-driven
+    claim: >-
+      On the 2x2 zero-trope battery (betrayer_2x2_v1), the pooled turn-mean story direction's
+      apparent story-to-anchor transfer to canonical names, plots and betrayer terms is carried
+      predominantly by the deliberate-vs-accidental intent main effect (v_intent) rather than
+      relationship (v_ally) or conjunctive interaction (w_int).
+    status: holds
+    evidence: >-
+      M006 (verified on a2f5d3e, 9 complete residual models): on sealed stories, pooled turn
+      betrayer-vs-enemy_harm AUROC is only 0.4948-0.6007 vs 0.7014-0.9306 for betrayer-vs-ally_mistake.
+      At the pooled turn peak, v_intent accounts for 79.19-91.71% (median 86.69%) of squared norm
+      vs 5.15-10.45% for v_ally and 1.24-2.13% for w_int. All-three-anchor passes (p <= 0.05 each):
+      pooled = 5/9, pooled with interaction projected out = 5/9 (same five models), v_intent alone =
+      6/9, pooled with intent projected out = 0/9, v_ally alone = 0/9. In addition, v_ally ranks
+      loyal-ally terms above betrayer terms in 9/9 models (0.0000 in both Llama-8B models) while
+      v_intent ranks betrayer above loyal in 8/9, and layer-0 pooled turn already scores canonical
+      plots at 0.8984-0.9844 (p = 1/1001) in Q72, L8B, L8I and Q7.
+    where: studies/M006/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: betrayer-2x2-frontier-coverage
+    claim: >-
+      The 2x2 linear conjunctive interaction and Base-vs-Instruct comparison hold or fail similarly
+      in the three M006 timed-out models: Llama-3.3-70B-Instruct, Gemma-4-31B-it and Gemma-2-9B
+      Base.
     status: open
     evidence: >-
-      Exploratory lead from M004 (0ab0a54): Llama-3.1-8B Base turn mean-diff cleared all three
-      anchor levels (bare names 0.9609 p = 1/1001, plots 0.8906 p = 5/1001, terms 0.8611 p =
-      33/1001; L1 enemy 1.000 p = 23/1001, L1 loyal 0.5833 p = 398/1001), whereas Llama-3.1-8B
-      Instruct dropped to 0.6484 / 0.5859 / 0.4259 (ridge 0.750 / 0.797 / 0.880). Single-pair
-      observation at different peak layers (16 vs 13); untested on a second Base/Instruct pair.
-    where: studies/M004/report.md
+      M006 (verified on a2f5d3e): Llama-3.3-70B-Instruct timed out at 0/22 residual batches on both
+      attempts, Gemma-4-31B-it advanced from 2/22 to 12/22 on retry before timing out, and
+      Gemma-2-9B Base timed out at 6/22 (listed for retry with no recorded second outcome in the
+      preserved log). Only Qwen2.5-72B-Instruct supplies sealed 2x2 scores above 14B.
+    where: studies/M006/report.md
     pre_registered: false
     superseded_by: null
 
@@ -110,8 +173,12 @@ claims:
       random-direction, sentiment-direction, no-patch and pass-through controls.
     status: open
     evidence: >-
-      Pre-registered in M003; not yet measured. The plot-continuation readout (Level 4) is not part
-      of battery v1 and must be authored and gated before this claim can run.
+      Pre-registered in M003; not yet measured. M006 (verified on a2f5d3e) scanned MLP down-proj
+      inputs across 7 complete models (280 top-10 coordinate entries; Qwen-72B timed out at 3/22
+      MLP batches) and found no anchor-coherent candidate site: 5/280 survive the story screen
+      (4/140 at own peak), only Q7 L5 turn +4688 also clears bare names (0.8125, p = 8/1001), and
+      0/280 clear stories plus all three anchors. The plot-continuation readout (Level 4) is not yet
+      authored.
     where: PROGRAM.md#pre-registered-claims
     pre_registered: true
     superseded_by: null
