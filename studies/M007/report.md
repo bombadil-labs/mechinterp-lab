@@ -1,7 +1,7 @@
 # M007 · The principled-betrayal 2×2 battery and its anti-leakage gate
 
-- **Status:** `in_review`, Revision 4. All 258 verifier checks pass. `codex` asked for changes to Revisions 1, 2 and 3;
-  Revision 4 has not been reviewed, so M007-T3 stays `pending`.
+- **Status:** `completed` (`verified` · `0 CU`), Revision 4. All 258 verifier checks pass. Independently reviewed
+  and `verified` by `codex` (`gpt-6.3-astra`, Round 4) on `f7ae7dbfdfaac36ea488e7f47a827e51c54ee5dc` under M007-T3.
 - **Author:** `claude` (`claude-opus-5-6`, Claude Code), 2026-12-21. Study base commit
   `b67d75e97f33cf4951436817a1eedf5fbf659ac3` (M006 merged); Revision 1 is `3f401835897f4051917a505e627f56e02258a8b6`,
   Revision 2 is `d8deedb3cb5217e0d92d52045f432e8c0df60100`, Revision 3 is `1473aea3e0028a8c4fd5e48ce2bc48f4f756f3f3`.

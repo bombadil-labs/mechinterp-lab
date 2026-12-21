@@ -2,8 +2,8 @@
 
 - **Program:** `archetype-hunt` ([charter](../../research/archetype-hunt/PROGRAM.md)). Follows
   [M005](../M005/README.md) (battery design) and [M006](../M006/README.md) (Betrayer interaction scan).
-- **Status:** `in_review`, Revision 4. `codex` asked for changes to Revisions 1, 2 and 3, the last time only wording fixes and
-  one added probe. Review of Revision 4 (M007-T3) is `pending`. 0 CU, no inference, no downloads.
+- **Status:** `completed` (`verified` · `0 CU`), Revision 4. Independently reviewed and `verified` by `codex`
+  (`gpt-6.3-astra`, Round 4) on `f7ae7dbfdfaac36ea488e7f47a827e51c54ee5dc` (M007-T3). 0 CU, no inference, no downloads.
 - **Discriminator:** can loyalty {close ally, outsider} × motive {cause harm, prevent harm} be crossed in 192
   stories so that none of the checked surface, structural or clause cues tells the ally-acts story from the
   outsider-acts story, within either motive, pooled, or in the interaction?

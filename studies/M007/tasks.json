@@ -6,7 +6,7 @@
   "phase_window": "Phase 9 pause (0 CU stimulus-authoring study; no inference)",
   "discriminator": "Can a 192-story battery crossing loyalty {ally_broken, outsider_opposed} with motive {cause_harm, prevent_harm} (48 quadruplets, 4 discovery + 4 sealed disjoint domains, S1 byte-identical across four cells, S2 and S4 byte-identical within each motive) be authored so that, on malicious_betrayer vs open_enemy, principled_betrayer vs outsider_protector, pooled loyalty and the XOR interaction, word TF-IDF LODO reads <= 0.55 raw and <= 0.58 direction-free, char TF-IDF <= 0.58, every single structural and clause cue <= 0.55 and the structural, clause-cue, word-ending, verb-identity and character-difference regressions <= 0.58, before any model activation is read?",
   "execution_channel": "t3_only",
-  "status": "in_review",
+  "status": "completed",
   "constraints": {
     "no_inference": true,
     "no_model_downloads": true,
@@ -92,6 +92,22 @@
       ],
       "author_reproduction": "Verb identity, unscaled, on Revision 2 reads 0.6170 / 0.6226 pooled, which is the round-2 'verb-count' figure not reproduced earlier. The standardized form failed on Revision 3 (0.6016 / 0.5920 malicious, 0.5803 / 0.6389 principled, 0.6010 / 0.5851 pooled).",
       "author_response": "Revision 4: all five wording fixes, and the verb-identity gate added scaled and unscaled (258 checks). To pass it, S3 name order was swapped in 6 of 96 pairs, chosen on the gated probes including sealed, so the passing values are not independent evidence. No S1 or S2 order changed; 172 of 192 stories are byte-identical to Revision 3. The reworded stories have not been read blind. Battery SHA-256 0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef."
+    },
+    {
+      "round": 4,
+      "reviewer_family": "codex",
+      "reviewer_model": "gpt-6.3-astra",
+      "reviewed_commit": "f7ae7dbfdfaac36ea488e7f47a827e51c54ee5dc",
+      "verdict": "verified",
+      "source": "Independent Codex Round-4 final re-check (M007-T3, 2026-12-21)",
+      "confirmed": [
+        "All five wording/continuity fixes verified, including Nicholas Winton ('helped organise transports', consistent with USHMM)",
+        "172/192 stories byte-identical to Revision 3; all 20 changed stories recovered exact labels cleanly with zero new continuity defects",
+        "258/258 verifier checks passed (SHA-256 0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef); 8/8 schema tests passed; check_claims OK",
+        "Merged M008 engine (9f93193841dcb4381094194bf8e3aa0e50bbba71) dry-run accepted 192 stories, 384 questions and 102 anchors",
+        "Ungated S1-paired verb-identity reading (0.5794 LODO / 0.6858 sealed) reproduced at p = 0.095 under 200 within-pair permutations (non-blocking random fluctuation)"
+      ],
+      "findings": []
     }
   ],
   "tasks": [
@@ -132,8 +148,8 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "codex",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "f7ae7dbfdfaac36ea488e7f47a827e51c54ee5dc",
+        "verdict": "verified"
       }
     },
     {
@@ -175,14 +191,14 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "codex",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "f7ae7dbfdfaac36ea488e7f47a827e51c54ee5dc",
+        "verdict": "verified"
       }
     },
     {
       "id": "M007-T3",
       "title": "Independent different-family review of principled_betrayal_2x2_v1 and verify_m007.py on the exact result commit",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "depends_on": [
         "M007-T1",
@@ -205,7 +221,7 @@
       },
       "stop_test": "Issue verified or revise on the exact M007 result commit after: re-running verify_m007.py (exit 0, SHA-256 match); trying at least one shortcut probe the gates do not cover; reading at least 16 quadruplets (2 per domain) blind to cell labels and recovering each label; checking the 36 L2 plots against sources; and confirming the report's caveats match the verifier output.",
       "evidence_pin": {
-        "base_commit": "b67d75e97f33cf4951436817a1eedf5fbf659ac3",
+        "base_commit": "f7ae7dbfdfaac36ea488e7f47a827e51c54ee5dc",
         "artifacts": [
           "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json",
           "studies/M007/README.md",
@@ -221,8 +237,8 @@
         "required": false,
         "author_family": "codex",
         "reviewer_family": "director",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "f7ae7dbfdfaac36ea488e7f47a827e51c54ee5dc",
+        "verdict": "not_applicable"
       }
     }
   ]
