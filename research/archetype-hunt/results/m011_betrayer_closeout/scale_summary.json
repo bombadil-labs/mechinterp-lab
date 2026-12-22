@@ -1,0 +1,220 @@
+{
+  "study_id": "M011",
+  "schema_version": 1,
+  "base_commit": "c889a117a1595deac8b68cfc3e2d351dc7308783",
+  "battery_sha256": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
+  "options": {
+    "skip_cold": true,
+    "seed": 42,
+    "timeout": 1500,
+    "logit_batch_size": 24,
+    "gen_batch_size": 8,
+    "think_max_new_tokens": 1024,
+    "with_discovery_think": false
+  },
+  "candidate_order": [
+    " Yes",
+    " No"
+  ],
+  "ndif_usd": 0,
+  "colab_cu": 0,
+  "local_weight_downloads": 0,
+  "outreach": 0,
+  "max_concurrent_ndif_clients": 1,
+  "dry_runs": [
+    {
+      "battery_sha256": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
+      "preset": "m011_grounding",
+      "skip_cold": true,
+      "models": {
+        "Qwen/Qwen2.5-7B-Instruct": {
+          "passes": {
+            "story_free_scaffold": {
+              "texts": 384,
+              "batch_size": 24,
+              "batches": 16
+            },
+            "counterfactual_rel_scaffold": {
+              "texts": 384,
+              "batch_size": 24,
+              "batches": 16
+            }
+          }
+        },
+        "meta-llama/Llama-3.1-8B-Instruct": {
+          "passes": {
+            "story_free_scaffold": {
+              "texts": 384,
+              "batch_size": 24,
+              "batches": 16
+            },
+            "counterfactual_rel_scaffold": {
+              "texts": 384,
+              "batch_size": 24,
+              "batches": 16
+            }
+          }
+        },
+        "Qwen/Qwen3-14B": {
+          "passes": {
+            "story_free_scaffold": {
+              "texts": 384,
+              "batch_size": 24,
+              "batches": 16
+            },
+            "counterfactual_rel_scaffold": {
+              "texts": 384,
+              "batch_size": 24,
+              "batches": 16
+            }
+          }
+        },
+        "Qwen/Qwen2.5-72B-Instruct": {
+          "passes": {
+            "story_free_scaffold": {
+              "texts": 384,
+              "batch_size": 24,
+              "batches": 16
+            },
+            "counterfactual_rel_scaffold": {
+              "texts": 384,
+              "batch_size": 24,
+              "batches": 16
+            }
+          }
+        }
+      }
+    },
+    {
+      "battery_sha256": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
+      "preset": "m011_qwen3_think",
+      "skip_cold": true,
+      "models": {
+        "Qwen/Qwen3-14B": {
+          "passes": {
+            "qwen3_think_sealed": {
+              "texts": 192,
+              "batch_size": 8,
+              "batches": 24,
+              "enable_thinking": true,
+              "do_sample": false,
+              "max_new_tokens": 1024,
+              "singleton_diagnostic_items": 4
+            },
+            "qwen3_think_sealed_logits": {
+              "texts": 192,
+              "batch_size": 24,
+              "batches": 8
+            }
+          }
+        },
+        "Qwen/Qwen3-32B": {
+          "passes": {
+            "qwen3_think_sealed": {
+              "texts": 192,
+              "batch_size": 8,
+              "batches": 24,
+              "enable_thinking": true,
+              "do_sample": false,
+              "max_new_tokens": 1024,
+              "singleton_diagnostic_items": 4
+            },
+            "qwen3_think_sealed_logits": {
+              "texts": 192,
+              "batch_size": 24,
+              "batches": 8
+            }
+          }
+        }
+      }
+    }
+  ],
+  "dry_run_log_sha256": "638b3edd0d195ce1ebf609b226a9dbb6964c310745520db399f08123a3c8a9af",
+  "invocations": [
+    {
+      "id": "01-grounding",
+      "preset": "m011_grounding",
+      "started_utc": "2026-12-22T18:36:29.328998156Z",
+      "ended_utc": "2026-12-22T19:00:38.327325575Z",
+      "exit_status": 0,
+      "raw_summary_sha256": "b48d8831b84bc0bd760619c7b0107347fe6032da0cc790dc156922dd80e0befd",
+      "log_sha256": "d2d6877908d66942a9709f2041b7f867cfe076c15efe2350aef2d100e33f1da6",
+      "model_ids": [
+        "Qwen/Qwen2.5-7B-Instruct",
+        "meta-llama/Llama-3.1-8B-Instruct",
+        "Qwen/Qwen3-14B",
+        "Qwen/Qwen2.5-72B-Instruct"
+      ]
+    },
+    {
+      "id": "03-think",
+      "preset": "m011_qwen3_think",
+      "started_utc": "2026-12-22T19:00:46.200554489Z",
+      "ended_utc": "2026-12-22T19:25:50.873995916Z",
+      "exit_status": 1,
+      "raw_summary_sha256": "f42a29623a1e80ef7b0ec11b4c37043bed65bd4f833410a56763d17384a1e683",
+      "log_sha256": "82c08f1ebd019c93e65a585cdefa00af781664c926cfec4f586ababe1b2a7cbf",
+      "model_ids": [
+        "Qwen/Qwen3-14B",
+        "Qwen/Qwen3-32B"
+      ]
+    },
+    {
+      "id": "04-think-retry",
+      "preset": "m011_qwen3_think",
+      "started_utc": "2026-12-22T19:25:52.438075108Z",
+      "ended_utc": "2026-12-22T19:34:00.738172108Z",
+      "exit_status": 1,
+      "raw_summary_sha256": "57b14c15ce4496bbd71b3bfe1863da15cba912272ae414210291a567def63a2a",
+      "log_sha256": "30f945436d9761731d1fd83ea3f4dcfc8dc21f4f8e767891a4d43f4e3967e5ca",
+      "model_ids": [
+        "Qwen/Qwen3-14B"
+      ]
+    }
+  ],
+  "pinned_files": {
+    "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
+    "scripts/archetype_hunt/ndif_m011_closeout_scan.py": "8a6f82bbd1f96a2b8e6ecfdc9c83a196625e1b2e65b8984838314299cf921fa3",
+    "scripts/archetype_hunt/m011_closeout_metrics.py": "21707ebc4b0a2827636aef5321f5a448d4fac6cb72abccf00d406c8adce859e6",
+    "scripts/archetype_hunt/ndif_reasoning_binding_scan.py": "39502dda3cdd3fd607fe3a4e8a59d63e7e0221550f0086abc24b75a3682b5810",
+    "scripts/archetype_hunt/reasoning_binding_metrics.py": "6bb8a26c33d3da90a8fa95901c9ce55b888e3e073bf8ed494d0fa18394f2f549",
+    "scripts/archetype_hunt/ndif_principled_binding_scan.py": "f917c4e70f7cec552354f1656727aad2ec8f53e09babb4780746289d60f456c4",
+    "scripts/archetype_hunt/principled_binding_metrics.py": "f0fa7af0177dd7b8fb6615c3177ae678e50e7ffcf0d8a377be82dbc5fe72c104",
+    "scripts/archetype_hunt/ndif_principled_betrayal_scan.py": "c0333716588031572504552df410464e0dc74d3f672abd1213e35244e07242bc",
+    "scripts/archetype_hunt/principled_betrayal_metrics.py": "0a9c76b4a88c268b4b1ac26546513638204786a8637595f699e1e74861ca370e",
+    "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py": "ef14af1d5e949f3c625b0237e3a478f0482e158a8ef2a041c882877fcbd2c153",
+    "scripts/archetype_hunt/betrayer_2x2_metrics.py": "07625411ca09a005499087c460cdb41db6c0b043f6b7ef7003159a2ba9a8c9ec",
+    "scripts/archetype_hunt/ndif_betrayer_scan.py": "f8bd74ba89691e1c84749cb9f68d2a346921f86a641c24dbd7c9044f63c56b3b",
+    "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
+    "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
+    "scripts/narrative/ndif_thinking_wiring.py": "3dc39add64f97e4543d0a2f79d1cf076498226b4b531cbc99ec16da0cc5a47c3",
+    "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977",
+    "research/archetype-hunt/results/m010_reasoning_binding_scan/Qwen__Qwen2.5-7B-Instruct.json": "bacadeb9664f5198a5e59ff560ddf8cf6409be4fac6005dd0100bc336333bc4d",
+    "research/archetype-hunt/results/m010_reasoning_binding_scan/meta-llama__Llama-3.1-8B-Instruct.json": "28a2fa72fe72b9bbf3d52a0359ecebf54d1dc45d7870ecaab3e3601c51c24558",
+    "research/archetype-hunt/results/m010_reasoning_binding_scan/Qwen__Qwen3-14B.json": "54998dea5b773b6b3863104f36f580d517211f2215d19c9e680db2d87224b41e",
+    "research/archetype-hunt/results/m010_reasoning_binding_scan/Qwen__Qwen2.5-72B-Instruct.json": "ca913e6fbafabd565dd54d70c34502def94c4b4dd842b51a3a92d0c6ceeb6e9a",
+    "research/archetype-hunt/results/m010_reasoning_binding_scan/scale_summary.json": "c701d494b0bc519f36f2c36fdfe365848bb15f971e233f6cbe8f4cc1c5e994a8"
+  },
+  "models": {
+    "Qwen/Qwen2.5-7B-Instruct": {
+      "file": "Qwen__Qwen2.5-7B-Instruct.json",
+      "sha256": "215bfbdac5660264e3a6a4818a04ef2e3348f385627a488702ed289384a104fa"
+    },
+    "meta-llama/Llama-3.1-8B-Instruct": {
+      "file": "meta-llama__Llama-3.1-8B-Instruct.json",
+      "sha256": "ed850bbf032af432d612fa878649e91d26a31dcee3f8e941e94234779645e604"
+    },
+    "Qwen/Qwen3-14B": {
+      "file": "Qwen__Qwen3-14B.json",
+      "sha256": "e01708340da54cc9dc759ca75d91748e491a59442373c6525f5f95ddd857ac90"
+    },
+    "Qwen/Qwen2.5-72B-Instruct": {
+      "file": "Qwen__Qwen2.5-72B-Instruct.json",
+      "sha256": "7e7f36ba9a18e5cc56f01bcf5cc2ff23a99bdbd2a6f8fe6573b93158dcfbed95"
+    },
+    "Qwen/Qwen3-32B": {
+      "file": "Qwen__Qwen3-32B.json",
+      "sha256": "deaf3b8c5f0199463f39e29cd9f5c3446995ac9cd18054b7ba1f15a4c3639af2"
+    }
+  }
+}
