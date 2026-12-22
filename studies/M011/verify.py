@@ -38,13 +38,13 @@ def check_manifest(index, tasks):
     assert tasks["constraints"] == dict(no_chat_workers=True, no_model_downloads=True,
                                         max_concurrent_ndif_clients=1, max_seconds_per_attempt=1500,
                                         max_model_retries=1, max_colab_cu=0, ndif_usd=0,
-                                        no_claim_changes=True, no_outreach=True)
-    assert (tasks["status"], tasks["verdict"]) == ("in_review", "pending")
+                                        no_claim_changes=False, no_outreach=True)
+    assert (tasks["status"], tasks["verdict"]) == ("completed", "verified")
     assert set(index["pinned_files"]) == set(PINNED)
     for path, expected in index["pinned_files"].items():
         assert sha(ROOT / path) == expected, path
     assert [t["id"] for t in tasks["tasks"]] == ["M011-T1", "M011-T2", "M011-T3"]
-    assert [t["status"] for t in tasks["tasks"]] == ["completed", "completed", "pending"]
+    assert [t["status"] for t in tasks["tasks"]] == ["completed", "completed", "completed"]
     assert [t["depends_on"] for t in tasks["tasks"]] == [[], ["M011-T1"], ["M011-T2"]]
     summary = (OUT / "scale_summary.json").relative_to(ROOT).as_posix()
     public_models = {(OUT / model_file(repo)).relative_to(ROOT).as_posix() for repo in MODELS}
@@ -52,8 +52,10 @@ def check_manifest(index, tasks):
         "README.md", "report.md", "tables.py", "package_results.py", "verify.py", "test_audit.py",
     )}
     for i, task in enumerate(tasks["tasks"]):
-        assert task["independent_review"] == dict(required=True, author_family="codex",
-                                                  reviewer_family="claude", verdict="pending")
+        assert task["independent_review"] == dict(
+            required=True, author_family="codex", reviewer_family="claude", verdict="verified",
+            reviewed_commit="798be14b82fb7415eb2c64b66770c03acd0d9f61",
+        )
         pin = task["evidence_pin"]
         assert pin["base_commit"] == BASE
         required = {summary, *public_models, *(PINNED if i == 0 else study_files)}

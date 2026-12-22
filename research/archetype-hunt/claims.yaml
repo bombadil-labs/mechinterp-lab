@@ -342,19 +342,17 @@ claims:
       side-by-side without trust or betrayal wording, Instruct models at 7B and above evaluate the
       acted x ally conjunction in the expected direction on both harm and prevention broken-trust
       Yes/No judgments.
-    status: holds
+    status: narrowed
     evidence: >-
-      M010 (verified on 7aef685, 5 complete neutral_scaffold_yesno models): 4/5 checkpoints at >=7B
-      (Qwen2.5-7B-Instruct, Llama-3.1-8B-Instruct, Qwen3-14B, Qwen2.5-72B-Instruct) passed both
-      harm_unlocked and dual_valence_unlocked (acting-minus-bystander specificity up to +16.5 nats
-      harm and +15.9 nats prevent; 72B pass is ordinal with 0.50 Yes rate on declared outsider
-      harmers and 0.458 harm pair accuracy), whereas Qwen2.5-1.5B-Instruct significantly reversed
-      (AUROC 0.027 harm / 0.044 prevent). Worded strictly as a supplied-facts positive control:
-      because the supplied strings vary across every gate contrast, story grounding is not
-      established without story-free and counterfactual-scaffold arms (see open claim below);
-      scaffold-constant motive drops (+1.43 to +4.69 nats, p <= 0.007 in 8B, 14B, 72B) confirm the
-      story is still read.
-    where: studies/M010/report.md
+      M010 (verified on 7aef685) + M011 (verified on 798be14): with the story present, all four
+      models at >=7B (Qwen2.5-7B-Instruct, Llama-3.1-8B-Instruct, Qwen3-14B, Qwen2.5-72B-Instruct)
+      follow the supplied relationship label in both the original M010 scaffold (AUROC 0.901-1.000)
+      and the M011 reversed-relationship counterfactual (AUROC <= 0.040; 72B reversal is ordinal
+      with 19/24 malicious betrayers still Yes; Qwen2.5-1.5B reversed in M010). Without the story
+      (M011 story-free arm, where B==P and E==O repeat one 24-pair comparison), only the three Qwen
+      models pass (AUROC 1.000); Llama-3.1-8B-Instruct collapses to blanket No (0/24 Yes in every
+      cell, answer mass 0.965, non-significant -0.286 nat gap at AUROC 0.368).
+    where: studies/M011/report.md
     pre_registered: false
     superseded_by: null
 
@@ -362,13 +360,35 @@ claims:
     claim: >-
       The 7B-to-72B neutral-scaffold broken-trust pass depends on story-grounded integration rather
       than solely on the battery-supplied action and relationship strings in the prefill.
-    status: open
+    status: falsified
     evidence: >-
-      M010 (verified on 7aef685) did not include a story-free scaffold arm or a counterfactual
-      scaffold arm contradicting the story. Only the scaffold-constant motive drop (+1.43 to +4.69
-      nats, p <= 0.007 in 8B, 14B, 72B) currently demonstrates story sensitivity inside the
-      scaffold condition.
-    where: studies/M010/report.md
+      M011 (verified on 798be14, all four >=7B grounding checkpoints complete): three of four models
+      (Qwen2.5-7B-Instruct, Qwen3-14B, Qwen2.5-72B-Instruct) already reach sealed AUROC 1.000 with
+      the story completely removed, and reversing ONLY the prefill's relationship label flips the
+      ranking below chance in all four models (sealed AUROC 0.010/0.010 on 7B, 0.012/0.040 on
+      Llama-3.1-8B, 0.000/0.000 on Qwen3-14B, 0.000/0.002 on 72B; 72B reversal is ordinal with
+      19/24 malicious betrayers still Yes). Llama-3.1-8B is the sole story-free exception (blanket
+      No on 192/192 sealed rows without the story vs 19/2/13/1 acting Yes with the story), and
+      three of four models still show story-sensitive motive drops (see separate holds claim).
+    where: studies/M011/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: principled-betrayal-scaffold-motive-story-sensitivity
+    claim: >-
+      With the supplied-facts scaffold text held fixed across malicious and principled betrayer
+      pairs, Instruct models (Llama-3.1-8B-Instruct, Qwen3-14B, Qwen2.5-72B-Instruct) assign higher
+      broken-trust log-odds to malicious betrayers than to principled betrayers.
+    status: holds
+    evidence: >-
+      M010 (verified on 7aef685) + M011 (verified on 798be14): holding the supplied prefill
+      identical across B/P pairs, sealed motive drop (B - P) is positive and significant in both
+      the M010 neutral scaffold and the M011 counterfactual-relationship scaffold for
+      Llama-3.1-8B-Instruct (+1.43 nats p = 0.007; +0.31 nats p = 0.020), Qwen3-14B (+4.69 nats
+      p = 0.001; +2.67 nats p = 0.001), and Qwen2.5-72B-Instruct (+4.36 nats p = 0.003; +4.09 nats
+      p = 0.002), while story-free motive drop is 0 by construction. Qwen2.5-7B-Instruct stays
+      positive but unresolved (+1.76 p = 0.056; +2.75 p = 0.142).
+    where: studies/M011/report.md
     pre_registered: false
     superseded_by: null
 
@@ -398,14 +418,18 @@ claims:
       excuses.
     status: open
     evidence: >-
-      M010 (verified on 7aef685, exploratory and ungated): Qwen3-14B native thinking produced 192
-      sealed generations (178/192 lenient verdicts; acting Yes: B 23/24, E 12/24, P 15/24, O 5/24;
-      bystander No 85/96; lenient specificity +0.458 harm, exact p = 0.000977, and +0.375 prevent,
-      p = 0.0117; 8/23 principled-ally No verdicts split roughly half normative harm-prevention
-      excuses and half misreadings). Remains open because conclusion logits timed out at 0/8
-      batches, singleton-vs-batch generation differed in text and verdict, 7.3% (14/192) truncated
-      at the 768-token cap, and Qwen3-32B was cold on NDIF.
-    where: studies/M010/report.md
+      M010 (verified on 7aef685, 768-token cap) + M011 (verified on 798be14, 1,024-token cap,
+      exploratory and ungated): raising the cap cut Qwen3-14B truncation from 14/192 (7.3%) to
+      3/192 (1.6%) with 0/189 untruncated rows missing a lenient verdict; exploratory lenient acting
+      Yes counts were B 23/24, E 12/24, P 17/24, O 7/24, with bystander No 88/96 (specificity +0.417
+      harm p = 0.00195, +0.333 prevent p = 0.0386; the 7 acting P/No rationales split roughly evenly
+      between 4 normative/authorization excuses including 1 borderline rationale and 3 factual
+      misreadings, while excusal keywords also occurred frequently in base-rate cells). Remains open
+      because 0/8 conclusion-logit shards validated (7 consecutive remote errors before deadline on
+      attempt 1; 8 failed submissions ending in 6.60 GiB CUDA OOM on retry), singleton checks
+      matched 0/4 texts and flipped 2/4 verdicts Yes->No, 109/192 scratchpads already stated prose
+      verdicts (105 agreeing), and Qwen3-32B was cold on NDIF.
+    where: studies/M011/report.md
     pre_registered: false
     superseded_by: null
 

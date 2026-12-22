@@ -28,10 +28,10 @@ def test_rejects_out_of_order_invocations(bundle):
         check_chronology(altered, models)
 
 
-def test_rejects_premature_review_verdict(bundle):
+def test_rejects_unverified_review_verdict(bundle):
     index, _ = bundle
     tasks = read(HERE / "tasks.json")
-    tasks["tasks"][2]["independent_review"]["verdict"] = "verified"
+    tasks["tasks"][2]["independent_review"]["verdict"] = "pending"
     with pytest.raises(AssertionError):
         check_manifest(index, tasks)
 

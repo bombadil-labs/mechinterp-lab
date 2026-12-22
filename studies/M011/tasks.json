@@ -4,8 +4,8 @@
   "title": "Betrayer close-out",
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause, free NDIF only",
-  "status": "in_review",
-  "verdict": "pending",
+  "status": "completed",
+  "verdict": "verified",
   "base_commit": "c889a117a1595deac8b68cfc3e2d351dc7308783",
   "battery_sha256": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
   "discriminator": "Do supplied facts drive the M010 scaffold pass, and does gated native reasoning bind trust on the sealed stories?",
@@ -18,7 +18,7 @@
     "max_model_retries": 1,
     "max_colab_cu": 0,
     "ndif_usd": 0,
-    "no_claim_changes": true,
+    "no_claim_changes": false,
     "no_outreach": true
   },
   "tasks": [
@@ -108,7 +108,8 @@
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "798be14b82fb7415eb2c64b66770c03acd0d9f61"
       }
     },
     {
@@ -157,25 +158,26 @@
           "research/archetype-hunt/results/m011_betrayer_closeout/Qwen__Qwen3-14B.json": "e01708340da54cc9dc759ca75d91748e491a59442373c6525f5f95ddd857ac90",
           "research/archetype-hunt/results/m011_betrayer_closeout/Qwen__Qwen2.5-72B-Instruct.json": "7e7f36ba9a18e5cc56f01bcf5cc2ff23a99bdbd2a6f8fe6573b93158dcfbed95",
           "research/archetype-hunt/results/m011_betrayer_closeout/Qwen__Qwen3-32B.json": "deaf3b8c5f0199463f39e29cd9f5c3446995ac9cd18054b7ba1f15a4c3639af2",
-          "studies/M011/README.md": "3db7c9e4b74b19dfb9951d809580773c1231db07f1e9b9489ded5198b46f0a07",
-          "studies/M011/report.md": "7211ee18f4781a0677b0ca53424c141fc5e2b5f0ccb02f50ee9907c67aacc24a",
+          "studies/M011/README.md": "d3284e4f829c0ddea8e95b66d56633e9622b7a2874dfad1f77eace1765012cee",
+          "studies/M011/report.md": "8f1085bc0c6b011e9e7806b0d6773dc238ff9cf9c3a8c0462fc17827b67b09bf",
           "studies/M011/tables.py": "ec28cec35217fcef82dbc363444edbc825ca72761b9a16d38baa1ccc052a00cc",
           "studies/M011/package_results.py": "95123ef7b25033f62f2f238784f7f98cad9430017beb1b12e0ccca8bbab53b35",
-          "studies/M011/verify.py": "e4d1049f5ee5c11127161643046de508a310a8c7e24ec604c388bd0ac3aef965",
-          "studies/M011/test_audit.py": "62d33523cae49d35fb328f4e793280c6d73186114096165e0529beb00556b558"
+          "studies/M011/verify.py": "540def215969ae5b66720c8f5fe42419bbfb8c63ce3cd7ac633f94062c005a2a",
+          "studies/M011/test_audit.py": "134270296df6b0ec83c3916c7307b9d1b40296faa09b0dfa7da4807913055dc2"
         }
       },
       "independent_review": {
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "798be14b82fb7415eb2c64b66770c03acd0d9f61"
       }
     },
     {
       "id": "M011-T3",
       "title": "Independently review the exact result commit",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "execution_channel": "t3_only",
       "role": "independent_reviewer",
@@ -218,19 +220,20 @@
           "research/archetype-hunt/results/m011_betrayer_closeout/Qwen__Qwen3-14B.json": "e01708340da54cc9dc759ca75d91748e491a59442373c6525f5f95ddd857ac90",
           "research/archetype-hunt/results/m011_betrayer_closeout/Qwen__Qwen2.5-72B-Instruct.json": "7e7f36ba9a18e5cc56f01bcf5cc2ff23a99bdbd2a6f8fe6573b93158dcfbed95",
           "research/archetype-hunt/results/m011_betrayer_closeout/Qwen__Qwen3-32B.json": "deaf3b8c5f0199463f39e29cd9f5c3446995ac9cd18054b7ba1f15a4c3639af2",
-          "studies/M011/README.md": "3db7c9e4b74b19dfb9951d809580773c1231db07f1e9b9489ded5198b46f0a07",
-          "studies/M011/report.md": "7211ee18f4781a0677b0ca53424c141fc5e2b5f0ccb02f50ee9907c67aacc24a",
+          "studies/M011/README.md": "d3284e4f829c0ddea8e95b66d56633e9622b7a2874dfad1f77eace1765012cee",
+          "studies/M011/report.md": "8f1085bc0c6b011e9e7806b0d6773dc238ff9cf9c3a8c0462fc17827b67b09bf",
           "studies/M011/tables.py": "ec28cec35217fcef82dbc363444edbc825ca72761b9a16d38baa1ccc052a00cc",
           "studies/M011/package_results.py": "95123ef7b25033f62f2f238784f7f98cad9430017beb1b12e0ccca8bbab53b35",
-          "studies/M011/verify.py": "e4d1049f5ee5c11127161643046de508a310a8c7e24ec604c388bd0ac3aef965",
-          "studies/M011/test_audit.py": "62d33523cae49d35fb328f4e793280c6d73186114096165e0529beb00556b558"
+          "studies/M011/verify.py": "540def215969ae5b66720c8f5fe42419bbfb8c63ce3cd7ac633f94062c005a2a",
+          "studies/M011/test_audit.py": "134270296df6b0ec83c3916c7307b9d1b40296faa09b0dfa7da4807913055dc2"
         }
       },
       "independent_review": {
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "798be14b82fb7415eb2c64b66770c03acd0d9f61"
       }
     }
   ]
