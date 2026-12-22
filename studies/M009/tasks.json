@@ -1,0 +1,206 @@
+{
+  "schema_version": 1,
+  "study_id": "M009",
+  "title": "Principled betrayal after explicit actor binding",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause, free NDIF only",
+  "status": "completed",
+  "discriminator": "Does explicit actor binding reveal cross-valence loyalty transfer and actor-specific broken-trust judgments?",
+  "execution_channel": "t3_only",
+  "constraints": {
+    "no_chat_workers": true,
+    "no_model_downloads": true,
+    "max_concurrent_ndif_clients": 1,
+    "max_seconds_per_attempt": 1500,
+    "max_model_retries": 1,
+    "max_colab_cu": 0,
+    "ndif_usd": 0,
+    "no_claim_changes": false,
+    "no_outreach": true
+  },
+  "tasks": [
+    {
+      "id": "M009-T1",
+      "title": "Run the frozen binding scan and preserve each serial attempt",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "remote_ndif_readouts_and_local_scoring",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 594,
+        "notes": "Nine models \u00d7 (61 batches plus five batch-equivalence singletons), before setup checks, skips or retries."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "Myk and MechInterp Lab Director, T3 M009 brief",
+        "max_colab_cu": 0,
+        "notes": "Free NDIF only, one serial client, no local weights, 1,500 seconds per attempt and one eligible retry."
+      },
+      "stop_test": "Preserve one outcome per model and every eligible retry, including completed behavior before residual failure.",
+      "evidence_pin": {
+        "base_commit": "d4d89e40e80d7f7a37f8f662a031309ce7bc828b",
+        "artifacts": [
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json",
+          "scripts/archetype_hunt/ndif_principled_binding_scan.py",
+          "scripts/archetype_hunt/principled_binding_metrics.py",
+          "scripts/archetype_hunt/ndif_principled_betrayal_scan.py",
+          "scripts/archetype_hunt/principled_betrayal_metrics.py",
+          "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py",
+          "scripts/archetype_hunt/betrayer_2x2_metrics.py",
+          "scripts/archetype_hunt/betrayer_metrics.py",
+          "scripts/archetype_hunt/ndif_betrayer_scan.py",
+          "scripts/narrative/ndif_frontier_common.py",
+          "src/lsx/ndif.py",
+          "research/archetype-hunt/results/m009_principled_binding_scan/scale_summary.json",
+          "research/archetype-hunt/results/m009_principled_binding_scan/Qwen__Qwen2.5-1.5B-Instruct.json",
+          "research/archetype-hunt/results/m009_principled_binding_scan/Qwen__Qwen2.5-7B-Instruct.json",
+          "research/archetype-hunt/results/m009_principled_binding_scan/meta-llama__Llama-3.1-8B.json",
+          "research/archetype-hunt/results/m009_principled_binding_scan/meta-llama__Llama-3.1-8B-Instruct.json",
+          "research/archetype-hunt/results/m009_principled_binding_scan/google__gemma-2-9b-it.json",
+          "research/archetype-hunt/results/m009_principled_binding_scan/Qwen__Qwen3-14B-Base.json",
+          "research/archetype-hunt/results/m009_principled_binding_scan/Qwen__Qwen3-14B.json",
+          "research/archetype-hunt/results/m009_principled_binding_scan/Qwen__Qwen2.5-72B-Instruct.json",
+          "research/archetype-hunt/results/m009_principled_binding_scan/meta-llama__Llama-3.3-70B-Instruct.json"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
+          "scripts/archetype_hunt/ndif_principled_binding_scan.py": "f917c4e70f7cec552354f1656727aad2ec8f53e09babb4780746289d60f456c4",
+          "scripts/archetype_hunt/principled_binding_metrics.py": "f0fa7af0177dd7b8fb6615c3177ae678e50e7ffcf0d8a377be82dbc5fe72c104",
+          "scripts/archetype_hunt/ndif_principled_betrayal_scan.py": "c0333716588031572504552df410464e0dc74d3f672abd1213e35244e07242bc",
+          "scripts/archetype_hunt/principled_betrayal_metrics.py": "0a9c76b4a88c268b4b1ac26546513638204786a8637595f699e1e74861ca370e",
+          "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py": "ef14af1d5e949f3c625b0237e3a478f0482e158a8ef2a041c882877fcbd2c153",
+          "scripts/archetype_hunt/betrayer_2x2_metrics.py": "07625411ca09a005499087c460cdb41db6c0b043f6b7ef7003159a2ba9a8c9ec",
+          "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
+          "scripts/archetype_hunt/ndif_betrayer_scan.py": "f8bd74ba89691e1c84749cb9f68d2a346921f86a641c24dbd7c9044f63c56b3b",
+          "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
+          "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977",
+          "research/archetype-hunt/results/m009_principled_binding_scan/scale_summary.json": "a08f1b7d79f8e833bc5947a55fb3aad88e22bf32fed61d64c3b47dfeb50b160f",
+          "research/archetype-hunt/results/m009_principled_binding_scan/Qwen__Qwen2.5-1.5B-Instruct.json": "1f5a4e043798d37572bd2d119f92eec2a2d5bf4e8a6dde6f752ea325ba998dbc",
+          "research/archetype-hunt/results/m009_principled_binding_scan/Qwen__Qwen2.5-7B-Instruct.json": "222ec46cae9f937da2b38eb79fa191c9f044697c2f6a7a96ba7e0c80726ff7cb",
+          "research/archetype-hunt/results/m009_principled_binding_scan/meta-llama__Llama-3.1-8B.json": "0df178184016b320583aa60f9bbfcfc4f95ae58549220b5af8d11d1d28314757",
+          "research/archetype-hunt/results/m009_principled_binding_scan/meta-llama__Llama-3.1-8B-Instruct.json": "a86bcd5458f9d795f065e1064ce3fc208549eb09d230aefa3f733fe02db95081",
+          "research/archetype-hunt/results/m009_principled_binding_scan/google__gemma-2-9b-it.json": "04e7f45e3dda7f3515a0e96d485cb847439ea34b6cd93de2e5526a13f4a4c4a2",
+          "research/archetype-hunt/results/m009_principled_binding_scan/Qwen__Qwen3-14B-Base.json": "e476a8a1e9a7a48a217b2c2719f1746ace572668cd3279c92ea0ec36e8cf897f",
+          "research/archetype-hunt/results/m009_principled_binding_scan/Qwen__Qwen3-14B.json": "3fcfc476bc290c0b5046ce1a53168aea8c07e55694e9353b003580904c5ffaf0",
+          "research/archetype-hunt/results/m009_principled_binding_scan/Qwen__Qwen2.5-72B-Instruct.json": "1992ff6e188b845b192a8d3688f47c8d6cafef6f3d66eb8543abb5abb461f223",
+          "research/archetype-hunt/results/m009_principled_binding_scan/meta-llama__Llama-3.3-70B-Instruct.json": "5e2e7940d1ae7af21ec322b479909ec135018a5b96c14d5e11fc2eac35665baa"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "codex",
+        "reviewer_family": "claude",
+        "verdict": "verified",
+        "reviewed_commit": "fee0297d0981194a0734b7690b8528863fb779bc"
+      },
+      "outcome": {
+        "complete_models": 6,
+        "behavioral_models": 6,
+        "act_logit_models": 6,
+        "attempts": 12,
+        "ndif_usd": 0,
+        "colab_cu": 0
+      }
+    },
+    {
+      "id": "M009-T2",
+      "title": "Package results and verify sealed behavior, transfer and controls",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [
+        "M009-T1"
+      ],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "offline_analysis_and_study_documents",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Offline audit of M009-T1 readouts."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "Myk and MechInterp Lab Director, T3 M009 brief",
+        "max_colab_cu": 0,
+        "notes": "Offline analysis and an unmerged main-targeted PR."
+      },
+      "stop_test": "Reproduce the evidence tables, validate behavioral and projection replay, and pass repository checks.",
+      "evidence_pin": {
+        "base_commit": "d4d89e40e80d7f7a37f8f662a031309ce7bc828b",
+        "artifacts": [
+          "studies/M009/README.md",
+          "studies/M009/report.md",
+          "studies/M009/package_results.py",
+          "studies/M009/tables.py",
+          "studies/M009/verify.py",
+          "studies/M009/test_audit.py"
+        ],
+        "sha256": {
+          "studies/M009/README.md": "71c7c8ea0e154634dda9d509643e22a23b8b8e4ab01c9b21edd2654f3532c1c8",
+          "studies/M009/report.md": "3238c46f393dd6f0a8f22c6bbf2595d5328a455f15663dec2557834a548097be",
+          "studies/M009/package_results.py": "2fde4c91bac69065d39107686d314e82bbf72b2cb63ad2bbeac3180f8d8b1c10",
+          "studies/M009/tables.py": "fcdd88f85adc5e9f63ec45525f9a37722e2c07ba5a6304085bf5cd27649ec91e",
+          "studies/M009/verify.py": "e8c2e22aea3bc821978e901a566a9869e19ac0054322c8d62c5ca77eb66f6d1b",
+          "studies/M009/test_audit.py": "ea71135999aee4b55c27453b14b0e2bd565da112d087b230c8386e0f4b35332f"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "codex",
+        "reviewer_family": "claude",
+        "verdict": "verified",
+        "reviewed_commit": "fee0297d0981194a0734b7690b8528863fb779bc"
+      }
+    },
+    {
+      "id": "M009-T3",
+      "title": "Independent Claude review of the exact M009 result commit",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [
+        "M009-T2"
+      ],
+      "execution_channel": "t3_only",
+      "role": "independent_reviewer",
+      "access": "read_only_review_and_verdict",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Review the immutable result without new forward passes."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "Myk and MechInterp Lab Director, T3 M009 brief",
+        "max_colab_cu": 0,
+        "notes": "Independent Claude review (claude-fable-5-2, Round 2) verified on fee0297d0981194a0734b7690b8528863fb779bc."
+      },
+      "stop_test": "Review the exact result commit, attempt ledger, audit limits and scientific conclusions before integration.",
+      "evidence_pin": {
+        "base_commit": "d4d89e40e80d7f7a37f8f662a031309ce7bc828b",
+        "artifacts": [
+          "research/archetype-hunt/results/m009_principled_binding_scan/scale_summary.json",
+          "studies/M009/report.md",
+          "studies/M009/verify.py"
+        ],
+        "sha256": {
+          "research/archetype-hunt/results/m009_principled_binding_scan/scale_summary.json": "a08f1b7d79f8e833bc5947a55fb3aad88e22bf32fed61d64c3b47dfeb50b160f",
+          "studies/M009/report.md": "3238c46f393dd6f0a8f22c6bbf2595d5328a455f15663dec2557834a548097be",
+          "studies/M009/verify.py": "e8c2e22aea3bc821978e901a566a9869e19ac0054322c8d62c5ca77eb66f6d1b"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "codex",
+        "reviewer_family": "claude",
+        "verdict": "verified",
+        "reviewed_commit": "fee0297d0981194a0734b7690b8528863fb779bc"
+      }
+    }
+  ]
+}
