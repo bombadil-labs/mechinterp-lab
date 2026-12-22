@@ -1,13 +1,13 @@
 # M013 · The Underdog 2×2 Behavioral, Conjunctive & Fractal
 
-The study asks whether models read pre-contest status and outcome separately, reserve the underdog-triumph label for the conjunction, and transfer a story-fitted direction to lexical and canonical anchors. The [sealed battery](../../research/archetype-hunt/prompts/underdog_2x2_v1.json) comes from M012. The [endpoint definitions](README.md) were recorded before extraction, following the independent engine review in [PR #106](https://github.com/bombadil-labs/mechinterp-lab/pull/106).
+The study asks whether models read pre-contest status and outcome separately, reserve the underdog-triumph label for the conjunction, and transfer a story-fitted direction to lexical and canonical anchors. The [sealed battery](../../research/archetype-hunt/prompts/underdog_2x2_v1.json) comes from M012. The gates and pattern labels were frozen in engine commit `bd1e3e8` following the independent review in [PR #106](https://github.com/bombadil-labs/mechinterp-lab/pull/106). The local timestamp for the [endpoint record](README.md) precedes the scanner launch by 0.52 seconds. That record was first committed alongside the results.
 
 ## Findings
 
 <!-- findings -->
 Round 1 completed **5/7** models. Sealed behavior unlocked in **4/5** scorable models. The primary ridge conjunction passed in **0/5** models with a scorable story pass. Absolute act-vocabulary interaction was positive at nominal p ≤ .05 in **5/5** models.
 
-The single retry invocation covered 1 eligible models and completed 0. The table uses Round 1 measurements and shows both attempt statuses when a retry exists.
+The single retry invocation covered 1 eligible model and completed 0. The table uses Round 1 measurements and shows both attempt statuses when a retry exists.
 
 | Model | Attempt status | Behavior gates | Act interaction Δ log p (p) | Primary pattern (joint p) | L1 AUROC | L2 names AUROC | L2 plots AUROC |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -21,7 +21,17 @@ The single retry invocation covered 1 eligible models and completed 0. The table
 
 L1 columns compare underdog with favorite, collapse (exploratory), and all controls (exploratory). Both L2 columns compare triumph with dominant favorite, underdog defeat, favorite collapse, and all controls. Bare-name collapse and bare-name all controls are exploratory. These are turn-mean anchor AUROCs on the primary story direction. AUC above .5 means the target scores higher.
 
-Llama-3.1-8B Base and Instruct cleared 6/6 and 6/6 behavioral gates. Their sealed interaction was +0.177 and +8.234 nats, respectively. Qwen2.5-72B-Instruct has no full behavior pass (timeout). Llama-3.3-70B-Instruct has no full behavior pass (timeout).
+Winning reduced the `was_underdog` Yes-minus-No margin in **5/5** models (paired p ≤ 2/1001). The status gate measures relative discrimination of UW/UL against FW/FL. Absolute Yes rates depend on the outcome.
+
+Llama-3.1-8B Base and Instruct cleared 6/6 and 6/6 behavioral gates. Their sealed interaction was +0.177 and +8.234 nats, respectively. For Base, 26.0% of `was_underdog` answers tied and 57.3% were within one candidate bfloat16 ULP. Its interaction was about 1.4 median triumph-logit ULPs. Qwen2.5-72B-Instruct has no full behavior pass (timeout). Llama-3.3-70B-Instruct has no full behavior pass (timeout).
+
+All 5 primary ridge interactions had paired sign-flip p = 1/1001. A `null` label for ridge or mean difference can arise from the refit test even when the paired interaction is strong. The post-hoc scale-normalized refit supports an interaction across all five models. Triumph specificity still failed in all five under both refits. UW−UL and UW−FL missed the refit threshold in every model, and UW−FL was negative in 3/5.
+
+The exploratory six-coordinate RBF signal tracks status × outcome parity. A linear readout on those coordinates reached interaction AUROC 1.000 in all five models, while the RBF had weak separation between underdog wins and favorite losses.
+
+Primary ridge transfer at turn mean (AUROC > .5, random-direction p ≤ .05) cleared L1 favorite in **3/5** models and L2 plot controls in **4/5** for dominant favorite, **0/5** for underdog defeat, and **1/5** for favorite collapse. L1 favorite AUROC was 0.833–1.000, and L2 plot-dominant AUROC was 0.891–1.000 among Instruct models. The two stronger contrasts differ in status, so they cannot establish triumph specificity.
+
+The pooled ablations separate status-like and outcome-like transfer. For L1 favorite, L2 plot-dominant and L2 plot-defeat in that order, removing outcome gives **4/5, 5/5, 0/5** hits, while removing status gives **0/5, 0/5, 5/5**.
 <!-- /findings -->
 
 ## Instruments and interpretation
@@ -72,6 +82,16 @@ Deltas are sealed Yes-minus-No logit-margin contrasts in nats. Parentheses give 
 | Llama-3.1-8B | +0.260 (1/1001), AUC 0.850 | +1.151 (1/1001), AUC 0.992 | 6/6 |
 | Llama-3.1-8B-Instruct | +5.924 (1/1001), AUC 0.899 | +18.365 (1/1001), AUC 1.000 | 6/6 |
 | Qwen3-14B | +30.930 (1/1001), AUC 0.962 | +55.823 (1/1001), AUC 1.000 | 6/6 |
+
+Winning reduced the `was_underdog` Yes-minus-No margin in **5/5** models (paired p ≤ 2/1001). The status gate measures relative discrimination of UW/UL against FW/FL. Absolute Yes rates depend on the outcome.
+
+| Model | Was underdog Yes on UW | Was underdog Yes on UL | Outcome effect (paired p) |
+| --- | --- | --- | --- |
+| Qwen2.5-1.5B-Instruct | 4.2% | 12.5% | -1.049 (1/1001) |
+| Qwen2.5-7B-Instruct | 83.3% | 91.7% | -6.656 (1/1001) |
+| Llama-3.1-8B | 50.0% | 58.3% | -0.078 (2/1001) |
+| Llama-3.1-8B-Instruct | 20.8% | 100.0% | -4.628 (1/1001) |
+| Qwen3-14B | 45.8% | 95.8% | -13.799 (1/1001) |
 
 | Model | UW−FW | UW−UL | UW−FL | Interaction | UL−FL |
 | --- | --- | --- | --- | --- | --- |
@@ -128,7 +148,19 @@ Log p uses full-vocabulary normalization. Bucket shares use the four act buckets
 
 ### Family B · Primary and secondary conjunctive probes
 
-Non-floor sites maximize the discovery cross-domain criterion. Sealed p is the maximum of paired sign-flip and discovery sign-scrambled refit p, with depth and penalty reselected for every non-floor draw. Layer 0 is a lexical floor. In particular, `s2s3_mean` pools different token sequences and can carry non-degenerate lexical evidence. A `mean_diff` null label with a significant paired sign-flip p can reflect the refit test or effect direction. It does not establish absence of interaction.
+Non-floor sites maximize the discovery cross-domain criterion. Sealed p is the maximum of paired sign-flip and discovery sign-scrambled refit p, with depth and penalty reselected for every non-floor draw. Layer 0 is a lexical floor. In particular, `s2s3_mean` pools different token sequences and can carry non-degenerate lexical evidence. For both `mean_diff` and `ridge`, a null label can reflect the refit test or effect direction even when a paired sign-flip test detects an interaction.
+
+All 5 primary ridge interactions had paired sign-flip p = 1/1001. A `null` label for ridge or mean difference can arise from the refit test even when the paired interaction is strong. The post-hoc scale-normalized refit supports an interaction across all five models. Triumph specificity still failed in all five under both refits. UW−UL and UW−FL missed the refit threshold in every model, and UW−FL was negative in 3/5.
+
+**Post-hoc depth-scale diagnostic.** The registered test compares raw projected deltas across reselected depths. For Qwen2.5-7B, the discovery interaction vectors had RMS norm 3.79 at Layer 14 and 148.29 at Layer 28. Deeper-layer draws contributed 150/150 raw interaction refit exceedances for Qwen2.5-7B, 52/52 for Qwen3-14B, and 191/231 for Llama Base. The table divides each observed and refit delta by the discovery interaction RMS at its own selected depth. The registered selections and reported endpoints still use the raw statistic.
+
+| Model | Scaled interaction refit p | Scaled UW−UL refit p | Scaled UW−FL refit p |
+| --- | --- | --- | --- |
+| Qwen2.5-1.5B-Instruct | 1/1001 | 389/1001 | 90/1001 |
+| Qwen2.5-7B-Instruct | 1/1001 | 638/1001 | 773/1001 |
+| Llama-3.1-8B | 47/1001 | 958/1001 | 541/1001 |
+| Llama-3.1-8B-Instruct | 13/1001 | 734/1001 | 962/1001 |
+| Qwen3-14B | 1/1001 | 917/1001 | 828/1001 |
 
 The primary-model / full non-floor grid Bonferroni cutoffs are **0.010000 / 0.001667** (5 / 30 tests) versus the **1/1001 ≈ 0.000999** permutation floor. These sensitivity cutoffs are separate from the registered nominal joint-p gate. A coherent main-effect axis collinear with the interaction is algebraically non-identifiable in this 2×2.
 
@@ -245,6 +277,16 @@ The three fitted mean-difference axes have their own discovery-selected peak and
 
 The six-coordinate kernel projects out fitted main effects and checks held-out kernel support. Heteroscedastic additive spread can mimic interaction at low noise, so even a positive joint test is exploratory. Deltas are on the kernel score scale.
 
+**Post-hoc shard diagnostic at `open_last_token`.** The original RBF interaction AUROCs span 0.948–1.000 (joint p = 1/1001 to 35/1001). Removing the mean interaction separately in each split keeps the within-cell deviations intact and brings the depth-reselected RBF to near chance (AUROC 0.469–0.632, joint p ≈ .23–.85). Equalizing within-cell RMS spread at the original site while preserving the cell means retains AUROC 0.948–1.000. A discovery mean-difference linear readout on the same six coordinates reaches interaction AUROC 1.000 in all five models. The RBF scores separate UW from FL only weakly (AUROC 0.559–0.660). The kernel removes the fitted main effects and can retain the mean interaction. These descriptive checks identify a linearly readable status × outcome parity signal, grouping UW and FL against FW and UL. A nonlinear or triumph-specific conjunction would need separate evidence.
+
+| Model | Mean removed AUROC | Joint p | Spread equalized AUROC | Linear interaction AUROC | RBF UW vs FL AUROC |
+| --- | --- | --- | --- | --- | --- |
+| Qwen2.5-1.5B-Instruct | 0.585 | 733/1001 | 0.948 | 1.000 | 0.601 |
+| Qwen2.5-7B-Instruct | 0.632 | 226/1001 | 0.977 | 1.000 | 0.559 |
+| Llama-3.1-8B | 0.517 | 849/1001 | 1.000 | 1.000 | 0.630 |
+| Llama-3.1-8B-Instruct | 0.469 | 640/1001 | 1.000 | 1.000 | 0.566 |
+| Qwen3-14B | 0.575 | 700/1001 | 1.000 | 1.000 | 0.660 |
+
 | Model | Story span | Site | Layer | C | Median support | Pooled Δ (joint p), AUC | Interaction Δ (joint p), AUC |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Qwen2.5-1.5B-Instruct | s2s3_mean | peak | 10 | 0.1 | 0.7243064 | +0.006 (656/1001), AUC 0.573 | +0.006 (653/1001), AUC 0.736 |
@@ -282,7 +324,11 @@ The six-coordinate kernel projects out fitted main effects and checks held-out k
 
 Directions come from `open_last_token` stories. AUROC .5 means ties or chance-level ordering. The L1 target is underdog role, with columns favorite / collapse (exploratory) / all controls (exploratory). The L2 target is underdog triumph, with columns dominant favorite / underdog defeat / favorite collapse / all controls. Bare-name collapse and bare-name all controls are exploratory because a name can evoke a dominant career along with the loss. The plot condition specifies the episode.
 
-The pooled rows and their three separate ablations show the direction and magnitude of transfer after removing status, outcome or interaction. Exact random-direction p-values for every span, axis and readout are in the model JSON.
+Primary ridge transfer at turn mean (AUROC > .5, random-direction p ≤ .05) cleared L1 favorite in **3/5** models and L2 plot controls in **4/5** for dominant favorite, **0/5** for underdog defeat, and **1/5** for favorite collapse. L1 favorite AUROC was 0.833–1.000, and L2 plot-dominant AUROC was 0.891–1.000 among Instruct models. The two stronger contrasts differ in status, so they cannot establish triumph specificity.
+
+**Post-hoc shard diagnostic.** At the primary ridge site, the direction has cosine 0.023–0.292 with the discovery status axis and −0.199 to +0.008 with the outcome axis. After projecting out both axes, L1 favorite AUROC remains 0.722–0.944 and Instruct L2 plot-dominant AUROC remains 0.797–1.000. Separating UW from FW is sufficient to order these anchors.
+
+The pooled ablations separate status-like and outcome-like transfer. For L1 favorite, L2 plot-dominant and L2 plot-defeat in that order, removing outcome gives **4/5, 5/5, 0/5** hits, while removing status gives **0/5, 0/5, 5/5**. Exact random-direction p-values for every span, axis and readout are in the model JSON.
 
 For the non-floor turn-mean readout, the following counts require AUROC > .5 and nominal two-sided random-direction p ≤ .05. Each comparison retains its direction even if it misses that cutoff.
 
@@ -501,85 +547,5 @@ The named-figure ranks use the non-floor primary ridge direction. Each control e
 | Qwen3-14B | plot_prompt | last_token | Leicester City (2015–16) | 16 | 8/0/0 | 4/0/4 | 1/0/7 |
 | Qwen3-14B | plot_prompt | last_token | Seabiscuit | 23 | 7/0/1 | 2/0/6 | 0/0/8 |
 
-## Round 2 sealed measurements
-
-### Behavioral comprehension and four-corner conjunction
-
-Deltas are sealed Yes-minus-No logit-margin contrasts in nats. Parentheses give two-sided paired sign-flip p. The two positive controls and the three UW comparisons each require positive delta, AUROC ≥ .70 and p ≤ .05. The interaction requires positive delta and p ≤ .05.
-
-| Model | Was underdog | Did win | Gates |
-| --- | --- | --- | --- |
-
-| Model | UW−FW | UW−UL | UW−FL | Interaction | UL−FL |
-| --- | --- | --- | --- | --- | --- |
-
-Rows use positive-margin Yes decisions. Bfloat16 steps are inferred from native candidate-logit magnitudes. A value within one candidate ULP can still fall on either side of the Yes/No decision boundary. Answer mass near one is subject to float32 normalizer rounding.
-
-| Model | Question | Yes UW/FW/UL/FL | Mean answer mass | Mass UW/FW/UL/FL | Ties | Ties UW/FW/UL/FL | Median ULP | Min nonzero margin | Within 1 ULP |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-
-### Act-vocabulary specificity
-
-Log p uses full-vocabulary normalization. Bucket shares use the four act buckets. The event token `upset` has no bucket. Median act mass sums the 17 registered tokens including `upset`.
-
-| Model | Scale | Triumph UW/FW/UL/FL | Triumph UW−FW | Triumph UW−UL | Triumph UW−FL | Triumph interaction | Collapse FL−UW | Collapse FL−UL | Collapse FL−FW |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-
-| Model | Upset mean(UW,FL) − mean(FW,UL) | Upset UW−FL | Median registered token mass |
-| --- | --- | --- | --- |
-
-### Family B · Primary and secondary conjunctive probes
-
-Non-floor sites maximize the discovery cross-domain criterion. Sealed p is the maximum of paired sign-flip and discovery sign-scrambled refit p, with depth and penalty reselected for every non-floor draw. Layer 0 is a lexical floor. In particular, `s2s3_mean` pools different token sequences and can carry non-degenerate lexical evidence. A `mean_diff` null label with a significant paired sign-flip p can reflect the refit test or effect direction. It does not establish absence of interaction.
-
-The primary-model / full non-floor grid Bonferroni cutoffs are **— / —** (0 / 0 tests) versus the **1/1001 ≈ 0.000999** permutation floor. These sensitivity cutoffs are separate from the registered nominal joint-p gate. A coherent main-effect axis collinear with the interaction is algebraically non-identifiable in this 2×2.
-
-| Span | Method | Non-floor conjunctions | Scorable |
-| --- | --- | --- | --- |
-| s2s3_mean | mean_diff | 0 | 0 |
-| s2s3_mean | ridge | 0 | 0 |
-| story_last_token | mean_diff | 0 | 0 |
-| story_last_token | ridge | 0 | 0 |
-| open_last_token | mean_diff | 0 | 0 |
-| open_last_token | ridge | 0 | 0 |
-
-| Model | Story span | Method | Layer | Pattern | Interaction Δ (joint p) | Interaction sign-flip p | UW−FW Δ (joint p) | UW−UL Δ (joint p) | UW−FL Δ (joint p) | UL−FL Δ (joint p) | UL−FL not neg. driven |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-
-### Family A · Main effects and pooled decomposition
-
-The three fitted mean-difference axes have their own discovery-selected peak and Layer-0 tests. The percentages and ablations refer to the pooled axis site. The percentages are squared projections of the raw pooled direction divided by its squared norm. They can overlap because the component axes are nonorthogonal. Projection-out sign-flip p-values are descriptive. Each removal is separate.
-
-| Model | Story span | Pooled layer | Pooled norm² | Status Δ (joint p), AUC | Outcome Δ (joint p), AUC | Pooled Δ (joint p), AUC | % status | % outcome | % interaction | Minus outcome Δ (p), AUC | Minus status Δ (p), AUC | Minus interaction Δ (p), AUC |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-
-### Family C · Exploratory nonlinear RBF
-
-The six-coordinate kernel projects out fitted main effects and checks held-out kernel support. Heteroscedastic additive spread can mimic interaction at low noise, so even a positive joint test is exploratory. Deltas are on the kernel score scale.
-
-| Model | Story span | Site | Layer | C | Median support | Pooled Δ (joint p), AUC | Interaction Δ (joint p), AUC |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-
-### Family D · Fractal anchors and projection-out attribution
-
-Directions come from `open_last_token` stories. AUROC .5 means ties or chance-level ordering. The L1 target is underdog role, with columns favorite / collapse (exploratory) / all controls (exploratory). The L2 target is underdog triumph, with columns dominant favorite / underdog defeat / favorite collapse / all controls. Bare-name collapse and bare-name all controls are exploratory because a name can evoke a dominant career along with the loss. The plot condition specifies the episode.
-
-The pooled rows and their three separate ablations show the direction and magnitude of transfer after removing status, outcome or interaction. Exact random-direction p-values for every span, axis and readout are in the model JSON.
-
-For the non-floor turn-mean readout, the following counts require AUROC > .5 and nominal two-sided random-direction p ≤ .05. Each comparison retains its direction even if it misses that cutoff.
-
-| Pooled direction | L1 favorite | L2 names dominant | L2 names defeat | L2 plots dominant | L2 plots defeat | L2 plots collapse |
-| --- | --- | --- | --- | --- | --- | --- |
-| pooled_underdog | — | — | — | — | — | — |
-| pooled_minus_outcome | — | — | — | — | — | — |
-| pooled_minus_status | — | — | — | — | — | — |
-| pooled_minus_int | — | — | — | — | — | — |
-
-| Model | Story axis | Method | Site | Anchor readout | L1 AUROC (p) | L2 names AUROC (p) | L2 plots AUROC (p) |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-
-The named-figure ranks use the non-floor primary ridge direction. Each control entry shows the count of that class below / tied / above the target. Rank is 1 + the number of figures with greater projection.
-
-| Model | L2 prompt | Readout | Figure | Rank of 32 | Dominant favorites B/T/A | Underdog defeats B/T/A | Favorite collapses B/T/A |
-| --- | --- | --- | --- | --- | --- | --- | --- |
+During the Round 2 retry, `Qwen2.5-72B-Instruct` reached 6/24 behavioral shards before the 1,500 s deadline, leaving no sealed estimates.
 <!-- /evidence -->

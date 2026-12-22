@@ -4,11 +4,20 @@ from copy import deepcopy
 import pytest
 
 import package_results as pack
+import tables
 import verify
 
 
 def test_public_bundle():
     assert verify.verify()
+
+
+def test_retry_without_a_complete_pass_reports_coverage_only():
+    index, models = tables.load()
+    battery, _ = pack.scan.load_battery()
+    evidence = tables.evidence(index, models, battery)
+    assert "During the Round 2 retry, `Qwen2.5-72B-Instruct` reached 6/24 behavioral shards" in evidence
+    assert "Round 2 sealed measurements" not in evidence
 
 
 @pytest.mark.parametrize(("status", "error", "validated", "allowed"), [

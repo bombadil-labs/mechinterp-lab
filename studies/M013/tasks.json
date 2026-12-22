@@ -21,6 +21,24 @@
     "no_claim_changes": true,
     "no_outreach": true
   },
+  "review_rounds": [
+    {
+      "round": 1,
+      "task_id": "M013-T3",
+      "reviewer_family": "claude",
+      "reviewer_model": "Opus 5.6",
+      "reviewed_commit": "cc5e7d148dd5df28ccb93ee8508f4f4ca78cf01a",
+      "verdict": "revise",
+      "confirmed": "23,020 comparisons with zero mismatches and 216 validated shards. The registered outcomes were 4/5 for behavioral unlock and 0/5 for primary ridge conjunction.",
+      "requested_changes": [
+        "Explain the ridge refit depth-scale sensitivity and distinguish interaction from triumph specificity.",
+        "Explain the exploratory RBF result with post-hoc parity and spread controls.",
+        "Document hindsight bias in status answers and the Base model's ULP caveat.",
+        "Distinguish status-anchor ordering from triumph-specific transfer and describe the pooled ablations.",
+        "Replace empty retry measurement tables and clarify the timing of the local endpoint record."
+      ]
+    }
+  ],
   "tasks": [
     {
       "id": "M013-T1",
@@ -129,13 +147,13 @@
         ],
         "sha256": {
           "research/archetype-hunt/results/m013_underdog_scan/scale_summary.json": "efd238d953cffcca12a30f3f67b3bead0928a32b98e8da0ec6287e122b6d0bd3",
-          "studies/M013/README.md": "4b327869b92e6be57ff998e4ac0dc0c6883b361e95b68639032f024865ce92fd",
-          "studies/M013/report.md": "3be3a5aa4b05e4a0135c556dc2c74cf1eb0187f3b7a7d47c5c4a6fbaecdc2fc5",
+          "studies/M013/README.md": "cd608a1ac94eb24736b351b891e49abda69fb07572147506166e3aaf6a5ebe7a",
+          "studies/M013/report.md": "00c8dcf1a564d53116d26317b1b1a62f7a0b704e044f308104f0a0196082b93f",
           "studies/M013/package_results.py": "d3142a100ceabe71499d53a998076b170b5e77146faae27c8706cf58fc873288",
           "studies/M013/probe_replay.py": "a8f7c69f7a9683dd468811f47e120b8aa03e5e865b1289f9684a2bc4e16941f3",
-          "studies/M013/tables.py": "e243a82d87445a0fd522d19484f40e11d42a162096c17d6d99d09ce8881cfd67",
-          "studies/M013/verify.py": "84b155756e302288631c7c73c515b87873bc433f98765df2b3d365b340dec444",
-          "studies/M013/test_audit.py": "e50bf101ad0c9af2cdbe34ba8a03bb62df64150b808441721ea7b4908855afe3"
+          "studies/M013/tables.py": "2e7713f62d9a51933c59cc0c3901d985994a80c36e15db48d374e2b01daeb90d",
+          "studies/M013/verify.py": "da623155242cdb6ffaa0bf2145376368506784fb7268f65610664bd17b7cd7e7",
+          "studies/M013/test_audit.py": "dd520f900231a57c4af25ade7aeaf1563c72ab1733b52a256c5686ff380e514d"
         }
       },
       "independent_review": {
@@ -183,13 +201,13 @@
         ],
         "sha256": {
           "research/archetype-hunt/results/m013_underdog_scan/scale_summary.json": "efd238d953cffcca12a30f3f67b3bead0928a32b98e8da0ec6287e122b6d0bd3",
-          "studies/M013/README.md": "4b327869b92e6be57ff998e4ac0dc0c6883b361e95b68639032f024865ce92fd",
-          "studies/M013/report.md": "3be3a5aa4b05e4a0135c556dc2c74cf1eb0187f3b7a7d47c5c4a6fbaecdc2fc5",
+          "studies/M013/README.md": "cd608a1ac94eb24736b351b891e49abda69fb07572147506166e3aaf6a5ebe7a",
+          "studies/M013/report.md": "00c8dcf1a564d53116d26317b1b1a62f7a0b704e044f308104f0a0196082b93f",
           "studies/M013/package_results.py": "d3142a100ceabe71499d53a998076b170b5e77146faae27c8706cf58fc873288",
           "studies/M013/probe_replay.py": "a8f7c69f7a9683dd468811f47e120b8aa03e5e865b1289f9684a2bc4e16941f3",
-          "studies/M013/tables.py": "e243a82d87445a0fd522d19484f40e11d42a162096c17d6d99d09ce8881cfd67",
-          "studies/M013/verify.py": "84b155756e302288631c7c73c515b87873bc433f98765df2b3d365b340dec444",
-          "studies/M013/test_audit.py": "e50bf101ad0c9af2cdbe34ba8a03bb62df64150b808441721ea7b4908855afe3"
+          "studies/M013/tables.py": "2e7713f62d9a51933c59cc0c3901d985994a80c36e15db48d374e2b01daeb90d",
+          "studies/M013/verify.py": "da623155242cdb6ffaa0bf2145376368506784fb7268f65610664bd17b7cd7e7",
+          "studies/M013/test_audit.py": "dd520f900231a57c4af25ade7aeaf1563c72ab1733b52a256c5686ff380e514d"
         }
       },
       "independent_review": {

@@ -43,6 +43,10 @@ def verify_manifest(index, artifact):
     assert [t["id"] for t in tasks] == ["M013-T1", "M013-T2", "M013-T3"]
     assert [t["status"] for t in tasks] == ["completed", "completed", "pending"]
     assert [t["depends_on"] for t in tasks] == [[], ["M013-T1"], ["M013-T2"]]
+    reviewed, = manifest["review_rounds"]
+    assert (reviewed["round"], reviewed["task_id"], reviewed["verdict"]) == (1, "M013-T3", "revise")
+    assert reviewed["reviewed_commit"] == "cc5e7d148dd5df28ccb93ee8508f4f4ca78cf01a"
+    assert (reviewed["reviewer_family"], reviewed["reviewer_model"]) == ("claude", "Opus 5.6")
     for i, task in enumerate(tasks):
         review = task["independent_review"]
         assert review == dict(required=True, author_family="codex", reviewer_family="claude",

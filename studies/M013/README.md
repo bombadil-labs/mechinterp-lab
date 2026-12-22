@@ -1,6 +1,6 @@
 # M013 · The Underdog 2×2 Behavioral, Conjunctive & Fractal
 
-The following endpoint definitions were recorded before the first live NDIF invocation, at frozen engine commit `bd1e3e8e613812e49e9776851b1e0f98b76d0162`. The M012 battery SHA-256 is `1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b`.
+The gates and pattern labels were frozen in engine commit `bd1e3e8e613812e49e9776851b1e0f98b76d0162`. The local endpoint record below predates the scanner launch by 0.52 seconds and was first committed with the results. The M012 battery SHA-256 is `1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b`.
 
 <!-- preregistration -->
 - The primary behavioral endpoint is sealed `behavior_yesno` `underdog_behavior_unlocked`. It requires the `was_underdog` and `did_win` positive controls, all three `is_underdog_triumph` contrasts (UW–FW, UW–UL, UW–FL), and a positive interaction (UW − FW) − (UL − FL).
@@ -14,7 +14,7 @@ The following endpoint definitions were recorded before the first live NDIF invo
 <!-- findings -->
 Round 1 completed **5/7** models. Sealed behavior unlocked in **4/5** scorable models. The primary ridge conjunction passed in **0/5** models with a scorable story pass. Absolute act-vocabulary interaction was positive at nominal p ≤ .05 in **5/5** models.
 
-The single retry invocation covered 1 eligible models and completed 0. The table uses Round 1 measurements and shows both attempt statuses when a retry exists.
+The single retry invocation covered 1 eligible model and completed 0. The table uses Round 1 measurements and shows both attempt statuses when a retry exists.
 
 | Model | Attempt status | Behavior gates | Act interaction Δ log p (p) | Primary pattern (joint p) | L1 AUROC | L2 names AUROC | L2 plots AUROC |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -28,7 +28,17 @@ The single retry invocation covered 1 eligible models and completed 0. The table
 
 L1 columns compare underdog with favorite, collapse (exploratory), and all controls (exploratory). Both L2 columns compare triumph with dominant favorite, underdog defeat, favorite collapse, and all controls. Bare-name collapse and bare-name all controls are exploratory. These are turn-mean anchor AUROCs on the primary story direction. AUC above .5 means the target scores higher.
 
-Llama-3.1-8B Base and Instruct cleared 6/6 and 6/6 behavioral gates. Their sealed interaction was +0.177 and +8.234 nats, respectively. Qwen2.5-72B-Instruct has no full behavior pass (timeout). Llama-3.3-70B-Instruct has no full behavior pass (timeout).
+Winning reduced the `was_underdog` Yes-minus-No margin in **5/5** models (paired p ≤ 2/1001). The status gate measures relative discrimination of UW/UL against FW/FL. Absolute Yes rates depend on the outcome.
+
+Llama-3.1-8B Base and Instruct cleared 6/6 and 6/6 behavioral gates. Their sealed interaction was +0.177 and +8.234 nats, respectively. For Base, 26.0% of `was_underdog` answers tied and 57.3% were within one candidate bfloat16 ULP. Its interaction was about 1.4 median triumph-logit ULPs. Qwen2.5-72B-Instruct has no full behavior pass (timeout). Llama-3.3-70B-Instruct has no full behavior pass (timeout).
+
+All 5 primary ridge interactions had paired sign-flip p = 1/1001. A `null` label for ridge or mean difference can arise from the refit test even when the paired interaction is strong. The post-hoc scale-normalized refit supports an interaction across all five models. Triumph specificity still failed in all five under both refits. UW−UL and UW−FL missed the refit threshold in every model, and UW−FL was negative in 3/5.
+
+The exploratory six-coordinate RBF signal tracks status × outcome parity. A linear readout on those coordinates reached interaction AUROC 1.000 in all five models, while the RBF had weak separation between underdog wins and favorite losses.
+
+Primary ridge transfer at turn mean (AUROC > .5, random-direction p ≤ .05) cleared L1 favorite in **3/5** models and L2 plot controls in **4/5** for dominant favorite, **0/5** for underdog defeat, and **1/5** for favorite collapse. L1 favorite AUROC was 0.833–1.000, and L2 plot-dominant AUROC was 0.891–1.000 among Instruct models. The two stronger contrasts differ in status, so they cannot establish triumph specificity.
+
+The pooled ablations separate status-like and outcome-like transfer. For L1 favorite, L2 plot-dominant and L2 plot-defeat in that order, removing outcome gives **4/5, 5/5, 0/5** hits, while removing status gives **0/5, 0/5, 5/5**.
 <!-- /findings -->
 
 [Report and evidence tables](report.md) · [Task manifest](tasks.json) · [Result index and per-model SHA-256 pins](../../research/archetype-hunt/results/m013_underdog_scan/scale_summary.json)

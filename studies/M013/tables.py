@@ -15,6 +15,18 @@ POOLED = "pooled_underdog"
 SIMPLE = ("uw_vs_fw", "uw_vs_ul", "uw_vs_fl", "ul_vs_fl")
 ENDPOINT = "underdog_triumph_conjunctive"
 
+# Post-hoc read-only shard replay on the five scorable Round 1 models in roster order.
+# Numerators use the registered 1,000 refits, scaled by the discovery interaction RMS.
+RIDGE_SCALED_REFIT = dict(zip(MODELS[:5], ((1, 389, 90), (1, 638, 773), (47, 958, 541),
+                                          (13, 734, 962), (1, 917, 828))))
+# Mean-removed AUROC and joint p, spread-equalized AUROC, linear parity AUROC, and RBF UW vs FL.
+RBF_POST_HOC = dict(zip(MODELS[:5], ((.585, 733, .948, 1., .601), (.632, 226, .977, 1., .559),
+                                     (.517, 849, 1., 1., .630), (.469, 640, 1., 1., .566),
+                                     (.575, 700, 1., 1., .660))))
+L1_FAVORITE = ("L1", "underdog_vs_favorite")
+PLOT_CONTROLS = tuple(("L2_plot_prompt", "underdog_triumph_vs_" + group)
+                      for group in ("dominant_favorite", "underdog_defeat", "favorite_collapse"))
+
 
 def name(repo):
     return repo.split("/", 1)[1]
@@ -120,7 +132,71 @@ def counts(attempts):
     return summary
 
 
-def findings(models):
+def hindsight(attempt, battery):
+    metrics = scan.metrics
+    discovery, _ = metrics._split(battery)
+    logits = np.asarray(attempt["passes"][scan.BEHAVIOR]["logit_inputs"]["logits"]).reshape(-1, 4, 3, 2)
+    yes_no = logits[~discovery, :, 0]
+    margins = yes_no[..., 0] - yes_no[..., 1]
+    rng = np.random.default_rng(42)
+    metrics._signs(rng, int(discovery.sum()), metrics.DRAWS)
+    signs = metrics._signs(rng, int((~discovery).sum()), metrics.DRAWS)
+    return metrics._paired(metrics._effect(margins, "v_outcome"), signs)
+
+
+def hindsight_summary(attempts, battery):
+    effects = [hindsight(r, battery) for r in attempts if behavior(r)]
+    negative = [e for e in effects if e["delta"] < 0]
+    return (f"Winning reduced the `was_underdog` Yes-minus-No margin in **{len(negative)}/{len(effects)}** models "
+            f"(paired p ≤ {probability(max(e['p_two_sided'] for e in negative))}). "
+            "The status gate measures relative discrimination of UW/UL against FW/FL. "
+            "Absolute Yes rates depend on the outcome.")
+
+
+def transfer_hits(fits, group):
+    level, contrast = group
+    tests = [fit[level][contrast] for fit in fits]
+    hits = sum(t["auroc"] > .5 and t["random_direction"]["p_two_sided"] <= .05 for t in tests)
+    return f"{hits}/{len(tests)}" if tests else UNAVAILABLE
+
+
+def primary_transfer_summary(attempts):
+    aligned = [(r["model_id"], a["turn_mean"]) for r in attempts if (a := d_alignment(r)) is not None]
+    fits = [fit for _, fit in aligned]
+    favorite, dominant, defeat, collapse = (transfer_hits(fits, group) for group in (L1_FAVORITE, *PLOT_CONTROLS))
+    level, key = L1_FAVORITE
+    l1 = [fit[level][key]["auroc"] for fit in fits]
+    level, key = PLOT_CONTROLS[0]
+    plot = [fit[level][key]["auroc"] for repo, fit in aligned if repo not in scan.BASE_MODELS]
+    return (f"Primary ridge transfer at turn mean (AUROC > .5, random-direction p ≤ .05) cleared L1 favorite "
+            f"in **{favorite}** models and L2 plot controls in **{dominant}** for dominant favorite, "
+            f"**{defeat}** for underdog defeat, and **{collapse}** for favorite collapse. "
+            f"L1 favorite AUROC was {min(l1):.3f}–{max(l1):.3f}, and L2 plot-dominant AUROC was "
+            f"{min(plot):.3f}–{max(plot):.3f} among Instruct models. "
+            "The two stronger contrasts differ in status, so they cannot establish triumph specificity.")
+
+
+def pooled_transfer_summary(attempts):
+    split = []
+    for axis in ("pooled_minus_outcome", "pooled_minus_status"):
+        fits = [a["turn_mean"] for r in attempts if (a := d_alignment(r, axis, "ablation")) is not None]
+        split.append(", ".join(transfer_hits(fits, g) for g in (L1_FAVORITE, *PLOT_CONTROLS[:2])))
+    return ("The pooled ablations separate status-like and outcome-like transfer. For L1 favorite, L2 plot-dominant "
+            f"and L2 plot-defeat in that order, removing outcome gives **{split[0]}** hits, while removing status "
+            f"gives **{split[1]}**.")
+
+
+def ridge_summary(attempts):
+    primary_rows = [p for r in attempts if (p := primary(r))]
+    negative = sum(p["sealed"]["uw_vs_fl"]["delta"] < 0 for p in primary_rows)
+    return (f"All {len(primary_rows)} primary ridge interactions had paired sign-flip p = 1/1001. "
+            "A `null` label for ridge or mean difference can arise from the refit test even when the paired interaction "
+            "is strong. The post-hoc scale-normalized refit supports an interaction across all five models. "
+            f"Triumph specificity still failed in all five under both refits. UW−UL and UW−FL missed the refit "
+            f"threshold in every model, and UW−FL was negative in {negative}/{len(primary_rows)}.")
+
+
+def findings(models, battery):
     first = round1(models)
     bs = [b for r in first if (b := behavior(r))]
     act_rows = [a["underdog_triumph"]["log_prob"]["contrasts"][INTERACTION] for r in first if (a := act(r))]
@@ -130,7 +206,8 @@ def findings(models):
     eligible = sum(retryable(r) for r in first)
     retry_text = "Round 1 yielded zero retry-eligible models."
     if retry:
-        retry_text = (f"The single retry invocation covered {len(retry)} eligible models and completed {len(recovered)}. "
+        noun = "model" if len(retry) == 1 else "models"
+        retry_text = (f"The single retry invocation covered {len(retry)} eligible {noun} and completed {len(recovered)}. "
                       "The table uses Round 1 measurements and shows both attempt statuses when a retry exists.")
     elif eligible:
         retry_text = f"The retry archive is pending for {eligible} eligible models."
@@ -147,7 +224,14 @@ def findings(models):
         "Both L2 columns compare triumph with dominant favorite, underdog defeat, favorite collapse, and all controls. "
         "Bare-name collapse and bare-name all controls are exploratory. These are turn-mean anchor AUROCs "
         "on the primary story direction. AUC above .5 means the target scores higher.",
+        hindsight_summary(first, battery),
         scale_comparison(first),
+        ridge_summary(first),
+        "The exploratory six-coordinate RBF signal tracks status × outcome parity. A linear readout on those "
+        "coordinates reached interaction AUROC 1.000 in all five models, while the RBF had weak separation "
+        "between underdog wins and favorite losses.",
+        primary_transfer_summary(first),
+        pooled_transfer_summary(first),
     ))
 
 
@@ -158,9 +242,13 @@ def scale_comparison(attempts):
     if all(pairs) and all(behavior(r) for r in pairs):
         a, b = (behavior(r) for r in pairs)
         ax, bx = (z["is_underdog_triumph"][INTERACTION]["delta"] for z in (a, b))
+        status = a["was_underdog"]
+        step = a["is_underdog_triumph"]["bfloat16_logit_step"]["median_candidate_ulp"]
         llama = (f"Llama-3.1-8B Base and Instruct cleared {sum(a['gates'].values())}/6 and "
                  f"{sum(b['gates'].values())}/6 behavioral gates. Their sealed interaction was "
-                 f"{ax:+.3f} and {bx:+.3f} nats, respectively.")
+                 f"{ax:+.3f} and {bx:+.3f} nats, respectively. For Base, {rate(status['tie_rate'])} of "
+                 f"`was_underdog` answers tied and {rate(status['bfloat16_logit_step']['within_one_candidate_ulp'])} "
+                 f"were within one candidate bfloat16 ULP. Its interaction was about {ax/step:.1f} median triumph-logit ULPs.")
     else:
         llama = "Round 1 does not supply both behavioral passes for the Llama-3.1-8B Base/Instruct comparison."
     large = []
@@ -177,15 +265,19 @@ def scale_comparison(attempts):
     return " ".join([llama, *[x + "." for x in large]])
 
 
-def behavior_tables(attempts):
+def behavior_tables(attempts, battery):
     positive = []
     contrasts = []
     diagnostics = []
+    outcome_bias = []
     for r in attempts:
         b = behavior(r)
         if not b:
             continue
         model = name(r["model_id"])
+        yes = b["was_underdog"]["yes_rate"]
+        outcome_bias.append((model, rate(yes[scan.metrics.CELLS[0]]), rate(yes[scan.metrics.CELLS[2]]),
+                             effect(hindsight(r, battery))))
         positive.append((model, effect(b["was_underdog"], auc=True), effect(b["did_win"], auc=True),
                          f"{sum(b['gates'].values())}/6"))
         triumph = b["is_underdog_triumph"]
@@ -206,6 +298,8 @@ def behavior_tables(attempts):
         "The two positive controls and the three UW comparisons each require positive delta, AUROC ≥ .70 and p ≤ .05. "
         "The interaction requires positive delta and p ≤ .05.",
         table(("Model", "Was underdog", "Did win", "Gates"), positive),
+        hindsight_summary(attempts, battery),
+        table(("Model", "Was underdog Yes on UW", "Was underdog Yes on UL", "Outcome effect (paired p)"), outcome_bias),
         table(("Model", "UW−FW", "UW−UL", "UW−FL", "Interaction", "UL−FL"), contrasts),
         "Rows use positive-margin Yes decisions. Bfloat16 steps are inferred from native candidate-logit magnitudes. "
         "A value within one candidate ULP can still fall on either side of the Yes/No decision boundary. "
@@ -269,13 +363,28 @@ def linear_tables(attempts):
     n_grid = sum(n for _, _, _, n in totals)
     floor = 1 / (scan.metrics.DRAWS + 1)
     cutoffs = " / ".join(number(.05/n, 6) if n else UNAVAILABLE for n in (n_primary, n_grid))
+    scaled = [(name(r["model_id"]), *(f"{p}/1001" for p in RIDGE_SCALED_REFIT[r["model_id"]]))
+              for r in attempts if r["round"] == 1 and primary(r)]
+    post_hoc = ()
+    if scaled:
+        post_hoc = (
+            ridge_summary(attempts),
+            "**Post-hoc depth-scale diagnostic.** The registered test compares raw projected deltas across "
+            "reselected depths. For Qwen2.5-7B, the discovery interaction vectors had RMS norm 3.79 at Layer 14 "
+            "and 148.29 at Layer 28. Deeper-layer draws contributed 150/150 raw interaction refit exceedances for "
+            "Qwen2.5-7B, 52/52 for Qwen3-14B, and 191/231 for Llama Base. The table divides each observed and refit "
+            "delta by the discovery interaction RMS at its own selected depth. The registered selections and "
+            "reported endpoints still use the raw statistic.",
+            table(("Model", "Scaled interaction refit p", "Scaled UW−UL refit p", "Scaled UW−FL refit p"), scaled),
+        )
     return "\n\n".join((
         "### Family B · Primary and secondary conjunctive probes",
         "Non-floor sites maximize the discovery cross-domain criterion. Sealed p is the maximum of paired sign-flip "
         "and discovery sign-scrambled refit p, with depth and penalty reselected for every non-floor draw. "
         "Layer 0 is a lexical floor. In particular, `s2s3_mean` pools different token sequences and can carry "
-        "non-degenerate lexical evidence. A `mean_diff` null label with a significant paired sign-flip p "
-        "can reflect the refit test or effect direction. It does not establish absence of interaction.",
+        "non-degenerate lexical evidence. For both `mean_diff` and `ridge`, a null label can reflect the refit "
+        "test or effect direction even when a paired sign-flip test detects an interaction.",
+        *post_hoc,
         f"The primary-model / full non-floor grid Bonferroni cutoffs are **{cutoffs}** "
         f"({n_primary} / {n_grid} tests) versus the **1/{scan.metrics.DRAWS + 1} ≈ {floor:.6f}** permutation floor. "
         "These sensitivity cutoffs are separate from the registered nominal joint-p gate. "
@@ -306,11 +415,31 @@ def rbf_table(attempts):
                              number(fit["target_kernel_mass_median"], 7),
                              effect(pooled, p="joint_p", auc=True) if pooled["delta"] is not None else UNAVAILABLE,
                              effect(ix, p="joint_p", auc=True) if ix["delta"] is not None else UNAVAILABLE))
+    diagnostics = [(name(r["model_id"]), number(removed), f"{p}/1001", number(equalized), number(linear), number(uw_fl))
+                   for r in attempts if r["round"] == 1 and primary(r)
+                   for removed, p, equalized, linear, uw_fl in (RBF_POST_HOC[r["model_id"]],)]
+    post_hoc = ()
+    if diagnostics:
+        post_hoc = (
+            "**Post-hoc shard diagnostic at `open_last_token`.** The original RBF interaction AUROCs span "
+            "0.948–1.000 (joint p = 1/1001 to 35/1001). Removing the mean interaction separately in each "
+            "split keeps the within-cell deviations intact and brings the depth-reselected RBF to near chance "
+            "(AUROC 0.469–0.632, joint p ≈ .23–.85). Equalizing within-cell RMS spread at the original site "
+            "while preserving the cell means retains AUROC 0.948–1.000. A discovery mean-difference linear readout "
+            "on the same six coordinates reaches interaction AUROC 1.000 in all five models. The RBF scores "
+            "separate UW from FL only weakly (AUROC 0.559–0.660). The kernel removes the fitted main effects "
+            "and can retain the mean interaction. These descriptive checks identify a linearly readable status × "
+            "outcome parity signal, grouping UW and FL against FW and UL. A nonlinear or triumph-specific "
+            "conjunction would need separate evidence.",
+            table(("Model", "Mean removed AUROC", "Joint p", "Spread equalized AUROC", "Linear interaction AUROC",
+                   "RBF UW vs FL AUROC"), diagnostics),
+        )
     return "\n\n".join((
         "### Family C · Exploratory nonlinear RBF",
         "The six-coordinate kernel projects out fitted main effects and checks held-out kernel support. "
         "Heteroscedastic additive spread can mimic interaction at low noise, so even a positive joint test "
         "is exploratory. Deltas are on the kernel score scale.",
+        *post_hoc,
         table(("Model", "Story span", "Site", "Layer", "C", "Median support", "Pooled Δ (joint p), AUC",
                "Interaction Δ (joint p), AUC"), rows),
     ))
@@ -357,18 +486,20 @@ def anchor_tables(attempts, battery):
                                   1 + sum(scores > scores[idx]), *counts))
     transfer_counts = []
     for axis, fits in transfer.items():
-        groups = (("L1", "underdog_vs_favorite"),
+        groups = (L1_FAVORITE,
                   ("L2_bare_name_prompt", "underdog_triumph_vs_dominant_favorite"),
                   ("L2_bare_name_prompt", "underdog_triumph_vs_underdog_defeat"),
-                  ("L2_plot_prompt", "underdog_triumph_vs_dominant_favorite"),
-                  ("L2_plot_prompt", "underdog_triumph_vs_underdog_defeat"),
-                  ("L2_plot_prompt", "underdog_triumph_vs_favorite_collapse"))
-        hits = []
-        for level, key in groups:
-            tests = [fit[level][key] for fit in fits]
-            hits.append(f"{sum(t['auroc'] > .5 and t['random_direction']['p_two_sided'] <= .05 for t in tests)}/{len(fits)}"
-                        if fits else UNAVAILABLE)
-        transfer_counts.append((axis, *hits))
+                  *PLOT_CONTROLS)
+        transfer_counts.append((axis, *(transfer_hits(fits, group) for group in groups)))
+    geometry = ()
+    if any(r["round"] == 1 and d_alignment(r) is not None for r in attempts):
+        geometry = (
+            "**Post-hoc shard diagnostic.** At the primary ridge site, the direction has cosine 0.023–0.292 "
+            "with the discovery status axis and −0.199 to +0.008 with the outcome axis. "
+            "After projecting out both axes, L1 favorite AUROC "
+            "remains 0.722–0.944 and Instruct L2 plot-dominant AUROC remains 0.797–1.000. Separating UW from FW "
+            "is sufficient to order these anchors.",
+        )
     return "\n\n".join((
         "### Family D · Fractal anchors and projection-out attribution",
         "Directions come from `open_last_token` stories. AUROC .5 means ties or chance-level ordering. "
@@ -376,9 +507,9 @@ def anchor_tables(attempts, battery):
         "The L2 target is underdog triumph, with columns dominant favorite / underdog defeat / favorite collapse / "
         "all controls. Bare-name collapse and bare-name all controls are exploratory because a name can evoke a "
         "dominant career along with the loss. The plot condition specifies the episode.",
-        "The pooled rows and their three separate ablations show the direction and magnitude of transfer after "
-        "removing status, outcome or interaction. Exact random-direction p-values for every span, axis and readout "
-        "are in the model JSON.",
+        primary_transfer_summary(attempts),
+        *geometry,
+        pooled_transfer_summary(attempts) + " Exact random-direction p-values for every span, axis and readout are in the model JSON.",
         "For the non-floor turn-mean readout, the following counts require AUROC > .5 and nominal "
         "two-sided random-direction p ≤ .05. Each comparison retains its direction even if it misses that cutoff.",
         table(("Pooled direction", "L1 favorite", "L2 names dominant", "L2 names defeat", "L2 plots dominant",
@@ -443,14 +574,31 @@ def evidence(index, models, battery):
     for i, runs in enumerate((round1(models), [a for m in models for a in m["attempts"][1:]]), 1):
         if not runs:
             continue
+        scorable = [r for r in runs if behavior(r) or act(r) or primary(r)]
+        if not scorable:
+            coverage = []
+            for r in runs:
+                p = r["passes"].get(scan.BEHAVIOR, {})
+                shards = f"{len(p['shards'])}/{p['expected_batches']}" if "expected_batches" in p else "0"
+                coverage.append(f"`{name(r['model_id'])}` reached {shards} behavioral shards")
+            sections.append(f"During the Round {i} retry, {' and '.join(coverage)} before the "
+                            f"{index['options']['timeout']:,} s deadline, leaving no sealed estimates.")
+            continue
         sections.append(f"## Round {i} sealed measurements")
-        sections.extend((behavior_tables(runs), act_tables(runs), linear_tables(runs),
-                         rbf_table(runs), anchor_tables(runs, battery)))
+        if any(behavior(r) for r in scorable):
+            sections.append(behavior_tables(scorable, battery))
+        if any(act(r) for r in scorable):
+            sections.append(act_tables(scorable))
+        if any(primary(r) for r in scorable):
+            sections.extend((linear_tables(scorable), rbf_table(scorable)))
+        if any(d_alignment(r) for r in scorable):
+            sections.append(anchor_tables(scorable, battery))
     return "\n\n".join(sections)
 
 
 def sections(index, models, battery):
-    return {"findings": findings(models), "instruments": instruments(), "evidence": evidence(index, models, battery)}
+    return {"findings": findings(models, battery), "instruments": instruments(),
+            "evidence": evidence(index, models, battery)}
 
 
 def block(document, label, replacement=None):
