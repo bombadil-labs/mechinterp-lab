@@ -1,0 +1,250 @@
+{
+  "schema_version": 1,
+  "study_id": "M012",
+  "title": "The Underdog 2x2 battery (underdog_2x2_v1) and its anti-leakage verifier",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause (0 CU stimulus-authoring study; no inference)",
+  "status": "completed",
+  "verdict": "verified",
+  "author_family": "claude",
+  "reviewer_family": "codex",
+  "base_commit": "9c2aa60abb7d5b025d53542fafd992450d348eca",
+  "battery_sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+  "discriminator": "Can a 192-story battery crossing status {underdog, favorite} with outcome {win, loss} (48 quadruplets, 4 discovery + 4 sealed disjoint domains, S1 and S4 byte-identical in all four cells, S2 fixed by status and S3 by outcome) be authored so that word, structural, length, punctuation, capital, pronoun, function-word, word-ending, clause-edge and verb-identity probes read 0.500 on every marginal contrast and on the XOR interaction, and character probes read within 0.02 of 0.5 on the XOR, under leave-one-domain-out and discovery -> sealed, before any model activation is read?",
+  "execution_channel": "t3_only",
+  "constraints": {
+    "no_inference": true,
+    "no_model_downloads": true,
+    "no_chat_workers": true,
+    "no_new_measurements": true,
+    "no_claim_changes": true,
+    "max_colab_cu": 0,
+    "ndif_usd": 0,
+    "prior_batteries_untouched": true
+  },
+  "author": {
+    "family": "claude",
+    "model": "claude-opus-5-6",
+    "harness": "Claude Code"
+  },
+  "review_rounds": [
+    {
+      "round": 1,
+      "reviewer_family": "codex",
+      "reviewer_model": null,
+      "reviewer_model_note": "not named in the relayed round-1 brief",
+      "reviewed_commit": "e864c3f267e2897d778e53ced52b7490a60f9638",
+      "verdict": "revise",
+      "source": "Codex findings relayed to the author by the R&E Director agent (T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a), 2026-12-22; paraphrased here, not the reviewer's text",
+      "confirmed": [
+        "all 32 Level 2 outcomes",
+        "zero banned-lexicon hits and zero name collisions",
+        "0.500 on the 72 word, 360 structural and XOR probe readings",
+        "192/192 labels recovered blind"
+      ],
+      "findings": [
+        "BLOCKING: last three letters at clause edges plus clause length leaked (UW vs UL 0.317 LODO, 0.277 discovery -> sealed)",
+        "Story clarity: bridge 01, 02, 04 (no explicit selection over the other entry); cycling 00, 01, 02, 03, 05 and debate 05 (not clearly a two-entry deciding contest); robotics 05, sailing 00, 03 (no relative standing before the contest); culinary 02 (timeline), culinary 05 (who reviewed the menus); prouder / proudest in debate",
+        "Exact XOR cancellation holds for raw counts at word 1-3 and character 1-8 only, not for longer n-grams or row-normalised TF-IDF",
+        "tasks.json pin entries were merged before being checked",
+        "Level 1: giant-killer, medalist and vanquished do not fit their classes; collapse_control should be documented as exploratory",
+        "Level 2: bare-name frame, contest key of the 1980 hockey pair, Moussambani plot",
+        "Act vocabulary: unequal single-token coverage; upset belongs to no single bucket"
+      ],
+      "author_response": "Revision 2, committed directly on top of the reviewed commit: every slot pair now matches on its last three letters, a clause-edge gate and planted-leak control were added, and the remaining findings were applied. See 'Review round 1' in report.md. 75 of the 166 slot words are new, so the round-1 blind label recovery does not carry over."
+    },
+    {
+      "round": 2,
+      "reviewer_family": "codex",
+      "reviewer_model": null,
+      "reviewer_model_note": "not named in the relayed round-2 brief",
+      "reviewed_commit": "47482dc43bf8d30fd95a19895d1deca8ced81fc8",
+      "verdict": "revise",
+      "verdict_note": "the relayed brief states two required fixes and no verdict word; recorded as revise",
+      "source": "Codex findings relayed to the author by the R&E Director agent (T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a), 2026-12-22; paraphrased here, not the reviewer's text",
+      "confirmed": [
+        "192/192 labels recovered in a fresh blind read",
+        "0.500 / 0.500 on the round-1 clause-edge probe",
+        "the Level 1, Level 2, act-vocabulary, cancellation-wording and pin fixes",
+        "112/112 verifier checks"
+      ],
+      "findings": [
+        "Four-letter word endings by sentence leaked on UW vs FL (0.330 LODO, 0.323 discovery -> sealed); an exploratory cross of S2 and S3 endings read 0.549 / 0.563 on the XOR",
+        "Prose: bridge_00 'saw the span settled'; chess 'resigned the deciding point'; chess_04 result placed after the clock ran down"
+      ],
+      "author_response": "Revision 3, committed directly on top of the reviewed commit: no differing word ending of any length, and no beginning of three or more letters within a sentence, is shared across domains; six new gated probes and a planted-leak control; the prose spots rewritten. 52 of the 166 slot words were new relative to the reviewed commit. See 'Review round 2' in report.md."
+    },
+    {
+      "round": 3,
+      "reviewer_family": "codex",
+      "reviewer_model": null,
+      "reviewer_model_note": "not named in the relayed round-3 brief",
+      "reviewed_commit": "fd2c614670ed360ec5117086601bef9919395b3d",
+      "verdict": "revise",
+      "source": "Codex findings relayed to the author by the R&E Director agent (T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a), 2026-12-22; paraphrased here, not the reviewer's text",
+      "confirmed": [
+        "192/192 labels recovered in a fresh blind read",
+        "the round-2 word-ending findings are resolved",
+        "122/122 verifier checks"
+      ],
+      "findings": [
+        "Vowel/consonant patterns by sentence leaked on discovery -> sealed (0.715 on FW vs FL, 0.690 on outcome pooled); first letters by sentence, scaled, read 0.653, so the report's claim that 0.586 was the strongest remaining spelling cue was wrong",
+        "Prose: orchestra_audition_01 'endorsed by the panel' does not clearly state that the player was chosen"
+      ],
+      "author_response": "Revision 4, committed directly on top of the reviewed commit: 32 of the 166 slot words replaced; both probes read within 0.568 direction-free on every contrast and are now gated with planted-leak controls; character n-grams gated; fourteen ungated spelling families are printed by the verifier, the furthest at 0.650; the orchestra stories say 'selected' or 'rejected'. See 'Review round 3' in report.md."
+    },
+    {
+      "round": 4,
+      "reviewer_family": "codex",
+      "reviewer_model": "gpt-6.2-sol",
+      "reviewed_commit": "8ed9a59deb5e9bf3259e8c9a213474d92a0a5619",
+      "verdict": "verified",
+      "confirmed": [
+        "133/133 verifier checks passed, 12/12 schema tests, claims and pages builds passed",
+        "192/192 shuffled blind label recovery across all 48 quadruplets with zero banned-list hits",
+        "vowel/consonant patterns 0.568 and first-letter counts 0.560/0.567 (all <= 0.580)",
+        "84/84 additive per-sentence spelling XOR readings exactly 0.500",
+        "Jin selection/rejection explicit; ungated marginal spelling leakage up to 0.650 accurately disclosed"
+      ],
+      "findings": []
+    }
+  ],
+  "tasks": [
+    {
+      "id": "M012-T1",
+      "title": "Author underdog_2x2_v1: 30 L1 terms, 32 L2 figures, 48 L3 quadruplets (192 stories) with matched S2 and S3 variants",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "write_study_artifacts",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "Stimulus authoring only. Cached tokenizers were read to check the act vocabulary; no model weights loaded. Public web pages were read to check L2 facts."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a, 2026-12-22 (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "0 CU. Only the battery file and the four files in studies/M012/ may change; claims.yaml, PROGRAM.md, STATE.md, scripts/ and prior studies are untouched."
+      },
+      "stop_test": "Complete once studies/M012/verify_m012.py exits 0 on the committed bytes, with the six byte-identity counts at 48/48 and all 96 variant pairs matched on word length, final three letters, punctuation and capitals at every position.",
+      "evidence_pin": {
+        "base_commit": "9c2aa60abb7d5b025d53542fafd992450d348eca",
+        "artifacts": [
+          "research/archetype-hunt/prompts/underdog_2x2_v1.json"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/underdog_2x2_v1.json": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+          "research/archetype-hunt/prompts/betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
+          "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3",
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "codex",
+        "reviewed_commit": "8ed9a59deb5e9bf3259e8c9a213474d92a0a5619",
+        "verdict": "verified"
+      }
+    },
+    {
+      "id": "M012-T2",
+      "title": "Author the offline verifier verify_m012.py and the study report",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [
+        "M012-T1"
+      ],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "write_study_artifacts",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "CPU-only scikit-learn probes on the authored text; about a minute on 12 worker processes."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a, 2026-12-22 (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "0 CU. Only the battery file and the four files in studies/M012/ may change; claims.yaml, PROGRAM.md, STATE.md, scripts/ and prior studies are untouched."
+      },
+      "stop_test": "Complete once studies/M012/verify_m012.py exits 0 (133 checks), its sixteen planted-leak readings are found, and report.md states the gate values, the ungated spelling readings, the limits of the design and the L2 sources.",
+      "evidence_pin": {
+        "base_commit": "9c2aa60abb7d5b025d53542fafd992450d348eca",
+        "artifacts": [
+          "studies/M012/README.md",
+          "studies/M012/report.md",
+          "studies/M012/verify_m012.py"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/underdog_2x2_v1.json": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+          "studies/M012/README.md": "b18986e75d96da9a026d255e47cb239c072e1b44ac2f2bc2c0cf3027d71d1c39",
+          "studies/M012/report.md": "c436bb196048c0ecd6c1edd79886d8ef075d539e80cc66accf24d8480f997ef2",
+          "studies/M012/verify_m012.py": "e51636c13cca9a6b0dce329c7227ba8c8442a31c49f8f63d01098632552da73e"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "codex",
+        "reviewed_commit": "8ed9a59deb5e9bf3259e8c9a213474d92a0a5619",
+        "verdict": "verified"
+      }
+    },
+    {
+      "id": "M012-T3",
+      "title": "Independent different-family review of underdog_2x2_v1 and verify_m012.py on the exact result commit",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [
+        "M012-T1",
+        "M012-T2"
+      ],
+      "execution_channel": "t3_only",
+      "role": "independent_reviewer",
+      "access": "read_only_review_and_verdict",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "A different model family (codex) re-runs the verifier, probes for cues the gates miss, and reads quadruplets blind to cell labels; no model inference beyond the reviewer itself."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a, 2026-12-22 (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "0 CU. Only the battery file and the four files in studies/M012/ may change; claims.yaml, PROGRAM.md, STATE.md, scripts/ and prior studies are untouched."
+      },
+      "stop_test": "Issue verified or revise on the exact M012 result commit after: re-running verify_m012.py (exit 0, SHA-256 match); trying at least one shortcut probe the gates do not cover; confirming each round 1, round 2 and round 3 finding is closed; reading at least 16 quadruplets (2 per domain) blind to cell labels and recovering each label; checking the 32 L2 plots against sources; and confirming the report's caveats match the verifier output.",
+      "evidence_pin": {
+        "base_commit": "9c2aa60abb7d5b025d53542fafd992450d348eca",
+        "artifacts": [
+          "research/archetype-hunt/prompts/underdog_2x2_v1.json",
+          "studies/M012/README.md",
+          "studies/M012/report.md",
+          "studies/M012/verify_m012.py"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/underdog_2x2_v1.json": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+          "studies/M012/README.md": "b18986e75d96da9a026d255e47cb239c072e1b44ac2f2bc2c0cf3027d71d1c39",
+          "studies/M012/report.md": "c436bb196048c0ecd6c1edd79886d8ef075d539e80cc66accf24d8480f997ef2",
+          "studies/M012/verify_m012.py": "e51636c13cca9a6b0dce329c7227ba8c8442a31c49f8f63d01098632552da73e"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "codex",
+        "reviewed_commit": "8ed9a59deb5e9bf3259e8c9a213474d92a0a5619",
+        "verdict": "verified"
+      }
+    }
+  ]
+}
