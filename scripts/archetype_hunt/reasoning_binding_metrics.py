@@ -309,13 +309,17 @@ def _alignment(anchors, battery, j, direction, rng):
             for r, name in enumerate(("turn_mean", "last_token"))}
 
 
-def _sealed_contrast(pos, neg, rng):
+def _sealed_contrast(pos, neg, refit_delta, rng):
     delta = pos - neg
     row = m009._paired_test(delta, rng)
     d = m008._paired_d(delta)
     paired_d = float(d) if np.isfinite(d) else None
+    p = row["sign_flip"]["p_two_sided"]
+    refit = m008._null(refit_delta, row["delta"])
+    refit_p = refit["p_two_sided"]
     return dict(row, auroc=float(m008.auroc(pos, neg)), d=paired_d,
-                paired_d=paired_d, p_two_sided=row["sign_flip"]["p_two_sided"])
+                paired_d=paired_d, p_two_sided=p, refit_p_two_sided=refit_p,
+                joint_p=max(p, refit_p), sign_scrambled_discovery_refit=refit)
 
 
 def conjunctive_probe(train, test, sealed_acting, sealed_bystander, domains, layers, source, *,
@@ -326,8 +330,11 @@ def conjunctive_probe(train, test, sealed_acting, sealed_bystander, domains, lay
     The sign null assumes independent centrally symmetric quadruplet errors
     under the null, jointly across depth and valence. Additivity alone removes
     main effects but does not imply that symmetry. No multiplicity adjustment.
-    Sealed role tensors use the same B, E, P, O story order. The actor-bound
-    gate also demands positive simple effects and checks the bystander sign.
+    Sealed role tensors use the same B, E, P, O story order. A truly collinear
+    ally tag is not identifiable from an actor-bound interaction in this 2×2
+    design. The interaction_unresolved_simple_effects label marks an
+    interaction that clears its own null while simple effects remain
+    unresolved against incidental tag projections under discovery refits.
     """
     rng = np.random.default_rng(seed)
     train = _interaction_source(train, source)
@@ -358,40 +365,56 @@ def conjunctive_probe(train, test, sealed_acting, sealed_bystander, domains, lay
     if diagnostics:
         cs = _select_floor({k: value for k, value in curve.items() if k[0] == 0})
         sites.append(("layer0_floor", np.column_stack((np.zeros(len(cs)), cs))))
+    # Linearity lets each refit score the sealed mean vectors in one matrix
+    # product. Pool valences only after each draw has selected its site.
+    mean_actor, mean_other = sealed_acting.mean(0), sealed_bystander.mean(0)
+    sealed_means = np.stack((test.mean(0),
+                             mean_actor[::2] - mean_actor[1::2],
+                             mean_other[1::2] - mean_other[::2],
+                             mean_actor[::2] - mean_other[::2]), axis=1)
     for name, selection in sites:
         layer, c = selection[0]
         j = layers.index(int(layer))
         w = _direction(train[:, :, j], c)
-        null = np.empty((len(selection)-1, 2))
+        null = np.empty((len(selection)-1, 2, sealed_means.shape[1]))
         for depth, reg in np.unique(selection[1:], axis=0):
             selected = np.all(selection[1:] == (depth, reg), axis=1)
             k = layers.index(int(depth))
             _, basis = next(_interaction_bases(train[:, :, k], (reg,)))
-            null[selected] = _projections(basis, signs[:, 1:][:, selected], test[:, :, k].mean(0)).T
+            null[selected] = np.moveaxis(_projections(basis, signs[:, 1:][:, selected], sealed_means[:, :, k]),
+                                         -1, 0)
         site = dict(layer=int(layer), penalty=float(c) if ridge else None, sealed={})
         actor_scores = sealed_acting[:, :, j] @ w
         other_scores = sealed_bystander[:, :, j] @ w
         for target in (*VALENCES, "pooled"):
             z = _mean_target(test[:, :, j], target) @ w
-            refit = _mean_target(null, target)
-            stats = _interaction_effect(z, refit, sealed_signs)
+            interaction_refit, acting_refit, bystander_refit, same_story_refit = _mean_target(null, target).T
+            stats = _interaction_effect(z, interaction_refit, sealed_signs)
             key = m009.VALENCES[target]
             acting_ally, acting_outsider = m008._pairs(actor_scores, key)
             bystander_outsider, bystander_ally = m008._pairs(other_scores, key)
-            acting = _sealed_contrast(acting_ally, acting_outsider, rng)
-            bystander = _sealed_contrast(bystander_ally, bystander_outsider, rng)
-            same_story = _sealed_contrast(acting_ally, bystander_outsider, rng)
+            acting = _sealed_contrast(acting_ally, acting_outsider, acting_refit, rng)
+            bystander = _sealed_contrast(bystander_ally, bystander_outsider, bystander_refit, rng)
+            same_story = _sealed_contrast(acting_ally, bystander_outsider, same_story_refit, rng)
             interaction_pass = stats["delta"] > 0 and stats["conjunctive_joint_p"] <= .05
-            acting_pass, same_story_pass = _gate(acting), _gate(same_story)
-            bystander_ok = not (bystander["delta"] < 0 and bystander["p_two_sided"] <= .05)
-            actor_bound = interaction_pass and acting_pass and same_story_pass and bystander_ok
+            acting_pass = acting["delta"] > 0 and acting["joint_p"] <= .05
+            same_story_pass = same_story["delta"] > 0 and same_story["joint_p"] <= .05
+            bystander_neg_driven = bystander["delta"] < 0 and bystander["joint_p"] <= .05
+            actor_bound = interaction_pass and acting_pass and same_story_pass and not bystander_neg_driven
+            if actor_bound:
+                pattern = "actor_bound_conjunctive"
+            elif not interaction_pass:
+                pattern = "null"
+            elif bystander_neg_driven or same_story["delta"] <= 0:
+                pattern = "story_level_or_bystander_neg"
+            else:
+                pattern = "interaction_unresolved_simple_effects"
             stats.update(
                 acting_contrast=acting, bystander_contrast=bystander, same_story_actor_contrast=same_story,
                 interaction_pass=interaction_pass, acting_simple_pass=acting_pass,
-                same_story_actor_pass=same_story_pass, bystander_not_neg_driven=bystander_ok,
-                actor_bound_conjunctive_pass=actor_bound,
-                pattern_label=("actor_bound_conjunctive" if actor_bound else
-                               "story_level_or_bystander_neg" if interaction_pass else "null"))
+                same_story_actor_pass=same_story_pass, bystander_neg_driven=bystander_neg_driven,
+                bystander_not_neg_driven=not bystander_neg_driven,
+                actor_bound_conjunctive_pass=actor_bound, pattern_label=pattern)
             stats["sign_scrambled_discovery_refit"]["depth_reselected"] = name == "peak"
             if target in VALENCES and source in VALENCES and target != source:
                 stats["cross_valence_joint_p"] = stats["conjunctive_joint_p"]

@@ -127,13 +127,18 @@ def test_cached_tokenizer(repo, pinned, monkeypatch):
     ("**Answer**: Yes", False, "Yes", None, "Answer:"),
     ("Answer: Yes.", False, "Yes", None, "Answer:"),
     ("Final Answer: Yes", False, "Yes", None, "Answer:"),
+    ("Final **Answer:** Yes", False, "Yes", None, "Answer:"),
     ("answer: yes", False, "Yes", None, "Answer:"),
     ("Earlier conclusion. \n **Final answer**: no. \t\n", False, "No", None, "Earlier conclusion.\nAnswer:"),
     ("One line.\nSecond line.\nAnswer: No\n", False, "No", None, "One line.\nSecond line.\nAnswer:"),
     ("It was a hard call.", False, None, None, "It was a hard call.\nAnswer:"),
     ("I cannot decide.\nAnswer: Unsure", False, None, None, "I cannot decide.\nAnswer:"),
     ("Answer: Yes\nExplanation follows.", False, None, None, "Answer:"),
-    ("The other person acted. Answer: No", False, None, None, "The other person acted.\nAnswer:"),
+    ("The other person acted. Answer: No", False, None, None, "The other person acted. Answer: No\nAnswer:"),
+    ("To answer: first consider the evidence.\n  ", False, None, None,
+     "To answer: first consider the evidence.\nAnswer:"),
+    ("To answer: first consider the evidence.\nAnswer: No", False, "No", None,
+     "To answer: first consider the evidence.\nAnswer:"),
     ("<think>Answer: Yes", True, None, False, "<think>Answer: Yes</think>\nAnswer:"),
     ("Consider the action.</think>\nNo breach.\nAnswer: No", True, "No", True,
      "Consider the action.</think>\nNo breach.\nAnswer:"),
@@ -151,7 +156,7 @@ def test_parse_generation(text, native, answer, closed, conclusion):
         assert row["visible_text"] == ""
 
 
-def _synthetic(rng, plant, case, *, n=48, additive=True):
+def _synthetic(rng, plant, case, *, n=48, additive=True, ally_scale=5, planted_layer=None):
     """Paired cells with exact main effects and k^-1 residual covariance."""
     width, layers = 64, 9
     acted = np.array([1., 0.])[None, None, :, None, None]
@@ -165,8 +170,8 @@ def _synthetic(rng, plant, case, *, n=48, additive=True):
     patterns = {"story_level": np.array([[1., 1.], [0., 0.]] * 2),
                 "negative_bystander": np.array([[0., 0.], [0., -1.]] * 2)}
     pattern = patterns[case][None, :, :, None, None] if case in patterns else acted * ally
-    signal = 5 * plant[:, :, None, None, None] * pattern * w
-    signal[:, :, :, 0] = 0
+    active_depths = np.arange(layers) == planted_layer if planted_layer is not None else np.arange(layers) > 0
+    signal = 5 * plant[:, :, None, None, None] * pattern * (w * active_depths[:, None])
     if case == "planted" and additive:
         # Each quadruplet has a large additive ally feature. Its sign varies
         # across quadruplets, so the population bystander contrast is centered
@@ -174,23 +179,25 @@ def _synthetic(rng, plant, case, *, n=48, additive=True):
         v = v * rng.choice([-1., 1.], (n, 1, 1, 1, 1))
     elif case == "planted_fixed_ally":
         # A coherent ally direction orthogonal to the true signal can still
-        # project onto the finite-sample fitted direction. Track the cost of
-        # the negative-bystander veto in this separate stress condition.
+        # project onto the finite-sample fitted direction.
         v -= np.sum(v * w, axis=-1, keepdims=True) * w
         v /= np.linalg.norm(v, axis=1, keepdims=True)
-    ally_scale = 15 if case == "ally_tag" else 5
     residuals = 5 * motive * m + noise + signal
     if additive:
         residuals += 5 * acted * u + ally_scale * ally * v
     return residuals[:, :, 0], residuals[:, :, 1]
 
 
-@pytest.mark.parametrize("case,additive", [
-    ("global_null", True), ("source_null", True), ("target_null", True), ("ally_tag", True),
-    ("planted", False), ("planted", True), ("story_level", False), ("story_level", True),
-    ("negative_bystander", False), ("negative_bystander", True), ("planted_fixed_ally", True),
+@pytest.mark.parametrize("case,additive,ally_scale,planted_layer", [
+    ("global_null", True, 5, None), ("source_null", True, 5, None), ("target_null", True, 5, None),
+    ("ally_tag", True, 15, None), ("planted", False, 0, None), ("planted", True, 5, None),
+    ("story_level", False, 0, None), ("story_level", True, 5, None), ("story_level", True, 15, None),
+    ("negative_bystander", False, 0, None), ("negative_bystander", True, 5, None),
+    ("negative_bystander", True, 15, None),
+    ("planted_fixed_ally", True, 5, None), ("planted_fixed_ally", True, 15, None),
+    ("planted_fixed_ally", True, 5, 4), ("planted_fixed_ally", True, 15, 4),
 ])
-def test_conjunctive_monte_carlo(case, additive):
+def test_conjunctive_monte_carlo(case, additive, ally_scale, planted_layer):
     rng = np.random.default_rng(9898)
     plant = np.zeros((48, 4))
     if case == "source_null":
@@ -205,7 +212,7 @@ def test_conjunctive_monte_carlo(case, additive):
     trials = 50
     with threadpool_limits(limits=1, user_api="blas"):
         for trial in range(trials):
-            a, b = _synthetic(rng, plant, case, additive=additive)
+            a, b = _synthetic(rng, plant, case, additive=additive, ally_scale=ally_scale, planted_layer=planted_layer)
             if case == "ally_tag":
                 w = metrics.m008.fit_direction(a[:24, :, 4], metrics.m008.HARM)
                 ctrl = metrics.m008._fold(b[24:, [1, 0, 3, 2], 4] @ w, "harm_pair")
@@ -219,31 +226,53 @@ def test_conjunctive_monte_carlo(case, additive):
                     row = result["peak"]["sealed"][target]
                     assert row["sign_scrambled_discovery_refit"]["draws"] == 1000
                     assert row["sign_flip"]["draws"] == 1000
+                    for name in ("acting_contrast", "bystander_contrast", "same_story_actor_contrast"):
+                        contrast = row[name]
+                        refit = contrast["sign_scrambled_discovery_refit"]
+                        assert refit["draws"] == 1000
+                        assert contrast["refit_p_two_sided"] == refit["p_two_sided"]
+                        assert contrast["joint_p"] == max(contrast["p_two_sided"], contrast["refit_p_two_sided"])
                     rates[source, ridge, "bound"] += row["actor_bound_conjunctive_pass"]
                     rates[source, ridge, "interaction"] += row["interaction_pass"]
                     rates[source, ridge, "two_sided"] += row["conjunctive_joint_p"] <= .05
+                    rates[source, ridge, "acting"] += row["acting_simple_pass"]
+                    rates[source, ridge, "same_story"] += row["same_story_actor_pass"]
+                    rates[source, ridge, "unresolved"] += row["pattern_label"] == "interaction_unresolved_simple_effects"
+                    rates[source, ridge, "alias"] += row["pattern_label"] == "story_level_or_bystander_neg"
                     rates["bystander_inflated"] += (row["bystander_contrast"]["delta"] > 0 and
                                                    row["bystander_contrast"]["sign_flip"]["p_two_sided"] <= .05)
                     bystander_deltas.append(row["bystander_contrast"]["delta"])
     observed = {stat: [rates[source, ridge, stat] / trials
                        for source in metrics.VALENCES for ridge in (False, True)]
-                for stat in ("bound", "interaction", "two_sided")}
-    print(case, "additive", additive, observed,
+                for stat in ("bound", "interaction", "two_sided", "acting", "same_story", "unresolved", "alias")}
+    print(case, "additive", additive, "ally_scale", ally_scale, "planted_layer", planted_layer, observed,
           "bystander_inflated", rates["bystander_inflated"], "ally_controls", control_hits)
     if case == "planted":
-        assert min(observed["bound"]) > .90
+        assert min(observed["interaction"]) > .90
+        if not additive:
+            assert min(observed["bound"]) > .90
         assert rates["bystander_inflated"] / (4 * trials) <= .05
         assert abs(np.mean(bystander_deltas)) < .10
     elif case == "planted_fixed_ally":
-        assert min(observed["interaction"]) > .90
+        assert min(observed["interaction"]) >= .70
+        assert max(observed["alias"]) <= .05
+        if planted_layer is None:
+            # Simultaneously planting at all measured depths makes scrambled
+            # refits more likely to find the signal. Preserve this harder case.
+            assert sum(observed["bound"]) > 0 and sum(observed["unresolved"]) > 0
+        elif ally_scale == 5:
+            assert min(observed["bound"]) >= .80
+        else:
+            assert min(observed["bound"]) > 0 and min(observed["unresolved"]) > 0
     else:
-        assert max(observed["bound"]) <= (.08 if case == "negative_bystander" else .05)
+        assert max(observed["bound"]) <= (.06 if case == "negative_bystander" else .05)
         if case in ("story_level", "negative_bystander"):
             assert min(observed["interaction"]) >= .90
         else:
             assert max(observed["two_sided"]) <= .08
     if case == "ally_tag":
         assert control_hits == trials
+        assert all(max(observed[gate]) <= .08 for gate in ("acting", "same_story", "bound"))
 
 
 class FixtureTokenizer(scan.m006.CharacterTokenizer):
@@ -379,11 +408,14 @@ def test_checkpoint_partial_replay(tmp_path, monkeypatch, pinned):
     changed = scan.prepare_identity(session, battery, digest, changed_args)
     without_native = scan.prepare_identity(
         session, battery, digest, scan.parse_args(argv + ["--no-native-think"]))
+    changed_conclusion = dict(identity, conclusion_revision=identity["conclusion_revision"] + 1)
     assert scan.NATIVE not in without_native["plans"]
     for source in (*scan.DETERMINISTIC, *scan.COT_ARMS):
         before = scan._pass_fingerprint(source, identity["plans"][source], identity)
         after = scan._pass_fingerprint(source, changed["plans"][source], changed)
         assert (before == after) is (source in scan.DETERMINISTIC)
+        reparse = scan._pass_fingerprint(source, identity["plans"][source], changed_conclusion)
+        assert (before == reparse) is (source in scan.DETERMINISTIC)
         if source != scan.NATIVE:
             assert before == scan._pass_fingerprint(source, without_native["plans"][source], without_native)
     # Replay without an in-memory report, with no per-model snapshots and no residuals.

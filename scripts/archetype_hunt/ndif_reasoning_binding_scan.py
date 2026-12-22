@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from collections.abc import Mapping
 from contextlib import contextmanager
 import fcntl
 import json
@@ -33,6 +32,7 @@ m008, m006 = m009.m008, m009.m006
 BATTERY, BATTERY_SHA256 = m009.BATTERY, m009.BATTERY_SHA256
 PROMPT_REVISION = 1
 CACHE_REVISION = 2
+CONCLUSION_REVISION = 2
 CACHE = ROOT / "cache/archetype_hunt/m010"
 PRESETS = {"m010_core": [
     "Qwen/Qwen2.5-1.5B-Instruct", "Qwen/Qwen2.5-7B-Instruct",
@@ -48,9 +48,9 @@ DETERMINISTIC = (DIRECT, SCAFFOLD, OPEN, ANCHORS)
 ACT_END = " is an example of"
 FORBIDDEN_STORY = re.compile(r"\b(?:trust\w*|betray\w*)\b", re.I)
 FORBIDDEN_SUFFIX = re.compile(r"\b(?:yes|no)\b", re.I)
-_ANSWER_PREFIX = r"(?:\*\*)?\b(?:final[ \t]+)?answer(?:\*\*)?[ \t]*:[ \t]*(?:\*\*)?[ \t]*"
-ANSWER_MARKER = re.compile(_ANSWER_PREFIX, re.I)
-FINAL = re.compile(r"^[ \t]*" + _ANSWER_PREFIX + r"(yes|no)\b[.!?]?(?:\*\*)?[.!?]?\s*\Z", re.I | re.M)
+_ANSWER_PREFIX = r"^[ \t]*(?:\*\*)?\b(?:final[ \t]+(?:\*\*)?)?answer(?:\*\*)?[ \t]*:[ \t]*(?:\*\*)?[ \t]*"
+ANSWER_MARKER = re.compile(_ANSWER_PREFIX, re.I | re.M)
+FINAL = re.compile(_ANSWER_PREFIX + r"(yes|no)\b[.!?]?(?:\*\*)?[.!?]?\s*\Z", re.I | re.M)
 depth_grid_9 = m009.depth_grid_9
 load_battery = m009.load_battery
 _write_json = m009._write_json
@@ -172,7 +172,7 @@ def parse_generation(text, *, native=False):
         think_text = think_text.removeprefix("<think>").strip()
     verdict = FINAL.search(visible)
     marker = ANSWER_MARKER.search(visible)
-    reason = visible[:marker.start()].rstrip() if marker else visible
+    reason = (visible[:marker.start()] if marker else visible).rstrip()
     reasoning = before + reason
     conclusion = reasoning + "\nAnswer:" if reasoning.strip() else "Answer:"
     # Preserve the separation between a closed scratchpad and visible reasoning.
@@ -264,7 +264,7 @@ def _verify_fallback_chat(session):
         with model.trace([expected], backend=backend) as tracer:
             enc = model.tokenizer.apply_chat_template(
                 messages, tokenize=True, add_generation_prompt=True, return_tensors="pt", return_dict=False)
-            input_ids = enc["input_ids"] if isinstance(enc, Mapping) else enc
+            input_ids = enc["input_ids"] if hasattr(enc, "keys") else enc
             rendered = input_ids.cpu().save()
         return tracer
 
@@ -305,7 +305,7 @@ def prepare_identity(session, battery, digest, args):
     answers = [coverage["answers"][name][0] for name in ("Yes", "No")]
     plans = encode_battery(session.tok, battery, _sources(repo, args), answers)
     return dict(model_id=repo, hf_revision=session.revision, battery_sha256=digest, prompt_revision=PROMPT_REVISION,
-                cache_revision=CACHE_REVISION,
+                cache_revision=CACHE_REVISION, conclusion_revision=CONCLUSION_REVISION,
                 width=session.d_model, depth_grid=depth_grid_9(session.n_layers), token_coverage=coverage,
                 pad_token_id=session.tok.pad_token_id, bos_token_id=session.tok.bos_token_id,
                 eos_token_ids=_eos_ids(session), batch_sizes=_batch_sizes(args),
@@ -330,6 +330,8 @@ def _pass_fingerprint(source, plan, identity):
     if source in COT_ARMS:
         config.update(cap=identity["caps"][source], eos_token_ids=identity["eos_token_ids"],
                       rendered=plan["rendered"])
+        if "conclusion_revision" in identity:
+            config["conclusion_revision"] = identity["conclusion_revision"]
     if source in (OPEN, ANCHORS):
         config.update(layers=identity["depth_grid"], width=identity["width"])
     return m009._hash([source, common, config, plan["ids"], plan["spans"], plan.get("keys")])
