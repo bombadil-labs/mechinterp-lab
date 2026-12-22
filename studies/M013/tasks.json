@@ -37,6 +37,19 @@
         "Distinguish status-anchor ordering from triumph-specific transfer and describe the pooled ablations.",
         "Replace empty retry measurement tables and clarify the timing of the local endpoint record."
       ]
+    },
+    {
+      "round": 2,
+      "task_id": "M013-T3",
+      "reviewer_family": "claude",
+      "reviewer_model": "Opus 5.6",
+      "reviewed_commit": "bac002684064917bf8d28881bb070afeebb1471b",
+      "verdict": "revise",
+      "confirmed": "Round 1 revisions passed re-check apart from four joint p numerators in the post-hoc RBF table.",
+      "requested_changes": [
+        "Use the exact mean-removed RBF joint p numerators from the shard replay.",
+        "Label the exploratory RBF analysis as post hoc in the Findings."
+      ]
     }
   ],
   "tasks": [
@@ -147,12 +160,12 @@
         ],
         "sha256": {
           "research/archetype-hunt/results/m013_underdog_scan/scale_summary.json": "efd238d953cffcca12a30f3f67b3bead0928a32b98e8da0ec6287e122b6d0bd3",
-          "studies/M013/README.md": "cd608a1ac94eb24736b351b891e49abda69fb07572147506166e3aaf6a5ebe7a",
-          "studies/M013/report.md": "00c8dcf1a564d53116d26317b1b1a62f7a0b704e044f308104f0a0196082b93f",
+          "studies/M013/README.md": "5a4cb90fb940feb25f99a69171aef20354948f7b824dd08451c740d070420b5c",
+          "studies/M013/report.md": "f78066a6990e23890d18f82ade0ae4fcee465a34fb8e10dca02166a74c28ea5f",
           "studies/M013/package_results.py": "d3142a100ceabe71499d53a998076b170b5e77146faae27c8706cf58fc873288",
           "studies/M013/probe_replay.py": "a8f7c69f7a9683dd468811f47e120b8aa03e5e865b1289f9684a2bc4e16941f3",
-          "studies/M013/tables.py": "2e7713f62d9a51933c59cc0c3901d985994a80c36e15db48d374e2b01daeb90d",
-          "studies/M013/verify.py": "da623155242cdb6ffaa0bf2145376368506784fb7268f65610664bd17b7cd7e7",
+          "studies/M013/tables.py": "d9a350069b5f09ab37499fee080c01d3173b441e2ed4e0e2b8dea5fe8176251f",
+          "studies/M013/verify.py": "12407aada6407d294fe49518280db0a487e64df83548696b11610a11f394265b",
           "studies/M013/test_audit.py": "dd520f900231a57c4af25ade7aeaf1563c72ab1733b52a256c5686ff380e514d"
         }
       },
@@ -201,12 +214,12 @@
         ],
         "sha256": {
           "research/archetype-hunt/results/m013_underdog_scan/scale_summary.json": "efd238d953cffcca12a30f3f67b3bead0928a32b98e8da0ec6287e122b6d0bd3",
-          "studies/M013/README.md": "cd608a1ac94eb24736b351b891e49abda69fb07572147506166e3aaf6a5ebe7a",
-          "studies/M013/report.md": "00c8dcf1a564d53116d26317b1b1a62f7a0b704e044f308104f0a0196082b93f",
+          "studies/M013/README.md": "5a4cb90fb940feb25f99a69171aef20354948f7b824dd08451c740d070420b5c",
+          "studies/M013/report.md": "f78066a6990e23890d18f82ade0ae4fcee465a34fb8e10dca02166a74c28ea5f",
           "studies/M013/package_results.py": "d3142a100ceabe71499d53a998076b170b5e77146faae27c8706cf58fc873288",
           "studies/M013/probe_replay.py": "a8f7c69f7a9683dd468811f47e120b8aa03e5e865b1289f9684a2bc4e16941f3",
-          "studies/M013/tables.py": "2e7713f62d9a51933c59cc0c3901d985994a80c36e15db48d374e2b01daeb90d",
-          "studies/M013/verify.py": "da623155242cdb6ffaa0bf2145376368506784fb7268f65610664bd17b7cd7e7",
+          "studies/M013/tables.py": "d9a350069b5f09ab37499fee080c01d3173b441e2ed4e0e2b8dea5fe8176251f",
+          "studies/M013/verify.py": "12407aada6407d294fe49518280db0a487e64df83548696b11610a11f394265b",
           "studies/M013/test_audit.py": "dd520f900231a57c4af25ade7aeaf1563c72ab1733b52a256c5686ff380e514d"
         }
       },

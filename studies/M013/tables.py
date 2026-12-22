@@ -19,10 +19,11 @@ ENDPOINT = "underdog_triumph_conjunctive"
 # Numerators use the registered 1,000 refits, scaled by the discovery interaction RMS.
 RIDGE_SCALED_REFIT = dict(zip(MODELS[:5], ((1, 389, 90), (1, 638, 773), (47, 958, 541),
                                           (13, 734, 962), (1, 917, 828))))
-# Mean-removed AUROC and joint p, spread-equalized AUROC, linear parity AUROC, and RBF UW vs FL.
-RBF_POST_HOC = dict(zip(MODELS[:5], ((.585, 733, .948, 1., .601), (.632, 226, .977, 1., .559),
-                                     (.517, 849, 1., 1., .630), (.469, 640, 1., 1., .566),
-                                     (.575, 700, 1., 1., .660))))
+# Mean-removed AUROC and exact joint p numerator over 1001, spread-equalized AUROC,
+# linear parity AUROC, and RBF UW vs FL.
+RBF_POST_HOC = dict(zip(MODELS[:5], ((.585, 734, .948, 1., .601), (.632, 226, .977, 1., .559),
+                                     (.517, 850, 1., 1., .630), (.469, 641, 1., 1., .566),
+                                     (.575, 701, 1., 1., .660))))
 L1_FAVORITE = ("L1", "underdog_vs_favorite")
 PLOT_CONTROLS = tuple(("L2_plot_prompt", "underdog_triumph_vs_" + group)
                       for group in ("dominant_favorite", "underdog_defeat", "favorite_collapse"))
@@ -227,7 +228,7 @@ def findings(models, battery):
         hindsight_summary(first, battery),
         scale_comparison(first),
         ridge_summary(first),
-        "The exploratory six-coordinate RBF signal tracks status × outcome parity. A linear readout on those "
+        "The post-hoc exploratory analysis of the six-coordinate RBF signal points to status × outcome parity. A linear readout on those "
         "coordinates reached interaction AUROC 1.000 in all five models, while the RBF had weak separation "
         "between underdog wins and favorite losses.",
         primary_transfer_summary(first),

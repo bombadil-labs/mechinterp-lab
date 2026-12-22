@@ -43,10 +43,13 @@ def verify_manifest(index, artifact):
     assert [t["id"] for t in tasks] == ["M013-T1", "M013-T2", "M013-T3"]
     assert [t["status"] for t in tasks] == ["completed", "completed", "pending"]
     assert [t["depends_on"] for t in tasks] == [[], ["M013-T1"], ["M013-T2"]]
-    reviewed, = manifest["review_rounds"]
-    assert (reviewed["round"], reviewed["task_id"], reviewed["verdict"]) == (1, "M013-T3", "revise")
-    assert reviewed["reviewed_commit"] == "cc5e7d148dd5df28ccb93ee8508f4f4ca78cf01a"
-    assert (reviewed["reviewer_family"], reviewed["reviewer_model"]) == ("claude", "Opus 5.6")
+    review_rounds = manifest["review_rounds"]
+    assert [r["reviewed_commit"] for r in review_rounds] == [
+        "cc5e7d148dd5df28ccb93ee8508f4f4ca78cf01a", "bac002684064917bf8d28881bb070afeebb1471b",
+    ]
+    for number, reviewed in enumerate(review_rounds, start=1):
+        assert (reviewed["round"], reviewed["task_id"], reviewed["verdict"]) == (number, "M013-T3", "revise")
+        assert (reviewed["reviewer_family"], reviewed["reviewer_model"]) == ("claude", "Opus 5.6")
     for i, task in enumerate(tasks):
         review = task["independent_review"]
         assert review == dict(required=True, author_family="codex", reviewer_family="claude",

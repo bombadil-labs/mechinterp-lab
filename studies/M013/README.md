@@ -34,7 +34,7 @@ Llama-3.1-8B Base and Instruct cleared 6/6 and 6/6 behavioral gates. Their seale
 
 All 5 primary ridge interactions had paired sign-flip p = 1/1001. A `null` label for ridge or mean difference can arise from the refit test even when the paired interaction is strong. The post-hoc scale-normalized refit supports an interaction across all five models. Triumph specificity still failed in all five under both refits. UW−UL and UW−FL missed the refit threshold in every model, and UW−FL was negative in 3/5.
 
-The exploratory six-coordinate RBF signal tracks status × outcome parity. A linear readout on those coordinates reached interaction AUROC 1.000 in all five models, while the RBF had weak separation between underdog wins and favorite losses.
+The post-hoc exploratory analysis of the six-coordinate RBF signal points to status × outcome parity. A linear readout on those coordinates reached interaction AUROC 1.000 in all five models, while the RBF had weak separation between underdog wins and favorite losses.
 
 Primary ridge transfer at turn mean (AUROC > .5, random-direction p ≤ .05) cleared L1 favorite in **3/5** models and L2 plot controls in **4/5** for dominant favorite, **0/5** for underdog defeat, and **1/5** for favorite collapse. L1 favorite AUROC was 0.833–1.000, and L2 plot-dominant AUROC was 0.891–1.000 among Instruct models. The two stronger contrasts differ in status, so they cannot establish triumph specificity.
 

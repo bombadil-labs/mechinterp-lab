@@ -27,7 +27,7 @@ Llama-3.1-8B Base and Instruct cleared 6/6 and 6/6 behavioral gates. Their seale
 
 All 5 primary ridge interactions had paired sign-flip p = 1/1001. A `null` label for ridge or mean difference can arise from the refit test even when the paired interaction is strong. The post-hoc scale-normalized refit supports an interaction across all five models. Triumph specificity still failed in all five under both refits. UW−UL and UW−FL missed the refit threshold in every model, and UW−FL was negative in 3/5.
 
-The exploratory six-coordinate RBF signal tracks status × outcome parity. A linear readout on those coordinates reached interaction AUROC 1.000 in all five models, while the RBF had weak separation between underdog wins and favorite losses.
+The post-hoc exploratory analysis of the six-coordinate RBF signal points to status × outcome parity. A linear readout on those coordinates reached interaction AUROC 1.000 in all five models, while the RBF had weak separation between underdog wins and favorite losses.
 
 Primary ridge transfer at turn mean (AUROC > .5, random-direction p ≤ .05) cleared L1 favorite in **3/5** models and L2 plot controls in **4/5** for dominant favorite, **0/5** for underdog defeat, and **1/5** for favorite collapse. L1 favorite AUROC was 0.833–1.000, and L2 plot-dominant AUROC was 0.891–1.000 among Instruct models. The two stronger contrasts differ in status, so they cannot establish triumph specificity.
 
@@ -281,11 +281,11 @@ The six-coordinate kernel projects out fitted main effects and checks held-out k
 
 | Model | Mean removed AUROC | Joint p | Spread equalized AUROC | Linear interaction AUROC | RBF UW vs FL AUROC |
 | --- | --- | --- | --- | --- | --- |
-| Qwen2.5-1.5B-Instruct | 0.585 | 733/1001 | 0.948 | 1.000 | 0.601 |
+| Qwen2.5-1.5B-Instruct | 0.585 | 734/1001 | 0.948 | 1.000 | 0.601 |
 | Qwen2.5-7B-Instruct | 0.632 | 226/1001 | 0.977 | 1.000 | 0.559 |
-| Llama-3.1-8B | 0.517 | 849/1001 | 1.000 | 1.000 | 0.630 |
-| Llama-3.1-8B-Instruct | 0.469 | 640/1001 | 1.000 | 1.000 | 0.566 |
-| Qwen3-14B | 0.575 | 700/1001 | 1.000 | 1.000 | 0.660 |
+| Llama-3.1-8B | 0.517 | 850/1001 | 1.000 | 1.000 | 0.630 |
+| Llama-3.1-8B-Instruct | 0.469 | 641/1001 | 1.000 | 1.000 | 0.566 |
+| Qwen3-14B | 0.575 | 701/1001 | 1.000 | 1.000 | 0.660 |
 
 | Model | Story span | Site | Layer | C | Median support | Pooled Δ (joint p), AUC | Interaction Δ (joint p), AUC |
 | --- | --- | --- | --- | --- | --- | --- | --- |
