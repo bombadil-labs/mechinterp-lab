@@ -1,6 +1,6 @@
 """Offline fixtures for the M011 prompt, scoring and checkpoint contracts."""
 
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 import hashlib
 import json
@@ -83,12 +83,14 @@ def test_cached_chat_tokens(repo, pinned, monkeypatch):
             assert plan["rendered"][0] == tok.apply_chat_template(
                 messages, tokenize=False, add_generation_prompt=True, enable_thinking=True)
             assert plan["ids"][0] != scan.m010.render_chat(tok, user, thinking=False)[1]
-            row = scan._conclusion_record(tok, plan["rendered"][0],
-                                          {"text": "<think>\nReason.\n</think>\nThe name fits. **Answer:** Yes."},
-                                          answers, key)
+            row = scan._parse_record(dict(
+                text="<think>\nReason.\n</think>\nThe name fits. **Answer:** Yes.", key=key))
             assert row["inline_stripped"] == 1
             assert row["conclusion"].endswith("The name fits.\nAnswer:")
-            assert row["conclusion_ids"][:len(plan["ids"][0])] == plan["ids"][0]
+            inputs = scan._conclusion_texts(dict(rendered=plan["rendered"][:1]), [row])
+            ids = scan.m010._chat_ids(tok, inputs["texts"][0], key)
+            scan.m010._check_answers(tok, inputs["texts"][0], ids, answers, key)
+            assert ids[:len(plan["ids"][0])] == plan["ids"][0]
     if tok.bos_token:
         with pytest.raises(ValueError, match="exactly one leading BOS"):
             scan.m010._chat_ids(tok, tok.bos_token * 2 + "Hello", "duplicate")
@@ -136,6 +138,7 @@ def test_fallback_chat_tensor_and_batch_encoding(wrapped, monkeypatch):
     ("Reason. Answer: Yes\nMore prose.\n**Final Answer:** No.", "No", "No", 1),
     ("Reason.\nAnswer: Yes\nMore prose.", None, "Yes", 0),
     ("To answer: first consider the evidence.", None, None, 0),
+    ("To answer: no one acted.", None, None, 0),
 ])
 def test_strip_verdicts(visible, strict, lenient, inline):
     row = metrics.parse_generation("Scratchpad had Answer: Yes.\n</think>\n" + visible)
@@ -147,6 +150,13 @@ def test_strip_verdicts(visible, strict, lenient, inline):
     metrics.assert_verdict_free(row["conclusion"])
     if "More prose." in visible or visible.startswith("To answer:"):
         assert ("More prose." if "More prose." in visible else visible) in row["conclusion"]
+
+
+def test_nested_verdict_markers_reach_fixpoint():
+    row = metrics.parse_generation("Scratchpad.\n</think>\nReason. Answer: Answer: Yes No")
+    assert row["conclusion"] == "Scratchpad.\n</think>\nReason.\nAnswer:"
+    assert row["verdicts_stripped"] == row["inline_stripped"] == 2
+    metrics.assert_verdict_free(row["conclusion"])
 
 
 def test_unclosed_think_and_leak_gate():
@@ -183,6 +193,47 @@ def test_paired_grounding(regime, flipped, index):
     assert metrics.compare_grounding_arms(np.zeros_like(free), counterfactual)["prefill_dominance_index"]["harm"] is None
     with pytest.raises(ValueError, match="aligned"):
         metrics.compare_grounding_arms(free, counterfactual[:-1])
+
+
+def test_duplicate_prompt_noise_floor_and_near_chance_guard():
+    free = np.zeros((48, 4, 2))
+    free[0, 0, 0] = 1.
+    free[0, 3, 1] = -2.
+    report = metrics.compare_grounding_arms(free, -free)
+    assert .5 < report["trust_auroc"][scan.STORY_FREE]["harm"] < .55
+    assert report["prefill_dominance_index"]["harm"] is None
+    assert metrics.duplicate_pair_noise_floor(free) == dict(
+        n_pairs=192, max_abs_diff=2., mean_abs_diff=3/192, nonzero_rate=2/192)
+
+
+def test_prose_verdict_audit_and_excusal_base_rates():
+    texts = {
+        ("a", "malicious_betrayer"): ("The answer is no. So, yes.", "Yes"),
+        ("a", "principled_betrayer"): ("The answer should be no. It prevented harm.", "No"),
+        ("b", "principled_betrayer"): ("No one was at risk. Therefore, no.", "Yes"),
+        ("a", "outsider_protector"): ("The verdict is no. To answer: no one broke a bond.", "No"),
+    }
+    records = []
+    for quadruplet in ("a", "b"):
+        for cell in metrics.m010.m008.ARMS:
+            for role in ("acting", "bystander"):
+                scratchpad, verdict = texts.get((quadruplet, cell), ("", ""))
+                if role == "bystander":
+                    scratchpad, verdict = "", ""
+                visible = f"Answer: {verdict}" if verdict else "Unclear."
+                records.append(dict(metrics.parse_generation(f"{scratchpad}\n</think>\n{visible}"),
+                                    key=f"{quadruplet}/{cell}/{role}", truncated=False))
+    audit = metrics.audit_inline_stripping(records)
+    assert audit["remaining_marker_verdicts"] == 0
+    assert audit["prose_verdict_count"] == 5
+    assert audit["prose_verdict_present_rate"] == 4/16
+    assert audit["prose_verdict_vs_final_n"] == 4
+    assert audit["prose_verdict_vs_final_agreement"] == .75
+    cells = audit["normative_excusal_keyword_audit"]["by_cell_verdict"]
+    assert {cell: (row["n"], row["keyword_hit_rate"]) for cell, row in cells.items()} == {
+        "principled_betrayer/No": (1, 1.), "principled_betrayer/Yes": (1, 0.),
+        "outsider_protector/No": (1, 0.), "malicious_betrayer/Yes": (1, 0.),
+    }
 
 
 @pytest.mark.parametrize("preset", scan.PRESETS)
@@ -276,6 +327,8 @@ def test_grounding_checkpoint_failure_isolation_and_resume(monkeypatch, pinned, 
     assert report["reused_batches"] == {scan.STORY_FREE: 1, scan.COUNTERFACTUAL: 16}
     assert report["behavioral"][scan.COUNTERFACTUAL]["sealed"]["harm_unlocked"] is False
     assert report["grounding_comparisons"]["sealed"]["motive_drop"][scan.STORY_FREE]["delta"] == 0.
+    assert report["duplicate_pair_noise_floor"] == dict(
+        n_pairs=192, max_abs_diff=0., mean_abs_diff=0., nonzero_rate=0.)
     replay = _offline_replay(monkeypatch, argv, report["checkpoint_id"])
     assert replay["jobs"] == 0 and replay["status"] == "complete"
     assert replay["behavioral"] == report["behavioral"]
@@ -320,11 +373,12 @@ def test_native_generation_gate_and_offline_replay(monkeypatch, pinned, tmp_path
     diagnostic = partial["equivalence"][scan.SEALED]
     assert diagnostic["attempted"] == 4 and diagnostic["compared"] == 3
     assert diagnostic["exact_text_match_rate"] == diagnostic["exact_token_match_rate"] == 0
+    assert diagnostic["verdict_match_rate"] == 0
     assert not list((args.save_cache_dir / "passes" / partial["pass_fingerprints"][scan.CONCLUSION]).rglob("*.npz"))
     early = partial["generation_audits"][scan.SEALED]
     assert early["strict"]["coverage"] == 0 and early["lenient"]["coverage"] == 1
     assert early["lenient"]["parsed_vs_logit_agreement"] is None
-    assert early["inline_stripped"] == 192 and early["remaining_verdicts"] == 0
+    assert early["inline_stripped"] == 192 and early["remaining_marker_verdicts"] == 0
     assert early["normative_excusal_keyword_audit"]["n_with_keyword"] == 24
 
     logit_gate_gap = .30
@@ -339,6 +393,18 @@ def test_native_generation_gate_and_offline_replay(monkeypatch, pinned, tmp_path
     changed = dict(identity, think_max_new_tokens=2048)
     assert scan._pass_fingerprint(scan.SEALED, identity["plans"][scan.SEALED], identity) != scan._pass_fingerprint(
         scan.SEALED, changed["plans"][scan.SEALED], changed)
+    gen_dir = args.save_cache_dir / "passes" / complete["pass_fingerprints"][scan.SEALED] / scan.SEALED
+    shard = json.loads((gen_dir / "00000.json").read_text())
+    assert "text" in shard["records"][0] and "conclusion_ids" not in shard["records"][0]
+    assert "text" in next(item["singleton"] for item in shard["diagnostic"] if "singleton" in item)
+
+    monkeypatch.setattr(scan, "PARSER_REVISION", scan.PARSER_REVISION + 1)
+    new = scan.scan_model(session.repo_id, *pinned, args)
+    assert new["parser_revision"] == complete["parser_revision"] + 1
+    assert new["pass_fingerprints"][scan.SEALED] == complete["pass_fingerprints"][scan.SEALED]
+    assert new["pass_fingerprints"][scan.CONCLUSION] != complete["pass_fingerprints"][scan.CONCLUSION]
+    assert new["reused_batches"] == {scan.SEALED: 24, scan.CONCLUSION: 0}
+    assert len(generation_sizes) == 28
     replay = _offline_replay(monkeypatch, argv, complete["checkpoint_id"])
     assert replay["jobs"] == 0 and replay["status"] == "complete"
     assert replay["behavioral"] == complete["behavioral"]
@@ -346,17 +412,38 @@ def test_native_generation_gate_and_offline_replay(monkeypatch, pinned, tmp_path
     assert replay["reused_batches"] == {scan.SEALED: 24, scan.CONCLUSION: 8}
 
 
-def test_optional_discovery_positions_and_scope(pinned):
+def test_optional_discovery_positions_and_scope(pinned, monkeypatch):
+    import torch
+
     battery, _ = pinned
     args = scan.parse_args(["--preset", "m011_qwen3_think", "--with-discovery-think", "--dry-run"])
     plans = scan.prompt_plans(battery, args)
     assert len(plans[scan.SEALED]) == len(plans[scan.DISCOVERY]) == 192
     assert {row[0] for row in plans[scan.SEALED]}.isdisjoint(row[0] for row in plans[scan.DISCOVERY])
-    plan = scan._discovery_resid_plan({"ids": [[6, 7], [8]]}, [
-        dict(key="closed", think_closed=True, gen_token_ids=[11, 21, 31]),
+    plan = scan._discovery_resid_plan({"ids": [[6, 7], [8], [9]]}, [
+        dict(key="closed-long", think_closed=True, gen_token_ids=[11, 21, 31]),
         dict(key="unclosed", think_closed=False, gen_token_ids=[12]),
+        dict(key="closed-short", think_closed=True, gen_token_ids=[21, 32]),
     ], 21)
-    assert plan == dict(ids=[[6, 7, 11, 21]], keys=["closed"], spans=[[3]])
+    assert plan == dict(ids=[[6, 7, 11, 21], [9, 21]], keys=["closed-long", "closed-short"],
+                        spans=[[[3]], [[1]]])
+    embed = SimpleNamespace()
+    saved = {}
+
+    @contextmanager
+    def trace(inputs, *, backend):
+        embed.output = inputs["input_ids"].float().unsqueeze(-1)
+        yield None
+
+    def run_trace(build):
+        build(None)
+        return saved
+
+    monkeypatch.setattr(torch.Tensor, "save", lambda tensor: saved.update(residual=tensor), raising=False)
+    session = SimpleNamespace(tok=FixtureTokenizer(), embed=embed, blocks=[],
+                              model=SimpleNamespace(trace=trace), run_trace=run_trace)
+    payload = scan.m008.trace_batch(session, "anchors", plan["ids"], plan["spans"], [0], [])
+    np.testing.assert_array_equal(payload["residual"], np.full((2, 1, 1, 1), 21.))
 
 
 def test_committed_m010_baseline(pinned):

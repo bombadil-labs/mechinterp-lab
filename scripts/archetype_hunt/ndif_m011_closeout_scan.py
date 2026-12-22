@@ -29,6 +29,8 @@ BATTERY_SHA256 = "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196
 _write_json, _hash = m010._write_json, m009._hash
 CACHE = ROOT / "cache/archetype_hunt/m011"
 CACHE_REVISION = 1
+GENERATION_SHARD_REVISION = 2
+PARSER_REVISION = 2
 STORY_FREE, COUNTERFACTUAL = metrics.STORY_FREE, metrics.COUNTERFACTUAL
 SEALED = "qwen3_think_sealed"
 CONCLUSION = "qwen3_think_sealed_logits"
@@ -214,18 +216,16 @@ def _pass_fingerprint(source, plan, identity):
     config = dict(batch_size=identity["batch_sizes"][source], candidates=identity["candidates"].get(source))
     if source in GENERATIONS:
         config.update({k: identity[k] for k in ("think_max_new_tokens", "eos_token_ids", "do_sample")})
+        config["generation_shard_revision"] = GENERATION_SHARD_REVISION
+    if source == CONCLUSION:
+        config["parser_revision"] = PARSER_REVISION
     if source == DISCOVERY_RESID:
         config.update({k: identity[k] for k in ("depth_grid", "width", "think_close_id")})
     return _hash([source, common, config, plan])
 
 
-def _conclusion_record(tok, rendered, generated, candidates, key):
-    record = metrics.parse_generation(generated["text"])
-    metrics.assert_verdict_free(record["conclusion"])
-    text = rendered + record["conclusion"]
-    ids = m010._chat_ids(tok, text, key)
-    m010._check_answers(tok, text, ids, candidates, key)
-    return dict({k: v for k, v in generated.items() if k != "text"}, **record, conclusion_ids=ids, key=key)
+def _parse_record(generated):
+    return dict({k: v for k, v in generated.items() if k != "text"}, **metrics.parse_generation(generated["text"]))
 
 
 def _diagnostic_indices(rows):
@@ -233,34 +233,48 @@ def _diagnostic_indices(rows):
 
 
 def _generation_diagnostic(session, rows, generated, cap, eos):
-    """Compare the most padded first-shard rows, even if some singleton jobs fail."""
+    """Save raw singleton outputs for the most padded first-shard rows."""
     checks = []
     for index in _diagnostic_indices(rows):
         batch = generated[index]
         row = dict(index=index, key=batch["key"])
         try:
             single, = m010._generate(session, [rows[index]], cap, eos)
-            parsed = metrics.parse_generation(single["text"])
-            row.update(exact_text_match=batch["cot_text"] == single["text"],
-                       exact_token_match=batch["gen_token_ids"] == single["gen_token_ids"],
-                       strict_verdict_match=batch["parsed_answer"] == parsed["parsed_answer"],
-                       lenient_verdict_match=batch["lenient_answer"] == parsed["lenient_answer"])
+            row["singleton"] = dict(text=single["text"], gen_token_ids=single["gen_token_ids"])
         except Exception as exc:
             row["error"] = m006._error(exc)
         checks.append(row)
+
+    return checks
+
+
+def _summarize_generation_diagnostic(diagnostic, parsed_batch):
+    checks = []
+    for row in diagnostic:
+        check = {k: v for k, v in row.items() if k != "singleton"}
+        if "singleton" in row:
+            batch = parsed_batch[row["index"]]
+            single = row["singleton"]
+            parsed = metrics.parse_generation(single["text"])
+            check.update(exact_text_match=batch["cot_text"] == single["text"],
+                         exact_token_match=batch["gen_token_ids"] == single["gen_token_ids"],
+                         strict_verdict_match=batch["parsed_answer"] == parsed["parsed_answer"],
+                         lenient_verdict_match=batch["lenient_answer"] == parsed["lenient_answer"])
+        checks.append(check)
     completed = [row for row in checks if "error" not in row]
+
+    def rate(metric):
+        return sum(row[metric] for row in completed) / len(completed) if completed else None
+
     return dict(items=checks, attempted=len(checks), compared=len(completed),
-                exact_text_match_rate=(sum(row["exact_text_match"] for row in completed) / len(completed)
-                                       if completed else None),
-                exact_token_match_rate=(sum(row["exact_token_match"] for row in completed) / len(completed)
-                                        if completed else None))
+                exact_text_match_rate=rate("exact_text_match"), exact_token_match_rate=rate("exact_token_match"),
+                verdict_match_rate=rate("lenient_verdict_match"))
 
 
 def extract_generation(session, source, plan, identity, directory):
-    """Atomically cache original generations and verified conclusion inputs."""
+    """Atomically cache original generations independently of the parser."""
     size = identity["batch_sizes"][source]
     cap, eos = identity["think_max_new_tokens"], identity["eos_token_ids"]
-    candidates = identity["candidates"][source]
     records, diagnostic, reused = [], None, 0
     for start in range(0, len(plan["ids"]), size):
         path = directory / source / f"{start:05d}.json"
@@ -277,26 +291,50 @@ def extract_generation(session, source, plan, identity, directory):
             if session is None:
                 raise m010.MissingShard(f"Missing cached {source} batch at row {start}")
             output = m010._generate(session, rows, cap, eos)
-            generated = [_conclusion_record(session.tok, text, row, candidates, key)
-                         for text, row, key in zip(rendered, output, keys, strict=True)]
+            generated = [dict(row, key=key) for row, key in zip(output, keys, strict=True)]
             check = _generation_diagnostic(session, rows, generated, cap, eos) if start == 0 else None
             _write_json(path, dict(input_sha256=checksum, output_sha256=_hash([generated, check]),
                                    records=generated, diagnostic=check))
         if [r["key"] for r in generated] != keys:
             raise ValueError(f"Unexpected generation keys for {source}/{start}")
         if start == 0:
-            if not check or [r["index"] for r in check["items"]] != _diagnostic_indices(rows):
+            if not check or [r["index"] for r in check] != _diagnostic_indices(rows):
                 raise ValueError(f"Invalid first-shard generation diagnostic for {source}")
             diagnostic = check
         records.extend(generated)
     return records, diagnostic, reused
 
 
-def _conclusion_plan(records):
-    for row in records:
+def _conclusion_texts(generation_plan, records):
+    keys, texts = [], []
+    for rendered, row in zip(generation_plan["rendered"], records, strict=True):
         metrics.assert_verdict_free(row["conclusion"])
-    return dict(ids=[r["conclusion_ids"] for r in records], keys=[r["key"] for r in records],
-                spans=[[] for _ in records])
+        keys.append(row["key"])
+        texts.append(rendered + row["conclusion"])
+    return dict(keys=keys, texts=texts)
+
+
+def _conclusion_plan(session, source, candidates, directory):
+    """Store tokenized inputs alongside their parser-versioned logit shards for offline replay."""
+    path = directory / "conclusion_inputs.json"
+    checksum = _hash(source)
+    keys = source["keys"]
+    if path.is_file():
+        cached = json.loads(path.read_text())
+        ids = cached["ids"]
+        if cached["input_sha256"] != checksum or cached["ids_sha256"] != _hash(ids) or len(ids) != len(keys):
+            raise ValueError("Conclusion input fingerprint mismatch")
+    else:
+        if session is None:
+            raise m010.MissingShard("Missing tokenized inputs for the current conclusion parser")
+        tok = session.tok
+        ids = []
+        for key, text in zip(keys, source["texts"], strict=True):
+            row = m010._chat_ids(tok, text, key)
+            m010._check_answers(tok, text, row, candidates, key)
+            ids.append(row)
+        _write_json(path, dict(ids=ids, input_sha256=checksum, ids_sha256=_hash(ids)))
+    return dict(ids=ids, keys=keys, spans=[[] for _ in keys])
 
 
 def _discovery_resid_plan(plan, records, close_id):
@@ -310,7 +348,7 @@ def _discovery_resid_plan(plan, records, close_id):
         close = emitted.index(close_id)
         ids.append(prefix + emitted[:close + 1])
         keys.append(row["key"])
-        spans.append([len(prefix) + close])
+        spans.append([[len(prefix) + close]])
     if not ids:
         raise ValueError("No discovery generation reached a closing-think token")
     return dict(ids=ids, keys=keys, spans=spans)
@@ -359,6 +397,8 @@ def _run_passes(session, identity, checkpoint, battery, args, progress_path):
                   behavioral_inputs={}, generation_audits={})
     plans = identity["plans"]
     records, margins = {}, {}
+    if CONCLUSION in identity["batch_sizes"]:
+        report["parser_revision"] = PARSER_REVISION
     if progress_path:
         _write_json(progress_path, report)
     for source in identity["batch_sizes"]:
@@ -369,7 +409,7 @@ def _run_passes(session, identity, checkpoint, battery, args, progress_path):
                     report["blocked_passes"][source] = prerequisite
                     continue
                 batch_records = records[prerequisite]
-                plan = (_conclusion_plan(batch_records) if source == CONCLUSION else
+                plan = (_conclusion_texts(plans[SEALED], batch_records) if source == CONCLUSION else
                         _discovery_resid_plan(plans[DISCOVERY], batch_records, identity["think_close_id"]))
             else:
                 plan = plans[source]
@@ -384,7 +424,12 @@ def _run_passes(session, identity, checkpoint, battery, args, progress_path):
                                   batch_sizes={m010.ANCHORS: identity["batch_sizes"][source]})
                     payload, check, reused = m010.extract_batches(session, m010.ANCHORS, plan, config, directory)
                 else:
+                    if source == CONCLUSION:
+                        plan = _conclusion_plan(session, plan, identity["candidates"][source], directory)
                     payload, check, reused = m010.extract_batches(session, source, plan, identity, directory)
+            if source in GENERATIONS:
+                generated = [_parse_record(row) for row in generated]
+                check = _summarize_generation_diagnostic(check, generated)
             report["equivalence"][source] = check
             report["reused_batches"][source] = reused
             if source in GENERATIONS:
@@ -402,6 +447,8 @@ def _run_passes(session, identity, checkpoint, battery, args, progress_path):
                 report["behavioral"][source] = scores
                 report["behavioral_inputs"][source] = {k: v.tolist() for k, v in payload.items()}
                 margins[source] = values
+                if source == STORY_FREE:
+                    report["duplicate_pair_noise_floor"] = metrics.duplicate_pair_noise_floor(values)
         except m010.MissingShard as exc:
             report["missing_passes"][source] = str(exc)
         except Exception as exc:

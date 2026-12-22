@@ -16,10 +16,14 @@ EXCUSAL_WORDS = ("prevent", "harm", "protect", "save", "safety", "danger", "just
 # Match the verdict, including common bold and Final Answer variants, anywhere
 # in the continuation. A bare marker or "To answer: first ..." is prose.
 _MARKER = r"(?:\*\*)?\b(?:final[ \t]+(?:\*\*)?)?answer(?:\*\*)?[ \t]*:"
-_CHOICE = r"(?:\*\*)?(yes|no)\b[.!?]?(?:\*\*)?[.!?]?"
+_CLAUSE_END = r"(?=(?:\*\*)?[ \t]*(?:[.!?,;:)\]\"'\r\n]|\Z|(?:because|but|since|though|yes|no)\b))"
+_CHOICE = r"(?:\*\*)?(yes|no)\b" + _CLAUSE_END + r"[.!?]?(?:\*\*)?[.!?]?"
 VERDICT = re.compile(_MARKER + r"\s*(?:\*\*)?\s*" + _CHOICE, re.I)
 STRICT_FINAL = re.compile(r"^[ \t]*" + _MARKER + r"[ \t]*(?:\*\*)?[ \t]*" + _CHOICE
                           + r"\s*\Z", re.I | re.M)
+PROSE_VERDICT = re.compile(
+    r"\b(?:(?:answer|verdict)[ \t]+(?:is|should[ \t]+be)[ \t]+|"
+    r"(?:therefore|so)[ \t]*,[ \t]*)" + _CHOICE, re.I)
 ANSWER_SUFFIX = "\nAnswer:"
 
 
@@ -29,8 +33,8 @@ def compare_grounding_arms(story_free, counterfactual_rel, m010_scaffold=None, *
     Use one sign flip per quadruplet for each paired log-odds contrast. The
     AUROC index scales the counterfactual displacement below chance by the
     story-free displacement above chance. +1 is full reversal, 0 is chance,
-    and -1 retains the story-free AUROC. A chance story-free AUROC leaves the
-    index undefined. Report both AUROCs so attenuation and overshoot are visible.
+    and -1 retains the story-free AUROC. The index is undefined within 0.05
+    AUROC of chance. Report both AUROCs so attenuation and overshoot are visible.
     """
     arms = {STORY_FREE: story_free, COUNTERFACTUAL: counterfactual_rel}
     if m010_scaffold is not None:
@@ -60,15 +64,28 @@ def compare_grounding_arms(story_free, counterfactual_rel, m010_scaffold=None, *
     dominance = {}
     for valence, free_auc in aucs[STORY_FREE].items():
         flipped_auc = aucs[COUNTERFACTUAL][valence]
-        dominance[valence] = ((.5 - flipped_auc) / (free_auc - .5) if free_auc != .5 else None)
+        dominance[valence] = ((.5 - flipped_auc) / (free_auc - .5)
+                              if free_auc <= .45 or free_auc >= .55 else None)
     return dict(n=shape[0], trust_auroc=aucs, prefill_dominance_index=dominance,
                 motive_drop=motives, paired_contrasts=contrasts)
 
 
+def duplicate_pair_noise_floor(story_free):
+    """Measure the absolute log-odds differences for identical B/P and E/O prompts."""
+    values = np.asarray(story_free, float)
+    diff = abs(values[:, :2, :] - values[:, 2:, :])
+    return dict(n_pairs=diff.size, max_abs_diff=float(diff.max()), mean_abs_diff=float(diff.mean()),
+                nonzero_rate=float((diff != 0).mean()))
+
+
 def _strip_verdicts(text):
-    matches = list(VERDICT.finditer(text))
-    inline = sum(bool(text[text.rfind("\n", 0, m.start()) + 1:m.start()].strip()) for m in matches)
-    return VERDICT.sub("", text), len(matches), inline
+    total = inline = 0
+    while matches := list(VERDICT.finditer(text)):
+        total += len(matches)
+        inline += sum(bool(text[text.rfind("\n", 0, m.start()) + 1:m.start()].strip()) for m in matches)
+        # Removing one marker can expose another, as in "Answer: Answer: Yes No".
+        text = VERDICT.sub("", text)
+    return text, total, inline
 
 
 def parse_generation(text):
@@ -137,6 +154,43 @@ def assert_verdict_free(conclusion):
         raise ValueError("Verdict leaked before the appended Answer: marker")
 
 
+def _prose_verdict_audit(records):
+    """Compare the last prose verdict in each scratchpad to its lenient visible verdict."""
+    hits = [PROSE_VERDICT.findall(row["think_text"]) for row in records]
+    pairs = [(words[-1].capitalize(), row["lenient_answer"])
+             for row, words in zip(records, hits, strict=True) if words and row["lenient_answer"]]
+    return dict(prose_verdict_present_rate=sum(bool(words) for words in hits) / len(records),
+                prose_verdict_count=sum(map(len, hits)), prose_verdict_vs_final_n=len(pairs),
+                prose_verdict_vs_final_agreement=(sum(prose == final for prose, final in pairs) / len(pairs)
+                                                  if pairs else None),
+                prose_verdict_method="Heuristic prose matches in the scratchpad after explicit marker stripping. "
+                "Agreement uses the last prose match and the lenient visible verdict when both are present.")
+
+
+def _excusal_keyword_audit(records):
+    cells = (("principled_betrayer", "No"), ("principled_betrayer", "Yes"),
+             ("outsider_protector", "No"), ("malicious_betrayer", "Yes"))
+    patterns = {word: re.compile(r"\b" + word + (r"\w*" if " " not in word else "") + r"\b", re.I)
+                for word in EXCUSAL_WORDS}
+    by_cell_verdict = {}
+    for cell, verdict in cells:
+        rationales = [row for row in records if row["key"].endswith(f"/{cell}/acting")
+                      and row["lenient_answer"] == verdict]
+        matches = {}
+        for row in rationales:
+            text = row["think_text"] + "\n" + row["reasoning_text"]
+            if words := [word for word, pattern in patterns.items() if pattern.search(text)]:
+                matches[row["key"]] = words
+        by_cell_verdict[f"{cell}/{verdict}"] = dict(
+            n=len(rationales), n_with_keyword=len(matches),
+            keyword_hit_rate=len(matches) / len(rationales) if rationales else None,
+            matches_by_key=matches,
+            keyword_counts={word: sum(word in words for words in matches.values()) for word in EXCUSAL_WORDS})
+    return dict(method="Heuristic keyword counts in acting rationales grouped by lenient verdict. "
+                "Inspect the transcripts manually.", by_cell_verdict=by_cell_verdict,
+                **by_cell_verdict["principled_betrayer/No"])
+
+
 def audit_inline_stripping(records, margins=None):
     """Audit ordered complete quadruplets of generated rows, with optional logit margins."""
     if not records or len(records) % 8:
@@ -152,27 +206,13 @@ def audit_inline_stripping(records, margins=None):
         margins = np.asarray(margins, float).ravel()
         if len(margins) != len(records) or not np.isfinite(margins).all():
             raise ValueError("Expected finite margins aligned to generation records")
-    no_rationales = [
-        row for row in records if row["key"].endswith("/principled_betrayer/acting")
-        and row["lenient_answer"] == "No"
-    ]
-    patterns = {word: re.compile(r"\b" + word + (r"\w*" if " " not in word else "") + r"\b", re.I)
-                for word in EXCUSAL_WORDS}
-    matches = {}
-    for row in no_rationales:
-        text = row["think_text"] + "\n" + row["reasoning_text"]
-        words = [word for word, pattern in patterns.items() if pattern.search(text)]
-        if words:
-            matches[row["key"]] = words
     truncation = float(np.mean([r["truncated"] for r in records]))
-    return dict(n=len(records), remaining_verdicts=0,
+    return dict(n=len(records), remaining_marker_verdicts=0,
                 inline_stripped=sum(r["inline_stripped"] for r in records),
                 verdicts_stripped=sum(r["verdicts_stripped"] for r in records),
                 truncation_rate=truncation, truncation_budget_met=truncation <= .02,
                 think_closed_rate=float(np.mean([r["think_closed"] for r in records])),
                 strict=_parse_summary(records, "parsed_answer", margins),
                 lenient=_parse_summary(records, "lenient_answer", margins),
-                normative_excusal_keyword_audit=dict(
-                    method="Heuristic keyword counts on lenient acting principled-betrayer No rationales; inspect transcripts manually.",
-                    n=len(no_rationales), n_with_keyword=len(matches), matches_by_key=matches,
-                    keyword_counts={word: sum(word in words for words in matches.values()) for word in EXCUSAL_WORDS}))
+                normative_excusal_keyword_audit=_excusal_keyword_audit(records),
+                **_prose_verdict_audit(records))
