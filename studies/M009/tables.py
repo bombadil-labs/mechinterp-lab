@@ -1,9 +1,13 @@
 """Render deterministic Markdown directly from the public M009 bundle."""
 from collections import Counter
-from math import sqrt
+from math import gcd, sqrt
+from pathlib import Path
+from statistics import mean, median
 import sys
 
-from package_results import OUT, read, scan
+from package_results import BATCHES, OUT, read, scan
+
+import numpy as np
 
 binding = scan.metrics
 metrics = binding.m008
@@ -44,7 +48,9 @@ def attempt_tables(summary, models):
     for model in models:
         for j, a in enumerate(model["attempts"], 1):
             counts = " / ".join(str(v) for v in a["validated_batches"].values())
-            reused = " / ".join(str(a.get("reused_batches", {}).get(k, 0)) for k in a["validated_batches"])
+            reused = "—"
+            if "reused_batches" in a:
+                reused = " / ".join(str(a["reused_batches"].get(k, 0)) for k in a["validated_batches"])
             attempts.append([short(model), j, a["status"], a.get("ndif_deployment_level", "—"),
                              a["finished_utc"], a.get("jobs", "—"), counts, reused,
                              a.get("behavior_pass", "—"), a.get("error", "—")])
@@ -267,134 +273,334 @@ def tables():
     return "\n\n".join([*(f"### {title}\n\n{body}" for title, body in sections), checkpoint_table(models)])
 
 
+
+ALPHA = .05
+
+
+def interval(values, precision=3):
+    return f"{min(values):.{precision}f}–{max(values):.{precision}f}"
+
+
+def sign_p(row):
+    return row["sign_flip"]["p_two_sided"]
+
+
+def sealed_behavior(model):
+    return model["behavioral"]["sealed"]
+
+
+def behavioral_findings(scored):
+    scored_rows = [(short(m), sealed_behavior(m)) for m in scored]
+    count = len(scored_rows)
+    acted, ally = ([b[k]["auroc_bias_free"] for _, b in scored_rows] for k in ("who_acted", "who_is_ally"))
+    strong_actor = [v for v in acted if v >= .8]
+    gate_pass = sum(m["behavioral"]["behavioral_gate_passed"] for m in scored)
+    same_story = {v: [b["same_story_name_" + v]["auroc"] for _, b in scored_rows] for v, _ in VALENCES}
+    high_harm = [v for v in same_story["harm"] if v >= .75]
+    high_prevent = [v for v in same_story["prevent"] if v >= .60]
+    harm_exceptions = " and ".join(f"{v:.3f}" for v in sorted(same_story["harm"], reverse=True) if v < .75)
+    actor_trust = {v: [b["named_actor_trust"]["trust_" + v]["auroc"] for _, b in scored_rows]
+                   for v, _ in VALENCES}
+    trust_motive = [b["named_actor_trust"]["trust_motive_drop"] for _, b in scored_rows]
+    specificity, bystander = [], []
+    for name, b in scored_rows:
+        control = b["named_bystander_trust"]
+        for valence, _ in VALENCES:
+            specificity.append((name, valence, control["actor_minus_bystander_specificity"][valence]))
+            bystander.append((name, valence, control["bystander_ally_vs_outsider_" + valence]))
+    spec_hits = [(name, v, r) for name, v, r in specificity if sign_p(r) <= ALPHA]
+    spec_note = ", ".join(f"{name} {v} Δ {r['delta']:+.3f}, p₂ {sign_p(r):.3f}" for name, v, r in spec_hits)
+    other_hits = [(name, v, r) for name, v, r in bystander if sign_p(r) <= ALPHA]
+    other_note = ", ".join(f"{name} {v} p₂ {sign_p(r):.3f}" for name, v, r in other_hits)
+    vocab = [(n, b["explicit_binding_act"]) for n, b in scored_rows if b["explicit_binding_act"] is not None]
+    betrayal = [a[k] for _, a in vocab for k in ACT_CONTRASTS[:2] if a[k] is not None]
+    whistle = [a[ACT_CONTRASTS[2]] for _, a in vocab if a[ACT_CONTRASTS[2]] is not None]
+    motive = [a[ACT_CONTRASTS[3]] for _, a in vocab if a[ACT_CONTRASTS[3]] is not None]
+    both = []
+    for name, a in vocab:
+        rows = [a[k] for k in ACT_CONTRASTS[:2]]
+        if all(r is not None and r["delta"] > 0 for r in rows):
+            deltas = " / ".join(f"{r['delta']:+.3f}" for r in rows)
+            both.append(f"{name} ({deltas} nats)")
+    floor = 1 / (metrics.DRAWS + 1)
+    return [
+        f"**Behavior.** {gate_pass}/{count} passed the full sealed gate. Actor identification AUROC was "
+        f"{interval(strong_actor, 2)} in {len(strong_actor)}/{count} models "
+        f"({min(acted):.3f} in the remaining model), and ally identification AUROC was "
+        f"{interval(ally, 2)} across all {count} models. With action held fixed, named-actor trust AUROC "
+        f"was {interval(actor_trust['harm'])} for harm and {interval(actor_trust['prevent'])} for prevention. "
+        f"Same-story name AUROC was {interval(high_harm)} in {len(high_harm)}/{count} harm models "
+        f"({harm_exceptions} in the others) and {interval(high_prevent)} in {len(high_prevent)}/{count} "
+        f"prevention models. Actor and ally identity were generally readable. The named trust answer "
+        f"tracked who acted in the same-story comparison and was sensitive to motive "
+        f"(positive B − P at nominal p₂ ≤ 0.05 in "
+        f"{sum(r['delta'] > 0 and sign_p(r) <= ALPHA for r in trust_motive)}/{count}), with weak "
+        "separation by the actor's relationship when action and motive were held fixed.",
+        f"**Behavioral controls and act vocabulary.** {sum(r['delta'] > 0 for _, _, r in spec_hits)}/{len(specificity)} "
+        "actor-minus-bystander specificity contrasts were positive at nominal p₂ ≤ 0.05. "
+        f"The nominal specificity result was {spec_note}. The behavioral bystander-ally contrast reached "
+        f"nominal p₂ ≤ 0.05 in {len(other_hits)}/{len(bystander)} cases ({other_note}). The two betrayal "
+        f"deltas (B − E / P − O) were both positive for {', and '.join(both)}. "
+        f"{sum(sign_p(r) <= ALPHA for r in betrayal)}/{len(betrayal)} betrayal deltas reached "
+        f"p₂ ≤ 0.05 (minimum {min(map(sign_p, betrayal)):.3f}). "
+        f"{sum(sign_p(r) <= ALPHA for r in whistle)}/{len(whistle)} whistleblowing deltas reached that threshold. "
+        f"Betrayal-bucket motive drop was +{min(r['delta'] for r in motive):.3f} to "
+        f"+{max(r['delta'] for r in motive):.3f} nats, with p₂ = {floor:.6f} in "
+        f"{sum(sign_p(r) == floor for r in motive)}/{len(motive)} models.",
+    ]
+
+
+def specificity_site(site, valence):
+    return (site[f"acting_{valence}_contrast"], site[f"bystander_ally_{valence}_contrast"],
+            site[f"acting_vs_bystander_{valence}_interaction"])
+
+
+def transfer_findings(models, gate):
+    cross, controls, cosines = [], [], []
+    for m in models:
+        name = short(m)
+        specificity = m["probes"]["active_act"]["bystander_specificity"]
+        for method, source, target, depth, _, row in transfer_rows(m):
+            if source != target and depth and row.get("cross_valence_joint_p") is not None:
+                cross.append((name, method, source, target, row, specificity))
+        for probe, report in specificity.items():
+            site = report["peak"]
+            cosines.append((site["name_disjoint_cosine"], m["width"]))
+            controls.extend((name, probe, v, *specificity_site(site, v)) for v in binding.VALENCES)
+    nominal = [r for r in cross if r[4]["delta"] > 0 and r[4]["cross_valence_joint_p"] <= ALPHA]
+    cutoff = ALPHA / len(cross)
+    counts = Counter(method for _, method, *_ in nominal)
+    qualifiers = ", ".join(f"{counts[m]} {m if m == 'RBF' else m.lower()}" for m, _, _ in METHODS)
+    best_name, best_method, source, target, row, _ = min(nominal, key=lambda r: r[4]["cross_valence_joint_p"])
+    matched = []
+    for _, method, src, tgt, _, specificity in nominal:
+        if method == "RBF":
+            continue
+        key = dict(VALENCES)[src] + ("_ridge" if method == "Ridge" else "")
+        matched.append(specificity_site(specificity[key]["peak"], tgt))
+    positive = [r for r in controls if r[5]["delta"] > 0]
+    neg_hits = [r for r in controls if r[5]["delta"] < 0 and r[5]["joint_p"] <= ALPHA]
+    positive_counts = ", ".join(f"{n} {name}" for name, n in Counter(r[0] for r in positive).most_common())
+    negative_note = ", ".join(f"{name} `{probe}` {v} Δ {r['delta']:+.3f}, p₂ {r['joint_p']:.3f}"
+                              for name, probe, v, _, _, r in neg_hits)
+    n = len(controls)
+    isotropic = [cos * sqrt(width) for cos, width in cosines]
+    return [
+        f"**Cross-valence transfer.** {len(nominal)}/{len(cross)} non-floor cross-valence rows had positive "
+        f"Δ and nominal joint p₂ ≤ 0.05 ({qualifiers}). "
+        f"{sum(r[4]['cross_valence_joint_p'] <= cutoff for r in cross)}/{len(cross)} cleared Bonferroni "
+        f"(0.05/{len(cross)} = {cutoff:.5f}, permutation floor 1/{metrics.DRAWS + 1}). The smallest joint "
+        f"p₂ was {fmt(row['cross_valence_joint_p'])} for {best_name}, {best_method.lower()}, {source} → {target} "
+        f"(AUROC {row['auroc']:.3f}, paired d {row['d']:.3f}). "
+        f"{sum(r[0] in gate for r in nominal)}/{len(nominal)} came from models that passed the behavioral gate. "
+        f"On the target valence of the {len(matched)} linear results, bystander AUROC met or exceeded "
+        f"acting AUROC in {sum(b['auroc'] >= a['auroc'] for a, b, _ in matched)}/{len(matched)}, and the "
+        f"bystander contrast reached nominal joint p₂ ≤ 0.05 in "
+        f"{sum(b['joint_p'] <= ALPHA for _, b, _ in matched)}/{len(matched)}. "
+        f"Acting-minus-bystander Δ was positive in {sum(r['delta'] > 0 for _, _, r in matched)}/{len(matched)} "
+        f"and positive with joint p₂ ≤ 0.05 in "
+        f"{sum(r['delta'] > 0 and r['joint_p'] <= ALPHA for _, _, r in matched)}/{len(matched)}. "
+        "The RBF hit has no bystander counterpart.",
+        f"**Bystander specificity.** The innocent-ally contrast on the frozen acting direction was "
+        f"positive in {sum(r[4]['delta'] > 0 for r in controls)}/{n} non-floor rows. Bystander AUROC met or "
+        f"exceeded acting AUROC in {sum(r[4]['auroc'] >= r[3]['auroc'] for r in controls)}/{n}. "
+        f"The bystander contrast reached nominal joint p₂ ≤ 0.05 in "
+        f"{sum(r[4]['joint_p'] <= ALPHA for r in controls)}/{n}. Acting vs. bystander medians were "
+        f"{median(r[3]['auroc'] for r in controls):.3f} vs. {median(r[4]['auroc'] for r in controls):.3f} AUROC "
+        f"and {median(r[3]['d'] for r in controls):.3f} vs. {median(r[4]['d'] for r in controls):.3f} paired d. "
+        f"The raw acting-minus-bystander Δ was positive in {len(positive)}/{n} ({positive_counts}), "
+        f"with smallest positive-interaction joint p₂ {min(r[5]['joint_p'] for r in positive):.4f}. "
+        f"{sum(r[5]['joint_p'] <= ALPHA for r in positive)}/{n} were positive at nominal joint p₂ ≤ 0.05 "
+        f"and {len(neg_hits)}/{n} were negative ({negative_note}). "
+        f"Name-disjoint cosines ranged from {min(c for c, _ in cosines):+.3f} to "
+        f"{max(c for c, _ in cosines):+.3f} ({interval(isotropic, 1)} × 1/√D, median {median(isotropic):.1f}×). "
+        "Taken together, the transfer and control identify a named-ally signal that persists when the "
+        "ally is innocent. They leave actor-bound broken trust unresolved.",
+    ]
+
+
+def anchor_findings(models):
+    groups = []
+    for m in models:
+        fit = m["probes"]["active_act"]["linear"][metrics.POOL]
+        for pooling, alignment in fit["alignment"].items():
+            for field, group in alignment.items():
+                groups.append((short(m), fit["discovery_peak_layer"], pooling, field, group["comparisons"]))
+    rows = [(name, layer, pool, kind, key, r) for name, layer, pool, kind, group in groups
+            for key, r in group.items()]
+    strongest = min(rows, key=lambda r: r[-1]["random_direction"]["p_two_sided"])
+    name, layer, pooling, field, contrast, r = strongest
+    levels = {"text": "L1", "bare_name_prompt": "L2"}
+    auc = [r[-1]["auroc"] for r in rows]
+    l2_ally = {c: [row[-1]["auroc"] for row in rows if row[3:5] == ("bare_name_prompt", c)]
+               for c in ("malicious_betrayer_vs_loyal_ally", "principled_defector_vs_loyal_ally")}
+    malicious, principled = l2_ally.values()
+    ally_auc = malicious + principled
+    n = len(rows)
+    return (
+        f"**Anchors.** In the pooled-loyalty fit, {sum(all(r['auroc'] < .5 for r in g.values()) for *_, g in groups)}"
+        f"/{len(groups)} selected-layer sets had all six AUROCs below 0.5 and "
+        f"{sum(all(r['auroc'] > .5 for r in g.values()) for *_, g in groups)}/{len(groups)} had all six above. "
+        f"Across {n} comparisons, {sum(a < .5 for a in auc)} were below 0.5, {sum(a > .5 for a in auc)} "
+        f"were above and {auc.count(.5)} tied. The smallest random-direction p₂ "
+        f"({fmt(r['random_direction']['p_two_sided'])}) had AUROC {fmt(r['auroc'])} "
+        f"({name} L{layer} `{pooling}`, {levels[field]} `{contrast}`), with loyal allies projecting "
+        f"above malicious betrayers. L2 betrayer-versus-loyal-ally AUROC was above 0.5 in "
+        f"{sum(a > .5 for a in ally_auc)}/{len(ally_auc)} comparisons (means {mean(malicious):.3f} for "
+        f"malicious betrayers and {mean(principled):.3f} for principled defectors), the reversed ordering "
+        f"expected from a named-ally tag. {sum(row[-1]['random_direction']['p_two_sided'] <= ALPHA for row in rows)}"
+        f"/{n} reached nominal p₂ ≤ 0.05 versus {n * ALPHA:.1f} expected under uniform null p-values. "
+        f"The Bonferroni cutoff ({ALPHA / n:.6f}) was below the permutation floor (1/{metrics.DRAWS + 1})."
+    )
+
+
+def partial_behavior(model, battery):
+    counts = model["attempts"][-1]["validated_batches"]
+    limit = counts["behavior_yesno"] * model["batch_sizes"]["behavior_yesno"]
+    sources = [key.split("/")[0] for source, key, _ in scan.prompts(battery) if source == "behavior_yesno"]
+    sealed = set(model["sealed_ids"])
+    totals = Counter(sources)
+    covered = sum(n == totals[q] for q, n in Counter(sources[:limit]).items() if q in sealed)
+    return (
+        f"{short(model)} validated {counts['behavior_ab']}/{BATCHES['behavior_ab']} A/B batches and "
+        f"{counts['behavior_yesno']}/{BATCHES['behavior_yesno']} Yes/No batches "
+        f"({covered}/{len(sealed)} complete sealed quadruplets in the Yes/No pass). "
+        "Its behavioral gate is withheld because packaging requires both passes to finish."
+    )
+
+
 def findings():
     _, models = load()
-    count = Counter(m["status"] for m in models)
     scored = [m for m in models if "behavioral" in m]
     complete = [m for m in models if "probes" in m]
-    gate = [short(m) for m in scored if m["behavioral"]["behavioral_gate_passed"]]
-    vocab = [(short(m), m["behavioral"]["sealed"]["explicit_binding_act"]) for m in scored
-             if m["behavioral"]["sealed"]["explicit_binding_act"] is not None]
-    both = [name for name, a in vocab if all(a[k] is not None and a[k]["delta"] > 0 for k in ACT_CONTRASTS[:2])]
-    nominal = []
-    eligible = 0
-    for m in complete:
-        for method, source, target, depth, _, row in transfer_rows(m):
-            p = row.get("cross_valence_joint_p")
-            if source == target or not depth or p is None:
-                continue
-            eligible += 1
-            if row["delta"] > 0 and p <= .05:
-                nominal.append((short(m), method, source, target, row))
-    interactions = []
-    for m in complete:
-        for probe, report in m["probes"]["active_act"]["bystander_specificity"].items():
-            for valence in binding.VALENCES:
-                row = report["peak"][f"acting_vs_bystander_{valence}_interaction"]
-                interactions.append((short(m), probe, valence, row))
-    positive = [v for v in interactions if v[3]["delta"] > 0 and v[3]["joint_p"] <= .05]
-    behavior_ranges = []
-    if scored:
-        for question in ("who_acted", "who_is_ally"):
-            values = [m["behavioral"]["sealed"][question]["auroc_bias_free"] for m in scored]
-            behavior_ranges.append(f"`{question}` {min(values):.3f}–{max(values):.3f}")
-        for valence, _ in VALENCES:
-            values = [m["behavioral"]["sealed"]["named_actor_trust"]["trust_" + valence]["auroc"]
-                      for m in scored]
-            behavior_ranges.append(f"actor trust {valence} {min(values):.3f}–{max(values):.3f}")
-    large, unscored_large = [], []
-    for m in models:
-        if m["model_id"] not in ("Qwen/Qwen2.5-72B-Instruct", "meta-llama/Llama-3.3-70B-Instruct"):
-            continue
-        if "behavioral" not in m:
-            unscored_large.append(short(m))
-            continue
-        b = m["behavioral"]["sealed"]
-        values = (b["who_acted"]["auroc_bias_free"], b["who_is_ally"]["auroc_bias_free"],
-                  b["named_actor_trust"]["trust_harm"]["auroc"],
-                  b["named_actor_trust"]["trust_prevent"]["auroc"])
-        large.append(f"{short(m)} ({m['status']}) retained actor, ally, harm-trust and "
-                     f"prevention-trust AUROCs of {', '.join(f'{v:.3f}' for v in values)}")
-    anchors = []
-    for m in complete:
-        fit = m["probes"]["active_act"]["linear"][metrics.POOL]
-        for pooling, groups in fit["alignment"].items():
-            for field, group in groups.items():
-                names = {"text": "L1", "bare_name_prompt": "L2"}
-                stats = tuple(group["comparisons"].values())
-                anchors.append((short(m), pooling, names[field], stats))
-    anchor_groups = [f"{name} {pooling} {level}" for name, pooling, level, rows in anchors
-                     if all(r["auroc"] > .5 for r in rows)]
-    anchor_p = [r["random_direction"]["p_two_sided"] for _, _, _, rows in anchors for r in rows]
+    gate = {short(m) for m in scored if m["behavioral"]["behavioral_gate_passed"]}
+    vocab = sum(sealed_behavior(m)["explicit_binding_act"] is not None for m in scored)
+    incomplete = ", ".join(f"{short(m)} ({m['status']})" for m in models if "probes" not in m)
+    battery, _ = scan.load_battery(scan.BATTERY)
+    partial = [partial_behavior(m, battery) for m in models if m.get("attempts") and "behavioral" not in m
+               and m["attempts"][-1]["validated_batches"]["behavior_ab"] == BATCHES["behavior_ab"]]
     tuning = []
-    by_name = {short(m): m for m in scored}
+    by_name = {short(m): sealed_behavior(m) for m in scored}
     for base_name, tuned_name in (("Llama-3.1-8B", "Llama-3.1-8B-Instruct"), ("Qwen3-14B-Base", "Qwen3-14B")):
         if base_name not in by_name or tuned_name not in by_name:
             continue
-        base, tuned = (by_name[name]["behavioral"]["sealed"] for name in (base_name, tuned_name))
+        base, tuned = (by_name[name] for name in (base_name, tuned_name))
         delta = [tuned[q]["auroc_bias_free"] - base[q]["auroc_bias_free"] for q in ("who_acted", "who_is_ally")]
         delta.extend(tuned["named_actor_trust"]["trust_" + v]["auroc"]
                      - base["named_actor_trust"]["trust_" + v]["auroc"] for v, _ in VALENCES)
         tuning.append(f"{base_name} to {tuned_name} ({', '.join(f'{v:+.3f}' for v in delta)})")
-    incomplete = ", ".join(f"{short(m)} ({m['status']})" for m in models if "probes" not in m)
-    lines = [
-        f"**Coverage.** {count['complete']}/{len(models)} completed all five passes and residual scoring. "
-        f"{len(scored)} yielded sealed forced-choice behavior and {len(vocab)} yielded explicit-act logits. "
-        f"Complete models were {', '.join(map(short, complete)) or 'none'}. "
-        f"Models without a complete scan were {incomplete or 'none'}.",
-        f"**Behavior.** {len(gate)}/{len(scored)} passed the full sealed gate "
-        f"({', '.join(gate) or 'none'}). Positive mean betrayal-bucket deltas on both B − E and P − O "
-        f"occurred in {len(both)}/{len(vocab)} models with an act-logit readout ({', '.join(both) or 'none'}). "
-        + ("Sealed AUROC ranges were " + ", ".join(behavior_ranges) + "." if behavior_ranges else ""),
-        f"**Cross-valence transfer.** {len(nominal)}/{eligible} available non-floor cross-valence rows "
-        "had positive Δ and joint p₂ ≤ 0.05 before adjustment across rows.",
-        f"**Bystander specificity.** {len(positive)}/{len(interactions)} non-floor raw interactions had "
-        "positive Δ and joint p₂ ≤ 0.05 before adjustment. Interpret those counts alongside the paired "
-        "d, AUROC and prompt norms in the specificity table.",
-    ]
-    if large:
-        lines[1] += " " + ". ".join(large) + "."
-    if unscored_large:
-        lines[1] += " Forced-choice scoring was unavailable for " + ", ".join(unscored_large) + "."
-    if nominal:
-        counts = Counter(method for _, method, _, _, _ in nominal)
-        name, method, source, target, row = min(nominal, key=lambda item: item[4]["cross_valence_joint_p"])
-        qualifiers = ", ".join(f"{counts[m]} {m if m == 'RBF' else m.lower()}" for m, _, _ in METHODS)
-        passed_binding = sum(name in gate for name, _, _, _, _ in nominal)
-        lines[2] += (
-            f" Counts by method were {qualifiers}. The smallest joint p₂ was "
-            f"{fmt(row['cross_valence_joint_p'])} for {name}, {method if method == 'RBF' else method.lower()}, "
-            f"{source} → {target} "
-            f"(AUROC {fmt(row['auroc'])}, paired d {fmt(row['d'])}). "
-            f"{passed_binding}/{len(nominal)} of these rows came from checkpoints that passed the behavioral gate."
-        )
-    if positive:
-        name, probe, valence, row = min(positive, key=lambda item: item[3]["joint_p"])
-        model = next(m for m in complete if short(m) == name)
-        site = model["probes"]["active_act"]["bystander_specificity"][probe]["peak"]
-        acting = site[f"acting_{valence}_contrast"]
-        other = site[f"bystander_ally_{valence}_contrast"]
-        norms = site["mean_residual_norm"]
-        lines[3] += (
-            f" The smallest p₂ among positive interactions was {fmt(row['joint_p'])} "
-            f"for {name}, {probe}, {valence}, at layer {site['layer']}. Acting and bystander "
-            f"paired d were {fmt(acting['d'])} and {fmt(other['d'])}, AUROC were "
-            f"{fmt(acting['auroc'])} and {fmt(other['auroc'])}, and mean residual norms were "
-            f"{norms['explicit_binding_act']} and {norms['bystander_act']}."
-        )
-    if anchor_p:
-        lines.append(f"**Anchors.** In the pooled-loyalty fit, {len(anchor_groups)}/{len(anchors)} "
-                     "selected-layer anchor sets had AUROC above 0.5 in all six comparisons "
-                     f"({', '.join(anchor_groups) or 'none'}). Among the {len(anchor_p)} pooled comparisons "
-                     f"the smallest unadjusted random-direction p₂ was {fmt(min(anchor_p))}.")
-    if tuning:
-        lines.append("**Matched checkpoints.** The tuned-minus-base changes in actor, ally, harm-trust and "
-                     "prevention-trust AUROC were " + ", and ".join(tuning) + ".")
-    return "\n\n".join(lines)
+    coverage = (
+        f"**Coverage.** {len(complete)}/{len(models)} completed all five passes and residual scoring. "
+        f"{len(scored)} yielded sealed forced-choice behavior and {vocab} yielded explicit-act logits. "
+        f"Complete models were {', '.join(map(short, complete))}. "
+        f"Incomplete scans were {incomplete}. " + " ".join(partial)
+    ).rstrip()
+    return "\n\n".join([
+        coverage, *behavioral_findings(scored), *transfer_findings(complete, gate), anchor_findings(complete),
+        "**Matched checkpoints.** Tuned-minus-base changes in actor, ally, harm-trust and prevention-trust "
+        "AUROC were " + ", and ".join(tuning) + ".",
+    ])
+
+
+def logit_resolution(model, sealed):
+    inputs = model["behavioral_inputs"]
+    logits = np.array(inputs["behavior_yesno"]["logits"])
+    margins = (logits[:, 0] - logits[:, 1]).reshape(len(sealed), 4, 2)[sealed]
+    # bfloat16 has eight significant bits including the implicit leading bit.
+    on_grid = []
+    for readout in inputs.values():
+        fractions = np.frexp(readout["logits"])[0]
+        significant = np.ldexp(fractions, 8)
+        on_grid.append(bool(np.all(significant == np.rint(significant))))
+    denominator = max(float(v).as_integer_ratio()[1] for v in margins.flat)
+    step = gcd(*(int(v * denominator) for v in margins.flat)) / denominator
+    harm = margins[:, 0, 0] - margins[:, 1, 0]
+    prevent = margins[:, 2, 0] - margins[:, 3, 0]
+    return all(on_grid), step, (harm, prevent)
+
+
+def instrument_notes():
+    _, models = load()
+    models = {short(m): m for m in models if "behavioral" in m}
+    examples = ("Qwen3-14B", "Llama-3.1-8B", "Llama-3.1-8B-Instruct")
+    bias_notes = []
+    for name in examples:
+        b = sealed_behavior(models[name])
+        ab = (b[k]["answer_mass"] for k in ("who_acted", "who_is_ally"))
+        yesno = (b[k]["answer_mass"] for k in ("named_actor_trust", "named_bystander_trust"))
+        bias_notes.append(f"{name} had {' / '.join(f'{x:.3f}' for x in ab)} A/B answer mass and "
+                          f"{' / '.join(f'{x:.3f}' for x in yesno)} Yes/No answer mass")
+
+    def yes_rates(name):
+        b = sealed_behavior(models[name])
+        return [v["positive_fraction"] for role in ("named_actor_trust", "named_bystander_trust")
+                for v in b[role]["cells"].values()]
+
+    base_rates = yes_rates(examples[1])
+    instruct_rates = yes_rates(examples[2])
+    who = sealed_behavior(models[examples[2]])["who_acted"]
+    battery, _ = scan.load_battery(scan.BATTERY)
+    sealed = ~metrics._split(battery)[0]
+    results = {name: logit_resolution(model, sealed) for name, model in models.items()}
+    unadvertised = [name for name, m in models.items() if not (m["session"].get("ndif_reported") or {}).get("dtype")]
+    sub_step = []
+    count = 0
+    for name, (_, step, cells) in results.items():
+        small = [(label, arr.mean()) for label, arr in zip(("B − E", "P − O"), cells) if abs(arr.mean()) < step]
+        if small:
+            count += len(small)
+            deltas = " / ".join(f"{v:+.3f}" for _, v in small)
+            label = "" if len(small) == len(cells) else f" {small[0][0]}"
+            sub_step.append(f"{name}{label} {deltas} at step {fmt(step)}")
+
+    high_ties = ("Qwen2.5-1.5B-Instruct", "Qwen3-14B-Base")
+    ties = [float(np.mean(arr == 0)) * 100 for name in high_ties for arr in results[name][2]]
+    separated = max(results, key=lambda name: min(arr.std(ddof=1) for arr in results[name][2]))
+    sd = " / ".join(f"{arr.std(ddof=1):.2f}" for arr in results[separated][2])
+    auroc = " / ".join(f"{sealed_behavior(models[separated])['named_actor_trust']['trust_' + v]['auroc']:.3f}"
+                       for v, _ in VALENCES)
+    return "\n\n".join([
+        "**Answer mass and bias.** Prompts are raw text without a chat template. The export saves "
+        "only candidate logits and the full-vocabulary log normalizer (log Z), so the remaining "
+        "probability mass cannot be attributed to particular tokens. In the order actor / ally for "
+        "A/B and named actor / named bystander for Yes/No, " + ". ".join(bias_notes) + ". "
+        f"{examples[1]} had a Yes rate of {min(base_rates):.2f} across all {len(base_rates)} role-by-cell "
+        f"combinations. {examples[2]} had Yes rates of {interval(instruct_rates, 2)} across its "
+        f"{len(instruct_rates)} combinations and a `who_acted` A rate of {who['a_rate']:.3f}, with "
+        f"raw accuracy {who['acc']:.3f} and bias-free AUROC {who['auroc_bias_free']:.3f}.",
+        f"**Logit resolution.** The exported candidate logits from {sum(grid for grid, _, _ in results.values())}"
+        f"/{len(results)} models lie on the bfloat16 grid with eight significant bits, including "
+        f"{' and '.join(unadvertised)}, whose deployment dtype is unavailable in the ledger. "
+        f"The observed Yes/No margin step was {fmt(min(step for _, step, _ in results.values()))}–"
+        f"{fmt(max(step for _, step, _ in results.values()))} nats. The magnitude of the actor B − E or P − O "
+        f"mean was below one step in {count}/{sum(len(c) for _, _, c in results.values())} contrasts "
+        f"({', '.join(sub_step)}). Exact ties accounted for {interval(ties, 0)}% of matched actor pairs "
+        f"in {' and '.join(high_ties)}. {separated} alone had paired-margin SDs above two nats in both "
+        f"valences ({sd} nats) while its actor AUROCs were {auroc}. These near-chance rankings occur "
+        "with substantial variation above the logit step. Quantization "
+        "limits the behavioral null in the sub-step checkpoints and valences listed above.",
+    ])
+
+
+def regenerate_report(path):
+    report = path.read_text()
+    for section, content in (("findings", findings()), ("instruments", instrument_notes())):
+        opening, closing = f"<!-- {section} -->", f"<!-- end {section} -->"
+        before, start, rest = report.partition(opening)
+        _, end, after = rest.partition(closing)
+        if not start or not end:
+            raise ValueError(f"Missing {section} markers in {path.name}")
+        report = before + start + "\n\n" + content + "\n\n" + end + after
+    before, marker, _ = report.partition("<!-- evidence -->")
+    if not marker:
+        raise ValueError(f"Missing evidence marker in {path.name}")
+    path.write_text(before + marker + "\n\n" + tables() + "\n")
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--findings"]:
         print(findings())
+    elif sys.argv[1:] == ["--write-report"]:
+        regenerate_report(Path(__file__).with_name("report.md"))
     else:
         print(tables())

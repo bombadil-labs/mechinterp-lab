@@ -140,11 +140,11 @@
           "studies/M009/test_audit.py"
         ],
         "sha256": {
-          "studies/M009/README.md": "ea6c478d7fb0a74f4224d56513aab89274f2534f6339eb7171ea7846e189e9e7",
-          "studies/M009/report.md": "6cf38d90d0d4620c404c00fca67f9375f023f9181b4e37f921847ac093576447",
+          "studies/M009/README.md": "39a60d47a7ca2d33c131100593d4299ac8b0c449eac20c5d416a040c0dc8ff23",
+          "studies/M009/report.md": "010fddf91364a05ab2305e8e134a1780809d17d178dda53de65df9672612f898",
           "studies/M009/package_results.py": "2fde4c91bac69065d39107686d314e82bbf72b2cb63ad2bbeac3180f8d8b1c10",
-          "studies/M009/tables.py": "b6770bd84f3a96817fd7ca97c7cbd0856998bf1869f255b086791e7cfcd6965f",
-          "studies/M009/verify.py": "15091abd8c366750d061c9f4951769db37006fba0026dea4b822dedc2517c02b",
+          "studies/M009/tables.py": "fcdd88f85adc5e9f63ec45525f9a37722e2c07ba5a6304085bf5cd27649ec91e",
+          "studies/M009/verify.py": "3dc465082198ac73390518fe988f0289ceb07070ed5a636a78823a05c8032773",
           "studies/M009/test_audit.py": "ea71135999aee4b55c27453b14b0e2bd565da112d087b230c8386e0f4b35332f"
         }
       },
@@ -188,8 +188,8 @@
         ],
         "sha256": {
           "research/archetype-hunt/results/m009_principled_binding_scan/scale_summary.json": "a08f1b7d79f8e833bc5947a55fb3aad88e22bf32fed61d64c3b47dfeb50b160f",
-          "studies/M009/report.md": "6cf38d90d0d4620c404c00fca67f9375f023f9181b4e37f921847ac093576447",
-          "studies/M009/verify.py": "15091abd8c366750d061c9f4951769db37006fba0026dea4b822dedc2517c02b"
+          "studies/M009/report.md": "010fddf91364a05ab2305e8e134a1780809d17d178dda53de65df9672612f898",
+          "studies/M009/verify.py": "3dc465082198ac73390518fe988f0289ceb07070ed5a636a78823a05c8032773"
         }
       },
       "independent_review": {

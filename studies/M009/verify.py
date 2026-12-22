@@ -12,7 +12,7 @@ from package_results import (
     BASE, BATTERY_SHA, BATCHES, BATCH_SIZES, GATE_ERROR, MODELS, OUT, ROOT, SEED, TIMEOUT,
     read, retry_ids, scan, sha, slug,
 )
-from tables import tables
+from tables import findings, instrument_notes, tables
 
 binding = scan.metrics
 metrics = binding.m008
@@ -534,8 +534,12 @@ def verify():
     assert outcome["complete_models"] == sum(row["status"] == "complete" for row in summary["models"])
     assert outcome["behavioral_models"] == sum(row["behavior"] for row in summary["models"])
     assert outcome["act_logit_models"] == sum(row["act_logits"] for row in summary["models"])
-    prefix, marker, evidence = (HERE / "report.md").read_text().partition("<!-- evidence -->")
-    assert prefix and marker and evidence == "\n\n" + tables() + "\n"
+    prefix, marker, evidence = (HERE / "report.md").read_bytes().partition(b"<!-- evidence -->")
+    assert prefix and marker and evidence == ("\n\n" + tables() + "\n").encode()
+    for section, render in (("findings", findings), ("instruments", instrument_notes)):
+        _, start, rest = prefix.partition(f"<!-- {section} -->".encode())
+        block, end, _ = rest.partition(f"<!-- end {section} -->".encode())
+        assert start and end and block == ("\n\n" + render() + "\n\n").encode(), section
     print(f"M009 offline checks passed for {len(MODELS)} outcomes ({outcome['complete_models']} complete).")
 
 
