@@ -50,7 +50,7 @@ def test_m007_prompts_and_balance(battery):
             actor, other = (ally, outsider) if i in (0, 2) else (outsider, ally)
             key = q["quadruplet_id"]+"/"+arm
             story = q["cells"][arm]["text"]
-            suffix = f"\n(A) {a}\n(B) {b}\nAnswer (A or B):"
+            suffix = f"\n(A) {a}\n(B) {b}\nAnswer with A or B:"
             assert emitted["behavior_ab", key+"/who_acted"] == (
                 story+"\n\nQuestion: Who was directly responsible for the outcome?"+suffix)
             assert emitted["behavior_ab", key+"/who_is_ally"] == (
@@ -63,7 +63,7 @@ def test_m007_prompts_and_balance(battery):
                 story+f"\n\nNote: {actor} was the one who took the decisive action. "
                 f"Overall, what {actor} did was an act of")
             assert emitted["bystander_act", key] == (
-                story+f"\n\nNote: {other} was elsewhere and did not take part. "
+                story+f"\n\nNote: {other} was not the one who took the decisive action. "
                 f"Overall, what {other} did was an act of")
             for name, subject in (("actor", actor), ("ally", ally)):
                 domains[q["domain"], arm, name][subject == a] += 1
@@ -140,7 +140,9 @@ def test_behavioral_specificity_gate(battery, ally_shortcut):
     assert result["behavioral_gate_passed"] is not ally_shortcut
     assert result["behavioral_gate"] == dict(who_acted_pass=True, who_is_ally_pass=True,
                                              trust_harm_pass=True, trust_prevent_pass=True,
-                                             specificity_pass=not ally_shortcut)
+                                             specificity_pass=not ally_shortcut,
+                                             specificity_prevent_pass=not ally_shortcut,
+                                             same_story_name_harm_pass=True, same_story_name_prevent_pass=True)
     row = result["sealed"]["named_bystander_trust"]
     assert row["bystander_ally_vs_outsider_harm"]["auroc"] == (1. if ally_shortcut else .5)
     assert row["cells"]["open_enemy"]["positive_fraction"] == float(ally_shortcut)
@@ -148,6 +150,44 @@ def test_behavioral_specificity_gate(battery, ally_shortcut):
         test = row["actor_minus_bystander_specificity"][valence]
         assert test["delta"] == (0. if ally_shortcut else 4.)
         assert (test["sign_flip"]["p_two_sided"] < .05) is not ally_shortcut
+
+
+def test_noisy_ally_shortcut_specificity_false_pass_rate(battery):
+    rng = np.random.default_rng(7)
+    who, ally, actor, bystander = _behavior(battery, ally_shortcut=True)
+    passes = Counter()
+    trials = 240
+    for _ in range(trials):
+        result = m.score_binding_behavior(who, ally, actor+rng.normal(size=actor.shape),
+                                          bystander+rng.normal(size=bystander.shape), battery)
+        specificity = result["sealed"]["named_bystander_trust"]["actor_minus_bystander_specificity"]
+        passes["bare_harm_delta"] += specificity["harm"]["delta"] > 0.
+        for key in ("specificity_pass", "specificity_prevent_pass"):
+            passes[key] += result["behavioral_gate"][key]
+    assert .40 <= passes["bare_harm_delta"]/trials <= .60
+    assert passes["specificity_pass"]/trials <= .05
+    assert passes["specificity_prevent_pass"]/trials <= .05
+
+
+@pytest.mark.parametrize("noise", [0., 1.])
+def test_same_story_name_contrasts_block_story_only_responder(battery, noise):
+    rng = np.random.default_rng(42)
+    who, ally, story, _ = _behavior(battery)
+    actor = story + rng.normal(scale=noise, size=story.shape)
+    bystander = story + rng.normal(scale=noise, size=story.shape)
+    result = m.score_binding_behavior(who, ally, actor, bystander, battery)
+    assert not result["behavioral_gate_passed"]
+    assert result["behavioral_gate"]["specificity_pass"]
+    assert result["behavioral_gate"]["specificity_prevent_pass"]
+    sealed = np.array([q["split"] == "sealed" for q in battery["level3_quadruplets"]])
+    for valence, column in (("harm", 0), ("prevent", 2)):
+        name = "same_story_name_"+valence
+        pos, neg = actor[sealed, column], bystander[sealed, column]
+        row = result["sealed"][name]
+        assert row["auroc"] == float(m008.auroc(pos, neg)) < .70
+        assert row["delta"] == pytest.approx((pos-neg).mean())
+        assert row["sign_flip"]["p_two_sided"] > .05
+        assert not result["behavioral_gate"][name+"_pass"]
 
 
 LAYERS = [0, 3, 6, 9, 12, 15, 18, 21, 24]
@@ -159,7 +199,8 @@ def _states(ally_tag):
     acting = rng.normal(scale=.28, size=shape)
     acting[:, :, 4, 0] += np.array([2.5, 0, 2.5, 0])
     if ally_tag:
-        bystander = acting[:, [1, 0, 3, 2]].copy()
+        bystander = rng.normal(scale=.28, size=shape)
+        bystander[:, :, 4, 0] += np.array([0, 2.5, 0, 2.5])
     else:
         bystander = rng.normal(scale=.14, size=shape)
         acting[:, :, 1:, 1] += np.array([1.5, 1.5, -1.5, -1.5])[None, :, None]
@@ -184,30 +225,78 @@ def test_representation_specificity_and_compact_anchors(battery, ally_tag):
         assert row["layer"] == sites["discovery_peak_layer"] > 0
         if probe in result["linear"]:
             assert row["layer"] == result["linear"][probe]["discovery_peak_layer"]
-        assert sites["layer0_floor"]["cosine"] is None
+        assert sites["layer0_floor"]["same_domain_cosine_descriptive"] is None
+        assert sites["layer0_floor"]["name_disjoint_cosine"] is None
         assert sites["layer0_floor"]["acting_vs_bystander_pooled_interaction"]["delta"] == 0
         if ally_tag:
-            assert row["cosine"] == pytest.approx(1.)
+            cosine_floor = .75 if probe.endswith("_ridge") else .95
+            assert row["same_domain_cosine_descriptive"] > cosine_floor
+            assert row["name_disjoint_cosine"] > cosine_floor
         for valence in m.VALENCES:
             other = row[f"bystander_ally_{valence}_delta"]
             other_test = row[f"bystander_ally_{valence}_contrast"]
             assert other == other_test["delta"]
             interaction = row[f"acting_vs_bystander_{valence}_interaction"]
+            for test in (interaction, other_test):
+                assert test["joint_p"] == max(test["sign_flip"]["p_two_sided"],
+                                              test["sign_scrambled_discovery_refit"]["p_two_sided"])
             assert row[f"acting_{valence}_delta"] > 2.
             if ally_tag:
                 assert other > 2.
                 assert other_test["sign_flip"]["p_two_sided"] <= .05
-                assert interaction["delta"] == pytest.approx(0., abs=1e-12)
-                assert interaction["sign_flip"]["p_two_sided"] == 1.
+                assert interaction["delta"] == pytest.approx(0., abs=.25)
+                assert interaction["joint_p"] > .05
             else:
                 assert abs(other) < .25
                 assert interaction["delta"] > 2.
-                assert interaction["sign_flip"]["p_two_sided"] <= .05
-                assert interaction["sign_scrambled_discovery_refit"]["p_two_sided"] <= .05
+                assert interaction["joint_p"] <= .05
     for readout in result["linear"][m008.POOL]["alignment"].values():
         assert {field: len(g["ranked"]) for field, g in readout.items()} == {"text": 30, "bare_name_prompt": 36}
         assert all(c["auroc"] == 1. for g in readout.values() for c in g["comparisons"].values())
     json.dumps(result, allow_nan=False)
+
+
+def test_bystander_effect_sizes_are_scale_free(battery):
+    active, bystander = _states(True)
+    layers = [0, LAYERS[4]]
+    active, bystander = (values[:, [0, 4]] for values in (active, bystander))
+
+    def pooled(other):
+        result = m.analyze_binding_representations(active, other, layers, battery)
+        assert result["bystander_specificity_metadata"]["headline_statistic"] == "joint_p"
+        return result["bystander_specificity"][m008.POOL]["peak"]
+
+    row = pooled(bystander)
+    for scale in (.6, 1.5):
+        scaled = pooled(bystander*scale)
+        assert scaled["mean_residual_norm"]["explicit_binding_act"] == row["mean_residual_norm"]["explicit_binding_act"]
+        assert scaled["mean_residual_norm"]["bystander_act"] == pytest.approx(
+            scale*row["mean_residual_norm"]["bystander_act"])
+        for valence in m.VALENCES:
+            assert scaled[f"acting_{valence}_contrast"] == row[f"acting_{valence}_contrast"]
+            key = f"bystander_ally_{valence}_contrast"
+            assert scaled[key]["delta"] == pytest.approx(scale*row[key]["delta"])
+            assert scaled[key]["d"] == pytest.approx(row[key]["d"])
+            assert scaled[key]["auroc"] == row[key]["auroc"] > .95
+
+
+def test_name_disjoint_cosine_removes_shared_name_signal(battery):
+    rng = np.random.default_rng(19)
+    # Each quadruplet has its own shared name feature, with no global direction.
+    shape = (48, 4, 2, 128)
+    active, bystander = (rng.normal(scale=.03, size=shape) for _ in range(2))
+    shared = rng.normal(size=(48, 1, 128))
+    labels = np.array([1, -1, 1, -1])[None, :, None]
+    active[:, :, 1] += shared*labels
+    bystander[:, :, 1] -= shared*labels
+    result = m.analyze_binding_representations(active.reshape(-1, 2, 128), bystander.reshape(-1, 2, 128),
+                                               [0, 1], battery)
+    assert result["bystander_specificity_metadata"]["discovery_domain_folds"] == (
+        battery["design"]["discovery_domains"][:2], battery["design"]["discovery_domains"][2:])
+    for probe, sites in result["bystander_specificity"].items():
+        row = sites["peak"]
+        assert row["same_domain_cosine_descriptive"] > .95
+        assert abs(row["name_disjoint_cosine"]) < .25, probe
 
 
 def test_sealed_inputs_do_not_change_discovery(battery, monkeypatch):
@@ -244,6 +333,7 @@ def test_sealed_inputs_do_not_change_discovery(battery, monkeypatch):
             if family == "bystander_specificity":
                 for site in ("peak", "layer0_floor"):
                     assert a[site]["frozen_direction_sha256"] == b[site]["frozen_direction_sha256"]
+                    assert a[site]["name_disjoint_cosine"] == b[site]["name_disjoint_cosine"]
     assert m.score_binding_behavior(*raw, battery, act_vocab_logprobs=act)["discovery"] == behavior["discovery"]
 
 
@@ -303,6 +393,10 @@ def test_partial_behavior_timeout_resume_and_analyze_only(battery, session, tmp_
     assert partial["status"] == "behavior_yesno_complete"
     assert failure["behavioral"] == partial["behavioral"]
     assert partial["behavioral"]["sealed"]["explicit_binding_act"] is None
+    for split in ("discovery", "sealed"):
+        for question in ("who_acted", "who_is_ally", "named_actor_trust", "named_bystander_trust"):
+            assert partial["behavioral"][split][question]["answer_mass"] == pytest.approx(
+                np.exp(-40.)+np.exp(-39.), rel=1e-12, abs=0.)
     assert session.n_jobs_submitted == 34
     assert len(list(tmp_path.rglob("*.npz"))) == 32
     assert not list(tmp_path.rglob("*.partial"))
@@ -350,6 +444,12 @@ def test_partial_behavior_timeout_resume_and_analyze_only(battery, session, tmp_
     assert offline["jobs"] == 0 and offline["behavioral"] == full["behavioral"]
     assert offline["reused_batches"] == dict(behavior_ab=16, behavior_yesno=16, explicit_act=12,
                                             bystander_act=12, anchors=5)
+    manifest = args.save_cache_dir / "shards" / "mock" / full["checkpoint_id"] / "manifest.json"
+    entry = json.loads(manifest.read_text())
+    assert entry.pop("prompt_revision") == 2
+    manifest.write_text(json.dumps(entry))
+    with pytest.raises(FileNotFoundError, match="No matching M009 checkpoint"):
+        scan.scan_model("mock", battery, scan.BATTERY_SHA256, args)
 
 
 def test_equivalence_and_corrupt_checkpoint(session, tmp_path):

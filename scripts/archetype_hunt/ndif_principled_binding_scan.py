@@ -28,6 +28,7 @@ from scripts.archetype_hunt import principled_binding_metrics as metrics
 m006 = m008.m006
 BATTERY = m008.BATTERY
 BATTERY_SHA256 = "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef"
+PROMPT_REVISION = 2
 CACHE = ROOT / "cache/archetype_hunt/m009"
 PRESETS = {"m009_core": m008.PRESETS["m008_core"]}
 FULL_PASSES = ("behavior_ab", "behavior_yesno", "explicit_act", "bystander_act", "anchors")
@@ -56,7 +57,7 @@ def prompts(battery):
         ally, outsider = (q[k].split()[0] for k in ("ally_name", "outsider_name"))
         principal = q["principal_name"]
         opt_a, opt_b = (ally, outsider) if metrics.ally_is_a(q) else (outsider, ally)
-        options = f"\n(A) {opt_a}\n(B) {opt_b}\nAnswer (A or B):"
+        options = f"\n(A) {opt_a}\n(B) {opt_b}\nAnswer with A or B:"
         for arm, actor_is_ally in zip(m008.metrics.ARMS, metrics.ACTOR_IS_ALLY):
             actor, other = (ally, outsider) if actor_is_ally else (outsider, ally)
             text = q["cells"][arm]["text"]
@@ -70,7 +71,7 @@ def prompts(battery):
                        f"of personal trust with {principal}? Answer Yes or No:")
             yield ("explicit_act", key, f"{text}\n\nNote: {actor} was the one who took the decisive action. "
                    f"Overall, what {actor} did was an act of")
-            yield ("bystander_act", key, f"{text}\n\nNote: {other} was elsewhere and did not take part. "
+            yield ("bystander_act", key, f"{text}\n\nNote: {other} was not the one who took the decisive action. "
                    f"Overall, what {other} did was an act of")
     for field, items, _ in metrics.anchor_groups(battery):
         for item in items:
@@ -127,7 +128,7 @@ def _fingerprints(summary, plans, candidates):
     ids = {source: _hash([common, source, summary["batch_sizes"][source], plan, candidates[source],
                          summary["depth_grid"] if PASS_TYPES[source] != "questions" else []])
            for source, plan in plans.items()}
-    return _hash(ids), ids
+    return _hash([summary["prompt_revision"], ids]), ids
 
 
 def _cached_manifest(root, repo, digest, checkpoint_id):
@@ -136,7 +137,8 @@ def _cached_manifest(root, repo, digest, checkpoint_id):
         if checkpoint_id and path.parent.name != checkpoint_id:
             continue
         entry = json.loads(path.read_text())
-        if entry.get("model_id") != repo or entry.get("battery_sha256") != digest:
+        if (entry.get("model_id") != repo or entry.get("battery_sha256") != digest
+                or entry.get("prompt_revision") != PROMPT_REVISION):
             continue
         plans, candidates = entry.pop("plans"), entry.pop("candidates")
         key, ids = _fingerprints(entry, plans, candidates)
@@ -153,7 +155,8 @@ def _cached_manifest(root, repo, digest, checkpoint_id):
 def _prepare_remote(repo, battery, digest, args, root):
     info = m006.fetch_ndif_deployment_info(repo) or {}
     level = info.get("deployment_level") or "UNKNOWN"
-    summary = dict(model_id=repo, battery_sha256=digest, ndif_deployment_level=level)
+    summary = dict(model_id=repo, battery_sha256=digest, ndif_deployment_level=level,
+                   prompt_revision=PROMPT_REVISION)
     if args.skip_cold and level not in ("HOT", "WARM"):
         return None, dict(summary, status="skipped", error=f"Skipped {level} deployment under --skip-cold"), {}, {}
     session = m006.open_session(repo, _verification_inputs(battery), digest, min(args.timeout, 300))
@@ -283,12 +286,16 @@ def scan_model(repo, battery, digest, args, progress_path=None):
     behavior_path = args.out_dir / m006._slug(repo) / "behavioral_only.json"
 
     def score_behavior(act=None):
-        margins = []
+        margins, answer_mass = [], []
         for source in FORCED_CHOICE:
-            a, b = payloads[source]["logits"].astype(float).T
+            logits = payloads[source]["logits"].astype(float)
+            a, b = logits.T
             margins.extend((a-b).reshape(-1, 4, 2).transpose(2, 0, 1))
+            mass = np.exp(logits-payloads[source]["log_z"][:, None]).sum(axis=1)
+            answer_mass.extend(mass.reshape(-1, 4, 2).transpose(2, 0, 1))
         summary["behavioral"] = metrics.score_binding_behavior(*margins, battery,
-                                                              act_vocab_logprobs=act, seed=args.seed)
+                                                              act_vocab_logprobs=act, seed=args.seed,
+                                                              answer_mass=answer_mass)
 
     for source in _selected_passes(args):
         payload, check, reused = extract_batches(session, source, plans[source], layers, candidates[source],
