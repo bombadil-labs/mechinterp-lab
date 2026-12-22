@@ -19,7 +19,7 @@ manifest = dict(
     schema_version=1, study_id="M010", title="Reasoning-unlocked principled betrayal and conjunctive binding",
     program="archetype-hunt", phase_window="Phase 9 pause, free NDIF only",
     status="in_review", verdict="pending", base_commit=BASE, battery_sha256=scan.BATTERY_SHA256,
-    discriminator="Does scaffolded or generated reasoning unlock named broken-trust judgments, and do pure acted × ally probes survive bystander controls?",
+    discriminator="How do supplied-facts and generated-reasoning conditions affect named broken-trust judgments, and do acted × ally probes survive bystander controls?",
     execution_channel="t3_only",
     constraints=dict(no_chat_workers=True, no_model_downloads=True, max_concurrent_ndif_clients=1,
                      max_seconds_per_attempt=1500, max_model_retries=1, max_colab_cu=0, ndif_usd=0,
@@ -29,7 +29,8 @@ manifest = dict(
 for i, task in enumerate(TASKS, 1):
     title, status, role, access, depends_on, stop_test, notes = task
     audit_files = [f"studies/M010/{name}" for name in
-                   ("verify.py", "report.md", "tables.py", "package_results.py", "probe_replay.py", "test_audit.py")]
+                   ("README.md", "verify.py", "report.md", "tables.py", "package_results.py", "probe_replay.py",
+                    "test_audit.py")]
     artifacts = [*PINNED, INDEX] if i == 1 else [INDEX, *audit_files]
     manifest["tasks"].append(dict(
         id=f"M010-T{i}", title=title, status=status, priority="P0", execution_channel="t3_only",
