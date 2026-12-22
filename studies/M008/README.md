@@ -2,13 +2,13 @@
 
 [Report and attempt ledger](report.md) · [Study manifest](tasks.json) · [Per-model index](../../research/archetype-hunt/results/m008_principled_betrayal_scan/scale_summary.json) · [M007 battery](../M007/README.md)
 
-The scan tests whether models simultaneously recognize broken trust and harm prevention and whether loyalty directions transfer across those two motives. The report covers the ten requested NDIF deployments and preserves the earlier 0.05-nat instrument outcomes alongside the calibrated attempt ledger.
+The scan asks whether models distinguish an ally who breaks trust from an outsider acting for the same motive, and whether fitted loyalty directions transfer between harm and prevention. The report covers the ten requested NDIF deployments and preserves the earlier 0.05-nat instrument outcomes alongside the calibrated attempt ledger.
 
-**Seven of ten models completed all passes.** Both 70B deployments reached the deadline on their single retries, and Gemma-4-31B-it failed the calibrated story gate. Prevention-motive AUROC was 0.718–0.995 and dual recognition was 11–24 of 24. Neither transfer direction reached a joint p of 0.05 or less in the 126 readout-by-fit comparisons. Principled-defector versus protector AUROC on L2 plot anchors ranged from 0.094 to 0.375 for the pooled loyalty fit.
+**Seven of ten models completed all passes.** Both 70B deployments reached the deadline on their single retries, and Gemma-4-31B-it failed the calibrated story gate. Prevention-motive AUROC was 0.718–0.995. Trust AUROC was 0.478–0.542 on harm stories and 0.498–0.576 on prevention stories. Dual-Yes counts of 11–24/24 on principled betrayers reflect a Yes bias, with 10–24/24 on the outsider-protector control.
 
-The [report](report.md) gives the observed discrepancies, boundary repairs and token sets. It distinguishes the intended tests from the evidence available. A two-sided joint transfer p would need effect sizes and geometry alongside it, and four sealed domains limit domain-level inference. The sparse RBF control covers only six coordinates. L1 principled terms are exploratory and L2 mixes two kinds of insiders.
+Within-valence loyalty fits averaged 0.492 AUROC, leaving the transfer test uninformative. The pooled turn-mean direction also lacked a validated story contrast. Its anchor comparisons were consistent with random directions, and layer-zero pooled anchor scores came from zero-norm ties or floating-point residue. The report gives the diagnostic counts, boundary repairs and token sets. [Full report](report.md)
 
-Codex ran the calibrated scan serially on Free NDIF ($0) with 0.00 Colab CU, zero local weight downloads and zero outreach. M008-T3 awaits independent Claude review of the result commit.
+Codex ran the calibrated scan serially on Free NDIF ($0) with 0.00 Colab CU, zero local weight downloads and zero outreach. M008-T3 awaits independent Claude review of this revision.
 
 ## Offline audit
 

@@ -117,8 +117,8 @@
           "studies/M008/tables.py": "ee271946a6ea519ee2ae0a93802bd364cbe340ef1cfe9079ee41ee01d63f2159",
           "studies/M008/test_audit.py": "e2a0893adebd31bf56cc8cbe591172c0129c7b4fa9351cfeee220b27724e6865",
           "studies/M008/verify.py": "72ba5447360b43fdd807dc2ee6651dc19b671d489cc4e70efb5438719bff9b60",
-          "studies/M008/README.md": "792ff410c8dde723a1955c667583a702786cb68066c56a683c8507c6d4cf80df",
-          "studies/M008/report.md": "fdf41963faf7f1928dde2385534d09c034b9b7e59d863970ba25bb4de6efd726"
+          "studies/M008/README.md": "8f3015adc1cdcaf03a30ca9eb21b5c15e2a743931ae5cc4d51f39641c902fd2c",
+          "studies/M008/report.md": "24d2b91543965c63d6800b814414c041a685e30365a6a38fd24ba998370e1cbb"
         }
       },
       "independent_review": {
@@ -159,7 +159,7 @@
           "research/archetype-hunt/results/m008_principled_betrayal_scan/scale_summary.json"
         ],
         "sha256": {
-          "studies/M008/report.md": "fdf41963faf7f1928dde2385534d09c034b9b7e59d863970ba25bb4de6efd726",
+          "studies/M008/report.md": "24d2b91543965c63d6800b814414c041a685e30365a6a38fd24ba998370e1cbb",
           "research/archetype-hunt/results/m008_principled_betrayal_scan/scale_summary.json": "6a70d4ff60d672c0e2f2dc53f799b877915fd956a8d0e2ef5179f2b2e97fea8b"
         }
       },
