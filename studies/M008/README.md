@@ -8,7 +8,7 @@ The scan asks whether models distinguish an ally who breaks trust from an outsid
 
 Within-valence loyalty fits averaged 0.492 AUROC, leaving the transfer test uninformative. The pooled turn-mean direction also lacked a validated story contrast. Its anchor comparisons were consistent with random directions, and layer-zero pooled anchor scores came from zero-norm ties or floating-point residue. The report gives the diagnostic counts, boundary repairs and token sets. [Full report](report.md)
 
-Codex ran the calibrated scan serially on Free NDIF ($0) with 0.00 Colab CU, zero local weight downloads and zero outreach. M008-T3 awaits independent Claude review of this revision.
+Codex ran the calibrated scan serially on Free NDIF ($0) with 0.00 Colab CU, zero local weight downloads and zero outreach. Independent Claude review (`claude-fable-5-2`, Round 2) issued `verified` on `8e7c6681792ddc30a579b7fa16273de451a5584e` (M008-T3, with 0 mismatches across 5,040 raw-shard checks). Both author verdicts are verified, and `claims.yaml` and `STATE.md` were updated upon sign-off.
 
 ## Offline audit
 

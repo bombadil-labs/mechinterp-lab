@@ -182,3 +182,55 @@ claims:
     where: PROGRAM.md#pre-registered-claims
     pre_registered: true
     superseded_by: null
+
+  - id: principled-betrayal-trust-binding-behavioral-le14b
+    claim: >-
+      In models up to 14B on a single-token Yes/No forced-choice readout without multi-step
+      reasoning, models distinguish an ally who breaks personal trust from an outsider performing
+      the same act on sealed zero-trope M007 stories under either harm or prevention motives.
+    status: falsified
+    evidence: >-
+      M008 (verified on 8e7c668, 7 complete models: Qwen2.5-1.5B/7B, Llama-3.1-8B Base/Instruct,
+      Gemma-2-9B-it, Qwen3-14B Base/Instruct): sealed broken-trust AUROC was 0.478-0.542 on harm
+      pairs and 0.498-0.576 on prevention pairs, with pair accuracy <= 4/24 and <= 3/24. Dual-Yes
+      counts of 11-24/24 on principled betrayers were matched by 10-24/24 on the outsider-protector
+      control (mean trust log-odds were positive in all four cells of all seven models; Llama-3.1-8B
+      Base answered Yes on 192/192 sealed prompts and Gemma-2-9B-it on 96/96 trust prompts). Scoped
+      to unnamed referent ("the person who took action"), single-token readout without chain of
+      thought, and ~0.0625-0.125 nat bfloat16 quantization (Qwen2.5-7B resolves the null well above
+      the floor with SD 1.44, AUROC 0.507 / 0.576).
+    where: studies/M008/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: principled-betrayal-loyalty-direction-cross-valence-le14b
+    claim: >-
+      In models up to 14B, a discovery-fitted linear mean-difference, ridge or 6-coordinate RBF
+      loyalty direction separates sealed M007 stories within valence and transfers across harm and
+      prevention motives, clearing both sealed sign-flip and selection-aware discovery-refit nulls.
+    status: falsified
+    evidence: >-
+      M008 (verified on 8e7c668, 7 complete models x 3 readouts x 6 cross-valence fits = 126
+      comparisons): 0/126 cleared cross_valence_joint_p <= 0.05 (minimum 0.067, negative sign;
+      cross-valence AUROC 0.417-0.611, mean 0.498). Source fits failed even within their own
+      valence (sealed within-valence AUROC 0.420-0.569, mean 0.492; pooled loyalty 0.451-0.540),
+      leaving the cross-valence transfer test uninformative. Scoped to <= 14B, three readouts,
+      13-depth grid, 6-coordinate RBF, and effects >= ~d = 0.52; does not rule out a cross-valence
+      loyalty invariant in models or settings that pass the behavioral trust-binding gate.
+    where: studies/M008/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: principled-betrayal-frontier-coverage
+    claim: >-
+      Frontier models above 14B (Qwen2.5-72B-Instruct, Llama-3.3-70B-Instruct, Gemma-4-31B-it)
+      pass the behavioral trust-binding gate and exhibit cross-valence loyalty transfer on M007.
+    status: open
+    evidence: >-
+      M008 (verified on 8e7c668): Qwen2.5-72B-Instruct reached 16/16 story and 8/16 question
+      batches before timing out at 900s on its single retry; Llama-3.3-70B-Instruct reached 5/16
+      story batches; neither produced sealed scores. Gemma-4-31B-it reproducibly failed first-batch
+      story equivalence (0.994077 cosine, 0.907984 nats).
+    where: studies/M008/report.md
+    pre_registered: false
+    superseded_by: null

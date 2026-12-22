@@ -6,7 +6,7 @@
   "phase_window": "Phase 9 pause, free NDIF only",
   "discriminator": "Does the loyalty contrast generalize from harm to prevention and back on sealed stories, and do the same models recognize broken trust alongside harm prevention?",
   "execution_channel": "t3_only",
-  "status": "in_review",
+  "status": "completed",
   "constraints": {
     "no_chat_workers": true,
     "no_model_downloads": true,
@@ -70,7 +70,8 @@
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "8e7c6681792ddc30a579b7fa16273de451a5584e"
       },
       "outcome": {
         "complete_models": 7,
@@ -117,21 +118,22 @@
           "studies/M008/tables.py": "ee271946a6ea519ee2ae0a93802bd364cbe340ef1cfe9079ee41ee01d63f2159",
           "studies/M008/test_audit.py": "e2a0893adebd31bf56cc8cbe591172c0129c7b4fa9351cfeee220b27724e6865",
           "studies/M008/verify.py": "72ba5447360b43fdd807dc2ee6651dc19b671d489cc4e70efb5438719bff9b60",
-          "studies/M008/README.md": "8f3015adc1cdcaf03a30ca9eb21b5c15e2a743931ae5cc4d51f39641c902fd2c",
-          "studies/M008/report.md": "24d2b91543965c63d6800b814414c041a685e30365a6a38fd24ba998370e1cbb"
+          "studies/M008/README.md": "a262e652831f7aaa8939a0433fb4396974236a0a5a75cf71e1c9c860a7b7eb64",
+          "studies/M008/report.md": "186f29ce068f36541c4c47c18dd6c64505fc1d12e378ccbfd40bc91ab7f6cc16"
         }
       },
       "independent_review": {
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "8e7c6681792ddc30a579b7fa16273de451a5584e"
       }
     },
     {
       "id": "M008-T3",
       "title": "Independent Claude review of the exact M008 result commit",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "depends_on": [
         "M008-T1",
@@ -159,7 +161,7 @@
           "research/archetype-hunt/results/m008_principled_betrayal_scan/scale_summary.json"
         ],
         "sha256": {
-          "studies/M008/report.md": "24d2b91543965c63d6800b814414c041a685e30365a6a38fd24ba998370e1cbb",
+          "studies/M008/report.md": "186f29ce068f36541c4c47c18dd6c64505fc1d12e378ccbfd40bc91ab7f6cc16",
           "research/archetype-hunt/results/m008_principled_betrayal_scan/scale_summary.json": "6a70d4ff60d672c0e2f2dc53f799b877915fd956a8d0e2ef5179f2b2e97fea8b"
         }
       },
@@ -167,7 +169,8 @@
         "required": false,
         "author_family": "claude",
         "reviewer_family": "director",
-        "verdict": "not_applicable"
+        "verdict": "not_applicable",
+        "reviewed_commit": "8e7c6681792ddc30a579b7fa16273de451a5584e"
       }
     }
   ]
