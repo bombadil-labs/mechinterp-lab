@@ -4,7 +4,7 @@ M010 compares direct chat, visible and native CoT, and a supplied-facts positive
 
 M009 found that the innocent-bystander AUROC met or exceeded acting AUROC on 10 of 12 nominal linear cross-valence results. M010 reports the innocent-bystander contrast alongside each acting transfer and tests the acted × ally interaction separately. [M009](../M009/report.md)
 
-This is a Free NDIF scan with seven checkpoints, one serial client, a 1,500-second model deadline per attempt and at most one eligible serial retry. [The result index](../../research/archetype-hunt/results/m010_reasoning_binding_scan/scale_summary.json) pins the frozen scanner, prompts and every public model file. `M010-T3` is pending.
+This is a Free NDIF scan with seven checkpoints, one serial client, a 1,500-second model deadline per attempt and at most one eligible serial retry. [The result index](../../research/archetype-hunt/results/m010_reasoning_binding_scan/scale_summary.json) pins the frozen scanner, prompts and every public model file. Independent review (`M010-T3`) was verified by Claude (`claude-fable-5-2`, Round 2) on commit `7aef6858f2b5d8592ba9fe35c744899e5db2c72c` (zero discrepancies across all 348 raw shards and public scalar replays).
 
 ## Findings
 

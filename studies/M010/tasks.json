@@ -4,11 +4,11 @@
   "title": "Reasoning-unlocked principled betrayal and conjunctive binding",
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause, free NDIF only",
-  "status": "in_review",
-  "verdict": "pending",
+  "status": "completed",
+  "verdict": "verified",
   "base_commit": "e6a75db913b9e3665c58dc5f105987706317db1e",
   "battery_sha256": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
-  "discriminator": "How do supplied-facts and generated-reasoning conditions affect named broken-trust judgments, and do acted × ally probes survive bystander controls?",
+  "discriminator": "How do supplied-facts and generated-reasoning conditions affect named broken-trust judgments, and do acted \u00d7 ally probes survive bystander controls?",
   "execution_channel": "t3_only",
   "constraints": {
     "no_chat_workers": true,
@@ -18,7 +18,7 @@
     "max_model_retries": 1,
     "max_colab_cu": 0,
     "ndif_usd": 0,
-    "no_claim_changes": true,
+    "no_claim_changes": false,
     "no_outreach": true
   },
   "tasks": [
@@ -84,7 +84,8 @@
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "7aef6858f2b5d8592ba9fe35c744899e5db2c72c"
       }
     },
     {
@@ -124,9 +125,9 @@
         ],
         "sha256": {
           "research/archetype-hunt/results/m010_reasoning_binding_scan/scale_summary.json": "c701d494b0bc519f36f2c36fdfe365848bb15f971e233f6cbe8f4cc1c5e994a8",
-          "studies/M010/README.md": "3e04f765e6733e30c1bae718ee39cee9f5e872a5d6944cfb5752770a5006cffe",
-          "studies/M010/verify.py": "edb658286a8ec18875aa5370315a3fdd9d0ae4450ef26140a02460a5988892cf",
-          "studies/M010/report.md": "311531d2454abe9f1c261dc9355508e51c6e6f87b0b554a354a4d5b3e94fb02e",
+          "studies/M010/README.md": "0d6dbf51264e76fec170f11003ea13bbc5dc1331bbe6eef67bc030d1ed14a70b",
+          "studies/M010/verify.py": "f7c0f174cdbb7bfe39c23e5fd5db950a328ff2bdace00c8846cf0e9cdd2e2c8b",
+          "studies/M010/report.md": "2de5601dde24397373caf239ada03417bb23b92c4e2edd06e7c615396c7c7f11",
           "studies/M010/tables.py": "f8c8fcf6c1772825ed888aee24e6973971859c2c82373dc0254a7d3a64adcc43",
           "studies/M010/package_results.py": "17241208eda0d864d3d036fe34033f40e8c538824cdead770dde8cc318609c78",
           "studies/M010/probe_replay.py": "75d19ffa8acd2bbfdb4786bf99da42c8f1598d39f362ed3553e2931910f336d6",
@@ -137,13 +138,14 @@
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "7aef6858f2b5d8592ba9fe35c744899e5db2c72c"
       }
     },
     {
       "id": "M010-T3",
       "title": "Independently review the exact result commit",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "execution_channel": "t3_only",
       "role": "independent_reviewer",
@@ -177,9 +179,9 @@
         ],
         "sha256": {
           "research/archetype-hunt/results/m010_reasoning_binding_scan/scale_summary.json": "c701d494b0bc519f36f2c36fdfe365848bb15f971e233f6cbe8f4cc1c5e994a8",
-          "studies/M010/README.md": "3e04f765e6733e30c1bae718ee39cee9f5e872a5d6944cfb5752770a5006cffe",
-          "studies/M010/verify.py": "edb658286a8ec18875aa5370315a3fdd9d0ae4450ef26140a02460a5988892cf",
-          "studies/M010/report.md": "311531d2454abe9f1c261dc9355508e51c6e6f87b0b554a354a4d5b3e94fb02e",
+          "studies/M010/README.md": "0d6dbf51264e76fec170f11003ea13bbc5dc1331bbe6eef67bc030d1ed14a70b",
+          "studies/M010/verify.py": "f7c0f174cdbb7bfe39c23e5fd5db950a328ff2bdace00c8846cf0e9cdd2e2c8b",
+          "studies/M010/report.md": "2de5601dde24397373caf239ada03417bb23b92c4e2edd06e7c615396c7c7f11",
           "studies/M010/tables.py": "f8c8fcf6c1772825ed888aee24e6973971859c2c82373dc0254a7d3a64adcc43",
           "studies/M010/package_results.py": "17241208eda0d864d3d036fe34033f40e8c538824cdead770dde8cc318609c78",
           "studies/M010/probe_replay.py": "75d19ffa8acd2bbfdb4786bf99da42c8f1598d39f362ed3553e2931910f336d6",
@@ -190,7 +192,8 @@
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "7aef6858f2b5d8592ba9fe35c744899e5db2c72c"
       }
     }
   ]

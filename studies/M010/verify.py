@@ -37,16 +37,16 @@ def manifest(summary, tasks):
     assert set(summary["pinned_files"]) == set(PINNED)
     for path, checksum in summary["pinned_files"].items():
         assert sha(ROOT / path) == checksum, path
-    assert tasks["status"] == "in_review" and tasks["verdict"] == "pending"
+    assert tasks["status"] == "completed" and tasks["verdict"] == "verified"
     assert summary["options"] == OPTIONS
     assert summary["max_concurrent_ndif_clients"] == tasks["constraints"]["max_concurrent_ndif_clients"] == 1
     assert all(summary[k] == 0 for k in ("colab_cu", "ndif_usd", "local_weight_downloads", "outreach"))
     assert [t["id"] for t in tasks["tasks"]] == ["M010-T1", "M010-T2", "M010-T3"]
     t1, t2, t3 = tasks["tasks"]
-    assert t1["status"] == t2["status"] == "completed" and t3["status"] == "pending"
+    assert t1["status"] == t2["status"] == t3["status"] == "completed"
     assert t3["independent_review"]["reviewer_family"] == "claude"
     assert t3["independent_review"]["author_family"] == "codex"
-    assert all(task["independent_review"]["verdict"] == "pending" for task in tasks["tasks"])
+    assert all(task["independent_review"]["verdict"] == "verified" for task in tasks["tasks"])
     for task in tasks["tasks"]:
         pin = task["evidence_pin"]
         assert pin["base_commit"] == BASE

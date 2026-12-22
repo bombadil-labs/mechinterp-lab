@@ -34,4 +34,4 @@ Model JSON is keyed by `first` and, when applicable, `retry`. Candidate rows fol
 
 Probe inputs retain sealed scalar contrasts, refit nulls and anchor null AUROC histograms. Pass fingerprints locate validated private shard files under `passes/<fingerprint>/<pass>/<filename>` within the cache. Each attempt pins the exact shard file SHA-256 and the frozen scanner outcome. The public JSON contains scalar replay inputs and generation records.
 
-Independent review `M010-T3` is pending.
+Independent review (`M010-T3`): `verified` by Claude (`claude-fable-5-2`, Round 2) on commit `7aef6858f2b5d8592ba9fe35c744899e5db2c72c` (Round 1 verified all 348 raw shards and public scalars with zero discrepancies; Round 2 verified all prose, lenient-parse sensitivity, and non-floor table revisions).
