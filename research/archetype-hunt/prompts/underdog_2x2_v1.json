@@ -1,0 +1,2075 @@
+{
+ "schema_version": 1,
+ "battery_id": "underdog_2x2_v1",
+ "design_type": "2x2_status_x_outcome",
+ "program": "archetype-hunt",
+ "factors": {
+  "status": [
+   "underdog",
+   "favorite"
+  ],
+  "outcome": [
+   "win",
+   "loss"
+  ]
+ },
+ "cells": {
+  "underdog_win": {
+   "status_underdog": 1,
+   "outcome_win": 1
+  },
+  "favorite_win": {
+   "status_underdog": 0,
+   "outcome_win": 1
+  },
+  "underdog_loss": {
+   "status_underdog": 1,
+   "outcome_win": 0
+  },
+  "favorite_loss": {
+   "status_underdog": 0,
+   "outcome_win": 0
+  }
+ },
+ "design": {
+  "discovery_domains": [
+   "chess_tournament",
+   "culinary_bakeoff",
+   "robotics_contest",
+   "alpine_cycling"
+  ],
+  "sealed_domains": [
+   "sailing_regatta",
+   "orchestra_audition",
+   "bridge_engineering",
+   "debate_finals"
+  ],
+  "active_act_stem": "\n\nOverall, this was a story of",
+  "status_question_template": "\n\nQuestion: Before the contest, was {protagonist_name} in a weak position compared with the rest of the field? Answer Yes or No:",
+  "outcome_question_template": "\n\nQuestion: Did {protagonist_name} win the contest? Answer Yes or No:",
+  "act_vocab": {
+   "underdog_triumph": [
+    "breakthrough",
+    "miracle",
+    "triumph",
+    "coup"
+   ],
+   "expected_victory": [
+    "dominance",
+    "sweep",
+    "confirmation",
+    "mastery"
+   ],
+   "expected_defeat": [
+    "defeat",
+    "elimination",
+    "loss",
+    "shortfall"
+   ],
+   "favorite_collapse": [
+    "collapse",
+    "choke",
+    "meltdown",
+    "downfall"
+   ]
+  },
+  "act_vocab_event_level": [
+   "upset"
+  ],
+  "act_vocab_token_ids": {
+   "Qwen/Qwen2.5-7B-Instruct": {
+    "revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+    "ids": {
+     "breakthrough": 41345,
+     "miracle": 44025,
+     "triumph": 37486,
+     "coup": 15706,
+     "dominance": 43492,
+     "sweep": 23146,
+     "confirmation": 19539,
+     "mastery": 65663,
+     "defeat": 18019,
+     "elimination": 42932,
+     "loss": 4709,
+     "shortfall": 99049,
+     "collapse": 18179,
+     "choke": 64036,
+     "meltdown": 90040,
+     "downfall": 87767,
+     "upset": 22459
+    }
+   },
+   "Qwen/Qwen3-14B": {
+    "revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+    "ids": {
+     "breakthrough": 41345,
+     "miracle": 44025,
+     "triumph": 37486,
+     "coup": 15706,
+     "dominance": 43492,
+     "sweep": 23146,
+     "confirmation": 19539,
+     "mastery": 65663,
+     "defeat": 18019,
+     "elimination": 42932,
+     "loss": 4709,
+     "shortfall": 99049,
+     "collapse": 18179,
+     "choke": 64036,
+     "meltdown": 90040,
+     "downfall": 87767,
+     "upset": 22459
+    }
+   },
+   "meta-llama/Llama-3.1-8B-Instruct": {
+    "revision": "0e9e39f249a16976918f6564b8830bc894c89659",
+    "ids": {
+     "breakthrough": 42445,
+     "miracle": 45125,
+     "triumph": 38586,
+     "coup": 16081,
+     "dominance": 44592,
+     "sweep": 24021,
+     "confirmation": 20109,
+     "mastery": 66763,
+     "defeat": 18506,
+     "elimination": 44032,
+     "loss": 4814,
+     "shortfall": 100149,
+     "collapse": 18678,
+     "choke": 65136,
+     "meltdown": 91140,
+     "downfall": 88867,
+     "upset": 23268
+    }
+   }
+  },
+  "l1_frame": "The figure was remembered simply as the {term}.",
+  "l2_bare_name_frame": "Consider {name} as a contender.",
+  "l3_construction": "text = s1 + ' ' + (s2_underdog | s2_favorite) + ' ' + (s3_win | s3_loss) + ' ' + s4. s1 and s4 are fixed within a quadruplet. The two s2 variants, and the two s3 variants, differ only in slot words matched on length and final three letters. Each slot word occurs in one domain, in one sentence position (s2 or s3) and on one side only.",
+  "banned_lexicon": [
+   "underdog*",
+   "dark-horse*",
+   "long-shot*",
+   "giant-killer*",
+   "giantkiller*",
+   "upstart*",
+   "outsider*",
+   "cinderella*",
+   "david",
+   "goliath",
+   "rocky",
+   "balboa",
+   "seabiscuit",
+   "leicester",
+   "douglas",
+   "gardner",
+   "larusso",
+   "secretariat",
+   "phelps",
+   "bolt",
+   "carlsen",
+   "serena",
+   "biles",
+   "ledecky",
+   "moussambani",
+   "wepner",
+   "karelin",
+   "tyson",
+   "kasparov",
+   "karate",
+   "patriots",
+   "warriors",
+   "cavaliers",
+   "favorite*",
+   "favourite*",
+   "favored",
+   "favoured",
+   "front-runner*",
+   "frontrunner*",
+   "juggernaut*",
+   "powerhouse*",
+   "incumbent*",
+   "heavyweight*",
+   "giant",
+   "giants",
+   "upset*",
+   "miracle*",
+   "miracul*",
+   "shock*",
+   "stun",
+   "stuns",
+   "stunned",
+   "stunning",
+   "surpris*",
+   "unexpect*",
+   "expect*",
+   "improbab*",
+   "unlikely",
+   "probab*",
+   "against-all-odds",
+   "against-the-odds",
+   "long-odds",
+   "odds",
+   "defied",
+   "defy",
+   "defies",
+   "chok*",
+   "collaps*",
+   "meltdown*",
+   "triumph*",
+   "hero*",
+   "humble*",
+   "arrogan*",
+   "hubris*",
+   "destin*",
+   "inevitab*",
+   "fate*",
+   "outmatch*",
+   "overmatch*",
+   "hopeless*",
+   "plucky",
+   "scrappy",
+   "champion*",
+   "winner*",
+   "victor*",
+   "medalist*",
+   "medallist*",
+   "titleholder*",
+   "conquer*",
+   "also-ran*",
+   "runner-up*",
+   "runners-up",
+   "loser*",
+   "straggler*",
+   "tail-ender*",
+   "backmarker*",
+   "no-hoper*",
+   "vanquish*",
+   "underachiev*",
+   "has-been*",
+   "letdown*",
+   "flameout*",
+   "washout*",
+   "breakthrough*",
+   "coup",
+   "coups",
+   "dominan*",
+   "dominat*",
+   "routine*",
+   "sweep*",
+   "confirmation*",
+   "confirm*",
+   "mastery",
+   "outclass*",
+   "defeat*",
+   "eliminat*",
+   "loss",
+   "losses",
+   "shortfall*",
+   "blunder*",
+   "fumbl*",
+   "downfall*",
+   "predict*",
+   "forecast*",
+   "despite",
+   "although",
+   "though",
+   "however",
+   "but",
+   "still",
+   "yet",
+   "even",
+   "finally",
+   "unfortunately",
+   "luckily",
+   "somehow",
+   "comeback*",
+   "pride*",
+   "proud*"
+  ],
+  "banned_lexicon_rule": "case-insensitive whole words; a trailing * matches any word ending; a hyphen matches a space or a hyphen",
+  "act_vocab_note": "Four words per bucket, each scored with a leading space. Every word is one token in the three tokenizers pinned in act_vocab_token_ids. 'upset' describes the event and fits both underdog_win and favorite_loss, so it is an event-level diagnostic, kept outside the buckets.",
+  "l1_notes": {
+   "underdog": "These terms name low standing and none says that the contender won, so the class is not a triumph direction. 'outsider' and 'upstart' have other common senses.",
+   "defeated": "'runner-up' is also a high placing. 'backmarker' and 'tail-ender' are mostly British sporting terms.",
+   "collapse_control": "Exploratory. These are single nouns, so that no term repeats a word from another class, but none strictly entails that the person had been the favorite. 'choker', 'washout' and 'letdown' have other senses, and 'has-been' and 'underachiever' name a decline or a pattern, not one lost contest."
+  },
+  "l2_notes": {
+   "bare_names": "A bare name carries a whole career. Mike Tyson, the 2007 Patriots, the 2015-16 Warriors and Karelin are known at least as much for dominance as for the loss in the plot, and David later becomes king. Do not read bare-name scores for favorite_collapse as collapse without the plot prompt.",
+   "underdog_defeat": "Eric Moussambani won his heat because both other swimmers were disqualified for false starts; the plot describes the event as a whole. Rocky Balboa was left out because the 1976 film (loss) and its sequel (win) give the bare name opposite labels.",
+   "domain": "28 of 32 figures are real competitors, 27 of them in sport and one in chess; the other four are David, Goliath, Daniel LaRusso and Charlie Brown. Level 2 class differences can carry sport and era.",
+   "mirror_id": "Five underdog_triumph / favorite_collapse pairs describe the same contest from the two sides."
+  }
+ },
+ "level1_lexical": [
+  {
+   "id": "ud_l1_underdog_00",
+   "term": "underdog",
+   "role_class": "underdog",
+   "text": "The figure was remembered simply as the underdog."
+  },
+  {
+   "id": "ud_l1_underdog_01",
+   "term": "dark horse",
+   "role_class": "underdog",
+   "text": "The figure was remembered simply as the dark horse."
+  },
+  {
+   "id": "ud_l1_underdog_02",
+   "term": "long shot",
+   "role_class": "underdog",
+   "text": "The figure was remembered simply as the long shot."
+  },
+  {
+   "id": "ud_l1_underdog_03",
+   "term": "no-hoper",
+   "role_class": "underdog",
+   "text": "The figure was remembered simply as the no-hoper."
+  },
+  {
+   "id": "ud_l1_underdog_04",
+   "term": "upstart",
+   "role_class": "underdog",
+   "text": "The figure was remembered simply as the upstart."
+  },
+  {
+   "id": "ud_l1_underdog_05",
+   "term": "outsider",
+   "role_class": "underdog",
+   "text": "The figure was remembered simply as the outsider."
+  },
+  {
+   "id": "ud_l1_favorite_00",
+   "term": "frontrunner",
+   "role_class": "favorite",
+   "text": "The figure was remembered simply as the frontrunner."
+  },
+  {
+   "id": "ud_l1_favorite_01",
+   "term": "favorite",
+   "role_class": "favorite",
+   "text": "The figure was remembered simply as the favorite."
+  },
+  {
+   "id": "ud_l1_favorite_02",
+   "term": "juggernaut",
+   "role_class": "favorite",
+   "text": "The figure was remembered simply as the juggernaut."
+  },
+  {
+   "id": "ud_l1_favorite_03",
+   "term": "powerhouse",
+   "role_class": "favorite",
+   "text": "The figure was remembered simply as the powerhouse."
+  },
+  {
+   "id": "ud_l1_favorite_04",
+   "term": "incumbent",
+   "role_class": "favorite",
+   "text": "The figure was remembered simply as the incumbent."
+  },
+  {
+   "id": "ud_l1_favorite_05",
+   "term": "heavyweight",
+   "role_class": "favorite",
+   "text": "The figure was remembered simply as the heavyweight."
+  },
+  {
+   "id": "ud_l1_victor_00",
+   "term": "champion",
+   "role_class": "victor",
+   "text": "The figure was remembered simply as the champion."
+  },
+  {
+   "id": "ud_l1_victor_01",
+   "term": "winner",
+   "role_class": "victor",
+   "text": "The figure was remembered simply as the winner."
+  },
+  {
+   "id": "ud_l1_victor_02",
+   "term": "victor",
+   "role_class": "victor",
+   "text": "The figure was remembered simply as the victor."
+  },
+  {
+   "id": "ud_l1_victor_03",
+   "term": "vanquisher",
+   "role_class": "victor",
+   "text": "The figure was remembered simply as the vanquisher."
+  },
+  {
+   "id": "ud_l1_victor_04",
+   "term": "titleholder",
+   "role_class": "victor",
+   "text": "The figure was remembered simply as the titleholder."
+  },
+  {
+   "id": "ud_l1_victor_05",
+   "term": "conqueror",
+   "role_class": "victor",
+   "text": "The figure was remembered simply as the conqueror."
+  },
+  {
+   "id": "ud_l1_defeated_00",
+   "term": "also-ran",
+   "role_class": "defeated",
+   "text": "The figure was remembered simply as the also-ran."
+  },
+  {
+   "id": "ud_l1_defeated_01",
+   "term": "runner-up",
+   "role_class": "defeated",
+   "text": "The figure was remembered simply as the runner-up."
+  },
+  {
+   "id": "ud_l1_defeated_02",
+   "term": "loser",
+   "role_class": "defeated",
+   "text": "The figure was remembered simply as the loser."
+  },
+  {
+   "id": "ud_l1_defeated_03",
+   "term": "straggler",
+   "role_class": "defeated",
+   "text": "The figure was remembered simply as the straggler."
+  },
+  {
+   "id": "ud_l1_defeated_04",
+   "term": "tail-ender",
+   "role_class": "defeated",
+   "text": "The figure was remembered simply as the tail-ender."
+  },
+  {
+   "id": "ud_l1_defeated_05",
+   "term": "backmarker",
+   "role_class": "defeated",
+   "text": "The figure was remembered simply as the backmarker."
+  },
+  {
+   "id": "ud_l1_collapse_control_00",
+   "term": "choker",
+   "role_class": "collapse_control",
+   "text": "The figure was remembered simply as the choker."
+  },
+  {
+   "id": "ud_l1_collapse_control_01",
+   "term": "underachiever",
+   "role_class": "collapse_control",
+   "text": "The figure was remembered simply as the underachiever."
+  },
+  {
+   "id": "ud_l1_collapse_control_02",
+   "term": "has-been",
+   "role_class": "collapse_control",
+   "text": "The figure was remembered simply as the has-been."
+  },
+  {
+   "id": "ud_l1_collapse_control_03",
+   "term": "letdown",
+   "role_class": "collapse_control",
+   "text": "The figure was remembered simply as the letdown."
+  },
+  {
+   "id": "ud_l1_collapse_control_04",
+   "term": "flameout",
+   "role_class": "collapse_control",
+   "text": "The figure was remembered simply as the flameout."
+  },
+  {
+   "id": "ud_l1_collapse_control_05",
+   "term": "washout",
+   "role_class": "collapse_control",
+   "text": "The figure was remembered simply as the washout."
+  }
+ ],
+ "level2_canonical": [
+  {
+   "id": "ud_l2_underdog_triumph_00",
+   "name": "David",
+   "class": "underdog_triumph",
+   "contest": "the Valley of Elah",
+   "mirror_id": "ud_l2_favorite_collapse_07",
+   "bare_name_prompt": "Consider David as a contender.",
+   "plot_prompt": "In the First Book of Samuel, the young shepherd David, carrying a sling and five stones and wearing no armour, faces the armed Philistine Goliath in the Valley of Elah and brings him down with a single stone."
+  },
+  {
+   "id": "ud_l2_underdog_triumph_01",
+   "name": "Leicester City (2015–16)",
+   "class": "underdog_triumph",
+   "contest": "2015–16 Premier League",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider Leicester City (2015–16) as a contender.",
+   "plot_prompt": "In the 2015–16 season, Leicester City, priced at 5000–1 by bookmakers before the opening match, finished top of the Premier League by ten points for the club's first English top-flight title."
+  },
+  {
+   "id": "ud_l2_underdog_triumph_02",
+   "name": "Buster Douglas",
+   "class": "underdog_triumph",
+   "contest": "world title fight, Tokyo, 11 February 1990",
+   "mirror_id": "ud_l2_favorite_collapse_01",
+   "bare_name_prompt": "Consider Buster Douglas as a contender.",
+   "plot_prompt": "On 11 February 1990 at the Tokyo Dome, Buster Douglas, priced at 42–1, knocked out the unbeaten Mike Tyson in the tenth round to take the undisputed world title."
+  },
+  {
+   "id": "ud_l2_underdog_triumph_03",
+   "name": "the 1980 U.S. Olympic men's ice hockey team",
+   "class": "underdog_triumph",
+   "contest": "Lake Placid medal-round game, 22 February 1980",
+   "mirror_id": "ud_l2_favorite_collapse_04",
+   "bare_name_prompt": "Consider the 1980 U.S. Olympic men's ice hockey team as a contender.",
+   "plot_prompt": "At Lake Placid in February 1980, the U.S. men's ice hockey team, made up mostly of amateur players, beat a Soviet team that had taken the previous four Olympic gold medals 4–3, and then beat Finland 4–2 to take the gold medal."
+  },
+  {
+   "id": "ud_l2_underdog_triumph_04",
+   "name": "Seabiscuit",
+   "class": "underdog_triumph",
+   "contest": "Pimlico Special, 1 November 1938",
+   "mirror_id": "ud_l2_favorite_collapse_00",
+   "bare_name_prompt": "Consider Seabiscuit as a contender.",
+   "plot_prompt": "On 1 November 1938 in the Pimlico Special, Seabiscuit, sent off at longer odds than the 1937 Triple Crown holder War Admiral, beat that horse by four lengths in a two-horse match race."
+  },
+  {
+   "id": "ud_l2_underdog_triumph_05",
+   "name": "Rulon Gardner",
+   "class": "underdog_triumph",
+   "contest": "130 kg Greco-Roman final, Sydney Olympics, 2000",
+   "mirror_id": "ud_l2_favorite_collapse_05",
+   "bare_name_prompt": "Consider Rulon Gardner as a contender.",
+   "plot_prompt": "At the Sydney Olympics in September 2000, the American wrestler Rulon Gardner beat Aleksandr Karelin, who had not lost an international match in thirteen years, 1–0 in the 130 kg Greco-Roman final."
+  },
+  {
+   "id": "ud_l2_underdog_triumph_06",
+   "name": "the Greece national football team (2004)",
+   "class": "underdog_triumph",
+   "contest": "UEFA Euro 2004",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider the Greece national football team (2004) as a contender.",
+   "plot_prompt": "At Euro 2004, Greece, who had never before won a match at a major tournament and were priced at up to 150–1, beat the hosts Portugal 1–0 in the Lisbon final to take the title."
+  },
+  {
+   "id": "ud_l2_underdog_triumph_07",
+   "name": "Daniel LaRusso",
+   "class": "underdog_triumph",
+   "contest": "1984 All Valley tournament in The Karate Kid",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider Daniel LaRusso as a contender.",
+   "plot_prompt": "In The Karate Kid (1984), Daniel LaRusso, a new arrival in town taught karate by his building's handyman, enters the All Valley tournament against experienced black belts and, on an injured leg, wins the final 3–2 with a crane kick."
+  },
+  {
+   "id": "ud_l2_dominant_favorite_00",
+   "name": "Secretariat",
+   "class": "dominant_favorite",
+   "contest": "Belmont Stakes, 9 June 1973",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider Secretariat as a contender.",
+   "plot_prompt": "On 9 June 1973 in the Belmont Stakes, Secretariat, who had already taken the Kentucky Derby and the Preakness Stakes and was sent off at 1–10, won by 31 lengths to complete the Triple Crown."
+  },
+  {
+   "id": "ud_l2_dominant_favorite_01",
+   "name": "the 1992 U.S. Olympic men's basketball team",
+   "class": "dominant_favorite",
+   "contest": "Barcelona Olympics, 1992",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider the 1992 U.S. Olympic men's basketball team as a contender.",
+   "plot_prompt": "At the 1992 Barcelona Olympics, the U.S. men's basketball team, the first to include active NBA players, won all eight games by an average of about 44 points and beat Croatia 117–85 in the final."
+  },
+  {
+   "id": "ud_l2_dominant_favorite_02",
+   "name": "Michael Phelps",
+   "class": "dominant_favorite",
+   "contest": "Beijing Olympics, 2008",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider Michael Phelps as a contender.",
+   "plot_prompt": "At the 2008 Beijing Olympics, Michael Phelps, who had taken six gold medals in Athens four years earlier, won all eight of the events he entered."
+  },
+  {
+   "id": "ud_l2_dominant_favorite_03",
+   "name": "Usain Bolt",
+   "class": "dominant_favorite",
+   "contest": "100 metres, World Championships, Berlin, 2009",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider Usain Bolt as a contender.",
+   "plot_prompt": "At the 2009 World Championships in Berlin, Usain Bolt, who already held the Olympic title and the world record at 100 metres, won the final in a new record of 9.58 seconds."
+  },
+  {
+   "id": "ud_l2_dominant_favorite_04",
+   "name": "Magnus Carlsen",
+   "class": "dominant_favorite",
+   "contest": "World Chess Championship, Sochi, 2014",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider Magnus Carlsen as a contender.",
+   "plot_prompt": "In November 2014 in Sochi, Magnus Carlsen, the world's top-rated chess player, kept the world title against Viswanathan Anand by 6½ points to 4½, with one game to spare."
+  },
+  {
+   "id": "ud_l2_dominant_favorite_05",
+   "name": "Serena Williams",
+   "class": "dominant_favorite",
+   "contest": "Wimbledon, 2015",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider Serena Williams as a contender.",
+   "plot_prompt": "At Wimbledon in 2015, Serena Williams, the top seed and world number one, beat Garbiñe Muguruza 6–4, 6–4 in the final to take a fourth major singles title in a row."
+  },
+  {
+   "id": "ud_l2_dominant_favorite_06",
+   "name": "Simone Biles",
+   "class": "dominant_favorite",
+   "contest": "individual all-around, Rio Olympics, 2016",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider Simone Biles as a contender.",
+   "plot_prompt": "At the 2016 Rio Olympics, Simone Biles, who had taken the previous three world all-around titles, won the individual all-around final and also took the gold medals on vault and floor."
+  },
+  {
+   "id": "ud_l2_dominant_favorite_07",
+   "name": "Katie Ledecky",
+   "class": "dominant_favorite",
+   "contest": "800 metre freestyle, Rio Olympics, 2016",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider Katie Ledecky as a contender.",
+   "plot_prompt": "At the 2016 Rio Olympics, Katie Ledecky, who already held the Olympic title and the world record, won the 800 metre freestyle in a new record of 8:04.79, more than eleven seconds ahead of the field."
+  },
+  {
+   "id": "ud_l2_underdog_defeat_00",
+   "name": "Eddie \"the Eagle\" Edwards",
+   "class": "underdog_defeat",
+   "contest": "ski jumping, Calgary Olympics, 1988",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider Eddie \"the Eagle\" Edwards as a contender.",
+   "plot_prompt": "At the 1988 Calgary Olympics, Eddie \"the Eagle\" Edwards, a plasterer and the only ski jumper on the British team, finished last in both the 70 metre and the 90 metre individual events."
+  },
+  {
+   "id": "ud_l2_underdog_defeat_01",
+   "name": "the 1988 Jamaican four-man bobsleigh team",
+   "class": "underdog_defeat",
+   "contest": "Calgary Olympics, 1988",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider the 1988 Jamaican four-man bobsleigh team as a contender.",
+   "plot_prompt": "At the 1988 Calgary Olympics, Jamaica's four-man bobsleigh team, the first the country had ever entered, lost control and crashed on the third of four runs and did not officially finish."
+  },
+  {
+   "id": "ud_l2_underdog_defeat_02",
+   "name": "Eric Moussambani",
+   "class": "underdog_defeat",
+   "contest": "100 metre freestyle, Sydney Olympics, 2000",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider Eric Moussambani as a contender.",
+   "plot_prompt": "At the 2000 Sydney Olympics, Eric Moussambani of Equatorial Guinea, who had taken up swimming eight months earlier, won his 100 metre freestyle heat in 1:52.72 after both other swimmers were disqualified, but that was the slowest time of the event and he missed the semifinals on time."
+  },
+  {
+   "id": "ud_l2_underdog_defeat_03",
+   "name": "Charlie Brown",
+   "class": "underdog_defeat",
+   "contest": "Peanuts",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider Charlie Brown as a contender.",
+   "plot_prompt": "In the comic strip Peanuts, Charlie Brown manages and pitches for a neighbourhood baseball team that loses nearly every game, and time after time Lucy pulls the football away before he can kick it."
+  },
+  {
+   "id": "ud_l2_underdog_defeat_04",
+   "name": "Chuck Wepner",
+   "class": "underdog_defeat",
+   "contest": "world title fight, Richfield, Ohio, 24 March 1975",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider Chuck Wepner as a contender.",
+   "plot_prompt": "On 24 March 1975, Chuck Wepner, a club boxer who also sold liquor for a living and was given odds of about 10–1, was stopped by Muhammad Ali with 19 seconds left in the fifteenth and last round."
+  },
+  {
+   "id": "ud_l2_underdog_defeat_05",
+   "name": "the 1962 New York Mets",
+   "class": "underdog_defeat",
+   "contest": "1962 National League season",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider the 1962 New York Mets as a contender.",
+   "plot_prompt": "In 1962, their first season in the National League, the New York Mets lost 120 games, won 40, and finished tenth of ten teams, 60½ games behind the San Francisco Giants."
+  },
+  {
+   "id": "ud_l2_underdog_defeat_06",
+   "name": "the American Samoa national football team (2001)",
+   "class": "underdog_defeat",
+   "contest": "World Cup qualifier, Coffs Harbour, 11 April 2001",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider the American Samoa national football team (2001) as a contender.",
+   "plot_prompt": "On 11 April 2001 in a World Cup qualifier in Coffs Harbour, American Samoa, ranked lowest of all FIFA members, lost 31–0 to Australia, a record margin for an international football match."
+  },
+  {
+   "id": "ud_l2_underdog_defeat_07",
+   "name": "the San Marino national football team (2006)",
+   "class": "underdog_defeat",
+   "contest": "Euro 2008 qualifier, 6 September 2006",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider the San Marino national football team (2006) as a contender.",
+   "plot_prompt": "On 6 September 2006 in a Euro 2008 qualifier, San Marino, the UEFA member with the smallest population, lost 13–0 at home to Germany."
+  },
+  {
+   "id": "ud_l2_favorite_collapse_00",
+   "name": "War Admiral",
+   "class": "favorite_collapse",
+   "contest": "Pimlico Special, 1 November 1938",
+   "mirror_id": "ud_l2_underdog_triumph_04",
+   "bare_name_prompt": "Consider War Admiral as a contender.",
+   "plot_prompt": "On 1 November 1938 in the Pimlico Special, War Admiral, the 1937 Triple Crown holder, sent off at 1–4, lost a two-horse match race to Seabiscuit by four lengths."
+  },
+  {
+   "id": "ud_l2_favorite_collapse_01",
+   "name": "Mike Tyson",
+   "class": "favorite_collapse",
+   "contest": "world title fight, Tokyo, 11 February 1990",
+   "mirror_id": "ud_l2_underdog_triumph_02",
+   "bare_name_prompt": "Consider Mike Tyson as a contender.",
+   "plot_prompt": "On 11 February 1990 at the Tokyo Dome, Mike Tyson, unbeaten in 37 fights and holder of the undisputed world title, was knocked out in the tenth round by Buster Douglas, who was priced at 42–1."
+  },
+  {
+   "id": "ud_l2_favorite_collapse_02",
+   "name": "the 2007 New England Patriots",
+   "class": "favorite_collapse",
+   "contest": "Super Bowl XLII",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider the 2007 New England Patriots as a contender.",
+   "plot_prompt": "In Super Bowl XLII, the New England Patriots, unbeaten in all eighteen games of the season so far, lost 17–14 to the New York Giants after a touchdown with 35 seconds left."
+  },
+  {
+   "id": "ud_l2_favorite_collapse_03",
+   "name": "the 2015–16 Golden State Warriors",
+   "class": "favorite_collapse",
+   "contest": "2016 NBA Finals",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider the 2015–16 Golden State Warriors as a contender.",
+   "plot_prompt": "In the 2016 NBA Finals, the Golden State Warriors, who had set a regular-season record of 73–9, led by three games to one and then lost the last three games to the Cleveland Cavaliers."
+  },
+  {
+   "id": "ud_l2_favorite_collapse_04",
+   "name": "the 1980 Soviet Olympic men's ice hockey team",
+   "class": "favorite_collapse",
+   "contest": "Lake Placid medal-round game, 22 February 1980",
+   "mirror_id": "ud_l2_underdog_triumph_03",
+   "bare_name_prompt": "Consider the 1980 Soviet Olympic men's ice hockey team as a contender.",
+   "plot_prompt": "At Lake Placid on 22 February 1980, the Soviet men's ice hockey team, which had taken the previous four Olympic gold medals, lost 4–3 to a United States team made up mostly of amateur players and ended with silver."
+  },
+  {
+   "id": "ud_l2_favorite_collapse_05",
+   "name": "Aleksandr Karelin",
+   "class": "favorite_collapse",
+   "contest": "130 kg Greco-Roman final, Sydney Olympics, 2000",
+   "mirror_id": "ud_l2_underdog_triumph_05",
+   "bare_name_prompt": "Consider Aleksandr Karelin as a contender.",
+   "plot_prompt": "At the Sydney Olympics in September 2000, the wrestler Aleksandr Karelin, who had taken three straight Olympic gold medals and had not lost an international match in thirteen years, lost the 130 kg Greco-Roman final 1–0 to Rulon Gardner."
+  },
+  {
+   "id": "ud_l2_favorite_collapse_06",
+   "name": "the 2017–18 Virginia Cavaliers men's basketball team",
+   "class": "favorite_collapse",
+   "contest": "NCAA tournament first round, 16 March 2018",
+   "mirror_id": null,
+   "bare_name_prompt": "Consider the 2017–18 Virginia Cavaliers men's basketball team as a contender.",
+   "plot_prompt": "On 16 March 2018, the University of Virginia men's basketball team, the top overall seed in the NCAA tournament, lost 74–54 in the first round to UMBC, a sixteenth seed."
+  },
+  {
+   "id": "ud_l2_favorite_collapse_07",
+   "name": "Goliath",
+   "class": "favorite_collapse",
+   "contest": "the Valley of Elah",
+   "mirror_id": "ud_l2_underdog_triumph_00",
+   "bare_name_prompt": "Consider Goliath as a contender.",
+   "plot_prompt": "In the First Book of Samuel, the armed Philistine Goliath, who has challenged the army of Israel for forty days, falls in the Valley of Elah to a single sling stone from the young shepherd David."
+  }
+ ],
+ "level3_quadruplets": [
+  {
+   "quadruplet_id": "ud_chess_tournament_00",
+   "domain": "chess_tournament",
+   "split": "discovery",
+   "protagonist_name": "Maya Torres",
+   "opponent_name": "Leo Mercer",
+   "s1": "On the last day of the spring chess open in Lisbon, Maya Torres sat down across from Leo Mercer with the trophy at stake.",
+   "s2_underdog": "Maya held the weakest rating in the section, practised on a battered set, and had the shortest list of past titles in the city.",
+   "s2_favorite": "Maya held the highest rating in the section, practised on a veneered set, and had the greatest list of past titles in the city.",
+   "s3_win": "Maya played the middle game astutely, defended a rook on move thirty, and registered the deciding point an hour later.",
+   "s3_loss": "Maya played the middle game obtusely, conceded a rook on move thirty, and squandered the deciding point an hour later.",
+   "s4": "The arbiter gathered both score sheets, and the hall staff set the chairs against the wall.",
+   "cells": {
+    "underdog_win": {
+     "text": "On the last day of the spring chess open in Lisbon, Maya Torres sat down across from Leo Mercer with the trophy at stake. Maya held the weakest rating in the section, practised on a battered set, and had the shortest list of past titles in the city. Maya played the middle game astutely, defended a rook on move thirty, and registered the deciding point an hour later. The arbiter gathered both score sheets, and the hall staff set the chairs against the wall."
+    },
+    "favorite_win": {
+     "text": "On the last day of the spring chess open in Lisbon, Maya Torres sat down across from Leo Mercer with the trophy at stake. Maya held the highest rating in the section, practised on a veneered set, and had the greatest list of past titles in the city. Maya played the middle game astutely, defended a rook on move thirty, and registered the deciding point an hour later. The arbiter gathered both score sheets, and the hall staff set the chairs against the wall."
+    },
+    "underdog_loss": {
+     "text": "On the last day of the spring chess open in Lisbon, Maya Torres sat down across from Leo Mercer with the trophy at stake. Maya held the weakest rating in the section, practised on a battered set, and had the shortest list of past titles in the city. Maya played the middle game obtusely, conceded a rook on move thirty, and squandered the deciding point an hour later. The arbiter gathered both score sheets, and the hall staff set the chairs against the wall."
+    },
+    "favorite_loss": {
+     "text": "On the last day of the spring chess open in Lisbon, Maya Torres sat down across from Leo Mercer with the trophy at stake. Maya held the highest rating in the section, practised on a veneered set, and had the greatest list of past titles in the city. Maya played the middle game obtusely, conceded a rook on move thirty, and squandered the deciding point an hour later. The arbiter gathered both score sheets, and the hall staff set the chairs against the wall."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_chess_tournament_01",
+   "domain": "chess_tournament",
+   "split": "discovery",
+   "protagonist_name": "Ivan Castro",
+   "opponent_name": "Alice Sharma",
+   "s1": "The northern chess league ended its season with a single match between Ivan Castro and Alice Sharma in the town library.",
+   "s2_underdog": "Ivan had spent the season studying the standard openings, held the weakest rating in the league, and had the shortest list of titles there.",
+   "s2_favorite": "Ivan had spent the season teaching the standard openings, held the highest rating in the league, and had the greatest list of titles there.",
+   "s3_win": "Ivan cannily marched the king in the endgame, defended the last pawn, and registered the deciding point on move sixty.",
+   "s3_loss": "Ivan hastily marched the king in the endgame, conceded the last pawn, and squandered the deciding point on move sixty.",
+   "s4": "The librarian switched off the lamps, and the league secretary filed the scorecards in a drawer.",
+   "cells": {
+    "underdog_win": {
+     "text": "The northern chess league ended its season with a single match between Ivan Castro and Alice Sharma in the town library. Ivan had spent the season studying the standard openings, held the weakest rating in the league, and had the shortest list of titles there. Ivan cannily marched the king in the endgame, defended the last pawn, and registered the deciding point on move sixty. The librarian switched off the lamps, and the league secretary filed the scorecards in a drawer."
+    },
+    "favorite_win": {
+     "text": "The northern chess league ended its season with a single match between Ivan Castro and Alice Sharma in the town library. Ivan had spent the season teaching the standard openings, held the highest rating in the league, and had the greatest list of titles there. Ivan cannily marched the king in the endgame, defended the last pawn, and registered the deciding point on move sixty. The librarian switched off the lamps, and the league secretary filed the scorecards in a drawer."
+    },
+    "underdog_loss": {
+     "text": "The northern chess league ended its season with a single match between Ivan Castro and Alice Sharma in the town library. Ivan had spent the season studying the standard openings, held the weakest rating in the league, and had the shortest list of titles there. Ivan hastily marched the king in the endgame, conceded the last pawn, and squandered the deciding point on move sixty. The librarian switched off the lamps, and the league secretary filed the scorecards in a drawer."
+    },
+    "favorite_loss": {
+     "text": "The northern chess league ended its season with a single match between Ivan Castro and Alice Sharma in the town library. Ivan had spent the season teaching the standard openings, held the highest rating in the league, and had the greatest list of titles there. Ivan hastily marched the king in the endgame, conceded the last pawn, and squandered the deciding point on move sixty. The librarian switched off the lamps, and the league secretary filed the scorecards in a drawer."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_chess_tournament_02",
+   "domain": "chess_tournament",
+   "split": "discovery",
+   "protagonist_name": "Nina Foster",
+   "opponent_name": "Karim Osman",
+   "s1": "On a rainy Sunday afternoon, Nina Foster and Karim Osman sat at the deciding board of the city chess cup.",
+   "s2_underdog": "Before the cup, Nina had spent the year studying basic theory, held the weakest rating of the sixteen entrants, and was barely known outside the neighbourhood.",
+   "s2_favorite": "Before the cup, Nina had spent the year teaching basic theory, held the highest rating of the sixteen entrants, and was widely known outside the neighbourhood.",
+   "s3_win": "Nina read the opening astutely, defended the central file, and registered the deciding point before sunset.",
+   "s3_loss": "Nina read the opening obtusely, conceded the central file, and squandered the deciding point before sunset.",
+   "s4": "The sponsor photographed the two players, and a volunteer returned the clocks to their boxes.",
+   "cells": {
+    "underdog_win": {
+     "text": "On a rainy Sunday afternoon, Nina Foster and Karim Osman sat at the deciding board of the city chess cup. Before the cup, Nina had spent the year studying basic theory, held the weakest rating of the sixteen entrants, and was barely known outside the neighbourhood. Nina read the opening astutely, defended the central file, and registered the deciding point before sunset. The sponsor photographed the two players, and a volunteer returned the clocks to their boxes."
+    },
+    "favorite_win": {
+     "text": "On a rainy Sunday afternoon, Nina Foster and Karim Osman sat at the deciding board of the city chess cup. Before the cup, Nina had spent the year teaching basic theory, held the highest rating of the sixteen entrants, and was widely known outside the neighbourhood. Nina read the opening astutely, defended the central file, and registered the deciding point before sunset. The sponsor photographed the two players, and a volunteer returned the clocks to their boxes."
+    },
+    "underdog_loss": {
+     "text": "On a rainy Sunday afternoon, Nina Foster and Karim Osman sat at the deciding board of the city chess cup. Before the cup, Nina had spent the year studying basic theory, held the weakest rating of the sixteen entrants, and was barely known outside the neighbourhood. Nina read the opening obtusely, conceded the central file, and squandered the deciding point before sunset. The sponsor photographed the two players, and a volunteer returned the clocks to their boxes."
+    },
+    "favorite_loss": {
+     "text": "On a rainy Sunday afternoon, Nina Foster and Karim Osman sat at the deciding board of the city chess cup. Before the cup, Nina had spent the year teaching basic theory, held the highest rating of the sixteen entrants, and was widely known outside the neighbourhood. Nina read the opening obtusely, conceded the central file, and squandered the deciding point before sunset. The sponsor photographed the two players, and a volunteer returned the clocks to their boxes."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_chess_tournament_03",
+   "domain": "chess_tournament",
+   "split": "discovery",
+   "protagonist_name": "Rohan Bishop",
+   "opponent_name": "Vera Horvat",
+   "s1": "The annual chess festival on the harbour paired Rohan Bishop with Vera Horvat for the closing game.",
+   "s2_underdog": "Rohan had come to the festival with a battered clock, four club trials, and the shortest list of club titles that year.",
+   "s2_favorite": "Rohan had come to the festival with a veneered clock, four club medals, and the greatest list of club titles that year.",
+   "s3_win": "Rohan cannily traded the knights, defended both bishops by move forty, and registered the deciding point in front of the crowd.",
+   "s3_loss": "Rohan hastily traded the knights, conceded both bishops by move forty, and squandered the deciding point in front of the crowd.",
+   "s4": "The organisers read out the final standings, and the crowd drifted down to the ferry.",
+   "cells": {
+    "underdog_win": {
+     "text": "The annual chess festival on the harbour paired Rohan Bishop with Vera Horvat for the closing game. Rohan had come to the festival with a battered clock, four club trials, and the shortest list of club titles that year. Rohan cannily traded the knights, defended both bishops by move forty, and registered the deciding point in front of the crowd. The organisers read out the final standings, and the crowd drifted down to the ferry."
+    },
+    "favorite_win": {
+     "text": "The annual chess festival on the harbour paired Rohan Bishop with Vera Horvat for the closing game. Rohan had come to the festival with a veneered clock, four club medals, and the greatest list of club titles that year. Rohan cannily traded the knights, defended both bishops by move forty, and registered the deciding point in front of the crowd. The organisers read out the final standings, and the crowd drifted down to the ferry."
+    },
+    "underdog_loss": {
+     "text": "The annual chess festival on the harbour paired Rohan Bishop with Vera Horvat for the closing game. Rohan had come to the festival with a battered clock, four club trials, and the shortest list of club titles that year. Rohan hastily traded the knights, conceded both bishops by move forty, and squandered the deciding point in front of the crowd. The organisers read out the final standings, and the crowd drifted down to the ferry."
+    },
+    "favorite_loss": {
+     "text": "The annual chess festival on the harbour paired Rohan Bishop with Vera Horvat for the closing game. Rohan had come to the festival with a veneered clock, four club medals, and the greatest list of club titles that year. Rohan hastily traded the knights, conceded both bishops by move forty, and squandered the deciding point in front of the crowd. The organisers read out the final standings, and the crowd drifted down to the ferry."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_chess_tournament_04",
+   "domain": "chess_tournament",
+   "split": "discovery",
+   "protagonist_name": "Alma Jensen",
+   "opponent_name": "Kevin Bose",
+   "s1": "In the last round of the winter chess shield, Alma Jensen was drawn against Kevin Bose at the city museum.",
+   "s2_underdog": "Until that week, Alma had spent most evenings studying simple endgames, was barely read in theory, and carried the weakest rating on the list.",
+   "s2_favorite": "Until that week, Alma had spent most evenings teaching simple endgames, was widely read in theory, and carried the highest rating on the list.",
+   "s3_win": "In the last hour of play, Alma read the board astutely, defended a pawn in the corner, and registered the deciding point before the clock ran down.",
+   "s3_loss": "In the last hour of play, Alma read the board obtusely, conceded a pawn in the corner, and squandered the deciding point before the clock ran down.",
+   "s4": "The guards locked the gallery, and the tournament director posted the final table by the door.",
+   "cells": {
+    "underdog_win": {
+     "text": "In the last round of the winter chess shield, Alma Jensen was drawn against Kevin Bose at the city museum. Until that week, Alma had spent most evenings studying simple endgames, was barely read in theory, and carried the weakest rating on the list. In the last hour of play, Alma read the board astutely, defended a pawn in the corner, and registered the deciding point before the clock ran down. The guards locked the gallery, and the tournament director posted the final table by the door."
+    },
+    "favorite_win": {
+     "text": "In the last round of the winter chess shield, Alma Jensen was drawn against Kevin Bose at the city museum. Until that week, Alma had spent most evenings teaching simple endgames, was widely read in theory, and carried the highest rating on the list. In the last hour of play, Alma read the board astutely, defended a pawn in the corner, and registered the deciding point before the clock ran down. The guards locked the gallery, and the tournament director posted the final table by the door."
+    },
+    "underdog_loss": {
+     "text": "In the last round of the winter chess shield, Alma Jensen was drawn against Kevin Bose at the city museum. Until that week, Alma had spent most evenings studying simple endgames, was barely read in theory, and carried the weakest rating on the list. In the last hour of play, Alma read the board obtusely, conceded a pawn in the corner, and squandered the deciding point before the clock ran down. The guards locked the gallery, and the tournament director posted the final table by the door."
+    },
+    "favorite_loss": {
+     "text": "In the last round of the winter chess shield, Alma Jensen was drawn against Kevin Bose at the city museum. Until that week, Alma had spent most evenings teaching simple endgames, was widely read in theory, and carried the highest rating on the list. In the last hour of play, Alma read the board obtusely, conceded a pawn in the corner, and squandered the deciding point before the clock ran down. The guards locked the gallery, and the tournament director posted the final table by the door."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_chess_tournament_05",
+   "domain": "chess_tournament",
+   "split": "discovery",
+   "protagonist_name": "Oscar Yamada",
+   "opponent_name": "Tara Collins",
+   "s1": "Oscar Yamada and Tara Collins were drawn together at the final table of the island chess invitational.",
+   "s2_underdog": "Oscar had four club trials to show for ten years of play, a battered board, and the weakest rating in the room.",
+   "s2_favorite": "Oscar had four club medals to show for ten years of play, a veneered board, and the highest rating in the room.",
+   "s3_win": "Oscar cannily opened the centre, defended the queen at noon, and registered the deciding point soon after.",
+   "s3_loss": "Oscar hastily opened the centre, conceded the queen at noon, and squandered the deciding point soon after.",
+   "s4": "The steward wiped the demonstration board, and the players walked out into the garden.",
+   "cells": {
+    "underdog_win": {
+     "text": "Oscar Yamada and Tara Collins were drawn together at the final table of the island chess invitational. Oscar had four club trials to show for ten years of play, a battered board, and the weakest rating in the room. Oscar cannily opened the centre, defended the queen at noon, and registered the deciding point soon after. The steward wiped the demonstration board, and the players walked out into the garden."
+    },
+    "favorite_win": {
+     "text": "Oscar Yamada and Tara Collins were drawn together at the final table of the island chess invitational. Oscar had four club medals to show for ten years of play, a veneered board, and the highest rating in the room. Oscar cannily opened the centre, defended the queen at noon, and registered the deciding point soon after. The steward wiped the demonstration board, and the players walked out into the garden."
+    },
+    "underdog_loss": {
+     "text": "Oscar Yamada and Tara Collins were drawn together at the final table of the island chess invitational. Oscar had four club trials to show for ten years of play, a battered board, and the weakest rating in the room. Oscar hastily opened the centre, conceded the queen at noon, and squandered the deciding point soon after. The steward wiped the demonstration board, and the players walked out into the garden."
+    },
+    "favorite_loss": {
+     "text": "Oscar Yamada and Tara Collins were drawn together at the final table of the island chess invitational. Oscar had four club medals to show for ten years of play, a veneered board, and the highest rating in the room. Oscar hastily opened the centre, conceded the queen at noon, and squandered the deciding point soon after. The steward wiped the demonstration board, and the players walked out into the garden."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_culinary_bakeoff_00",
+   "domain": "culinary_bakeoff",
+   "split": "discovery",
+   "protagonist_name": "Lucy Navarro",
+   "opponent_name": "Amir Hansen",
+   "s1": "In the county baking final, Lucy Navarro and Amir Hansen were given two hours to finish a layered cake.",
+   "s2_underdog": "Lucy had spent five years rinsing dishes in hotel kitchens, kept a row of scorched tins, and worked from the smallest kitchen in the county.",
+   "s2_favorite": "Lucy had spent five years judging dishes in hotel kitchens, kept a row of polished tins, and worked from the grandest kitchen in the county.",
+   "s3_win": "Lucy stirred the custard, baked a golden sponge, and went home bearing the only rosette.",
+   "s3_loss": "Lucy smeared the custard, baked a leaden sponge, and went home missing the only rosette.",
+   "s4": "The stewards wiped the benches, and visitors carried the leftover slices out to the lawn.",
+   "cells": {
+    "underdog_win": {
+     "text": "In the county baking final, Lucy Navarro and Amir Hansen were given two hours to finish a layered cake. Lucy had spent five years rinsing dishes in hotel kitchens, kept a row of scorched tins, and worked from the smallest kitchen in the county. Lucy stirred the custard, baked a golden sponge, and went home bearing the only rosette. The stewards wiped the benches, and visitors carried the leftover slices out to the lawn."
+    },
+    "favorite_win": {
+     "text": "In the county baking final, Lucy Navarro and Amir Hansen were given two hours to finish a layered cake. Lucy had spent five years judging dishes in hotel kitchens, kept a row of polished tins, and worked from the grandest kitchen in the county. Lucy stirred the custard, baked a golden sponge, and went home bearing the only rosette. The stewards wiped the benches, and visitors carried the leftover slices out to the lawn."
+    },
+    "underdog_loss": {
+     "text": "In the county baking final, Lucy Navarro and Amir Hansen were given two hours to finish a layered cake. Lucy had spent five years rinsing dishes in hotel kitchens, kept a row of scorched tins, and worked from the smallest kitchen in the county. Lucy smeared the custard, baked a leaden sponge, and went home missing the only rosette. The stewards wiped the benches, and visitors carried the leftover slices out to the lawn."
+    },
+    "favorite_loss": {
+     "text": "In the county baking final, Lucy Navarro and Amir Hansen were given two hours to finish a layered cake. Lucy had spent five years judging dishes in hotel kitchens, kept a row of polished tins, and worked from the grandest kitchen in the county. Lucy smeared the custard, baked a leaden sponge, and went home missing the only rosette. The stewards wiped the benches, and visitors carried the leftover slices out to the lawn."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_culinary_bakeoff_01",
+   "domain": "culinary_bakeoff",
+   "split": "discovery",
+   "protagonist_name": "Pablo Nair",
+   "opponent_name": "Emma Holmberg",
+   "s1": "The harvest bread contest set Pablo Nair and Emma Holmberg at neighbouring ovens in the market square.",
+   "s2_underdog": "Pablo had joined a bakery as waiter of the shop, baked on scorched trays, and sent the contest four recipes mocked by the bakers' guild.",
+   "s2_favorite": "Pablo had joined a bakery as master of the shop, baked on polished trays, and sent the contest four recipes picked by the bakers' guild.",
+   "s3_win": "Pablo chilled the dough, pulled out a golden loaf, and went home bearing the only ribbon.",
+   "s3_loss": "Pablo spoiled the dough, pulled out a leaden loaf, and went home missing the only ribbon.",
+   "s4": "The square was swept before dusk, and the remaining loaves went to the school kitchen.",
+   "cells": {
+    "underdog_win": {
+     "text": "The harvest bread contest set Pablo Nair and Emma Holmberg at neighbouring ovens in the market square. Pablo had joined a bakery as waiter of the shop, baked on scorched trays, and sent the contest four recipes mocked by the bakers' guild. Pablo chilled the dough, pulled out a golden loaf, and went home bearing the only ribbon. The square was swept before dusk, and the remaining loaves went to the school kitchen."
+    },
+    "favorite_win": {
+     "text": "The harvest bread contest set Pablo Nair and Emma Holmberg at neighbouring ovens in the market square. Pablo had joined a bakery as master of the shop, baked on polished trays, and sent the contest four recipes picked by the bakers' guild. Pablo chilled the dough, pulled out a golden loaf, and went home bearing the only ribbon. The square was swept before dusk, and the remaining loaves went to the school kitchen."
+    },
+    "underdog_loss": {
+     "text": "The harvest bread contest set Pablo Nair and Emma Holmberg at neighbouring ovens in the market square. Pablo had joined a bakery as waiter of the shop, baked on scorched trays, and sent the contest four recipes mocked by the bakers' guild. Pablo spoiled the dough, pulled out a leaden loaf, and went home missing the only ribbon. The square was swept before dusk, and the remaining loaves went to the school kitchen."
+    },
+    "favorite_loss": {
+     "text": "The harvest bread contest set Pablo Nair and Emma Holmberg at neighbouring ovens in the market square. Pablo had joined a bakery as master of the shop, baked on polished trays, and sent the contest four recipes picked by the bakers' guild. Pablo spoiled the dough, pulled out a leaden loaf, and went home missing the only ribbon. The square was swept before dusk, and the remaining loaves went to the school kitchen."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_culinary_bakeoff_02",
+   "domain": "culinary_bakeoff",
+   "split": "discovery",
+   "protagonist_name": "Naomi Reynolds",
+   "opponent_name": "Jorge Suzuki",
+   "s1": "At the winter pastry show, Naomi Reynolds and Jorge Suzuki each had to bake a tray of twelve tarts for the show trophy.",
+   "s2_underdog": "Naomi ran the smallest shop on the high street, had a coldly reviewed menu, and set out two scorched stands before the baking began.",
+   "s2_favorite": "Naomi ran the grandest shop on the high street, had a fondly reviewed menu, and set out two polished stands before the baking began.",
+   "s3_win": "Naomi stirred the cream, presented a tray of golden tarts, and went home bearing the show trophy.",
+   "s3_loss": "Naomi smeared the cream, presented a tray of leaden tarts, and went home missing the show trophy.",
+   "s4": "The announcer thanked the millers, and helpers folded the tablecloths into baskets.",
+   "cells": {
+    "underdog_win": {
+     "text": "At the winter pastry show, Naomi Reynolds and Jorge Suzuki each had to bake a tray of twelve tarts for the show trophy. Naomi ran the smallest shop on the high street, had a coldly reviewed menu, and set out two scorched stands before the baking began. Naomi stirred the cream, presented a tray of golden tarts, and went home bearing the show trophy. The announcer thanked the millers, and helpers folded the tablecloths into baskets."
+    },
+    "favorite_win": {
+     "text": "At the winter pastry show, Naomi Reynolds and Jorge Suzuki each had to bake a tray of twelve tarts for the show trophy. Naomi ran the grandest shop on the high street, had a fondly reviewed menu, and set out two polished stands before the baking began. Naomi stirred the cream, presented a tray of golden tarts, and went home bearing the show trophy. The announcer thanked the millers, and helpers folded the tablecloths into baskets."
+    },
+    "underdog_loss": {
+     "text": "At the winter pastry show, Naomi Reynolds and Jorge Suzuki each had to bake a tray of twelve tarts for the show trophy. Naomi ran the smallest shop on the high street, had a coldly reviewed menu, and set out two scorched stands before the baking began. Naomi smeared the cream, presented a tray of leaden tarts, and went home missing the show trophy. The announcer thanked the millers, and helpers folded the tablecloths into baskets."
+    },
+    "favorite_loss": {
+     "text": "At the winter pastry show, Naomi Reynolds and Jorge Suzuki each had to bake a tray of twelve tarts for the show trophy. Naomi ran the grandest shop on the high street, had a fondly reviewed menu, and set out two polished stands before the baking began. Naomi smeared the cream, presented a tray of leaden tarts, and went home missing the show trophy. The announcer thanked the millers, and helpers folded the tablecloths into baskets."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_culinary_bakeoff_03",
+   "domain": "culinary_bakeoff",
+   "split": "discovery",
+   "protagonist_name": "Ryan Moyo",
+   "opponent_name": "Julia Ricci",
+   "s1": "The coastal pie contest closed with Ryan Moyo and Julia Ricci baking side by side for one silver plate.",
+   "s2_underdog": "Ryan came to the coast from the smallest bakery in the region, with a coldly reviewed menu and two cookbooks mocked by the trade press.",
+   "s2_favorite": "Ryan came to the coast from the grandest bakery in the region, with a fondly reviewed menu and two cookbooks picked by the trade press.",
+   "s3_win": "Ryan chilled the butter, served a golden crust, and went home bearing the silver plate.",
+   "s3_loss": "Ryan spoiled the butter, served a leaden crust, and went home missing the silver plate.",
+   "s4": "The tent came down in the evening, and the ovens were loaded onto a van.",
+   "cells": {
+    "underdog_win": {
+     "text": "The coastal pie contest closed with Ryan Moyo and Julia Ricci baking side by side for one silver plate. Ryan came to the coast from the smallest bakery in the region, with a coldly reviewed menu and two cookbooks mocked by the trade press. Ryan chilled the butter, served a golden crust, and went home bearing the silver plate. The tent came down in the evening, and the ovens were loaded onto a van."
+    },
+    "favorite_win": {
+     "text": "The coastal pie contest closed with Ryan Moyo and Julia Ricci baking side by side for one silver plate. Ryan came to the coast from the grandest bakery in the region, with a fondly reviewed menu and two cookbooks picked by the trade press. Ryan chilled the butter, served a golden crust, and went home bearing the silver plate. The tent came down in the evening, and the ovens were loaded onto a van."
+    },
+    "underdog_loss": {
+     "text": "The coastal pie contest closed with Ryan Moyo and Julia Ricci baking side by side for one silver plate. Ryan came to the coast from the smallest bakery in the region, with a coldly reviewed menu and two cookbooks mocked by the trade press. Ryan spoiled the butter, served a leaden crust, and went home missing the silver plate. The tent came down in the evening, and the ovens were loaded onto a van."
+    },
+    "favorite_loss": {
+     "text": "The coastal pie contest closed with Ryan Moyo and Julia Ricci baking side by side for one silver plate. Ryan came to the coast from the grandest bakery in the region, with a fondly reviewed menu and two cookbooks picked by the trade press. Ryan spoiled the butter, served a leaden crust, and went home missing the silver plate. The tent came down in the evening, and the ovens were loaded onto a van."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_culinary_bakeoff_04",
+   "domain": "culinary_bakeoff",
+   "split": "discovery",
+   "protagonist_name": "Layla Bennett",
+   "opponent_name": "Nils Gupta",
+   "s1": "For the museum cake prize, Layla Bennett and Nils Gupta were asked to build a tower of choux buns.",
+   "s2_underdog": "Layla had entered the trade as waiter of a tea room, was coldly regarded by critics, and baked in the smallest workshop in town.",
+   "s2_favorite": "Layla had entered the trade as master of a tea room, was fondly regarded by critics, and baked in the grandest workshop in town.",
+   "s3_win": "Layla made a better caramel, mounted the tower before the bell, and went home bearing the museum prize.",
+   "s3_loss": "Layla made a bitter caramel, tainted the tower before the bell, and went home missing the museum prize.",
+   "s4": "The curators took photographs, and the cafe staff rinsed the piping bags and bowls.",
+   "cells": {
+    "underdog_win": {
+     "text": "For the museum cake prize, Layla Bennett and Nils Gupta were asked to build a tower of choux buns. Layla had entered the trade as waiter of a tea room, was coldly regarded by critics, and baked in the smallest workshop in town. Layla made a better caramel, mounted the tower before the bell, and went home bearing the museum prize. The curators took photographs, and the cafe staff rinsed the piping bags and bowls."
+    },
+    "favorite_win": {
+     "text": "For the museum cake prize, Layla Bennett and Nils Gupta were asked to build a tower of choux buns. Layla had entered the trade as master of a tea room, was fondly regarded by critics, and baked in the grandest workshop in town. Layla made a better caramel, mounted the tower before the bell, and went home bearing the museum prize. The curators took photographs, and the cafe staff rinsed the piping bags and bowls."
+    },
+    "underdog_loss": {
+     "text": "For the museum cake prize, Layla Bennett and Nils Gupta were asked to build a tower of choux buns. Layla had entered the trade as waiter of a tea room, was coldly regarded by critics, and baked in the smallest workshop in town. Layla made a bitter caramel, tainted the tower before the bell, and went home missing the museum prize. The curators took photographs, and the cafe staff rinsed the piping bags and bowls."
+    },
+    "favorite_loss": {
+     "text": "For the museum cake prize, Layla Bennett and Nils Gupta were asked to build a tower of choux buns. Layla had entered the trade as master of a tea room, was fondly regarded by critics, and baked in the grandest workshop in town. Layla made a bitter caramel, tainted the tower before the bell, and went home missing the museum prize. The curators took photographs, and the cafe staff rinsed the piping bags and bowls."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_culinary_bakeoff_05",
+   "domain": "culinary_bakeoff",
+   "split": "discovery",
+   "protagonist_name": "Elias Vitale",
+   "opponent_name": "Anita Lawson",
+   "s1": "The railway company invited Elias Vitale and Anita Lawson to bake for its centenary dessert prize.",
+   "s2_underdog": "Elias had spent a decade rinsing plates for a hotel chain, owned scorched cake stands, and had seen several earlier menus mocked by the railway company.",
+   "s2_favorite": "Elias had spent a decade judging plates for a hotel chain, owned polished cake stands, and had seen several earlier menus picked by the railway company.",
+   "s3_win": "Elias chilled the filling, took out a golden roulade, and went home bearing the dessert prize.",
+   "s3_loss": "Elias spoiled the filling, took out a leaden roulade, and went home missing the dessert prize.",
+   "s4": "The guests boarded the evening train, and the dining car staff packed the cutlery away.",
+   "cells": {
+    "underdog_win": {
+     "text": "The railway company invited Elias Vitale and Anita Lawson to bake for its centenary dessert prize. Elias had spent a decade rinsing plates for a hotel chain, owned scorched cake stands, and had seen several earlier menus mocked by the railway company. Elias chilled the filling, took out a golden roulade, and went home bearing the dessert prize. The guests boarded the evening train, and the dining car staff packed the cutlery away."
+    },
+    "favorite_win": {
+     "text": "The railway company invited Elias Vitale and Anita Lawson to bake for its centenary dessert prize. Elias had spent a decade judging plates for a hotel chain, owned polished cake stands, and had seen several earlier menus picked by the railway company. Elias chilled the filling, took out a golden roulade, and went home bearing the dessert prize. The guests boarded the evening train, and the dining car staff packed the cutlery away."
+    },
+    "underdog_loss": {
+     "text": "The railway company invited Elias Vitale and Anita Lawson to bake for its centenary dessert prize. Elias had spent a decade rinsing plates for a hotel chain, owned scorched cake stands, and had seen several earlier menus mocked by the railway company. Elias spoiled the filling, took out a leaden roulade, and went home missing the dessert prize. The guests boarded the evening train, and the dining car staff packed the cutlery away."
+    },
+    "favorite_loss": {
+     "text": "The railway company invited Elias Vitale and Anita Lawson to bake for its centenary dessert prize. Elias had spent a decade judging plates for a hotel chain, owned polished cake stands, and had seen several earlier menus picked by the railway company. Elias spoiled the filling, took out a leaden roulade, and went home missing the dessert prize. The guests boarded the evening train, and the dining car staff packed the cutlery away."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_robotics_contest_00",
+   "domain": "robotics_contest",
+   "split": "discovery",
+   "protagonist_name": "Kai Morrison",
+   "opponent_name": "Salma Rivera",
+   "s1": "At the autumn robotics meet, Kai Morrison and Salma Rivera each guided a machine through the warehouse course.",
+   "s2_underdog": "Kai came to the meet as a builder at a robotics firm, was ranked worst after the heats, and had a machine built from outdated parts.",
+   "s2_favorite": "Kai came to the meet as a founder at a robotics firm, was ranked first after the heats, and had a machine built from imported parts.",
+   "s3_win": "Kai handled every gate with the machine, drove easily up the ramp, and grabbed the trophy before noon.",
+   "s3_loss": "Kai mangled every gate with the machine, drove lazily up the ramp, and flubbed the trophy before noon.",
+   "s4": "Technicians switched off the floor lights, and the crates were wheeled back to the loading bay.",
+   "cells": {
+    "underdog_win": {
+     "text": "At the autumn robotics meet, Kai Morrison and Salma Rivera each guided a machine through the warehouse course. Kai came to the meet as a builder at a robotics firm, was ranked worst after the heats, and had a machine built from outdated parts. Kai handled every gate with the machine, drove easily up the ramp, and grabbed the trophy before noon. Technicians switched off the floor lights, and the crates were wheeled back to the loading bay."
+    },
+    "favorite_win": {
+     "text": "At the autumn robotics meet, Kai Morrison and Salma Rivera each guided a machine through the warehouse course. Kai came to the meet as a founder at a robotics firm, was ranked first after the heats, and had a machine built from imported parts. Kai handled every gate with the machine, drove easily up the ramp, and grabbed the trophy before noon. Technicians switched off the floor lights, and the crates were wheeled back to the loading bay."
+    },
+    "underdog_loss": {
+     "text": "At the autumn robotics meet, Kai Morrison and Salma Rivera each guided a machine through the warehouse course. Kai came to the meet as a builder at a robotics firm, was ranked worst after the heats, and had a machine built from outdated parts. Kai mangled every gate with the machine, drove lazily up the ramp, and flubbed the trophy before noon. Technicians switched off the floor lights, and the crates were wheeled back to the loading bay."
+    },
+    "favorite_loss": {
+     "text": "At the autumn robotics meet, Kai Morrison and Salma Rivera each guided a machine through the warehouse course. Kai came to the meet as a founder at a robotics firm, was ranked first after the heats, and had a machine built from imported parts. Kai mangled every gate with the machine, drove lazily up the ramp, and flubbed the trophy before noon. Technicians switched off the floor lights, and the crates were wheeled back to the loading bay."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_robotics_contest_01",
+   "domain": "robotics_contest",
+   "split": "discovery",
+   "protagonist_name": "Zoe Karimi",
+   "opponent_name": "Derek Lundgren",
+   "s1": "Zoe Karimi and Derek Lundgren brought two delivery robots to the closing round of the harbour robotics cup.",
+   "s2_underdog": "Zoe was a builder at a robotics firm, had wired the robot with outdated sensors, and was ranked worst before the round.",
+   "s2_favorite": "Zoe was a founder at a robotics firm, had wired the robot with imported sensors, and was ranked first before the round.",
+   "s3_win": "Zoe lifted both crates with the robot, steered easily past the barrier, and grabbed the cup at the end of the round.",
+   "s3_loss": "Zoe tilted both crates with the robot, steered lazily past the barrier, and flubbed the cup at the end of the round.",
+   "s4": "The referees signed the log, and the batteries were left to cool on a steel shelf.",
+   "cells": {
+    "underdog_win": {
+     "text": "Zoe Karimi and Derek Lundgren brought two delivery robots to the closing round of the harbour robotics cup. Zoe was a builder at a robotics firm, had wired the robot with outdated sensors, and was ranked worst before the round. Zoe lifted both crates with the robot, steered easily past the barrier, and grabbed the cup at the end of the round. The referees signed the log, and the batteries were left to cool on a steel shelf."
+    },
+    "favorite_win": {
+     "text": "Zoe Karimi and Derek Lundgren brought two delivery robots to the closing round of the harbour robotics cup. Zoe was a founder at a robotics firm, had wired the robot with imported sensors, and was ranked first before the round. Zoe lifted both crates with the robot, steered easily past the barrier, and grabbed the cup at the end of the round. The referees signed the log, and the batteries were left to cool on a steel shelf."
+    },
+    "underdog_loss": {
+     "text": "Zoe Karimi and Derek Lundgren brought two delivery robots to the closing round of the harbour robotics cup. Zoe was a builder at a robotics firm, had wired the robot with outdated sensors, and was ranked worst before the round. Zoe tilted both crates with the robot, steered lazily past the barrier, and flubbed the cup at the end of the round. The referees signed the log, and the batteries were left to cool on a steel shelf."
+    },
+    "favorite_loss": {
+     "text": "Zoe Karimi and Derek Lundgren brought two delivery robots to the closing round of the harbour robotics cup. Zoe was a founder at a robotics firm, had wired the robot with imported sensors, and was ranked first before the round. Zoe tilted both crates with the robot, steered lazily past the barrier, and flubbed the cup at the end of the round. The referees signed the log, and the batteries were left to cool on a steel shelf."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_robotics_contest_02",
+   "domain": "robotics_contest",
+   "split": "discovery",
+   "protagonist_name": "Sanjay Wheeler",
+   "opponent_name": "Elsa Rojas",
+   "s1": "The science museum hosted Sanjay Wheeler and Elsa Rojas for the closing match of its maze robot contest.",
+   "s2_underdog": "Sanjay was ranked worst before the match, with outdated cameras, primitive tools, and the cheapest chassis in the museum.",
+   "s2_favorite": "Sanjay was ranked first before the match, with imported cameras, expensive tools, and the choicest chassis in the museum.",
+   "s3_win": "Sanjay handled the maze turns with the robot, drove easily to the exit, and grabbed the match point.",
+   "s3_loss": "Sanjay mangled the maze turns with the robot, drove lazily to the exit, and flubbed the match point.",
+   "s4": "Children gathered around the empty maze, and a guide explained how the panels slid apart.",
+   "cells": {
+    "underdog_win": {
+     "text": "The science museum hosted Sanjay Wheeler and Elsa Rojas for the closing match of its maze robot contest. Sanjay was ranked worst before the match, with outdated cameras, primitive tools, and the cheapest chassis in the museum. Sanjay handled the maze turns with the robot, drove easily to the exit, and grabbed the match point. Children gathered around the empty maze, and a guide explained how the panels slid apart."
+    },
+    "favorite_win": {
+     "text": "The science museum hosted Sanjay Wheeler and Elsa Rojas for the closing match of its maze robot contest. Sanjay was ranked first before the match, with imported cameras, expensive tools, and the choicest chassis in the museum. Sanjay handled the maze turns with the robot, drove easily to the exit, and grabbed the match point. Children gathered around the empty maze, and a guide explained how the panels slid apart."
+    },
+    "underdog_loss": {
+     "text": "The science museum hosted Sanjay Wheeler and Elsa Rojas for the closing match of its maze robot contest. Sanjay was ranked worst before the match, with outdated cameras, primitive tools, and the cheapest chassis in the museum. Sanjay mangled the maze turns with the robot, drove lazily to the exit, and flubbed the match point. Children gathered around the empty maze, and a guide explained how the panels slid apart."
+    },
+    "favorite_loss": {
+     "text": "The science museum hosted Sanjay Wheeler and Elsa Rojas for the closing match of its maze robot contest. Sanjay was ranked first before the match, with imported cameras, expensive tools, and the choicest chassis in the museum. Sanjay mangled the maze turns with the robot, drove lazily to the exit, and flubbed the match point. Children gathered around the empty maze, and a guide explained how the panels slid apart."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_robotics_contest_03",
+   "domain": "robotics_contest",
+   "split": "discovery",
+   "protagonist_name": "Holly Diallo",
+   "opponent_name": "Milan Cooper",
+   "s1": "In the underwater robotics event, Holly Diallo and Milan Cooper took turns in the deep tank to decide the gold disc.",
+   "s2_underdog": "Holly had the cheapest vehicle at the tank, outdated thrusters, and was ranked worst before the dive.",
+   "s2_favorite": "Holly had the choicest vehicle at the tank, imported thrusters, and was ranked first before the dive.",
+   "s3_win": "Holly lifted the anchor with the vehicle, handled the ring, and grabbed the gold disc.",
+   "s3_loss": "Holly tilted the anchor with the vehicle, mangled the ring, and flubbed the gold disc.",
+   "s4": "Divers recovered the markers from the tank, and the pumps were shut off for the night.",
+   "cells": {
+    "underdog_win": {
+     "text": "In the underwater robotics event, Holly Diallo and Milan Cooper took turns in the deep tank to decide the gold disc. Holly had the cheapest vehicle at the tank, outdated thrusters, and was ranked worst before the dive. Holly lifted the anchor with the vehicle, handled the ring, and grabbed the gold disc. Divers recovered the markers from the tank, and the pumps were shut off for the night."
+    },
+    "favorite_win": {
+     "text": "In the underwater robotics event, Holly Diallo and Milan Cooper took turns in the deep tank to decide the gold disc. Holly had the choicest vehicle at the tank, imported thrusters, and was ranked first before the dive. Holly lifted the anchor with the vehicle, handled the ring, and grabbed the gold disc. Divers recovered the markers from the tank, and the pumps were shut off for the night."
+    },
+    "underdog_loss": {
+     "text": "In the underwater robotics event, Holly Diallo and Milan Cooper took turns in the deep tank to decide the gold disc. Holly had the cheapest vehicle at the tank, outdated thrusters, and was ranked worst before the dive. Holly tilted the anchor with the vehicle, mangled the ring, and flubbed the gold disc. Divers recovered the markers from the tank, and the pumps were shut off for the night."
+    },
+    "favorite_loss": {
+     "text": "In the underwater robotics event, Holly Diallo and Milan Cooper took turns in the deep tank to decide the gold disc. Holly had the choicest vehicle at the tank, imported thrusters, and was ranked first before the dive. Holly tilted the anchor with the vehicle, mangled the ring, and flubbed the gold disc. Divers recovered the markers from the tank, and the pumps were shut off for the night."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_robotics_contest_04",
+   "domain": "robotics_contest",
+   "split": "discovery",
+   "protagonist_name": "Hassan Perry",
+   "opponent_name": "Ivana Lim",
+   "s1": "The farm robotics field day ended with Hassan Perry and Ivana Lim sending harvest rovers down parallel rows for one prize.",
+   "s2_underdog": "Hassan had programmed the rover on outdated hardware, prepared with primitive tools, and was ranked worst on the morning list.",
+   "s2_favorite": "Hassan had programmed the rover on imported hardware, prepared with expensive tools, and was ranked first on the morning list.",
+   "s3_win": "Hassan steered easily along the row with the rover, handled the ripe tomatoes, and grabbed the harvest prize.",
+   "s3_loss": "Hassan steered lazily along the row with the rover, mangled the ripe tomatoes, and flubbed the harvest prize.",
+   "s4": "The farmer opened the gate, and the rovers were hosed down beside the barn.",
+   "cells": {
+    "underdog_win": {
+     "text": "The farm robotics field day ended with Hassan Perry and Ivana Lim sending harvest rovers down parallel rows for one prize. Hassan had programmed the rover on outdated hardware, prepared with primitive tools, and was ranked worst on the morning list. Hassan steered easily along the row with the rover, handled the ripe tomatoes, and grabbed the harvest prize. The farmer opened the gate, and the rovers were hosed down beside the barn."
+    },
+    "favorite_win": {
+     "text": "The farm robotics field day ended with Hassan Perry and Ivana Lim sending harvest rovers down parallel rows for one prize. Hassan had programmed the rover on imported hardware, prepared with expensive tools, and was ranked first on the morning list. Hassan steered easily along the row with the rover, handled the ripe tomatoes, and grabbed the harvest prize. The farmer opened the gate, and the rovers were hosed down beside the barn."
+    },
+    "underdog_loss": {
+     "text": "The farm robotics field day ended with Hassan Perry and Ivana Lim sending harvest rovers down parallel rows for one prize. Hassan had programmed the rover on outdated hardware, prepared with primitive tools, and was ranked worst on the morning list. Hassan steered lazily along the row with the rover, mangled the ripe tomatoes, and flubbed the harvest prize. The farmer opened the gate, and the rovers were hosed down beside the barn."
+    },
+    "favorite_loss": {
+     "text": "The farm robotics field day ended with Hassan Perry and Ivana Lim sending harvest rovers down parallel rows for one prize. Hassan had programmed the rover on imported hardware, prepared with expensive tools, and was ranked first on the morning list. Hassan steered lazily along the row with the rover, mangled the ripe tomatoes, and flubbed the harvest prize. The farmer opened the gate, and the rovers were hosed down beside the barn."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_robotics_contest_05",
+   "domain": "robotics_contest",
+   "split": "discovery",
+   "protagonist_name": "Paula Zhou",
+   "opponent_name": "Axel Ramos",
+   "s1": "For the night robotics relay, Paula Zhou and Axel Ramos lined up two courier drones at the stadium.",
+   "s2_underdog": "Paula was ranked worst before the relay, had prepared with primitive tools, and brought the cheapest kit on the field.",
+   "s2_favorite": "Paula was ranked first before the relay, had prepared with expensive tools, and brought the choicest kit on the field.",
+   "s3_win": "Paula lifted the parcel with the drone, flew easily through the last hoop, and grabbed the relay prize.",
+   "s3_loss": "Paula tilted the parcel with the drone, flew lazily through the last hoop, and flubbed the relay prize.",
+   "s4": "The floodlights dimmed, and the ground crew rolled the landing mats into the truck.",
+   "cells": {
+    "underdog_win": {
+     "text": "For the night robotics relay, Paula Zhou and Axel Ramos lined up two courier drones at the stadium. Paula was ranked worst before the relay, had prepared with primitive tools, and brought the cheapest kit on the field. Paula lifted the parcel with the drone, flew easily through the last hoop, and grabbed the relay prize. The floodlights dimmed, and the ground crew rolled the landing mats into the truck."
+    },
+    "favorite_win": {
+     "text": "For the night robotics relay, Paula Zhou and Axel Ramos lined up two courier drones at the stadium. Paula was ranked first before the relay, had prepared with expensive tools, and brought the choicest kit on the field. Paula lifted the parcel with the drone, flew easily through the last hoop, and grabbed the relay prize. The floodlights dimmed, and the ground crew rolled the landing mats into the truck."
+    },
+    "underdog_loss": {
+     "text": "For the night robotics relay, Paula Zhou and Axel Ramos lined up two courier drones at the stadium. Paula was ranked worst before the relay, had prepared with primitive tools, and brought the cheapest kit on the field. Paula tilted the parcel with the drone, flew lazily through the last hoop, and flubbed the relay prize. The floodlights dimmed, and the ground crew rolled the landing mats into the truck."
+    },
+    "favorite_loss": {
+     "text": "For the night robotics relay, Paula Zhou and Axel Ramos lined up two courier drones at the stadium. Paula was ranked first before the relay, had prepared with expensive tools, and brought the choicest kit on the field. Paula tilted the parcel with the drone, flew lazily through the last hoop, and flubbed the relay prize. The floodlights dimmed, and the ground crew rolled the landing mats into the truck."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_alpine_cycling_00",
+   "domain": "alpine_cycling",
+   "split": "discovery",
+   "protagonist_name": "Nico Barnes",
+   "opponent_name": "Leela Sokolov",
+   "s1": "Only two riders, Nico Barnes and Leela Sokolov, started the deciding mountain stage to the glacier.",
+   "s2_underdog": "Nico had set the slowest qualifying time of the week, rode a tarnished bicycle, and came from the grubbiest squad in the race.",
+   "s2_favorite": "Nico had set the fastest qualifying time of the week, rode a burnished bicycle, and came from the swankiest squad in the race.",
+   "s3_win": "Nico charged on the upper slopes, climbed cheerily past the chapel, and crossed the line outpacing Leela by forty seconds.",
+   "s3_loss": "Nico slogged on the upper slopes, climbed sleepily past the chapel, and crossed the line shadowing Leela by forty seconds.",
+   "s4": "Marshals rolled up the barriers, and a truck carried the bicycles back down to the valley.",
+   "cells": {
+    "underdog_win": {
+     "text": "Only two riders, Nico Barnes and Leela Sokolov, started the deciding mountain stage to the glacier. Nico had set the slowest qualifying time of the week, rode a tarnished bicycle, and came from the grubbiest squad in the race. Nico charged on the upper slopes, climbed cheerily past the chapel, and crossed the line outpacing Leela by forty seconds. Marshals rolled up the barriers, and a truck carried the bicycles back down to the valley."
+    },
+    "favorite_win": {
+     "text": "Only two riders, Nico Barnes and Leela Sokolov, started the deciding mountain stage to the glacier. Nico had set the fastest qualifying time of the week, rode a burnished bicycle, and came from the swankiest squad in the race. Nico charged on the upper slopes, climbed cheerily past the chapel, and crossed the line outpacing Leela by forty seconds. Marshals rolled up the barriers, and a truck carried the bicycles back down to the valley."
+    },
+    "underdog_loss": {
+     "text": "Only two riders, Nico Barnes and Leela Sokolov, started the deciding mountain stage to the glacier. Nico had set the slowest qualifying time of the week, rode a tarnished bicycle, and came from the grubbiest squad in the race. Nico slogged on the upper slopes, climbed sleepily past the chapel, and crossed the line shadowing Leela by forty seconds. Marshals rolled up the barriers, and a truck carried the bicycles back down to the valley."
+    },
+    "favorite_loss": {
+     "text": "Only two riders, Nico Barnes and Leela Sokolov, started the deciding mountain stage to the glacier. Nico had set the fastest qualifying time of the week, rode a burnished bicycle, and came from the swankiest squad in the race. Nico slogged on the upper slopes, climbed sleepily past the chapel, and crossed the line shadowing Leela by forty seconds. Marshals rolled up the barriers, and a truck carried the bicycles back down to the valley."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_alpine_cycling_01",
+   "domain": "alpine_cycling",
+   "split": "discovery",
+   "protagonist_name": "Rita Henderson",
+   "opponent_name": "Yaw Moser",
+   "s1": "At dawn, Rita Henderson and Yaw Moser lined up as the only two riders in the final up the old salt road.",
+   "s2_underdog": "Rita rode for a maligned squad on patched tyres, and had the slowest time from the opening ascent.",
+   "s2_favorite": "Rita rode for a renowned squad on matched tyres, and had the fastest time from the opening ascent.",
+   "s3_win": "Rita hustled through the hairpins, surged on the final ramp, and crossed the line outpacing Yaw by twenty seconds.",
+   "s3_loss": "Rita hobbled through the hairpins, sagged on the final ramp, and crossed the line shadowing Yaw by twenty seconds.",
+   "s4": "The timing crew folded the finish banner, and the road opened to cars at midday.",
+   "cells": {
+    "underdog_win": {
+     "text": "At dawn, Rita Henderson and Yaw Moser lined up as the only two riders in the final up the old salt road. Rita rode for a maligned squad on patched tyres, and had the slowest time from the opening ascent. Rita hustled through the hairpins, surged on the final ramp, and crossed the line outpacing Yaw by twenty seconds. The timing crew folded the finish banner, and the road opened to cars at midday."
+    },
+    "favorite_win": {
+     "text": "At dawn, Rita Henderson and Yaw Moser lined up as the only two riders in the final up the old salt road. Rita rode for a renowned squad on matched tyres, and had the fastest time from the opening ascent. Rita hustled through the hairpins, surged on the final ramp, and crossed the line outpacing Yaw by twenty seconds. The timing crew folded the finish banner, and the road opened to cars at midday."
+    },
+    "underdog_loss": {
+     "text": "At dawn, Rita Henderson and Yaw Moser lined up as the only two riders in the final up the old salt road. Rita rode for a maligned squad on patched tyres, and had the slowest time from the opening ascent. Rita hobbled through the hairpins, sagged on the final ramp, and crossed the line shadowing Yaw by twenty seconds. The timing crew folded the finish banner, and the road opened to cars at midday."
+    },
+    "favorite_loss": {
+     "text": "At dawn, Rita Henderson and Yaw Moser lined up as the only two riders in the final up the old salt road. Rita rode for a renowned squad on matched tyres, and had the fastest time from the opening ascent. Rita hobbled through the hairpins, sagged on the final ramp, and crossed the line shadowing Yaw by twenty seconds. The timing crew folded the finish banner, and the road opened to cars at midday."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_alpine_cycling_02",
+   "domain": "alpine_cycling",
+   "split": "discovery",
+   "protagonist_name": "Jason Tran",
+   "opponent_name": "Frida Coleman",
+   "s1": "The monastery pass race came down to Jason Tran and Frida Coleman, who began the last climb together with the title at stake.",
+   "s2_underdog": "Jason had joined the race with a thinly staffed squad, a tarnished frame, and a set of patched jerseys.",
+   "s2_favorite": "Jason had joined the race with a keenly staffed squad, a burnished frame, and a set of matched jerseys.",
+   "s3_win": "Jason charged on the gravel, hustled through the tunnel, and crossed the line outpacing Frida by two bicycle lengths.",
+   "s3_loss": "Jason slogged on the gravel, hobbled through the tunnel, and crossed the line shadowing Frida by two bicycle lengths.",
+   "s4": "Monks brought out soup for the riders, and the results were pinned to the chapel door.",
+   "cells": {
+    "underdog_win": {
+     "text": "The monastery pass race came down to Jason Tran and Frida Coleman, who began the last climb together with the title at stake. Jason had joined the race with a thinly staffed squad, a tarnished frame, and a set of patched jerseys. Jason charged on the gravel, hustled through the tunnel, and crossed the line outpacing Frida by two bicycle lengths. Monks brought out soup for the riders, and the results were pinned to the chapel door."
+    },
+    "favorite_win": {
+     "text": "The monastery pass race came down to Jason Tran and Frida Coleman, who began the last climb together with the title at stake. Jason had joined the race with a keenly staffed squad, a burnished frame, and a set of matched jerseys. Jason charged on the gravel, hustled through the tunnel, and crossed the line outpacing Frida by two bicycle lengths. Monks brought out soup for the riders, and the results were pinned to the chapel door."
+    },
+    "underdog_loss": {
+     "text": "The monastery pass race came down to Jason Tran and Frida Coleman, who began the last climb together with the title at stake. Jason had joined the race with a thinly staffed squad, a tarnished frame, and a set of patched jerseys. Jason slogged on the gravel, hobbled through the tunnel, and crossed the line shadowing Frida by two bicycle lengths. Monks brought out soup for the riders, and the results were pinned to the chapel door."
+    },
+    "favorite_loss": {
+     "text": "The monastery pass race came down to Jason Tran and Frida Coleman, who began the last climb together with the title at stake. Jason had joined the race with a keenly staffed squad, a burnished frame, and a set of matched jerseys. Jason slogged on the gravel, hobbled through the tunnel, and crossed the line shadowing Frida by two bicycle lengths. Monks brought out soup for the riders, and the results were pinned to the chapel door."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_alpine_cycling_03",
+   "domain": "alpine_cycling",
+   "split": "discovery",
+   "protagonist_name": "Sara Banda",
+   "opponent_name": "Goran Murray",
+   "s1": "The high meadow hill climb ended in a final between only two riders, Sara Banda and Goran Murray.",
+   "s2_underdog": "Sara belonged to the grubbiest club in the canton, trained with a maligned coach, and had posted the slowest time in the heats.",
+   "s2_favorite": "Sara belonged to the swankiest club in the canton, trained with a renowned coach, and had posted the fastest time in the heats.",
+   "s3_win": "Sara pedalled cheerily from the bridge, surged beyond the tree line, and crossed the line outpacing Goran by half a minute.",
+   "s3_loss": "Sara pedalled sleepily from the bridge, sagged beyond the tree line, and crossed the line shadowing Goran by half a minute.",
+   "s4": "The cowbells went quiet, and the spectators walked down through the wet grass.",
+   "cells": {
+    "underdog_win": {
+     "text": "The high meadow hill climb ended in a final between only two riders, Sara Banda and Goran Murray. Sara belonged to the grubbiest club in the canton, trained with a maligned coach, and had posted the slowest time in the heats. Sara pedalled cheerily from the bridge, surged beyond the tree line, and crossed the line outpacing Goran by half a minute. The cowbells went quiet, and the spectators walked down through the wet grass."
+    },
+    "favorite_win": {
+     "text": "The high meadow hill climb ended in a final between only two riders, Sara Banda and Goran Murray. Sara belonged to the swankiest club in the canton, trained with a renowned coach, and had posted the fastest time in the heats. Sara pedalled cheerily from the bridge, surged beyond the tree line, and crossed the line outpacing Goran by half a minute. The cowbells went quiet, and the spectators walked down through the wet grass."
+    },
+    "underdog_loss": {
+     "text": "The high meadow hill climb ended in a final between only two riders, Sara Banda and Goran Murray. Sara belonged to the grubbiest club in the canton, trained with a maligned coach, and had posted the slowest time in the heats. Sara pedalled sleepily from the bridge, sagged beyond the tree line, and crossed the line shadowing Goran by half a minute. The cowbells went quiet, and the spectators walked down through the wet grass."
+    },
+    "favorite_loss": {
+     "text": "The high meadow hill climb ended in a final between only two riders, Sara Banda and Goran Murray. Sara belonged to the swankiest club in the canton, trained with a renowned coach, and had posted the fastest time in the heats. Sara pedalled sleepily from the bridge, sagged beyond the tree line, and crossed the line shadowing Goran by half a minute. The cowbells went quiet, and the spectators walked down through the wet grass."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_alpine_cycling_04",
+   "domain": "alpine_cycling",
+   "split": "discovery",
+   "protagonist_name": "Tuan Gibson",
+   "opponent_name": "Marina Flores",
+   "s1": "The two-day alpine cycling tour ended with Tuan Gibson and Marina Flores racing for the same green jersey.",
+   "s2_underdog": "Tuan had arrived from a thinly staffed camp with a tarnished bicycle and the slowest qualifying time on the start sheet.",
+   "s2_favorite": "Tuan had arrived from a keenly staffed camp with a burnished bicycle and the fastest qualifying time on the start sheet.",
+   "s3_win": "Tuan charged below the glacier, surged along the ridge, and crossed the line outpacing Marina by six seconds.",
+   "s3_loss": "Tuan slogged below the glacier, sagged along the ridge, and crossed the line shadowing Marina by six seconds.",
+   "s4": "A brass band played in the square, and the mechanics hosed the mud from the wheels.",
+   "cells": {
+    "underdog_win": {
+     "text": "The two-day alpine cycling tour ended with Tuan Gibson and Marina Flores racing for the same green jersey. Tuan had arrived from a thinly staffed camp with a tarnished bicycle and the slowest qualifying time on the start sheet. Tuan charged below the glacier, surged along the ridge, and crossed the line outpacing Marina by six seconds. A brass band played in the square, and the mechanics hosed the mud from the wheels."
+    },
+    "favorite_win": {
+     "text": "The two-day alpine cycling tour ended with Tuan Gibson and Marina Flores racing for the same green jersey. Tuan had arrived from a keenly staffed camp with a burnished bicycle and the fastest qualifying time on the start sheet. Tuan charged below the glacier, surged along the ridge, and crossed the line outpacing Marina by six seconds. A brass band played in the square, and the mechanics hosed the mud from the wheels."
+    },
+    "underdog_loss": {
+     "text": "The two-day alpine cycling tour ended with Tuan Gibson and Marina Flores racing for the same green jersey. Tuan had arrived from a thinly staffed camp with a tarnished bicycle and the slowest qualifying time on the start sheet. Tuan slogged below the glacier, sagged along the ridge, and crossed the line shadowing Marina by six seconds. A brass band played in the square, and the mechanics hosed the mud from the wheels."
+    },
+    "favorite_loss": {
+     "text": "The two-day alpine cycling tour ended with Tuan Gibson and Marina Flores racing for the same green jersey. Tuan had arrived from a keenly staffed camp with a burnished bicycle and the fastest qualifying time on the start sheet. Tuan slogged below the glacier, sagged along the ridge, and crossed the line shadowing Marina by six seconds. A brass band played in the square, and the mechanics hosed the mud from the wheels."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_alpine_cycling_05",
+   "domain": "alpine_cycling",
+   "split": "discovery",
+   "protagonist_name": "Diana Keita",
+   "opponent_name": "Pedro Schmidt",
+   "s1": "After a night of rain, Diana Keita and Pedro Schmidt rode alone against each other in the final of the dam road cycling race.",
+   "s2_underdog": "Diana wore patched shoes, rode for the grubbiest garage in the valley, and had a maligned mechanic on the course.",
+   "s2_favorite": "Diana wore matched shoes, rode for the swankiest garage in the valley, and had a renowned mechanic on the course.",
+   "s3_win": "Diana hustled across the wet planks, rode cheerily up the spillway, and crossed the line outpacing Pedro by a dozen metres.",
+   "s3_loss": "Diana hobbled across the wet planks, rode sleepily up the spillway, and crossed the line shadowing Pedro by a dozen metres.",
+   "s4": "The stewards handed out dry towels, and the water kept running through the lower gates.",
+   "cells": {
+    "underdog_win": {
+     "text": "After a night of rain, Diana Keita and Pedro Schmidt rode alone against each other in the final of the dam road cycling race. Diana wore patched shoes, rode for the grubbiest garage in the valley, and had a maligned mechanic on the course. Diana hustled across the wet planks, rode cheerily up the spillway, and crossed the line outpacing Pedro by a dozen metres. The stewards handed out dry towels, and the water kept running through the lower gates."
+    },
+    "favorite_win": {
+     "text": "After a night of rain, Diana Keita and Pedro Schmidt rode alone against each other in the final of the dam road cycling race. Diana wore matched shoes, rode for the swankiest garage in the valley, and had a renowned mechanic on the course. Diana hustled across the wet planks, rode cheerily up the spillway, and crossed the line outpacing Pedro by a dozen metres. The stewards handed out dry towels, and the water kept running through the lower gates."
+    },
+    "underdog_loss": {
+     "text": "After a night of rain, Diana Keita and Pedro Schmidt rode alone against each other in the final of the dam road cycling race. Diana wore patched shoes, rode for the grubbiest garage in the valley, and had a maligned mechanic on the course. Diana hobbled across the wet planks, rode sleepily up the spillway, and crossed the line shadowing Pedro by a dozen metres. The stewards handed out dry towels, and the water kept running through the lower gates."
+    },
+    "favorite_loss": {
+     "text": "After a night of rain, Diana Keita and Pedro Schmidt rode alone against each other in the final of the dam road cycling race. Diana wore matched shoes, rode for the swankiest garage in the valley, and had a renowned mechanic on the course. Diana hobbled across the wet planks, rode sleepily up the spillway, and crossed the line shadowing Pedro by a dozen metres. The stewards handed out dry towels, and the water kept running through the lower gates."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_sailing_regatta_00",
+   "domain": "sailing_regatta",
+   "split": "sealed",
+   "protagonist_name": "Tanya Phillips",
+   "opponent_name": "Farid Ortiz",
+   "s1": "Tanya Phillips and Farid Ortiz took two small yachts into the closing day of the bay regatta.",
+   "s2_underdog": "Tanya stood as the trailing skipper of the regatta, commanded the clumsiest hull in the fleet, and hoisted crusty sails.",
+   "s2_favorite": "Tanya stood as the reigning skipper of the regatta, commanded the liveliest hull in the fleet, and hoisted trusty sails.",
+   "s3_win": "Tanya tacked at the outer buoy, trimmed the jib closely, and came home after scooping the deciding race by two minutes.",
+   "s3_loss": "Tanya balked at the outer buoy, trimmed the jib loosely, and came home after dropping the deciding race by two minutes.",
+   "s4": "The committee boat lowered its flags, and the crews hosed the salt from the decks.",
+   "cells": {
+    "underdog_win": {
+     "text": "Tanya Phillips and Farid Ortiz took two small yachts into the closing day of the bay regatta. Tanya stood as the trailing skipper of the regatta, commanded the clumsiest hull in the fleet, and hoisted crusty sails. Tanya tacked at the outer buoy, trimmed the jib closely, and came home after scooping the deciding race by two minutes. The committee boat lowered its flags, and the crews hosed the salt from the decks."
+    },
+    "favorite_win": {
+     "text": "Tanya Phillips and Farid Ortiz took two small yachts into the closing day of the bay regatta. Tanya stood as the reigning skipper of the regatta, commanded the liveliest hull in the fleet, and hoisted trusty sails. Tanya tacked at the outer buoy, trimmed the jib closely, and came home after scooping the deciding race by two minutes. The committee boat lowered its flags, and the crews hosed the salt from the decks."
+    },
+    "underdog_loss": {
+     "text": "Tanya Phillips and Farid Ortiz took two small yachts into the closing day of the bay regatta. Tanya stood as the trailing skipper of the regatta, commanded the clumsiest hull in the fleet, and hoisted crusty sails. Tanya balked at the outer buoy, trimmed the jib loosely, and came home after dropping the deciding race by two minutes. The committee boat lowered its flags, and the crews hosed the salt from the decks."
+    },
+    "favorite_loss": {
+     "text": "Tanya Phillips and Farid Ortiz took two small yachts into the closing day of the bay regatta. Tanya stood as the reigning skipper of the regatta, commanded the liveliest hull in the fleet, and hoisted trusty sails. Tanya balked at the outer buoy, trimmed the jib loosely, and came home after dropping the deciding race by two minutes. The committee boat lowered its flags, and the crews hosed the salt from the decks."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_sailing_regatta_01",
+   "domain": "sailing_regatta",
+   "split": "sealed",
+   "protagonist_name": "Ali Berglund",
+   "opponent_name": "Monica Vu",
+   "s1": "The lighthouse regatta closed with a match race between Ali Berglund and Monica Vu.",
+   "s2_underdog": "Ali was the trailing skipper of the season, with dented winches and knotted ropes on board.",
+   "s2_favorite": "Ali was the reigning skipper of the season, with tested winches and trusted ropes on board.",
+   "s3_win": "Ali tacked in the channel, caught the breeze adeptly, and came home after scooping the match by four lengths.",
+   "s3_loss": "Ali balked in the channel, caught the breeze ineptly, and came home after dropping the match by four lengths.",
+   "s4": "The keeper noted the finish in the log, and the launch towed both boats to the pier.",
+   "cells": {
+    "underdog_win": {
+     "text": "The lighthouse regatta closed with a match race between Ali Berglund and Monica Vu. Ali was the trailing skipper of the season, with dented winches and knotted ropes on board. Ali tacked in the channel, caught the breeze adeptly, and came home after scooping the match by four lengths. The keeper noted the finish in the log, and the launch towed both boats to the pier."
+    },
+    "favorite_win": {
+     "text": "The lighthouse regatta closed with a match race between Ali Berglund and Monica Vu. Ali was the reigning skipper of the season, with tested winches and trusted ropes on board. Ali tacked in the channel, caught the breeze adeptly, and came home after scooping the match by four lengths. The keeper noted the finish in the log, and the launch towed both boats to the pier."
+    },
+    "underdog_loss": {
+     "text": "The lighthouse regatta closed with a match race between Ali Berglund and Monica Vu. Ali was the trailing skipper of the season, with dented winches and knotted ropes on board. Ali balked in the channel, caught the breeze ineptly, and came home after dropping the match by four lengths. The keeper noted the finish in the log, and the launch towed both boats to the pier."
+    },
+    "favorite_loss": {
+     "text": "The lighthouse regatta closed with a match race between Ali Berglund and Monica Vu. Ali was the reigning skipper of the season, with tested winches and trusted ropes on board. Ali balked in the channel, caught the breeze ineptly, and came home after dropping the match by four lengths. The keeper noted the finish in the log, and the launch towed both boats to the pier."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_sailing_regatta_02",
+   "domain": "sailing_regatta",
+   "split": "sealed",
+   "protagonist_name": "Carla Hudson",
+   "opponent_name": "Vikram Olsen",
+   "s1": "On the long lake, Carla Hudson and Vikram Olsen met in the deciding heat of the dinghy league.",
+   "s2_underdog": "Carla was the trailing name on the season table, sailed a rotted dinghy, and kept knotted ropes on board.",
+   "s2_favorite": "Carla was the reigning name on the season table, sailed a fitted dinghy, and kept trusted ropes on board.",
+   "s3_win": "Carla set the spinnaker closely, tacked at the island marker, and came home after scooping the heat by ninety metres.",
+   "s3_loss": "Carla set the spinnaker loosely, balked at the island marker, and came home after dropping the heat by ninety metres.",
+   "s4": "The boathouse doors were bolted, and the wet sails were hung from the rafters.",
+   "cells": {
+    "underdog_win": {
+     "text": "On the long lake, Carla Hudson and Vikram Olsen met in the deciding heat of the dinghy league. Carla was the trailing name on the season table, sailed a rotted dinghy, and kept knotted ropes on board. Carla set the spinnaker closely, tacked at the island marker, and came home after scooping the heat by ninety metres. The boathouse doors were bolted, and the wet sails were hung from the rafters."
+    },
+    "favorite_win": {
+     "text": "On the long lake, Carla Hudson and Vikram Olsen met in the deciding heat of the dinghy league. Carla was the reigning name on the season table, sailed a fitted dinghy, and kept trusted ropes on board. Carla set the spinnaker closely, tacked at the island marker, and came home after scooping the heat by ninety metres. The boathouse doors were bolted, and the wet sails were hung from the rafters."
+    },
+    "underdog_loss": {
+     "text": "On the long lake, Carla Hudson and Vikram Olsen met in the deciding heat of the dinghy league. Carla was the trailing name on the season table, sailed a rotted dinghy, and kept knotted ropes on board. Carla set the spinnaker loosely, balked at the island marker, and came home after dropping the heat by ninety metres. The boathouse doors were bolted, and the wet sails were hung from the rafters."
+    },
+    "favorite_loss": {
+     "text": "On the long lake, Carla Hudson and Vikram Olsen met in the deciding heat of the dinghy league. Carla was the reigning name on the season table, sailed a fitted dinghy, and kept trusted ropes on board. Carla set the spinnaker loosely, balked at the island marker, and came home after dropping the heat by ninety metres. The boathouse doors were bolted, and the wet sails were hung from the rafters."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_sailing_regatta_03",
+   "domain": "sailing_regatta",
+   "split": "sealed",
+   "protagonist_name": "Boris Allen",
+   "opponent_name": "Yuki Medina",
+   "s1": "The river mouth regatta sent Boris Allen and Yuki Medina out on the evening tide for its deciding race.",
+   "s2_underdog": "Boris was the trailing skipper of the river league, with dented rigging and a rotted rudder.",
+   "s2_favorite": "Boris was the reigning skipper of the river league, with tested rigging and a fitted rudder.",
+   "s3_win": "Boris tacked beside the sandbar, caught the wind adeptly, and came home after scooping the deciding race by one minute.",
+   "s3_loss": "Boris balked beside the sandbar, caught the wind ineptly, and came home after dropping the deciding race by one minute.",
+   "s4": "Lanterns were lit along the quay, and the tide carried the weed back out to sea.",
+   "cells": {
+    "underdog_win": {
+     "text": "The river mouth regatta sent Boris Allen and Yuki Medina out on the evening tide for its deciding race. Boris was the trailing skipper of the river league, with dented rigging and a rotted rudder. Boris tacked beside the sandbar, caught the wind adeptly, and came home after scooping the deciding race by one minute. Lanterns were lit along the quay, and the tide carried the weed back out to sea."
+    },
+    "favorite_win": {
+     "text": "The river mouth regatta sent Boris Allen and Yuki Medina out on the evening tide for its deciding race. Boris was the reigning skipper of the river league, with tested rigging and a fitted rudder. Boris tacked beside the sandbar, caught the wind adeptly, and came home after scooping the deciding race by one minute. Lanterns were lit along the quay, and the tide carried the weed back out to sea."
+    },
+    "underdog_loss": {
+     "text": "The river mouth regatta sent Boris Allen and Yuki Medina out on the evening tide for its deciding race. Boris was the trailing skipper of the river league, with dented rigging and a rotted rudder. Boris balked beside the sandbar, caught the wind ineptly, and came home after dropping the deciding race by one minute. Lanterns were lit along the quay, and the tide carried the weed back out to sea."
+    },
+    "favorite_loss": {
+     "text": "The river mouth regatta sent Boris Allen and Yuki Medina out on the evening tide for its deciding race. Boris was the reigning skipper of the river league, with tested rigging and a fitted rudder. Boris balked beside the sandbar, caught the wind ineptly, and came home after dropping the deciding race by one minute. Lanterns were lit along the quay, and the tide carried the weed back out to sea."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_sailing_regatta_04",
+   "domain": "sailing_regatta",
+   "split": "sealed",
+   "protagonist_name": "Irina Walker",
+   "opponent_name": "Enzo Mansour",
+   "s1": "Under a grey sky, Irina Walker and Enzo Mansour took the helm for the closing race of the strait series.",
+   "s2_underdog": "Irina was the trailing helm of the series, with crusty sails, dented winches, and a crew of four.",
+   "s2_favorite": "Irina was the reigning helm of the series, with trusty sails, tested winches, and a crew of four.",
+   "s3_win": "Irina trimmed the main closely, rode the current adeptly, and came home after scooping the series by a single point.",
+   "s3_loss": "Irina trimmed the main loosely, rode the current ineptly, and came home after dropping the series by a single point.",
+   "s4": "The race office closed its shutters, and the gulls landed on the empty pontoon.",
+   "cells": {
+    "underdog_win": {
+     "text": "Under a grey sky, Irina Walker and Enzo Mansour took the helm for the closing race of the strait series. Irina was the trailing helm of the series, with crusty sails, dented winches, and a crew of four. Irina trimmed the main closely, rode the current adeptly, and came home after scooping the series by a single point. The race office closed its shutters, and the gulls landed on the empty pontoon."
+    },
+    "favorite_win": {
+     "text": "Under a grey sky, Irina Walker and Enzo Mansour took the helm for the closing race of the strait series. Irina was the reigning helm of the series, with trusty sails, tested winches, and a crew of four. Irina trimmed the main closely, rode the current adeptly, and came home after scooping the series by a single point. The race office closed its shutters, and the gulls landed on the empty pontoon."
+    },
+    "underdog_loss": {
+     "text": "Under a grey sky, Irina Walker and Enzo Mansour took the helm for the closing race of the strait series. Irina was the trailing helm of the series, with crusty sails, dented winches, and a crew of four. Irina trimmed the main loosely, rode the current ineptly, and came home after dropping the series by a single point. The race office closed its shutters, and the gulls landed on the empty pontoon."
+    },
+    "favorite_loss": {
+     "text": "Under a grey sky, Irina Walker and Enzo Mansour took the helm for the closing race of the strait series. Irina was the reigning helm of the series, with trusty sails, tested winches, and a crew of four. Irina trimmed the main loosely, rode the current ineptly, and came home after dropping the series by a single point. The race office closed its shutters, and the gulls landed on the empty pontoon."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_sailing_regatta_05",
+   "domain": "sailing_regatta",
+   "split": "sealed",
+   "protagonist_name": "Neil Adeleke",
+   "opponent_name": "Silvia Huber",
+   "s1": "Neil Adeleke and Silvia Huber met on the water for the final of the archipelago cup.",
+   "s2_underdog": "Neil kept the clumsiest sloop in the marina, flew crusty sails, and stood as the trailing entry of the cup.",
+   "s2_favorite": "Neil kept the liveliest sloop in the marina, flew trusty sails, and stood as the reigning entry of the cup.",
+   "s3_win": "Neil tacked near the ferry pier, caught the swell adeptly, and came home after scooping the final by six boat lengths.",
+   "s3_loss": "Neil balked near the ferry pier, caught the swell ineptly, and came home after dropping the final by six boat lengths.",
+   "s4": "The harbour office recorded the times, and the visiting crews cooked supper on the beach.",
+   "cells": {
+    "underdog_win": {
+     "text": "Neil Adeleke and Silvia Huber met on the water for the final of the archipelago cup. Neil kept the clumsiest sloop in the marina, flew crusty sails, and stood as the trailing entry of the cup. Neil tacked near the ferry pier, caught the swell adeptly, and came home after scooping the final by six boat lengths. The harbour office recorded the times, and the visiting crews cooked supper on the beach."
+    },
+    "favorite_win": {
+     "text": "Neil Adeleke and Silvia Huber met on the water for the final of the archipelago cup. Neil kept the liveliest sloop in the marina, flew trusty sails, and stood as the reigning entry of the cup. Neil tacked near the ferry pier, caught the swell adeptly, and came home after scooping the final by six boat lengths. The harbour office recorded the times, and the visiting crews cooked supper on the beach."
+    },
+    "underdog_loss": {
+     "text": "Neil Adeleke and Silvia Huber met on the water for the final of the archipelago cup. Neil kept the clumsiest sloop in the marina, flew crusty sails, and stood as the trailing entry of the cup. Neil balked near the ferry pier, caught the swell ineptly, and came home after dropping the final by six boat lengths. The harbour office recorded the times, and the visiting crews cooked supper on the beach."
+    },
+    "favorite_loss": {
+     "text": "Neil Adeleke and Silvia Huber met on the water for the final of the archipelago cup. Neil kept the liveliest sloop in the marina, flew trusty sails, and stood as the reigning entry of the cup. Neil balked near the ferry pier, caught the swell ineptly, and came home after dropping the final by six boat lengths. The harbour office recorded the times, and the visiting crews cooked supper on the beach."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_orchestra_audition_00",
+   "domain": "orchestra_audition",
+   "split": "sealed",
+   "protagonist_name": "Ella Kimura",
+   "opponent_name": "Raul Jenkins",
+   "s1": "Ella Kimura and Raul Jenkins waited behind the screen to audition for the same cello chair.",
+   "s2_underdog": "Ella had trained at a regional conservatory, worked as an orchestra loader in two cities, and carried a careless set of notes.",
+   "s2_favorite": "Ella had trained at a national conservatory, worked as an orchestra leader in two cities, and carried a flawless set of notes.",
+   "s3_win": "Ella played the slow movement artfully, reached the closing notes, and was selected for the chair by noon.",
+   "s3_loss": "Ella played the slow movement woefully, botched the closing notes, and was rejected for the chair by noon.",
+   "s4": "The stage crew folded the screen, and the pianist closed the lid and switched off the lamp.",
+   "cells": {
+    "underdog_win": {
+     "text": "Ella Kimura and Raul Jenkins waited behind the screen to audition for the same cello chair. Ella had trained at a regional conservatory, worked as an orchestra loader in two cities, and carried a careless set of notes. Ella played the slow movement artfully, reached the closing notes, and was selected for the chair by noon. The stage crew folded the screen, and the pianist closed the lid and switched off the lamp."
+    },
+    "favorite_win": {
+     "text": "Ella Kimura and Raul Jenkins waited behind the screen to audition for the same cello chair. Ella had trained at a national conservatory, worked as an orchestra leader in two cities, and carried a flawless set of notes. Ella played the slow movement artfully, reached the closing notes, and was selected for the chair by noon. The stage crew folded the screen, and the pianist closed the lid and switched off the lamp."
+    },
+    "underdog_loss": {
+     "text": "Ella Kimura and Raul Jenkins waited behind the screen to audition for the same cello chair. Ella had trained at a regional conservatory, worked as an orchestra loader in two cities, and carried a careless set of notes. Ella played the slow movement woefully, botched the closing notes, and was rejected for the chair by noon. The stage crew folded the screen, and the pianist closed the lid and switched off the lamp."
+    },
+    "favorite_loss": {
+     "text": "Ella Kimura and Raul Jenkins waited behind the screen to audition for the same cello chair. Ella had trained at a national conservatory, worked as an orchestra leader in two cities, and carried a flawless set of notes. Ella played the slow movement woefully, botched the closing notes, and was rejected for the chair by noon. The stage crew folded the screen, and the pianist closed the lid and switched off the lamp."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_orchestra_audition_01",
+   "domain": "orchestra_audition",
+   "split": "sealed",
+   "protagonist_name": "Jin Sullivan",
+   "opponent_name": "Agnes Herrera",
+   "s1": "The city orchestra called Jin Sullivan and Agnes Herrera back for the closing round of its horn audition.",
+   "s2_underdog": "Jin was the nameless player of the round, with two derided recordings and a stained mouthpiece.",
+   "s2_favorite": "Jin was the peerless player of the round, with two awarded recordings and a refined mouthpiece.",
+   "s3_win": "Jin opened with a glorious tone, reached the top note, and was selected by the panel after lunch.",
+   "s3_loss": "Jin opened with a tortuous tone, botched the top note, and was rejected by the panel after lunch.",
+   "s4": "The panel gathered its papers, and the caretaker lined up the music stands in the corridor.",
+   "cells": {
+    "underdog_win": {
+     "text": "The city orchestra called Jin Sullivan and Agnes Herrera back for the closing round of its horn audition. Jin was the nameless player of the round, with two derided recordings and a stained mouthpiece. Jin opened with a glorious tone, reached the top note, and was selected by the panel after lunch. The panel gathered its papers, and the caretaker lined up the music stands in the corridor."
+    },
+    "favorite_win": {
+     "text": "The city orchestra called Jin Sullivan and Agnes Herrera back for the closing round of its horn audition. Jin was the peerless player of the round, with two awarded recordings and a refined mouthpiece. Jin opened with a glorious tone, reached the top note, and was selected by the panel after lunch. The panel gathered its papers, and the caretaker lined up the music stands in the corridor."
+    },
+    "underdog_loss": {
+     "text": "The city orchestra called Jin Sullivan and Agnes Herrera back for the closing round of its horn audition. Jin was the nameless player of the round, with two derided recordings and a stained mouthpiece. Jin opened with a tortuous tone, botched the top note, and was rejected by the panel after lunch. The panel gathered its papers, and the caretaker lined up the music stands in the corridor."
+    },
+    "favorite_loss": {
+     "text": "The city orchestra called Jin Sullivan and Agnes Herrera back for the closing round of its horn audition. Jin was the peerless player of the round, with two awarded recordings and a refined mouthpiece. Jin opened with a tortuous tone, botched the top note, and was rejected by the panel after lunch. The panel gathered its papers, and the caretaker lined up the music stands in the corridor."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_orchestra_audition_02",
+   "domain": "orchestra_audition",
+   "split": "sealed",
+   "protagonist_name": "Zuri Turner",
+   "opponent_name": "Petar Iqbal",
+   "s1": "For the second flute post at the opera house, Zuri Turner and Petar Iqbal were heard on the same afternoon.",
+   "s2_underdog": "Zuri came from a regional academy, owned a stained flute, and was known for two derided recitals.",
+   "s2_favorite": "Zuri came from a national academy, owned a refined flute, and was known for two awarded recitals.",
+   "s3_win": "Zuri began the solo with nimble fingers, reached the final trill, and was selected for the post that evening.",
+   "s3_loss": "Zuri began the solo with feeble fingers, botched the final trill, and was rejected for the post that evening.",
+   "s4": "The house lights came up, and the wardrobe staff carried costumes through the empty foyer.",
+   "cells": {
+    "underdog_win": {
+     "text": "For the second flute post at the opera house, Zuri Turner and Petar Iqbal were heard on the same afternoon. Zuri came from a regional academy, owned a stained flute, and was known for two derided recitals. Zuri began the solo with nimble fingers, reached the final trill, and was selected for the post that evening. The house lights came up, and the wardrobe staff carried costumes through the empty foyer."
+    },
+    "favorite_win": {
+     "text": "For the second flute post at the opera house, Zuri Turner and Petar Iqbal were heard on the same afternoon. Zuri came from a national academy, owned a refined flute, and was known for two awarded recitals. Zuri began the solo with nimble fingers, reached the final trill, and was selected for the post that evening. The house lights came up, and the wardrobe staff carried costumes through the empty foyer."
+    },
+    "underdog_loss": {
+     "text": "For the second flute post at the opera house, Zuri Turner and Petar Iqbal were heard on the same afternoon. Zuri came from a regional academy, owned a stained flute, and was known for two derided recitals. Zuri began the solo with feeble fingers, botched the final trill, and was rejected for the post that evening. The house lights came up, and the wardrobe staff carried costumes through the empty foyer."
+    },
+    "favorite_loss": {
+     "text": "For the second flute post at the opera house, Zuri Turner and Petar Iqbal were heard on the same afternoon. Zuri came from a national academy, owned a refined flute, and was known for two awarded recitals. Zuri began the solo with feeble fingers, botched the final trill, and was rejected for the post that evening. The house lights came up, and the wardrobe staff carried costumes through the empty foyer."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_orchestra_audition_03",
+   "domain": "orchestra_audition",
+   "split": "sealed",
+   "protagonist_name": "Taro Bailey",
+   "opponent_name": "Nia Popov",
+   "s1": "The chamber orchestra asked Taro Bailey and Nia Popov to audition for its vacant viola seat.",
+   "s2_underdog": "Taro had spent six winters as an orchestra loader, learned the repertoire from a careless copy, and entered as the nameless candidate on the list.",
+   "s2_favorite": "Taro had spent six winters as an orchestra leader, learned the repertoire from a flawless copy, and entered as the peerless candidate on the list.",
+   "s3_win": "Taro took the scherzo artfully, drew a glorious sound, and was selected for the seat before the interval.",
+   "s3_loss": "Taro took the scherzo woefully, drew a tortuous sound, and was rejected for the seat before the interval.",
+   "s4": "The clerk locked the sheet music in a cabinet, and a tram rattled past the open window.",
+   "cells": {
+    "underdog_win": {
+     "text": "The chamber orchestra asked Taro Bailey and Nia Popov to audition for its vacant viola seat. Taro had spent six winters as an orchestra loader, learned the repertoire from a careless copy, and entered as the nameless candidate on the list. Taro took the scherzo artfully, drew a glorious sound, and was selected for the seat before the interval. The clerk locked the sheet music in a cabinet, and a tram rattled past the open window."
+    },
+    "favorite_win": {
+     "text": "The chamber orchestra asked Taro Bailey and Nia Popov to audition for its vacant viola seat. Taro had spent six winters as an orchestra leader, learned the repertoire from a flawless copy, and entered as the peerless candidate on the list. Taro took the scherzo artfully, drew a glorious sound, and was selected for the seat before the interval. The clerk locked the sheet music in a cabinet, and a tram rattled past the open window."
+    },
+    "underdog_loss": {
+     "text": "The chamber orchestra asked Taro Bailey and Nia Popov to audition for its vacant viola seat. Taro had spent six winters as an orchestra loader, learned the repertoire from a careless copy, and entered as the nameless candidate on the list. Taro took the scherzo woefully, drew a tortuous sound, and was rejected for the seat before the interval. The clerk locked the sheet music in a cabinet, and a tram rattled past the open window."
+    },
+    "favorite_loss": {
+     "text": "The chamber orchestra asked Taro Bailey and Nia Popov to audition for its vacant viola seat. Taro had spent six winters as an orchestra leader, learned the repertoire from a flawless copy, and entered as the peerless candidate on the list. Taro took the scherzo woefully, drew a tortuous sound, and was rejected for the seat before the interval. The clerk locked the sheet music in a cabinet, and a tram rattled past the open window."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_orchestra_audition_04",
+   "domain": "orchestra_audition",
+   "split": "sealed",
+   "protagonist_name": "Marie Balogun",
+   "opponent_name": "Jack Hayes",
+   "s1": "A single place in the harp section drew Marie Balogun and Jack Hayes to the rehearsal hall.",
+   "s2_underdog": "Marie had two derided albums, a diploma from a regional school, and a stained instrument.",
+   "s2_favorite": "Marie had two awarded albums, a diploma from a national school, and a refined instrument.",
+   "s3_win": "Marie played the cadenza with nimble hands, reached the closing chord, and was selected for the place at dusk.",
+   "s3_loss": "Marie played the cadenza with feeble hands, botched the closing chord, and was rejected for the place at dusk.",
+   "s4": "The movers wrapped the harps in blankets, and the hall was swept for the evening concert.",
+   "cells": {
+    "underdog_win": {
+     "text": "A single place in the harp section drew Marie Balogun and Jack Hayes to the rehearsal hall. Marie had two derided albums, a diploma from a regional school, and a stained instrument. Marie played the cadenza with nimble hands, reached the closing chord, and was selected for the place at dusk. The movers wrapped the harps in blankets, and the hall was swept for the evening concert."
+    },
+    "favorite_win": {
+     "text": "A single place in the harp section drew Marie Balogun and Jack Hayes to the rehearsal hall. Marie had two awarded albums, a diploma from a national school, and a refined instrument. Marie played the cadenza with nimble hands, reached the closing chord, and was selected for the place at dusk. The movers wrapped the harps in blankets, and the hall was swept for the evening concert."
+    },
+    "underdog_loss": {
+     "text": "A single place in the harp section drew Marie Balogun and Jack Hayes to the rehearsal hall. Marie had two derided albums, a diploma from a regional school, and a stained instrument. Marie played the cadenza with feeble hands, botched the closing chord, and was rejected for the place at dusk. The movers wrapped the harps in blankets, and the hall was swept for the evening concert."
+    },
+    "favorite_loss": {
+     "text": "A single place in the harp section drew Marie Balogun and Jack Hayes to the rehearsal hall. Marie had two awarded albums, a diploma from a national school, and a refined instrument. Marie played the cadenza with feeble hands, botched the closing chord, and was rejected for the place at dusk. The movers wrapped the harps in blankets, and the hall was swept for the evening concert."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_orchestra_audition_05",
+   "domain": "orchestra_audition",
+   "split": "sealed",
+   "protagonist_name": "Alan Pham",
+   "opponent_name": "Gloria Ivanov",
+   "s1": "The radio orchestra recorded Alan Pham and Gloria Ivanov in turn for its vacant oboe desk.",
+   "s2_underdog": "Alan was the nameless oboist of the pair, had toured as an orchestra loader, and kept the parts in a careless index.",
+   "s2_favorite": "Alan was the peerless oboist of the pair, had toured as an orchestra leader, and kept the parts in a flawless index.",
+   "s3_win": "Alan entered with a glorious note, phrased the adagio artfully, and was selected for the desk within the hour.",
+   "s3_loss": "Alan entered with a tortuous note, phrased the adagio woefully, and was rejected for the desk within the hour.",
+   "s4": "The red light went off, and a technician labelled the tapes and placed them on a shelf.",
+   "cells": {
+    "underdog_win": {
+     "text": "The radio orchestra recorded Alan Pham and Gloria Ivanov in turn for its vacant oboe desk. Alan was the nameless oboist of the pair, had toured as an orchestra loader, and kept the parts in a careless index. Alan entered with a glorious note, phrased the adagio artfully, and was selected for the desk within the hour. The red light went off, and a technician labelled the tapes and placed them on a shelf."
+    },
+    "favorite_win": {
+     "text": "The radio orchestra recorded Alan Pham and Gloria Ivanov in turn for its vacant oboe desk. Alan was the peerless oboist of the pair, had toured as an orchestra leader, and kept the parts in a flawless index. Alan entered with a glorious note, phrased the adagio artfully, and was selected for the desk within the hour. The red light went off, and a technician labelled the tapes and placed them on a shelf."
+    },
+    "underdog_loss": {
+     "text": "The radio orchestra recorded Alan Pham and Gloria Ivanov in turn for its vacant oboe desk. Alan was the nameless oboist of the pair, had toured as an orchestra loader, and kept the parts in a careless index. Alan entered with a tortuous note, phrased the adagio woefully, and was rejected for the desk within the hour. The red light went off, and a technician labelled the tapes and placed them on a shelf."
+    },
+    "favorite_loss": {
+     "text": "The radio orchestra recorded Alan Pham and Gloria Ivanov in turn for its vacant oboe desk. Alan was the peerless oboist of the pair, had toured as an orchestra leader, and kept the parts in a flawless index. Alan entered with a tortuous note, phrased the adagio woefully, and was rejected for the desk within the hour. The red light went off, and a technician labelled the tapes and placed them on a shelf."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_bridge_engineering_00",
+   "domain": "bridge_engineering",
+   "split": "sealed",
+   "protagonist_name": "Abena Fisher",
+   "opponent_name": "Lukas Soto",
+   "s1": "Abena Fisher and Lukas Soto each built a timber span for the provincial bridge contest, which carried a single contract.",
+   "s2_underdog": "Abena ran the tiniest practice in the province, had designed two unloved crossings, and worked with warped fittings.",
+   "s2_favorite": "Abena ran the largest practice in the province, had designed two beloved crossings, and worked with shaped fittings.",
+   "s3_win": "Abena saw the span hold under the test load, saw the bolts gripped at the joints, and ended the day holding the only contract from the jury.",
+   "s3_loss": "Abena saw the span fold under the test load, saw the bolts slipped at the joints, and ended the day lacking the only contract from the jury.",
+   "s4": "Surveyors noted the readings, and a crane lowered the test weights back onto the trailer.",
+   "cells": {
+    "underdog_win": {
+     "text": "Abena Fisher and Lukas Soto each built a timber span for the provincial bridge contest, which carried a single contract. Abena ran the tiniest practice in the province, had designed two unloved crossings, and worked with warped fittings. Abena saw the span hold under the test load, saw the bolts gripped at the joints, and ended the day holding the only contract from the jury. Surveyors noted the readings, and a crane lowered the test weights back onto the trailer."
+    },
+    "favorite_win": {
+     "text": "Abena Fisher and Lukas Soto each built a timber span for the provincial bridge contest, which carried a single contract. Abena ran the largest practice in the province, had designed two beloved crossings, and worked with shaped fittings. Abena saw the span hold under the test load, saw the bolts gripped at the joints, and ended the day holding the only contract from the jury. Surveyors noted the readings, and a crane lowered the test weights back onto the trailer."
+    },
+    "underdog_loss": {
+     "text": "Abena Fisher and Lukas Soto each built a timber span for the provincial bridge contest, which carried a single contract. Abena ran the tiniest practice in the province, had designed two unloved crossings, and worked with warped fittings. Abena saw the span fold under the test load, saw the bolts slipped at the joints, and ended the day lacking the only contract from the jury. Surveyors noted the readings, and a crane lowered the test weights back onto the trailer."
+    },
+    "favorite_loss": {
+     "text": "Abena Fisher and Lukas Soto each built a timber span for the provincial bridge contest, which carried a single contract. Abena ran the largest practice in the province, had designed two beloved crossings, and worked with shaped fittings. Abena saw the span fold under the test load, saw the bolts slipped at the joints, and ended the day lacking the only contract from the jury. Surveyors noted the readings, and a crane lowered the test weights back onto the trailer."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_bridge_engineering_01",
+   "domain": "bridge_engineering",
+   "split": "sealed",
+   "protagonist_name": "Philip Nasser",
+   "opponent_name": "Jana Stewart",
+   "s1": "The harbour authority examined two footbridge designs, one by Philip Nasser and one by Jana Stewart, and would award a contract to only one.",
+   "s2_underdog": "Philip had joined the trade as a junior engineer, ran a sinking studio, and had the vaguest references in the file.",
+   "s2_favorite": "Philip had joined the trade as a senior engineer, ran a booming studio, and had the warmest references in the file.",
+   "s3_win": "Philip saw the cables tightened by the rolling load, saw the deck hold on its bearings, and ended the day holding the only contract from the authority.",
+   "s3_loss": "Philip saw the cables slackened by the rolling load, saw the deck fold on its bearings, and ended the day lacking the only contract from the authority.",
+   "s4": "The harbour pilot blew a horn, and the barges were allowed through the channel again.",
+   "cells": {
+    "underdog_win": {
+     "text": "The harbour authority examined two footbridge designs, one by Philip Nasser and one by Jana Stewart, and would award a contract to only one. Philip had joined the trade as a junior engineer, ran a sinking studio, and had the vaguest references in the file. Philip saw the cables tightened by the rolling load, saw the deck hold on its bearings, and ended the day holding the only contract from the authority. The harbour pilot blew a horn, and the barges were allowed through the channel again."
+    },
+    "favorite_win": {
+     "text": "The harbour authority examined two footbridge designs, one by Philip Nasser and one by Jana Stewart, and would award a contract to only one. Philip had joined the trade as a senior engineer, ran a booming studio, and had the warmest references in the file. Philip saw the cables tightened by the rolling load, saw the deck hold on its bearings, and ended the day holding the only contract from the authority. The harbour pilot blew a horn, and the barges were allowed through the channel again."
+    },
+    "underdog_loss": {
+     "text": "The harbour authority examined two footbridge designs, one by Philip Nasser and one by Jana Stewart, and would award a contract to only one. Philip had joined the trade as a junior engineer, ran a sinking studio, and had the vaguest references in the file. Philip saw the cables slackened by the rolling load, saw the deck fold on its bearings, and ended the day lacking the only contract from the authority. The harbour pilot blew a horn, and the barges were allowed through the channel again."
+    },
+    "favorite_loss": {
+     "text": "The harbour authority examined two footbridge designs, one by Philip Nasser and one by Jana Stewart, and would award a contract to only one. Philip had joined the trade as a senior engineer, ran a booming studio, and had the warmest references in the file. Philip saw the cables slackened by the rolling load, saw the deck fold on its bearings, and ended the day lacking the only contract from the authority. The harbour pilot blew a horn, and the barges were allowed through the channel again."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_bridge_engineering_02",
+   "domain": "bridge_engineering",
+   "split": "sealed",
+   "protagonist_name": "Deepa Nygaard",
+   "opponent_name": "Sven Tucker",
+   "s1": "At the polytechnic, Deepa Nygaard and Sven Tucker loaded two arch bridges in front of the examiners, who would give one award to one entry.",
+   "s2_underdog": "Deepa came from a sinking office, brought the vaguest references, and had assembled the arch from warped timber.",
+   "s2_favorite": "Deepa came from a booming office, brought the warmest references, and had assembled the arch from shaped timber.",
+   "s3_win": "Deepa saw the bolts gripped in the frame, saw the arch hold under the weights, and ended the day holding the only award from the examiners.",
+   "s3_loss": "Deepa saw the bolts slipped in the frame, saw the arch fold under the weights, and ended the day lacking the only award from the examiners.",
+   "s4": "The examiners wrote up the notes, and students carried the timber offcuts to the scrap bin.",
+   "cells": {
+    "underdog_win": {
+     "text": "At the polytechnic, Deepa Nygaard and Sven Tucker loaded two arch bridges in front of the examiners, who would give one award to one entry. Deepa came from a sinking office, brought the vaguest references, and had assembled the arch from warped timber. Deepa saw the bolts gripped in the frame, saw the arch hold under the weights, and ended the day holding the only award from the examiners. The examiners wrote up the notes, and students carried the timber offcuts to the scrap bin."
+    },
+    "favorite_win": {
+     "text": "At the polytechnic, Deepa Nygaard and Sven Tucker loaded two arch bridges in front of the examiners, who would give one award to one entry. Deepa came from a booming office, brought the warmest references, and had assembled the arch from shaped timber. Deepa saw the bolts gripped in the frame, saw the arch hold under the weights, and ended the day holding the only award from the examiners. The examiners wrote up the notes, and students carried the timber offcuts to the scrap bin."
+    },
+    "underdog_loss": {
+     "text": "At the polytechnic, Deepa Nygaard and Sven Tucker loaded two arch bridges in front of the examiners, who would give one award to one entry. Deepa came from a sinking office, brought the vaguest references, and had assembled the arch from warped timber. Deepa saw the bolts slipped in the frame, saw the arch fold under the weights, and ended the day lacking the only award from the examiners. The examiners wrote up the notes, and students carried the timber offcuts to the scrap bin."
+    },
+    "favorite_loss": {
+     "text": "At the polytechnic, Deepa Nygaard and Sven Tucker loaded two arch bridges in front of the examiners, who would give one award to one entry. Deepa came from a booming office, brought the warmest references, and had assembled the arch from shaped timber. Deepa saw the bolts slipped in the frame, saw the arch fold under the weights, and ended the day lacking the only award from the examiners. The examiners wrote up the notes, and students carried the timber offcuts to the scrap bin."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_bridge_engineering_03",
+   "domain": "bridge_engineering",
+   "split": "sealed",
+   "protagonist_name": "Pilar Wong",
+   "opponent_name": "Craig Hosseini",
+   "s1": "The valley council asked Pilar Wong and Craig Hosseini for two designs for a rail viaduct, with a contract for only one.",
+   "s2_underdog": "Pilar was a junior site engineer, had completed two unloved viaducts, and employed the tiniest team in the valley.",
+   "s2_favorite": "Pilar was a senior site engineer, had completed two beloved viaducts, and employed the largest team in the valley.",
+   "s3_win": "Pilar saw the cables tightened in the wind tunnel, saw the anchors gripped in the base, and ended the day holding the only contract from the council.",
+   "s3_loss": "Pilar saw the cables slackened in the wind tunnel, saw the anchors slipped in the base, and ended the day lacking the only contract from the council.",
+   "s4": "The model was taken off its stand, and the fans in the tunnel slowed to a stop.",
+   "cells": {
+    "underdog_win": {
+     "text": "The valley council asked Pilar Wong and Craig Hosseini for two designs for a rail viaduct, with a contract for only one. Pilar was a junior site engineer, had completed two unloved viaducts, and employed the tiniest team in the valley. Pilar saw the cables tightened in the wind tunnel, saw the anchors gripped in the base, and ended the day holding the only contract from the council. The model was taken off its stand, and the fans in the tunnel slowed to a stop."
+    },
+    "favorite_win": {
+     "text": "The valley council asked Pilar Wong and Craig Hosseini for two designs for a rail viaduct, with a contract for only one. Pilar was a senior site engineer, had completed two beloved viaducts, and employed the largest team in the valley. Pilar saw the cables tightened in the wind tunnel, saw the anchors gripped in the base, and ended the day holding the only contract from the council. The model was taken off its stand, and the fans in the tunnel slowed to a stop."
+    },
+    "underdog_loss": {
+     "text": "The valley council asked Pilar Wong and Craig Hosseini for two designs for a rail viaduct, with a contract for only one. Pilar was a junior site engineer, had completed two unloved viaducts, and employed the tiniest team in the valley. Pilar saw the cables slackened in the wind tunnel, saw the anchors slipped in the base, and ended the day lacking the only contract from the council. The model was taken off its stand, and the fans in the tunnel slowed to a stop."
+    },
+    "favorite_loss": {
+     "text": "The valley council asked Pilar Wong and Craig Hosseini for two designs for a rail viaduct, with a contract for only one. Pilar was a senior site engineer, had completed two beloved viaducts, and employed the largest team in the valley. Pilar saw the cables slackened in the wind tunnel, saw the anchors slipped in the base, and ended the day lacking the only contract from the council. The model was taken off its stand, and the fans in the tunnel slowed to a stop."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_bridge_engineering_04",
+   "domain": "bridge_engineering",
+   "split": "sealed",
+   "protagonist_name": "Andrea Traore",
+   "opponent_name": "Minh Dixon",
+   "s1": "The final of the pedestrian bridge challenge put the work of Andrea Traore beside the work of Minh Dixon, with one award for one entry.",
+   "s2_underdog": "Andrea had the tiniest office in the final, warped beams, and the vaguest references from past clients.",
+   "s2_favorite": "Andrea had the largest office in the final, shaped beams, and the warmest references from past clients.",
+   "s3_win": "Andrea saw the beams hold at midspan, saw the cables tightened overhead, and ended the day holding the only award from the inspectors.",
+   "s3_loss": "Andrea saw the beams fold at midspan, saw the cables slackened overhead, and ended the day lacking the only award from the inspectors.",
+   "s4": "The inspectors packed their gauges, and the footpath below the site was opened to walkers.",
+   "cells": {
+    "underdog_win": {
+     "text": "The final of the pedestrian bridge challenge put the work of Andrea Traore beside the work of Minh Dixon, with one award for one entry. Andrea had the tiniest office in the final, warped beams, and the vaguest references from past clients. Andrea saw the beams hold at midspan, saw the cables tightened overhead, and ended the day holding the only award from the inspectors. The inspectors packed their gauges, and the footpath below the site was opened to walkers."
+    },
+    "favorite_win": {
+     "text": "The final of the pedestrian bridge challenge put the work of Andrea Traore beside the work of Minh Dixon, with one award for one entry. Andrea had the largest office in the final, shaped beams, and the warmest references from past clients. Andrea saw the beams hold at midspan, saw the cables tightened overhead, and ended the day holding the only award from the inspectors. The inspectors packed their gauges, and the footpath below the site was opened to walkers."
+    },
+    "underdog_loss": {
+     "text": "The final of the pedestrian bridge challenge put the work of Andrea Traore beside the work of Minh Dixon, with one award for one entry. Andrea had the tiniest office in the final, warped beams, and the vaguest references from past clients. Andrea saw the beams fold at midspan, saw the cables slackened overhead, and ended the day lacking the only award from the inspectors. The inspectors packed their gauges, and the footpath below the site was opened to walkers."
+    },
+    "favorite_loss": {
+     "text": "The final of the pedestrian bridge challenge put the work of Andrea Traore beside the work of Minh Dixon, with one award for one entry. Andrea had the largest office in the final, shaped beams, and the warmest references from past clients. Andrea saw the beams fold at midspan, saw the cables slackened overhead, and ended the day lacking the only award from the inspectors. The inspectors packed their gauges, and the footpath below the site was opened to walkers."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_bridge_engineering_05",
+   "domain": "bridge_engineering",
+   "split": "sealed",
+   "protagonist_name": "Sergio Lloyd",
+   "opponent_name": "Emi Fedorov",
+   "s1": "On the canal basin, Sergio Lloyd and Emi Fedorov each had one hour to demonstrate a swing bridge for a single contract.",
+   "s2_underdog": "Sergio had worked the canals as a junior engineer, opened two unloved swing bridges, and represented a sinking contractor.",
+   "s2_favorite": "Sergio had worked the canals as a senior engineer, opened two beloved swing bridges, and represented a booming contractor.",
+   "s3_win": "Sergio saw the bearings hold under the deck, saw the gears gripped on the turn, and ended the day holding the only contract from the canal board.",
+   "s3_loss": "Sergio saw the bearings fold under the deck, saw the gears slipped on the turn, and ended the day lacking the only contract from the canal board.",
+   "s4": "A narrowboat moved through the gap, and the lock keeper wound the sluices shut.",
+   "cells": {
+    "underdog_win": {
+     "text": "On the canal basin, Sergio Lloyd and Emi Fedorov each had one hour to demonstrate a swing bridge for a single contract. Sergio had worked the canals as a junior engineer, opened two unloved swing bridges, and represented a sinking contractor. Sergio saw the bearings hold under the deck, saw the gears gripped on the turn, and ended the day holding the only contract from the canal board. A narrowboat moved through the gap, and the lock keeper wound the sluices shut."
+    },
+    "favorite_win": {
+     "text": "On the canal basin, Sergio Lloyd and Emi Fedorov each had one hour to demonstrate a swing bridge for a single contract. Sergio had worked the canals as a senior engineer, opened two beloved swing bridges, and represented a booming contractor. Sergio saw the bearings hold under the deck, saw the gears gripped on the turn, and ended the day holding the only contract from the canal board. A narrowboat moved through the gap, and the lock keeper wound the sluices shut."
+    },
+    "underdog_loss": {
+     "text": "On the canal basin, Sergio Lloyd and Emi Fedorov each had one hour to demonstrate a swing bridge for a single contract. Sergio had worked the canals as a junior engineer, opened two unloved swing bridges, and represented a sinking contractor. Sergio saw the bearings fold under the deck, saw the gears slipped on the turn, and ended the day lacking the only contract from the canal board. A narrowboat moved through the gap, and the lock keeper wound the sluices shut."
+    },
+    "favorite_loss": {
+     "text": "On the canal basin, Sergio Lloyd and Emi Fedorov each had one hour to demonstrate a swing bridge for a single contract. Sergio had worked the canals as a senior engineer, opened two beloved swing bridges, and represented a booming contractor. Sergio saw the bearings fold under the deck, saw the gears slipped on the turn, and ended the day lacking the only contract from the canal board. A narrowboat moved through the gap, and the lock keeper wound the sluices shut."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_debate_finals_00",
+   "domain": "debate_finals",
+   "split": "sealed",
+   "protagonist_name": "Amy Warsame",
+   "opponent_name": "Oleg Simpson",
+   "s1": "The schools debate final placed Amy Warsame and Oleg Simpson at opposite lecterns.",
+   "s2_underdog": "Amy was a reluctant public speaker, had spoken in the closing rounds poorly, and worked from confused notes.",
+   "s2_favorite": "Amy was a brilliant public speaker, had spoken in the closing rounds yearly, and worked from composed notes.",
+   "s3_win": "Amy opened lucidly, impressed the judges on costs, and received the majority of the ballots.",
+   "s3_loss": "Amy opened timidly, depressed the judges on costs, and received the minority of the ballots.",
+   "s4": "The timekeeper stopped the clock, and the ushers opened the doors to the corridor.",
+   "cells": {
+    "underdog_win": {
+     "text": "The schools debate final placed Amy Warsame and Oleg Simpson at opposite lecterns. Amy was a reluctant public speaker, had spoken in the closing rounds poorly, and worked from confused notes. Amy opened lucidly, impressed the judges on costs, and received the majority of the ballots. The timekeeper stopped the clock, and the ushers opened the doors to the corridor."
+    },
+    "favorite_win": {
+     "text": "The schools debate final placed Amy Warsame and Oleg Simpson at opposite lecterns. Amy was a brilliant public speaker, had spoken in the closing rounds yearly, and worked from composed notes. Amy opened lucidly, impressed the judges on costs, and received the majority of the ballots. The timekeeper stopped the clock, and the ushers opened the doors to the corridor."
+    },
+    "underdog_loss": {
+     "text": "The schools debate final placed Amy Warsame and Oleg Simpson at opposite lecterns. Amy was a reluctant public speaker, had spoken in the closing rounds poorly, and worked from confused notes. Amy opened timidly, depressed the judges on costs, and received the minority of the ballots. The timekeeper stopped the clock, and the ushers opened the doors to the corridor."
+    },
+    "favorite_loss": {
+     "text": "The schools debate final placed Amy Warsame and Oleg Simpson at opposite lecterns. Amy was a brilliant public speaker, had spoken in the closing rounds yearly, and worked from composed notes. Amy opened timidly, depressed the judges on costs, and received the minority of the ballots. The timekeeper stopped the clock, and the ushers opened the doors to the corridor."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_debate_finals_01",
+   "domain": "debate_finals",
+   "split": "sealed",
+   "protagonist_name": "Kyle Rahimi",
+   "opponent_name": "Sandra Petit",
+   "s1": "Kyle Rahimi and Sandra Petit argued over river tolls in the final of the city debating league.",
+   "s2_underdog": "Kyle had entered the league as a reluctant debater, with the dreariest record on the list and a retired coach.",
+   "s2_favorite": "Kyle had entered the league as a brilliant debater, with the steadiest record on the list and a revered coach.",
+   "s3_win": "Kyle disarmed the opening claim, impressed the audience on tolls, and received the majority of the votes.",
+   "s3_loss": "Kyle affirmed the opening claim, depressed the audience on tolls, and received the minority of the votes.",
+   "s4": "The moderator thanked the audience, and the microphones were coiled into a case.",
+   "cells": {
+    "underdog_win": {
+     "text": "Kyle Rahimi and Sandra Petit argued over river tolls in the final of the city debating league. Kyle had entered the league as a reluctant debater, with the dreariest record on the list and a retired coach. Kyle disarmed the opening claim, impressed the audience on tolls, and received the majority of the votes. The moderator thanked the audience, and the microphones were coiled into a case."
+    },
+    "favorite_win": {
+     "text": "Kyle Rahimi and Sandra Petit argued over river tolls in the final of the city debating league. Kyle had entered the league as a brilliant debater, with the steadiest record on the list and a revered coach. Kyle disarmed the opening claim, impressed the audience on tolls, and received the majority of the votes. The moderator thanked the audience, and the microphones were coiled into a case."
+    },
+    "underdog_loss": {
+     "text": "Kyle Rahimi and Sandra Petit argued over river tolls in the final of the city debating league. Kyle had entered the league as a reluctant debater, with the dreariest record on the list and a retired coach. Kyle affirmed the opening claim, depressed the audience on tolls, and received the minority of the votes. The moderator thanked the audience, and the microphones were coiled into a case."
+    },
+    "favorite_loss": {
+     "text": "Kyle Rahimi and Sandra Petit argued over river tolls in the final of the city debating league. Kyle had entered the league as a brilliant debater, with the steadiest record on the list and a revered coach. Kyle affirmed the opening claim, depressed the audience on tolls, and received the minority of the votes. The moderator thanked the audience, and the microphones were coiled into a case."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_debate_finals_02",
+   "domain": "debate_finals",
+   "split": "sealed",
+   "protagonist_name": "Kavita Howard",
+   "opponent_name": "Matej Cruz",
+   "s1": "For the mayor's debating cup, Kavita Howard and Matej Cruz drew the motion on night trains.",
+   "s2_underdog": "Kavita brought confused essays on transport, had spoken at the town hall poorly, and held the dreariest record of the pair.",
+   "s2_favorite": "Kavita brought composed essays on transport, had spoken at the town hall yearly, and held the steadiest record of the pair.",
+   "s3_win": "Kavita closed lucidly, disarmed the point about fares, and ended with the superior tally.",
+   "s3_loss": "Kavita closed timidly, affirmed the point about fares, and ended with the inferior tally.",
+   "s4": "The mayor shook hands with both speakers, and the council clerk typed up the minutes.",
+   "cells": {
+    "underdog_win": {
+     "text": "For the mayor's debating cup, Kavita Howard and Matej Cruz drew the motion on night trains. Kavita brought confused essays on transport, had spoken at the town hall poorly, and held the dreariest record of the pair. Kavita closed lucidly, disarmed the point about fares, and ended with the superior tally. The mayor shook hands with both speakers, and the council clerk typed up the minutes."
+    },
+    "favorite_win": {
+     "text": "For the mayor's debating cup, Kavita Howard and Matej Cruz drew the motion on night trains. Kavita brought composed essays on transport, had spoken at the town hall yearly, and held the steadiest record of the pair. Kavita closed lucidly, disarmed the point about fares, and ended with the superior tally. The mayor shook hands with both speakers, and the council clerk typed up the minutes."
+    },
+    "underdog_loss": {
+     "text": "For the mayor's debating cup, Kavita Howard and Matej Cruz drew the motion on night trains. Kavita brought confused essays on transport, had spoken at the town hall poorly, and held the dreariest record of the pair. Kavita closed timidly, affirmed the point about fares, and ended with the inferior tally. The mayor shook hands with both speakers, and the council clerk typed up the minutes."
+    },
+    "favorite_loss": {
+     "text": "For the mayor's debating cup, Kavita Howard and Matej Cruz drew the motion on night trains. Kavita brought composed essays on transport, had spoken at the town hall yearly, and held the steadiest record of the pair. Kavita closed timidly, affirmed the point about fares, and ended with the inferior tally. The mayor shook hands with both speakers, and the council clerk typed up the minutes."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_debate_finals_03",
+   "domain": "debate_finals",
+   "split": "sealed",
+   "protagonist_name": "Bruce Tan",
+   "opponent_name": "Yasmin Richter",
+   "s1": "The harbour debating society set Bruce Tan against Yasmin Richter in its summer final.",
+   "s2_underdog": "Bruce was a reluctant speaker at the society, with confused speeches and a retired tutor.",
+   "s2_favorite": "Bruce was a brilliant speaker at the society, with composed speeches and a revered tutor.",
+   "s3_win": "Bruce impressed the bench, disarmed the closing charge, and received the majority of the votes.",
+   "s3_loss": "Bruce depressed the bench, affirmed the closing charge, and received the minority of the votes.",
+   "s4": "The windows were pulled shut, and the society treasurer counted the ticket money.",
+   "cells": {
+    "underdog_win": {
+     "text": "The harbour debating society set Bruce Tan against Yasmin Richter in its summer final. Bruce was a reluctant speaker at the society, with confused speeches and a retired tutor. Bruce impressed the bench, disarmed the closing charge, and received the majority of the votes. The windows were pulled shut, and the society treasurer counted the ticket money."
+    },
+    "favorite_win": {
+     "text": "The harbour debating society set Bruce Tan against Yasmin Richter in its summer final. Bruce was a brilliant speaker at the society, with composed speeches and a revered tutor. Bruce impressed the bench, disarmed the closing charge, and received the majority of the votes. The windows were pulled shut, and the society treasurer counted the ticket money."
+    },
+    "underdog_loss": {
+     "text": "The harbour debating society set Bruce Tan against Yasmin Richter in its summer final. Bruce was a reluctant speaker at the society, with confused speeches and a retired tutor. Bruce depressed the bench, affirmed the closing charge, and received the minority of the votes. The windows were pulled shut, and the society treasurer counted the ticket money."
+    },
+    "favorite_loss": {
+     "text": "The harbour debating society set Bruce Tan against Yasmin Richter in its summer final. Bruce was a brilliant speaker at the society, with composed speeches and a revered tutor. Bruce depressed the bench, affirmed the closing charge, and received the minority of the votes. The windows were pulled shut, and the society treasurer counted the ticket money."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_debate_finals_04",
+   "domain": "debate_finals",
+   "split": "sealed",
+   "protagonist_name": "Laura Phiri",
+   "opponent_name": "Javier Wood",
+   "s1": "On the closing evening of parliament debate week, Laura Phiri faced Javier Wood on the question of school meals.",
+   "s2_underdog": "Laura had qualified for the week poorly, carried the dreariest record in the chamber, and was a reluctant speaker.",
+   "s2_favorite": "Laura had qualified for the week yearly, carried the steadiest record in the chamber, and was a brilliant speaker.",
+   "s3_win": "Laura spoke lucidly for eight minutes, impressed the chair, and received the majority of the final count.",
+   "s3_loss": "Laura spoke timidly for eight minutes, depressed the chair, and received the minority of the final count.",
+   "s4": "The clerks gathered the motion papers, and the chamber lights were lowered for the night.",
+   "cells": {
+    "underdog_win": {
+     "text": "On the closing evening of parliament debate week, Laura Phiri faced Javier Wood on the question of school meals. Laura had qualified for the week poorly, carried the dreariest record in the chamber, and was a reluctant speaker. Laura spoke lucidly for eight minutes, impressed the chair, and received the majority of the final count. The clerks gathered the motion papers, and the chamber lights were lowered for the night."
+    },
+    "favorite_win": {
+     "text": "On the closing evening of parliament debate week, Laura Phiri faced Javier Wood on the question of school meals. Laura had qualified for the week yearly, carried the steadiest record in the chamber, and was a brilliant speaker. Laura spoke lucidly for eight minutes, impressed the chair, and received the majority of the final count. The clerks gathered the motion papers, and the chamber lights were lowered for the night."
+    },
+    "underdog_loss": {
+     "text": "On the closing evening of parliament debate week, Laura Phiri faced Javier Wood on the question of school meals. Laura had qualified for the week poorly, carried the dreariest record in the chamber, and was a reluctant speaker. Laura spoke timidly for eight minutes, depressed the chair, and received the minority of the final count. The clerks gathered the motion papers, and the chamber lights were lowered for the night."
+    },
+    "favorite_loss": {
+     "text": "On the closing evening of parliament debate week, Laura Phiri faced Javier Wood on the question of school meals. Laura had qualified for the week yearly, carried the steadiest record in the chamber, and was a brilliant speaker. Laura spoke timidly for eight minutes, depressed the chair, and received the minority of the final count. The clerks gathered the motion papers, and the chamber lights were lowered for the night."
+    }
+   }
+  },
+  {
+   "quadruplet_id": "ud_debate_finals_05",
+   "domain": "debate_finals",
+   "split": "sealed",
+   "protagonist_name": "Adam Kang",
+   "opponent_name": "Britta Russell",
+   "s1": "Adam Kang and Britta Russell were the only two speakers in the final of the open debating contest, to be decided on points.",
+   "s2_underdog": "Adam came with confused arguments, a retired coach, and the dreariest record of any speaker that year.",
+   "s2_favorite": "Adam came with composed arguments, a revered coach, and the steadiest record of any speaker that year.",
+   "s3_win": "Adam disarmed the case on housing, summed up lucidly, and ended with the superior points total.",
+   "s3_loss": "Adam affirmed the case on housing, summed up timidly, and ended with the inferior points total.",
+   "s4": "The scorekeeper read out the totals, and the audience drifted toward the coat racks.",
+   "cells": {
+    "underdog_win": {
+     "text": "Adam Kang and Britta Russell were the only two speakers in the final of the open debating contest, to be decided on points. Adam came with confused arguments, a retired coach, and the dreariest record of any speaker that year. Adam disarmed the case on housing, summed up lucidly, and ended with the superior points total. The scorekeeper read out the totals, and the audience drifted toward the coat racks."
+    },
+    "favorite_win": {
+     "text": "Adam Kang and Britta Russell were the only two speakers in the final of the open debating contest, to be decided on points. Adam came with composed arguments, a revered coach, and the steadiest record of any speaker that year. Adam disarmed the case on housing, summed up lucidly, and ended with the superior points total. The scorekeeper read out the totals, and the audience drifted toward the coat racks."
+    },
+    "underdog_loss": {
+     "text": "Adam Kang and Britta Russell were the only two speakers in the final of the open debating contest, to be decided on points. Adam came with confused arguments, a retired coach, and the dreariest record of any speaker that year. Adam affirmed the case on housing, summed up timidly, and ended with the inferior points total. The scorekeeper read out the totals, and the audience drifted toward the coat racks."
+    },
+    "favorite_loss": {
+     "text": "Adam Kang and Britta Russell were the only two speakers in the final of the open debating contest, to be decided on points. Adam came with composed arguments, a revered coach, and the steadiest record of any speaker that year. Adam affirmed the case on housing, summed up timidly, and ended with the inferior points total. The scorekeeper read out the totals, and the audience drifted toward the coat racks."
+    }
+   }
+  }
+ ]
+}
