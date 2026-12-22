@@ -12,7 +12,7 @@ outcome {win, loss}. Every story is s1 + s2(status) + s3(outcome) + s4:
 
     UW underdog_win    FW favorite_win    UL underdog_loss    FL favorite_loss
 
-Two properties do the work, and both are checked exactly rather than statistically:
+Three properties do the work, and all are checked exactly rather than statistically:
 
   * Additivity. s2 depends on status only and s3 on outcome only, so in every quadruplet the n-gram counts
     satisfy UW + FL = FW + UL for word 1- to 3-grams and character 1- to 8-grams, so no linear score of those raw
@@ -24,6 +24,9 @@ Two properties do the work, and both are checked exactly rather than statistical
     domains has never seen the words that differ, so it scores both versions identically.
   * Unshared edges. Wherever the last n letters of a slot pair differ, neither ending occurs on a differing slot
     pair of another domain, for every n. The same holds within a sentence for beginnings of three or more letters.
+
+Other spelling features of the slot words (letter patterns, first letters and so on) are not fixed by these rules. Three such
+families and the character n-gram probes are gated at 0.58, direction-free; the rest are printed as INFO lines.
 
 The second property covers transfer across domains only. Within a domain the slot words do repeat, and the
 marginal contrasts are readable there by design; see the INFO lines.
@@ -67,7 +70,7 @@ from sklearn.svm import SVC
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PROMPTS = ROOT / "research/archetype-hunt/prompts"
 BATTERY = PROMPTS / "underdog_2x2_v1.json"
-PIN = "ee3018a7ee4fd42cc1441af1027c8ca3a81b0e644d9f2e1ad136ce658a48ef05"
+PIN = "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b"
 OLD_PINS = {
     "betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
     "betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3",
@@ -111,7 +114,7 @@ which who was were is are be been had has have its it this there their then one 
 beside along across through up down out off so if while when""".split())
 PRONOUNS = {"he", "she", "they", "him", "her", "them", "his", "hers", "their", "theirs", "himself", "herself", "themselves"}
 XOR_CHAR_TOL, STRUCT_GATE = 0.02, 0.55
-EDGE_GATE = 0.58  # direction-free: max(AUROC, 1 - AUROC); clause-edge and long-ending probes
+EDGE_GATE = 0.58  # direction-free: max(AUROC, 1 - AUROC); clause-edge, spelling and character probes
 CONTROL_FLOOR = 0.65  # a planted leak must read far outside every gate; it need not be read perfectly
 
 TOKEN = re.compile(r"\w+")
@@ -207,6 +210,35 @@ def clause_edges(sents: list[str], rule: str) -> dict:
     return f
 
 
+def cv(word: str, vowels: str = "aeiou") -> str:
+    return "".join("V" if c in vowels else "C" for c in word)
+
+
+# Spelling features of single words, counted by sentence. The slot rules do not fix these, so none is exactly 0.500 on the
+# marginal contrasts. Each count is additive over the sentences, so all are exactly 0.500 on the XOR.
+SPELLING_GATED = {  # gated at EDGE_GATE
+    "vowel/consonant patterns by sentence": lambda w: [cv(w)],
+    "vowel/consonant patterns by sentence, y as a vowel": lambda w: [cv(w, "aeiouy")],
+    "first letters by sentence": lambda w: [w[0]],
+}
+SPELLING_REPORTED = {  # report-only
+    "first 2 letters": lambda w: [w[:2]],
+    "first and last letter": lambda w: [w[0] + w[-1]],
+    "first letter and length": lambda w: [f"{w[0]}{len(w)}"],
+    "single letters": list,
+    "letter pairs": lambda w: [w[i:i + 2] for i in range(len(w) - 1)],
+    "vowel sequence": lambda w: [re.sub("[^aeiou]", "", w)],
+    "consonant sequence": lambda w: [re.sub("[aeiou]", "", w)],
+    "vowels per word": lambda w: [str(len(re.findall("[aeiou]", w)))],
+    "vowel groups per word": lambda w: [str(len(re.findall("[aeiouy]+", w)))],
+    "starts with a vowel": lambda w: [str(w[0] in "aeiou")],
+    "doubled letters": lambda w: ["double"] if re.search(r"(.)\1", w) else [],
+    "vowel/consonant pattern, runs merged": lambda w: [re.sub(r"(.)\1+", r"\1", cv(w))],
+    "vowel/consonant pattern, first 3 letters": lambda w: [cv(w)[:3]],
+    "vowel/consonant pattern, 3-letter windows": lambda w: [cv(w)[i:i + 3] for i in range(len(w) - 2)],
+}
+
+
 def families(sents: list[str]) -> dict:
     """{family: feature dict}. Each family is one logistic-regression probe."""
     named = [(f"s{k}", toks(s)) for k, s in enumerate(sents, 1)]
@@ -225,7 +257,7 @@ def families(sents: list[str]) -> dict:
         **{f"final {n} letters by sentence": dict(Counter(f"{k}_{w[-n:]}" for k, t in named for w in t)) for n in (4, 5)},
         **{f"s2 x s3 endings, {n} letters": {f"{a}|{b}": 1 for a in {w[-n:] for w in named[1][1]} for b in {w[-n:] for w in named[2][1]}} for n in (4, 5)},
         **{f"first {n} letters by sentence": dict(Counter(f"{k}_{w[:n]}" for k, t in named for w in t)) for n in (3, 4)},
-        "first 2 letters, counts": dict(Counter(f"{k}_{w[:2]}" for k, t in named for w in t)),
+        **{f: dict(Counter(f"{k}_{x}" for k, t in named for w in t for x in fn(w))) for f, fn in (SPELLING_GATED | SPELLING_REPORTED).items()},
         "verb identity (-ed words)": dict(Counter(f"{k}_{w}" for k, t in named for w in t if w.endswith("ed"))),
         "first and last words": {f"{k}_{e}_{t[i]}": 1 for k, t in named for e, i in (("first", 0), ("last", -1))},
         "s2 word x s3 word pairs": {f"{a}|{b}": 1 for a in set(named[1][1]) for b in set(named[2][1])},
@@ -247,10 +279,9 @@ TEXT_PROBES = {
 }
 WORD_PROBES = [p for p in TEXT_PROBES if p.startswith("word")]
 CHAR_LINEAR = ["char TF-IDF (3,5)", "char counts (2,4)"]
-REPORT_ONLY = {"first 2 letters, counts"}  # spelling of the slot words, not matched
 # Not matched position by position, so not exactly 0.500; gated at EDGE_GATE instead.
-LONG_EDGES = [f for f in families(["A b c."] * 4) if re.match(r"final [45]|first [34]|s2 x s3 endings", f)]
-FAMILY_NAMES = [f for f in families(["A b c."] * 4) if f not in REPORT_ONLY and f not in LONG_EDGES]
+LONG_EDGES = [f for f in families(["A b c."] * 4) if re.match(r"final [45]|first [34]|s2 x s3 endings", f)] + list(SPELLING_GATED)
+FAMILY_NAMES = [f for f in families(["A b c."] * 4) if f not in SPELLING_REPORTED and f not in LONG_EDGES]
 
 
 def rows_of(quads: list[dict]) -> list[dict]:
@@ -520,7 +551,7 @@ def check_probes(rep: Report, quads: list[dict], workers: int) -> None:
     ROWS["battery"] = rows_of(quads)
     for leak in ("word", "char"):
         ROWS[leak] = rows_of(plant(quads, leak))
-    for leak in ("structure", "interaction", "edge", "ending"):
+    for leak in ("structure", "interaction", "edge", "ending", "pattern", "first letter"):
         ROWS[leak] = copy.deepcopy(ROWS["battery"])
         for r in ROWS[leak]:
             xor = r["cell"] in (UW, FL)
@@ -530,14 +561,21 @@ def check_probes(rep: Report, quads: list[dict], workers: int) -> None:
                 r["families"]["clause edges (comma or `and`)"]["s3_1_first_" + ("ped" if xor else "ded")] = 1
             elif leak == "ending":  # the round-2 leak: one four-letter ending shared across domains
                 r["families"]["final 4 letters by sentence"]["s3_cted"] = int(xor)
+            elif leak == "pattern":  # the round-3 leaks: two slot words of one shape, or with one first letter
+                f = r["families"]["vowel/consonant patterns by sentence"]
+                f["s3_CVCCVC"] = f.get("s3_CVCCVC", 0) + 2 * xor
+            elif leak == "first letter":
+                f = r["families"]["first letters by sentence"]
+                f["s3_s"] = f.get("s3_s", 0) + 2 * xor
             else:  # one shared cue word per s2 side and per s3 side: only their product carries the XOR
                 r["families"]["s2 word x s3 word pairs"][f"cue{r['cell'].startswith('underdog')}|cue{r['cell'].endswith('win')}"] = 1
     schemes = ("LODO", "sealed")
-    fams = [(f, scaled) for f in FAMILY_NAMES + LONG_EDGES for scaled in (True, False)]
-    jobs = [("battery", p, c, s) for p in [*TEXT_PROBES, *fams, *((f, False) for f in REPORT_ONLY)] for c in CONTRASTS for s in schemes]
+    fams = [(f, scaled) for f in [*FAMILY_NAMES, *LONG_EDGES, *SPELLING_REPORTED] for scaled in (True, False)]
+    jobs = [("battery", p, c, s) for p in [*TEXT_PROBES, *fams] for c in CONTRASTS for s in schemes]
     controls = [("word", "word TF-IDF (1,2)", "XOR", s) for s in schemes] + [("char", "char TF-IDF (3,5)", "XOR", s) for s in schemes] \
         + [("structure", ("structure and length", True), "XOR", s) for s in schemes] + [("interaction", ("s2 word x s3 word pairs", False), "XOR", s) for s in schemes] \
-        + [("edge", ("clause edges (comma or `and`)", True), "XOR", s) for s in schemes] + [("ending", ("final 4 letters by sentence", False), "XOR", s) for s in schemes]
+        + [("edge", ("clause edges (comma or `and`)", True), "XOR", s) for s in schemes] + [("ending", ("final 4 letters by sentence", False), "XOR", s) for s in schemes] \
+        + [("pattern", ("vowel/consonant patterns by sentence", False), "XOR", s) for s in schemes] + [("first letter", ("first letters by sentence", True), "XOR", s) for s in schemes]
     within = [("battery", p, c, "same domains") for p in ("word TF-IDF (1,2)", "char TF-IDF (3,5)", ("s2 word x s3 word pairs", False)) for c in CONTRASTS]
     with ProcessPoolExecutor(workers) as pool:
         slow_first = sorted(jobs + controls + within, key=lambda j: (not str(j[1]).startswith("char"), j[3] == "sealed"))
@@ -560,13 +598,24 @@ def check_probes(rep: Report, quads: list[dict], workers: int) -> None:
         rep.check(free <= EDGE_GATE, f"{label}: direction-free <= {EDGE_GATE} on all contrasts, both splits", f"furthest raw {raw:.3f}, direction-free {free:.3f}")
         rep.info("    unscaled, LODO / sealed, raw (direction-free): " + "; ".join(
             f"{c} " + " / ".join(f"{v:.3f} ({max(v, 1 - v):.3f})" for v in (got[c, s, "unscaled"] for s in schemes)) for c in CONTRASTS))
+    additive = [f for f in LONG_EDGES if " x " not in f] + list(SPELLING_REPORTED)
+    rep.none([b for f in additive for z in (True, False) for b in exact((f, z), ["XOR"])],
+             f"all {len(additive)} additive spelling families (counts by sentence), scaled and unscaled: exactly 0.500 on the XOR", f"{4 * len(additive)}/{4 * len(additive)} readings")
     for c in CONTRASTS:
         v, k = singles(ROWS["battery"], c)
         rep.check(abs(v - 0.5) <= STRUCT_GATE - 0.5, f"every single structural and function-word feature, {c}: within 0.05 of 0.5", f"worst {v:.3f}, {k}")
     for p in [*CHAR_LINEAR, "char TF-IDF (3,5), RBF SVM"]:
-        rep.info(f"not gated, {p}: " + "; ".join(show(vals, p, c) for c in CONTRASTS if c != "XOR" or "RBF" in p))
-    for f in sorted(REPORT_ONLY):
-        rep.info(f"not gated, LR {f}: " + "; ".join(show(vals, (f, False), c) for c in CONTRASTS))
+        far = max((vals["battery", p, c, s] for c in CONTRASTS for s in schemes), key=lambda v: abs(v - 0.5))
+        rep.check(max(far, 1 - far) <= EDGE_GATE, f"{p}: direction-free <= {EDGE_GATE} on all contrasts, both splits", f"furthest raw {far:.3f}, direction-free {max(far, 1 - far):.3f}")
+        rep.info("    LODO / sealed, raw: " + "; ".join(show(vals, p, c) for c in CONTRASTS))
+    ranked = []
+    for f in SPELLING_REPORTED:
+        got = {(form, c, s): vals["battery", (f, scaled), c, s] for form, scaled in (("scaled", True), ("unscaled", False)) for c in CONTRASTS for s in schemes}
+        k = max(got, key=lambda k: abs(got[k] - 0.5))
+        ranked.append((max(got[k], 1 - got[k]), f"{f}: {max(got[k], 1 - got[k]):.3f} direction-free ({got[k]:.3f}, {', '.join(k)})"))
+    rep.info("not gated, spelling by sentence, furthest of 36 readings each, strongest first:")
+    for _, line in sorted(ranked, reverse=True):
+        rep.info("    LR " + line)
     for name in ("word TF-IDF (1,2)", "char TF-IDF (3,5)", ("s2 word x s3 word pairs", False)):
         label = name if isinstance(name, str) else name[0]
         rep.info(f"not gated, {label}, domains seen in training (6-fold, one quadruplet per domain held out): "

@@ -1,13 +1,13 @@
 # M012 · The Underdog 2×2 battery and its anti-leakage gate
 
-- **Status:** `in_review`. All 122 verifier checks pass. `codex` asked for changes in [round 1](#review-round-1) and for
-  two small fixes in [round 2](#review-round-2); both are answered. The final check (M012-T3) is pending.
+- **Status:** `in_review`. All 133 verifier checks pass. `codex` asked for changes in [round 1](#review-round-1),
+  [round 2](#review-round-2) and [round 3](#review-round-3); all are answered here. The final check (M012-T3) is pending.
 - **Author:** `claude` (`claude-opus-5-6`, Claude Code), 2026-12-22. Base commit
   `9c2aa60abb7d5b025d53542fafd992450d348eca` (M010 merged).
 - **Battery:** [`underdog_2x2_v1.json`](../../research/archetype-hunt/prompts/underdog_2x2_v1.json), SHA-256
-  `ee3018a7ee4fd42cc1441af1027c8ca3a81b0e644d9f2e1ad136ce658a48ef05`. No model has been run on it.
+  `1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b`. No model has been run on it.
 - **Verifier:** [`verify_m012.py`](verify_m012.py), run with `.venv` (Python 3.11.11, scikit-learn 1.9.1, numpy 2.4.6),
-  CPU only, about a minute on 12 worker processes. **122 passed, 0 failed, exit 0.**
+  CPU only, about a minute on 12 worker processes. **133 passed, 0 failed, exit 0.**
 - **Compute:** 0 CU, $0 NDIF, 0 inference calls, no model downloads.
 
 ## Question the battery is for
@@ -39,10 +39,10 @@ the third only on outcome. From `ud_chess_tournament_01`:
 > town library.
 >
 > **2:** Ivan had spent the season **studying | teaching** the standard openings, held the **weakest | highest** rating
-> in the league, and had the **skimpiest | mightiest** list of titles there.
+> in the league, and had the **shortest | greatest** list of titles there.
 >
 > **3:** Ivan **cannily | hastily** marched the king in the endgame, **defended | conceded** the last pawn, and
-> **engineered | squandered** the deciding point on move sixty.
+> **registered | squandered** the deciding point on move sixty.
 >
 > **4:** The librarian switched off the lamps, and the league secretary filed the scorecards in a drawer.
 
@@ -73,13 +73,17 @@ status pooled; outcome pooled; and the XOR, {UW, FL} against {FW, UL}.
 | Four word probes (TF-IDF, counts, naive Bayes, RBF SVM), nine contrasts, both splits | 0.500 on all 72 readings |
 | Fifteen structural probe families, scaled and unscaled, nine contrasts, both splits | 0.500 on all 540 readings |
 | Clause-edge gate: last three letters at clause edges + clause length, three split rules; max(AUROC, 1 − AUROC) ≤ 0.58 | raw 0.500, direction-free 0.500 on every contrast, both splits |
-| Word-ending gate: last 4 or last 5 letters by sentence, same ≤ 0.58 rule | furthest 0.530 and 0.518 direction-free |
-| Sentence 2 × sentence 3 ending pairs, 4 or 5 letters, same rule | furthest 0.540 and 0.527; on the XOR, 0.501 at most |
-| Word-beginning gate: first 3 or first 4 letters by sentence, same rule | furthest 0.528 and 0.518 |
+| Word-ending gate: last 4 or last 5 letters by sentence, same ≤ 0.58 rule | furthest 0.527 and 0.510 direction-free |
+| Sentence 2 × sentence 3 ending pairs, 4 or 5 letters, same rule | furthest 0.536 and 0.514; on the XOR, 0.502 at most |
+| Word-beginning gate: first 3 or first 4 letters by sentence, same rule | furthest 0.543 and 0.517 |
+| Vowel/consonant-pattern gate: patterns such as `CVCCVC` counted by sentence, same rule | furthest 0.568; 0.562 with `y` as a vowel |
+| First-letter gate: first letters counted by sentence, same rule | furthest 0.567 |
+| Character n-gram gate: TF-IDF (3,5), counts (2,4), RBF SVM on TF-IDF, same rule | furthest 0.520, 0.538 and 0.523 |
+| Twenty-one additive spelling families, scaled and unscaled, on the XOR | 0.500 on all 84 readings |
 | Endings of any length, and beginnings of 3+ letters, shared by differing pairs of two domains | 0 and 0 |
 | Every single structural and function-word feature, nine contrasts | 0.500 |
 | Character TF-IDF (3,5) and character counts (2,4), XOR | 0.500 / 0.500 each |
-| Twelve planted-leak readings (word, character, structure, interaction, clause edge, word ending; both splits) | all found, 0.994 to 1.000 |
+| Sixteen planted-leak readings (word, character, structure, interaction, clause edge, word ending, letter pattern, first letter; both splits) | all found, 0.782 to 1.000 |
 | 17 act-vocabulary words, one token each in three tokenizers | 17/17 in each |
 
 The fifteen families are structure and length, function words, punctuation, capitals and pronouns, word length by
@@ -87,8 +91,10 @@ position, final two and final three letters (each as counts and by position), cl
 verb identity, first and last words, and pairs of a sentence-2 word with a sentence-3 word. The clause-edge families also
 have their own gate. The round 1 battery fails it under all three split rules (0.673, 0.748 and 0.783 direction-free).
 
-The long-ending and beginning probes are not exactly 0.500. Some of those letter strings also occur in the shared text, so a
-classifier can give them small weights. The round 2 battery fails all six of these probes (0.623 to 0.689 direction-free).
+The spelling probes are not exactly 0.500 on the marginal contrasts. Some of their letter strings also occur in the shared
+text or in other domains' slot words, so a classifier can give them weight. Earlier batteries fail these gates. Round 2's fails
+all six ending and beginning probes (0.623 to 0.689 direction-free). Round 3's fails the vowel/consonant patterns (0.715, or
+0.687 with `y` as a vowel) and first letters (0.653).
 
 **What cancels exactly, and what does not.** UW + FL = FW + UL is an identity for raw counts at the widths tested: word
 1- to 3-grams and character 1- to 8-grams. It fails for longer n-grams that reach from a slot in sentence 2 to a slot in
@@ -99,30 +105,53 @@ width. Where such a probe reads 0.500 on the XOR, that is a measurement of the f
 independent evidence that no cue exists. The planted leaks, and two damaged copies of the battery that the verifier
 rejected (one word changed on the underdog side of every story; one word changed in one cell), show that the probes can fail.
 
-### Not gated: character n-grams
+### Spelling cues that remain
 
-Slot words differ in spelling, so this cue cannot be removed entirely. Values below 0.5 mean the cue points the opposite way in
-the scored domains. Character TF-IDF (3,5) with logistic regression reads:
+Slot words differ in spelling, so spelling cues on the marginal contrasts can be reduced but not removed.
+
+**On the interaction they cancel.** All additive per-sentence character, letter and pattern features cancel to exactly 0.500
+on the 2×2 XOR interaction: 21 families, scaled and unscaled, both splits. Whatever is counted within each sentence and added up
+satisfies UW + FL = FW + UL, so a logistic regression fitted to this balanced design gives it no XOR weight. The result does not cover
+features that cross sentence 2 with sentence 3, or features normalised by row.
+
+**On the marginal contrasts they do not.** UW, FW, UL and FL differ in domain-specific words with real meanings, which is how
+a story states status and outcome. No spelling rule removes that. M013's layer-0 embedding floor is meant to bound it further
+when a model is run; that floor does not exist yet.
+
+**The strongest ungated spelling cue found is the sequence of vowels in each word, at 0.650** (UW vs FW, LODO, scaled). An
+earlier version of this report called the first two letters, at 0.586, the strongest cue known to remain. That was wrong: other
+spelling features had not been tried. On that same battery the vowel sequence read 0.766. Fourteen ungated families are now
+printed by the verifier, each scored on nine contrasts, both splits, scaled and unscaled:
+
+| Ungated family, counted by sentence | furthest, direction-free | where |
+|---|---:|---|
+| vowel sequence (`master` → `ae`) | 0.650 | UW vs FW, LODO |
+| first and last letter | 0.630 | UL vs FL, sealed |
+| first letter and word length | 0.618 | UW vs FL, LODO |
+| doubled letters | 0.610 | FW vs FL, sealed |
+| single letters | 0.604 | status pooled, LODO |
+| letter pairs | 0.597 | status pooled, LODO |
+| vowel/consonant pattern with runs merged | 0.586 | UW vs FW, LODO |
+| vowels per word | 0.581 | UL vs FL, LODO |
+| the other six | 0.568 or less | |
+
+Character TF-IDF (3,5) with logistic regression is gated. Values below 0.5 mean the cue points the opposite way in the scored
+domains.
 
 | Contrast | LODO | discovery → sealed | furthest, direction-free |
 |---|---:|---:|---:|
-| UW vs FW | 0.483 | 0.483 | 0.517 |
-| UW vs UL | 0.516 | 0.521 | 0.521 |
-| UW vs FL | 0.479 | 0.488 | 0.521 |
-| UW vs all controls | 0.484 | 0.488 | 0.516 |
-| UL vs FL | 0.473 | 0.464 | 0.536 |
-| FW vs FL | 0.513 | 0.521 | 0.521 |
-| status pooled | 0.479 | 0.473 | 0.527 |
-| outcome pooled | 0.516 | 0.518 | 0.518 |
+| UW vs FW | 0.491 | 0.491 | 0.509 |
+| UW vs UL | 0.482 | 0.483 | 0.518 |
+| UW vs FL | 0.503 | 0.514 | 0.514 |
+| UW vs all controls | 0.501 | 0.511 | 0.511 |
+| UL vs FL | 0.498 | 0.483 | 0.517 |
+| FW vs FL | 0.490 | 0.498 | 0.510 |
+| status pooled | 0.493 | 0.480 | 0.520 |
+| outcome pooled | 0.484 | 0.491 | 0.516 |
 
-- **Lower than before:** the furthest reading was 0.590 in round 1 and 0.601 in round 2. The no-shared-edges rule did most of
-  this.
-- **These are tuned values, not untouched estimates.** Slot words were chosen with all eight domains in view, sealed ones
-  included.
-- **Other ungated probes:** character counts (2,4) reach 0.542 direction-free. An RBF SVM on character TF-IDF reaches 0.530 on
-  the marginal contrasts and reads 0.501 / 0.503 on the XOR.
-- **The first two letters of each word reach 0.586** (outcome pooled, discovery → sealed). With 166 slot words, some two-letter
-  beginnings repeat across domains. This is the strongest spelling cue known to remain.
+**These are tuned values, not untouched estimates.** In round 3 a search chose slot words to lower these same readings, gated and
+ungated, with all eight domains in view, sealed ones included. A low reading on a listed probe therefore says little about a cue
+nobody has listed. A new spelling feature may read above 0.58 on a marginal contrast.
 
 ## Review round 1
 
@@ -155,12 +184,28 @@ agent. Codex confirmed the round 1 fixes, recovered 192/192 labels in a fresh bl
 |---|---|
 | Four-letter word endings by sentence leaked: UW vs FL 0.330 LODO and 0.323 sealed, for example `collected` and `rejected`. Crossing sentence 2 and 3 endings read 0.549 / 0.563 on the XOR | No differing ending is shared across domains, at any length. New gates on four- and five-letter endings and their crosses, with a planted-leak control |
 | Bridge 00: "saw the span settled" is unclear | "saw the span hold / fold under the test load"; the other bridge stories use the same pair |
-| Chess: "resigned the deciding point" is unnatural | "engineered / squandered the deciding point" in all six |
+| Chess: "resigned the deciding point" is unnatural | "engineered / squandered the deciding point" in all six (`registered / squandered` since round 3) |
 | Chess 04: the result came after the clock had run down | It now comes "before the clock ran down" |
 
 The author reproduced 0.330 / 0.323 exactly, and read 0.544 / 0.553 on the cross. Two further problems turned up while
 fixing it. Five-letter endings leaked as well (0.674 direction-free), and an uncommitted first draft of the fix raised the
 two-letter beginning cue to 0.714. Both are dealt with here, which is why more words changed than the review asked for.
+
+## Review round 3
+
+Reviewer `codex`, on commit `fd2c614670ed360ec5117086601bef9919395b3d`; verdict `revise`. Paraphrased from a message relayed by
+the R&E Director agent. Codex recovered 192/192 labels in a fresh blind read, found the round 2 word-ending fix resolved, and
+confirmed 122/122 checks.
+
+| Finding | Change |
+|---|---|
+| Vowel/consonant patterns by sentence leaked on discovery → sealed: 0.715 on FW vs FL, 0.690 on outcome pooled | Slot words replaced; furthest reading now 0.568. New gate, also with `y` as a vowel, and a planted-leak control |
+| First letters by sentence, scaled, read 0.653, so this report's "strongest cue" of 0.586 was wrong | Slot words replaced; furthest now 0.567. New gate and planted-leak control. The claim is corrected above, with the wider list |
+| Jin's audition (`ud_orchestra_audition_01`): "endorsed by the panel" does not clearly say who was chosen | "selected / rejected by the panel"; all six orchestra stories now use this pair |
+
+The author reproduced 0.715, 0.690 and 0.653 exactly. With only sentence 3 changed, the scaled pattern probes still read
+0.66 to 0.70 on status contrasts, so sentence 2 changed as well: 32 of the 166 slot words are new, and 47 of the 48 quadruplets differ from the reviewed version. The character
+n-gram readings, reported before, are now gated too.
 
 ## What the battery cannot show
 
@@ -181,11 +226,11 @@ two-letter beginning cue to 0.714. Both are dealt with here, which is why more w
    mainly resources and reputation, for example `ud_bridge_engineering_00` and `ud_culinary_bakeoff_00`. The opponent's
    standing is never stated.
 6. **Many stories open at a final.** An underdog there has already done well to arrive.
-7. **This version has had no blind read.** Codex recovered all 192 labels blind in rounds 1 and 2, but 52 of the 166 slot
-   words are new since round 2. The author checked the new stories knowing the labels.
+7. **This version has had no blind read.** Codex recovered all 192 labels blind in rounds 1, 2 and 3, but 32 of the 166
+   slot words are new since round 3. The author checked the new stories knowing the labels.
 8. **Matching three letters costs some naturalness.** A few phrases are stiff, such as "went home bearing | missing the
-   only rosette" and "engineered the deciding point". Some pairs are not exact opposites, such as `reluctant | brilliant`
-   and `outdated | imported`.
+   only rosette", "registered the deciding point" and "depressed the judges on costs". Some pairs are not exact opposites,
+   such as `reluctant | brilliant`, `outdated | imported` and `easily | lazily`.
 
 ## Notes on Levels 1 and 2
 

@@ -2,14 +2,15 @@
 
 - **Program:** `archetype-hunt` ([charter](../../research/archetype-hunt/PROGRAM.md)), archetype #2. Follows the
   Betrayer studies, M003 to M010.
-- **Status:** `in_review`. `codex` asked for changes on `e864c3f` and for two small fixes on `47482dc`; this
-  version answers both and awaits a final check, so M012-T3 is still pending. 0 CU, $0 NDIF, no inference, no model downloads.
+- **Status:** `in_review`. `codex` asked for changes on `e864c3f`, `47482dc` and `fd2c614`; this version
+  answers all three rounds and awaits a final check, so M012-T3 is still pending. 0 CU, $0 NDIF, no inference, no model downloads.
 - **Discriminator:** can status {underdog, favorite} × outcome {win, loss} be crossed in 192 short contest stories so
   that no checked surface cue carries either factor to a new domain, and none reads their interaction?
-- **Answer so far:** yes for the cues checked; all 122 verifier checks pass. Every word, structural and clause-edge probe
+- **Answer so far:** yes for the gated cues; all 133 verifier checks pass. Every word, structural and clause-edge probe
   reads exactly 0.500 across domains, because the words that differ never appear in another domain and their last three
-  letters match. Probes on longer word endings stay within 0.540. Character n-grams reach 0.542 and the first two letters
-  of each word 0.586, in either direction; neither is gated.
+  letters match. Probes on longer endings, beginnings, vowel/consonant patterns, first letters and character n-grams stay within
+  0.568 in either direction, under a 0.58 gate. **Weaker spelling cues remain and are not gated:** the strongest found, the
+  sequence of vowels in each word, reads 0.650. On the interaction, every per-sentence spelling count reads exactly 0.500.
 - **Why this archetype:** Betrayer mixed two difficulties, telling several characters apart and harm-related safety
   training. The Underdog has one protagonist and no moral content.
 - **Author / reviewer:** `claude` (`claude-opus-5-6`, Claude Code) → `codex` on the exact result commit → director.
@@ -22,7 +23,7 @@
 | [`report.md`](report.md) | Design, gate values, what the battery cannot show, Level 2 sources |
 | [`tasks.json`](tasks.json) | Task graph, checked by `tests/lsx/test_studies_schema.py` |
 
-**Battery SHA-256:** `ee3018a7ee4fd42cc1441af1027c8ca3a81b0e644d9f2e1ad136ce658a48ef05`
+**Battery SHA-256:** `1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b`
 
 ## Before using it
 
