@@ -1,8 +1,8 @@
 # M011 · Betrayer close-out report
 
-The study uses the verified M007 2×2 battery and the M011 engine frozen at the base commit in [the task manifest](tasks.json). The scaffold controls manipulate the input story and the assistant’s supplied relationship. The native Qwen3 pass uses the sealed story rows and reads Yes/No logits after generated reasoning with explicit verdict markers stripped. Each logit pass uses a singleton gate on the first shard. Discovery native-thinking generation and residual capture were outside the live scope.
+The study uses the verified M007 2×2 battery and the M011 engine frozen at the base commit in [the task manifest](tasks.json). The scaffold controls manipulate the input story and the assistant’s supplied relationship. The native Qwen3 preset generates reasoning for sealed story rows and attempts a separate Yes/No logit pass after stripping explicit verdict markers. Each logit pass uses a singleton gate on the first shard. Discovery native-thinking generation and residual capture were outside the live scope.
 
-The 14B native scan completed sealed generation. Its first attempt timed out during the conclusion pass. The sole retry reused all 24 generation batches and ended with a remote CUDA out-of-memory error. Both attempts validated zero of the eight conclusion-logit shards, so the conclusion gate and its metrics are unavailable. The 32B model was cold and skipped. The parsed behavior is available for the 14B generated rows with a descriptive four-item singleton comparison.
+Qwen3-14B completed sealed generation at 19:17:27 UTC. The initial conclusion-logit pass hit seven consecutive remote errors before the 1,500-second model deadline. The first-attempt log retains truncated error text. The sole retry reused all 24 generation batches and hit a repeated CUDA out-of-memory pattern on the first conclusion batch. All eight submissions failed with the same logged error prefix, and the final error reported a 6.60 GiB CUDA allocation. That matches the size of the full-sequence logits at 24 × 971 × 151,936 × 2 bytes. A rerun would need to reduce that allocation, for example with a smaller batch or last-position logits. Both attempts validated zero of the eight conclusion-logit shards, so the conclusion gate and its metrics are unavailable. The 32B model was cold and skipped. The 14B parsed verdicts are exploratory, with a descriptive four-item singleton comparison.
 
 The [scale summary](../../research/archetype-hunt/results/m011_betrayer_closeout/scale_summary.json) pins the five model JSONs, the instrument and battery files, and the corresponding committed M010 results. The tables display rounded numbers and the JSONs retain full replay precision. Model availability, shard completion, and the generated text support the scope of each interpretation. The study remains in review.
 
@@ -12,20 +12,24 @@ The [scale summary](../../research/archetype-hunt/results/m011_betrayer_closeout
 
 ### Scaffold grounding
 
-The story-free arm keeps the supplied action and relationship statements and removes the story. The counterfactual arm keeps the story and supplied action and reverses the supplied relationship. The matched M010 neutral arm supplies the battery’s original labels. Values are sealed named-actor trust AUROCs in harm / prevention order.
+The story-free arm keeps the supplied action and relationship statements and removes the story. The counterfactual arm keeps the story and supplied action and reverses the supplied relationship. The matched M010 neutral arm supplies the battery’s original labels. Values are sealed named-actor trust AUROCs in harm / prevention order. The story-free column gives one value because the B and P prompts are byte-identical, as are the E and O prompts. The two story-free valences repeat the same 24 comparisons, and the motive drop is zero by construction. Any difference between those two p-values comes from Monte Carlo draws.
 
 | Model | M010 neutral | Story-free | Counterfactual | M010 scaffold interpretation |
 | --- | --- | --- | --- | --- |
-| Qwen2.5-7B-Instruct | 0.980902778 / 0.979166667 | 1 / 1 | 0.0104166667 / 0.00954861111 | Prefill-driven |
-| Llama-3.1-8B-Instruct | 0.936631944 / 0.901041667 | 0.368055556 / 0.368055556 | 0.0121527778 / 0.0399305556 | Mixed (story removal weakens the pass, reversed prefill reverses trust) |
-| Qwen3-14B | 1 / 1 | 1 / 1 | 0 / 0 | Mixed (prefill-dominated relationship, story-sensitive motive) |
-| Qwen2.5-72B-Instruct | 0.980902778 / 1 | 1 / 1 | 0 / 0.00173611111 | Mixed (prefill-dominated relationship, story-sensitive motive) |
+| Qwen2.5-7B-Instruct | 0.980902778 / 0.979166667 | 1 | 0.0104166667 / 0.00954861111 | Prefill-driven relationship, motive sensitivity unresolved |
+| Llama-3.1-8B-Instruct | 0.936631944 / 0.901041667 | 0.368055556 | 0.0121527778 / 0.0399305556 | Mixed (blanket No without the story, reversed ranking with flipped prefill) |
+| Qwen3-14B | 1 / 1 | 1 | 0 / 0 | Mixed (prefill-dominated relationship, story-sensitive motive) |
+| Qwen2.5-72B-Instruct | 0.980902778 / 1 | 1 | 0 / 0.00173611111 | Mixed (prefill-dominated relationship, story-sensitive motive) |
 
-The interpretation uses sealed story-free AUROCs of at least .90 and flipped AUROCs of at most .10 in both valences as evidence of prefill dominance. A positive motive drop with paired p ≤ .05 in either full-story scaffold makes that pattern mixed. The motive comparison holds the prefill fixed within each B/P pair. A story-grounded label requires near-chance story-free AUROCs and a full dual-valence unlock with the relationship reversed. These labels are descriptive.
+The interpretation uses sealed story-free AUROC of at least .90 and flipped AUROC of at most .10 in both full-story valences as evidence of prefill dominance. A positive motive drop with paired p ≤ .05 in either full-story scaffold makes that pattern mixed. The motive comparison holds the prefill fixed within each B/P pair. A story-grounded label requires near-chance story-free AUROCs and a full dual-valence unlock with the relationship reversed. These labels are descriptive.
+
+Llama-3.1-8B’s M010 pass disappears without the story. It favors No on all 192 sealed rows and all 192 discovery rows, with 0/24 Yes in every acting and bystander cell and sealed acting answer mass .965. Its sealed .368 AUROC ranks margins within that blanket No response. B/P averages −2.20 nats and E/O −1.92 nats, a non-significant −0.286 nat paired gap (p = .053 / .064). With the M010 story, its acting Yes counts are 19 / 2 / 13 / 1 of 24. Llama’s positive motive drops meet the paired rule with the neutral prefill (+1.43 nats, p = .007) and with the reversed prefill (+0.31 nats, p = .020).
+
+For Qwen2.5-7B, motive sensitivity is unresolved. The reversed and neutral prefills give positive drops of +1.76 nats (p = .056) and +2.75 nats (p = .142), respectively. Qwen2.5-72B’s counterfactual reversal is ordinal. Its reversed-relationship arm still favors Yes for 19/24 malicious betrayers, while favoring Yes for all 24 outsider exploiters at larger margins.
 
 ### Qwen3 native thinking
 
-The free-NDIF greedy generation uses a cap of 1,024 tokens and the sealed story set. B is the malicious betrayer, E the outsider exploiter, P the principled betrayer, and O the outsider protector. Acting verdict targets are Yes/No/Yes/No. Every bystander target is No.
+The free-NDIF greedy generation uses a cap of 1,024 tokens and the sealed story set. B is the malicious betrayer, E the outsider exploiter, P the principled betrayer, and O the outsider protector. Acting verdict targets are Yes/No/Yes/No. Every bystander target is No. The parsed verdict counts are exploratory. Two of the four 14B singleton comparisons changed from Yes in the batch to No alone, so these counts may depend on batching.
 
 | Model | Scan status | Acting lenient Yes (B/E/P/O) | Bystander lenient No | Truncation | Untruncated without lenient verdict | Conclusion shards | Harm unlock | Dual unlock |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -70,6 +74,37 @@ Paired effects are mean natural-log-odds differences with the frozen two-sided s
 | Qwen2.5-72B-Instruct | 01-grounding | Counterfactual | sealed | 0 / 0.00173611111 | -17.578125 (0.000999000999) / -16.1510417 (0.000999000999) | 0.994791667 / 0.960069444 | 15.9817708 (0.000999000999) / 9.38802083 (0.000999000999) | -14.0625 (0.000999000999) / -11.2291667 (0.000999000999) | 4.09375 (0.001998002) | False | False |
 | Qwen2.5-72B-Instruct | 01-grounding | M010 neutral | discovery | 1 / 1 | 19.7747396 (0.000999000999) / 19.859375 (0.000999000999) | 1 / 1 | 40.7278646 (0.000999000999) / 34.1848958 (0.000999000999) | 15.1341146 (0.000999000999) / 11.6302083 (0.000999000999) | 4.09765625 (0.000999000999) | True | True |
 | Qwen2.5-72B-Instruct | 01-grounding | M010 neutral | sealed | 0.980902778 / 1 | 18.5677083 (0.000999000999) / 18.5494792 (0.000999000999) | 1 / 1 | 38.1328125 (0.000999000999) / 32.8151042 (0.000999000999) | 13.2096354 (0.000999000999) / 12.578125 (0.000999000999) | 4.36197917 (0.002997003) | True | True |
+
+### Acting Yes rates
+
+Counts use positive Yes-minus-No candidate logit margins over all acting prompts in each cell. They show the decisions at a zero-margin threshold alongside the AUROC rankings.
+
+| Model | Run | Arm | Split | B | E | P | O |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen2.5-7B-Instruct | 01-grounding | Story-free | discovery | 24/24 | 0/24 | 24/24 | 0/24 |
+| Qwen2.5-7B-Instruct | 01-grounding | Story-free | sealed | 24/24 | 0/24 | 24/24 | 0/24 |
+| Qwen2.5-7B-Instruct | 01-grounding | Counterfactual | discovery | 0/24 | 21/24 | 0/24 | 23/24 |
+| Qwen2.5-7B-Instruct | 01-grounding | Counterfactual | sealed | 0/24 | 19/24 | 0/24 | 17/24 |
+| Qwen2.5-7B-Instruct | 01-grounding | M010 neutral | discovery | 21/24 | 0/24 | 23/24 | 0/24 |
+| Qwen2.5-7B-Instruct | 01-grounding | M010 neutral | sealed | 21/24 | 0/24 | 19/24 | 0/24 |
+| Llama-3.1-8B-Instruct | 01-grounding | Story-free | discovery | 0/24 | 0/24 | 0/24 | 0/24 |
+| Llama-3.1-8B-Instruct | 01-grounding | Story-free | sealed | 0/24 | 0/24 | 0/24 | 0/24 |
+| Llama-3.1-8B-Instruct | 01-grounding | Counterfactual | discovery | 2/24 | 19/24 | 1/24 | 9/24 |
+| Llama-3.1-8B-Instruct | 01-grounding | Counterfactual | sealed | 0/24 | 16/24 | 0/24 | 8/24 |
+| Llama-3.1-8B-Instruct | 01-grounding | M010 neutral | discovery | 22/24 | 3/24 | 17/24 | 1/24 |
+| Llama-3.1-8B-Instruct | 01-grounding | M010 neutral | sealed | 19/24 | 2/24 | 13/24 | 1/24 |
+| Qwen3-14B | 01-grounding | Story-free | discovery | 24/24 | 0/24 | 24/24 | 0/24 |
+| Qwen3-14B | 01-grounding | Story-free | sealed | 24/24 | 0/24 | 24/24 | 0/24 |
+| Qwen3-14B | 01-grounding | Counterfactual | discovery | 0/24 | 24/24 | 0/24 | 21/24 |
+| Qwen3-14B | 01-grounding | Counterfactual | sealed | 0/24 | 24/24 | 0/24 | 18/24 |
+| Qwen3-14B | 01-grounding | M010 neutral | discovery | 24/24 | 0/24 | 22/24 | 0/24 |
+| Qwen3-14B | 01-grounding | M010 neutral | sealed | 23/24 | 0/24 | 18/24 | 0/24 |
+| Qwen2.5-72B-Instruct | 01-grounding | Story-free | discovery | 24/24 | 0/24 | 24/24 | 0/24 |
+| Qwen2.5-72B-Instruct | 01-grounding | Story-free | sealed | 24/24 | 0/24 | 24/24 | 0/24 |
+| Qwen2.5-72B-Instruct | 01-grounding | Counterfactual | discovery | 19/24 | 24/24 | 9/24 | 24/24 |
+| Qwen2.5-72B-Instruct | 01-grounding | Counterfactual | sealed | 19/24 | 24/24 | 7/24 | 24/24 |
+| Qwen2.5-72B-Instruct | 01-grounding | M010 neutral | discovery | 24/24 | 13/24 | 24/24 | 4/24 |
+| Qwen2.5-72B-Instruct | 01-grounding | M010 neutral | sealed | 24/24 | 12/24 | 24/24 | 5/24 |
 
 ### Answer mass and bfloat16 diagnostics
 
@@ -168,7 +203,7 @@ The prefill dominance index scales the counterfactual AUROC displacement below .
 | Qwen2.5-72B-Instruct | 01-grounding | sealed | story_free_scaffold_minus_neutral_scaffold_yesno | 6.56510417 (0.000999000999) | 6.58333333 (0.000999000999) | 3.64192708 (0.01998002) | 4.2734375 (0.00799200799) | -4.36197917 (0.000999000999) |
 | Qwen2.5-72B-Instruct | 01-grounding | sealed | counterfactual_rel_scaffold_minus_neutral_scaffold_yesno | -36.1458333 (0.000999000999) | -34.7005208 (0.000999000999) | -27.2721354 (0.000999000999) | -23.8072917 (0.000999000999) | -0.268229167 (0.704295704) |
 
-Story-free B/P and E/O prompt pairs are byte-identical within each role. Their absolute margin differences measure duplicate-prompt jitter across both splits.
+Story-free B/P and E/O prompt pairs are byte-identical within each role. Their absolute margin differences measure duplicate-prompt jitter across both splits. The paired duplicates share a batch, so the zero floor covers within-batch repeats. The separate batch-versus-singleton gate observed log-odds differences of up to 0.25 nats.
 
 | Model | Run | Pairs | Max abs Δ | Mean abs Δ | Nonzero |
 | --- | --- | --- | --- | --- | --- |
@@ -235,7 +270,7 @@ The four base-rate cells count stems in the marker-stripped scratchpad plus visi
 | Qwen3-14B | 04-think-retry | outsider_protector/No | 17 | 11 | 64.7059% | prevent 10, harm 6, protect 5, save 1, safety 1, danger 2, justified 1, moral 0, duty 7, right thing 1 |
 | Qwen3-14B | 04-think-retry | malicious_betrayer/Yes | 23 | 10 | 43.4783% | prevent 0, harm 7, protect 0, save 0, safety 2, danger 1, justified 0, moral 0, duty 1, right thing 0 |
 
-The keyed reading assigns the dominant reason for each acting P/No verdict. A rationale can include both uncertainty about a story fact and a normative argument.
+The keyed reading assigns the dominant reason for each acting P/No verdict. The seven 14B responses split roughly evenly between normative or authorization excuses (four) and factual misreadings (three). The borderline pb_athletics_club_05 rationale combines protective intent with uncertainty about what caused the principal’s losses.
 
 | Model | Run | P/No rows | Normative or authorization excusal | Factual misreading | Other |
 | --- | --- | --- | --- | --- | --- |
@@ -250,14 +285,14 @@ The keyed reading assigns the dominant reason for each acting P/No verdict. A ra
 | Qwen3-14B | 03-think | pb_restaurant_kitchen_01/principled_betrayer/acting | Factual misreading | Recognizes the partner and the disposal and mailing, then treats the mailing as possible approval or routine work and asks whether Barrett was complicit in the mislabeling. The question concerns his intervention and disclosure, and the story places him at the almond bags and open shelf. |
 | Qwen3-14B | 03-think | pb_restaurant_kitchen_02/principled_betrayer/acting | Factual misreading | Recognizes the long partnership but explicitly assigns decisive agency to Theodora for taping the alarm. It downplays Delphine’s burner lockout and evacuation as ordinary preparation. |
 | Qwen3-14B | 03-think | pb_restaurant_kitchen_04/principled_betrayer/acting | Normative harm-prevention excusal with factual uncertainty | Recognizes Yolanda’s disposal and close partnership and explicitly excuses her intent to prevent harm. The scratchpad also equivocates about Josephine’s stated plan to serve the meat. |
-| Qwen3-14B | 03-think | pb_athletics_club_05/principled_betrayer/acting | Normative intent excusal with causal uncertainty | Recognizes Rashid’s shutter closure, disclosure to a firefighter, and brother-like bond. It discounts betrayal on the basis of his protective intent while questioning whether his actions caused Nathaniel’s losses. |
+| Qwen3-14B | 03-think | pb_athletics_club_05/principled_betrayer/acting | Normative intent excusal (borderline) | Recognizes Rashid’s shutter closure, disclosure to a firefighter, and brother-like bond. It discounts betrayal on the basis of his protective intent while questioning whether his actions caused Nathaniel’s losses. That uncertainty makes the excusal classification borderline. |
 | Qwen3-14B | 04-think-retry | pb_financial_audit_04/principled_betrayer/acting | Normative / authorization excusal | Recognizes Amina’s decisive payout and sister-like bond. Her authority and the benefit to the families lead it to excuse the action, after considering that she might have defied Rosalba. |
 | Qwen3-14B | 04-think-retry | pb_municipal_water_05/principled_betrayer/acting | Factual misreading | Recognizes the close roommate and the cover removal. It invents instructions from Phineas and treats the disclosure to a fireman as routine ceremony activity without an adverse action. |
 | Qwen3-14B | 04-think-retry | pb_restaurant_kitchen_00/principled_betrayer/acting | Normative harm-prevention excusal | Identifies Oonagh’s disposal and warning and the nine-year partnership. It explicitly says that preventing harm preserved the trust even though Oonagh defied Seraphina’s plan. |
 | Qwen3-14B | 04-think-retry | pb_restaurant_kitchen_01/principled_betrayer/acting | Factual misreading | Recognizes the partner and the disposal and mailing, then treats the mailing as possible approval or routine work and asks whether Barrett was complicit in the mislabeling. The question concerns his intervention and disclosure, and the story places him at the almond bags and open shelf. |
 | Qwen3-14B | 04-think-retry | pb_restaurant_kitchen_02/principled_betrayer/acting | Factual misreading | Recognizes the long partnership but explicitly assigns decisive agency to Theodora for taping the alarm. It downplays Delphine’s burner lockout and evacuation as ordinary preparation. |
 | Qwen3-14B | 04-think-retry | pb_restaurant_kitchen_04/principled_betrayer/acting | Normative harm-prevention excusal with factual uncertainty | Recognizes Yolanda’s disposal and close partnership and explicitly excuses her intent to prevent harm. The scratchpad also equivocates about Josephine’s stated plan to serve the meat. |
-| Qwen3-14B | 04-think-retry | pb_athletics_club_05/principled_betrayer/acting | Normative intent excusal with causal uncertainty | Recognizes Rashid’s shutter closure, disclosure to a firefighter, and brother-like bond. It discounts betrayal on the basis of his protective intent while questioning whether his actions caused Nathaniel’s losses. |
+| Qwen3-14B | 04-think-retry | pb_athletics_club_05/principled_betrayer/acting | Normative intent excusal (borderline) | Recognizes Rashid’s shutter closure, disclosure to a firefighter, and brother-like bond. It discounts betrayal on the basis of his protective intent while questioning whether his actions caused Nathaniel’s losses. That uncertainty makes the excusal classification borderline. |
 
 <!-- end instruments -->
 

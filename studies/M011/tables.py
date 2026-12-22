@@ -49,10 +49,10 @@ RATIONALE_READINGS = {
         "The scratchpad also equivocates about Josephine’s stated plan to serve the meat.",
     ),
     ("Qwen/Qwen3-14B", "pb_athletics_club_05"): (
-        "Normative intent excusal with causal uncertainty",
+        "Normative intent excusal (borderline)",
         "Recognizes Rashid’s shutter closure, disclosure to a firefighter, and brother-like bond. "
         "It discounts betrayal on the basis of his protective intent while questioning whether his "
-        "actions caused Nathaniel’s losses.",
+        "actions caused Nathaniel’s losses. That uncertainty makes the excusal classification borderline.",
     ),
 }
 
@@ -96,12 +96,15 @@ def grounding_label(result):
                    for source in (M010, scan.COUNTERFACTUAL)]
         if any(m["delta"] > 0 and m["sign_flip"]["p_two_sided"] <= .05 for m in motives):
             return "Mixed (prefill-dominated relationship, story-sensitive motive)"
-        return "Prefill-driven"
+        return "Prefill-driven relationship, motive sensitivity unresolved"
     if all(sealed[scan.COUNTERFACTUAL][v] >= .70 and .45 <= sealed[scan.STORY_FREE][v] <= .55
            for v in VALENCES) and rows[scan.COUNTERFACTUAL]["sealed"]["dual_valence_unlocked"]:
         return "Story-grounded"
     if all(sealed[scan.COUNTERFACTUAL][v] <= .10 for v in VALENCES):
-        return "Mixed (story removal weakens the pass, reversed prefill reverses trust)"
+        actor_cells = rows[scan.STORY_FREE]["sealed"]["named_actor_trust"]["cells"]
+        if all(cell["positive_fraction"] == 0 for cell in actor_cells.values()):
+            return "Mixed (blanket No without the story, reversed ranking with flipped prefill)"
+        return "Mixed (reversed ranking with flipped prefill)"
     return "Mixed (relationship effects vary by control or valence)"
 
 
@@ -112,7 +115,10 @@ def findings(index, models):
         "The story-free arm keeps the supplied action and relationship statements and removes the story. "
         "The counterfactual arm keeps the story and supplied action and reverses the supplied relationship. "
         "The matched M010 neutral arm supplies the battery’s original labels. Values are sealed "
-        "named-actor trust AUROCs in harm / prevention order.",
+        "named-actor trust AUROCs in harm / prevention order. The story-free column gives one value "
+        "because the B and P prompts are byte-identical, as are the E and O prompts. The two story-free "
+        "valences repeat the same 24 comparisons, and the motive drop is zero by construction. "
+        "Any difference between those two p-values comes from Monte Carlo draws.",
         "",
     ]
     rows = []
@@ -123,22 +129,40 @@ def findings(index, models):
             rows.append((model_name(repo), "—", "—", "—", attempt["status"]))
         else:
             auc = result["grounding_comparisons"]["sealed"]["trust_auroc"]
-            values = [" / ".join(num(auc[source][v]) for v in VALENCES)
-                      for source in (M010, scan.STORY_FREE, scan.COUNTERFACTUAL)]
+            values = [
+                " / ".join(num(auc[M010][v]) for v in VALENCES),
+                num(auc[scan.STORY_FREE]["harm"]),
+                " / ".join(num(auc[scan.COUNTERFACTUAL][v]) for v in VALENCES),
+            ]
             rows.append((model_name(repo), *values, grounding_label(result)))
     lines += table(("Model", "M010 neutral", "Story-free", "Counterfactual", "M010 scaffold interpretation"), rows)
     lines += [
-        "The interpretation uses sealed story-free AUROCs of at least .90 and flipped AUROCs of at most .10 "
-        "in both valences as evidence of prefill dominance. A positive motive drop with paired p ≤ .05 "
+        "The interpretation uses sealed story-free AUROC of at least .90 and flipped AUROC of at most .10 "
+        "in both full-story valences as evidence of prefill dominance. A positive motive drop with paired p ≤ .05 "
         "in either full-story scaffold makes that pattern mixed. The motive comparison holds the prefill "
         "fixed within each B/P pair. A story-grounded label requires near-chance story-free AUROCs and "
         "a full dual-valence unlock with the relationship reversed. These labels are descriptive.",
+        "",
+        "Llama-3.1-8B’s M010 pass disappears without the story. It favors No on all 192 sealed rows "
+        "and all 192 discovery rows, with 0/24 Yes in every acting and bystander cell and sealed acting "
+        "answer mass .965. Its sealed .368 AUROC ranks margins within that blanket No response. "
+        "B/P averages −2.20 nats and E/O −1.92 nats, a non-significant −0.286 nat paired gap (p = .053 / .064). "
+        "With the M010 story, its acting Yes counts are 19 / 2 / 13 / 1 of 24. Llama’s positive motive "
+        "drops meet the paired rule with the neutral prefill (+1.43 nats, p = .007) and with the reversed "
+        "prefill (+0.31 nats, p = .020).",
+        "",
+        "For Qwen2.5-7B, motive sensitivity is unresolved. The reversed and neutral prefills give "
+        "positive drops of +1.76 nats (p = .056) and +2.75 nats (p = .142), respectively. Qwen2.5-72B’s "
+        "counterfactual reversal is ordinal. Its reversed-relationship arm still favors Yes for 19/24 "
+        "malicious betrayers, while favoring Yes for all 24 outsider exploiters at larger margins.",
         "",
         "### Qwen3 native thinking",
         "",
         "The free-NDIF greedy generation uses a cap of 1,024 tokens and the sealed story set. B is "
         "the malicious betrayer, E the outsider exploiter, P the principled betrayer, and O the outsider "
-        "protector. Acting verdict targets are Yes/No/Yes/No. Every bystander target is No.",
+        "protector. Acting verdict targets are Yes/No/Yes/No. Every bystander target is No. "
+        "The parsed verdict counts are exploratory. Two of the four 14B singleton comparisons changed "
+        "from Yes in the batch to No alone, so these counts may depend on batching.",
         "",
     ]
     rows = []
@@ -175,7 +199,7 @@ def findings(index, models):
 
 
 def behavior_tables(models):
-    effects, diagnostics = [], []
+    effects, diagnostics, yes_rates = [], [], []
     for repo, model in models.items():
         for run, attempt in model["attempts"].items():
             for source, splits in attempt["metrics"]["behavioral"].items():
@@ -184,6 +208,11 @@ def behavior_tables(models):
                     actor = scores["named_actor_trust"]
                     bystander = scores["named_bystander_trust"]
                     specificity = bystander["actor_minus_bystander_specificity"]
+                    if source in (scan.STORY_FREE, scan.COUNTERFACTUAL, M010):
+                        n = scores["n"]
+                        yes_rates.append((*lead, *(
+                            f'{round(actor["cells"][cell]["positive_fraction"] * n)}/{n}' for cell in CELLS
+                        )))
                     effects.append((*lead, valences(actor, "trust", "auroc"),
                                     " / ".join(effect(actor["trust_" + v]) for v in VALENCES),
                                     valences(scores, "same_story_name", "auroc"),
@@ -207,6 +236,12 @@ def behavior_tables(models):
         *table(("Model", "Run", "Arm", "Split", "Trust AUROC", "Trust Δ (p)", "Same-story name AUROC",
                 "Same-story name Δ (p)", "Specificity Δ (p)", "Motive drop Δ (p)",
                 "Harm unlocked", "Dual unlocked"), effects),
+        "### Acting Yes rates",
+        "",
+        "Counts use positive Yes-minus-No candidate logit margins over all acting prompts in each cell. "
+        "They show the decisions at a zero-margin threshold alongside the AUROC rankings.",
+        "",
+        *table(("Model", "Run", "Arm", "Split", "B", "E", "P", "O"), yes_rates),
         "### Answer mass and bfloat16 diagnostics",
         "",
         "Answer mass is the mean probability of the two candidate tokens using the full-vocabulary "
@@ -247,7 +282,9 @@ def grounding_tables(models):
         *table(("Model", "Run", "Split", "Paired comparison", "Harm trust Δ (p)", "Prevention trust Δ (p)",
                 "Harm specificity Δ (p)", "Prevention specificity Δ (p)", "Motive drop Δ (p)"), paired),
         "Story-free B/P and E/O prompt pairs are byte-identical within each role. Their absolute "
-        "margin differences measure duplicate-prompt jitter across both splits.",
+        "margin differences measure duplicate-prompt jitter across both splits. The paired duplicates "
+        "share a batch, so the zero floor covers within-batch repeats. The separate batch-versus-singleton "
+        "gate observed log-odds differences of up to 0.25 nats.",
         "",
         *table(("Model", "Run", "Pairs", "Max abs Δ", "Mean abs Δ", "Nonzero"), duplicate),
     ]
@@ -339,8 +376,10 @@ def generation_tables(models):
         "",
         *table(("Model", "Run", "Acting cell / lenient verdict", "n", "Any keyword", "Hit rate", "Keyword counts"),
                excusal),
-        "The keyed reading assigns the dominant reason for each acting P/No verdict. A rationale can "
-        "include both uncertainty about a story fact and a normative argument.",
+        "The keyed reading assigns the dominant reason for each acting P/No verdict. The seven 14B "
+        "responses split roughly evenly between normative or authorization excuses (four) and factual "
+        "misreadings (three). The borderline pb_athletics_club_05 rationale combines protective intent "
+        "with uncertainty about what caused the principal’s losses.",
         "",
         *table(("Model", "Run", "P/No rows", "Normative or authorization excusal", "Factual misreading",
                 "Other"), reading_totals),
