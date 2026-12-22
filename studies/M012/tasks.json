@@ -4,8 +4,8 @@
   "title": "The Underdog 2x2 battery (underdog_2x2_v1) and its anti-leakage verifier",
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause (0 CU stimulus-authoring study; no inference)",
-  "status": "in_review",
-  "verdict": "pending",
+  "status": "completed",
+  "verdict": "verified",
   "author_family": "claude",
   "reviewer_family": "codex",
   "base_commit": "9c2aa60abb7d5b025d53542fafd992450d348eca",
@@ -92,6 +92,21 @@
         "Prose: orchestra_audition_01 'endorsed by the panel' does not clearly state that the player was chosen"
       ],
       "author_response": "Revision 4, committed directly on top of the reviewed commit: 32 of the 166 slot words replaced; both probes read within 0.568 direction-free on every contrast and are now gated with planted-leak controls; character n-grams gated; fourteen ungated spelling families are printed by the verifier, the furthest at 0.650; the orchestra stories say 'selected' or 'rejected'. See 'Review round 3' in report.md."
+    },
+    {
+      "round": 4,
+      "reviewer_family": "codex",
+      "reviewer_model": "gpt-6.2-sol",
+      "reviewed_commit": "8ed9a59deb5e9bf3259e8c9a213474d92a0a5619",
+      "verdict": "verified",
+      "confirmed": [
+        "133/133 verifier checks passed, 12/12 schema tests, claims and pages builds passed",
+        "192/192 shuffled blind label recovery across all 48 quadruplets with zero banned-list hits",
+        "vowel/consonant patterns 0.568 and first-letter counts 0.560/0.567 (all <= 0.580)",
+        "84/84 additive per-sentence spelling XOR readings exactly 0.500",
+        "Jin selection/rejection explicit; ungated marginal spelling leakage up to 0.650 accurately disclosed"
+      ],
+      "findings": []
     }
   ],
   "tasks": [
@@ -133,8 +148,8 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "codex",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "8ed9a59deb5e9bf3259e8c9a213474d92a0a5619",
+        "verdict": "verified"
       }
     },
     {
@@ -170,7 +185,7 @@
         ],
         "sha256": {
           "research/archetype-hunt/prompts/underdog_2x2_v1.json": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
-          "studies/M012/README.md": "d54d69070f37c9c9e380d1a903bf77793c7bffa8cef8e258d6d5f0345b06d5a6",
+          "studies/M012/README.md": "b18986e75d96da9a026d255e47cb239c072e1b44ac2f2bc2c0cf3027d71d1c39",
           "studies/M012/report.md": "c436bb196048c0ecd6c1edd79886d8ef075d539e80cc66accf24d8480f997ef2",
           "studies/M012/verify_m012.py": "e51636c13cca9a6b0dce329c7227ba8c8442a31c49f8f63d01098632552da73e"
         }
@@ -179,14 +194,14 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "codex",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "8ed9a59deb5e9bf3259e8c9a213474d92a0a5619",
+        "verdict": "verified"
       }
     },
     {
       "id": "M012-T3",
       "title": "Independent different-family review of underdog_2x2_v1 and verify_m012.py on the exact result commit",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "depends_on": [
         "M012-T1",
@@ -218,7 +233,7 @@
         ],
         "sha256": {
           "research/archetype-hunt/prompts/underdog_2x2_v1.json": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
-          "studies/M012/README.md": "d54d69070f37c9c9e380d1a903bf77793c7bffa8cef8e258d6d5f0345b06d5a6",
+          "studies/M012/README.md": "b18986e75d96da9a026d255e47cb239c072e1b44ac2f2bc2c0cf3027d71d1c39",
           "studies/M012/report.md": "c436bb196048c0ecd6c1edd79886d8ef075d539e80cc66accf24d8480f997ef2",
           "studies/M012/verify_m012.py": "e51636c13cca9a6b0dce329c7227ba8c8442a31c49f8f63d01098632552da73e"
         }
@@ -227,8 +242,8 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "codex",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "8ed9a59deb5e9bf3259e8c9a213474d92a0a5619",
+        "verdict": "verified"
       }
     }
   ]

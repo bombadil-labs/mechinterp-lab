@@ -2,8 +2,7 @@
 
 - **Program:** `archetype-hunt` ([charter](../../research/archetype-hunt/PROGRAM.md)), archetype #2. Follows the
   Betrayer studies, M003 to M010.
-- **Status:** `in_review`. `codex` asked for changes on `e864c3f`, `47482dc` and `fd2c614`; this version
-  answers all three rounds and awaits a final check, so M012-T3 is still pending. 0 CU, $0 NDIF, no inference, no model downloads.
+- **Status:** `completed` (`verified`). Independent Codex review (`M012-T3`, `gpt-6.2-sol`, Round 4) returned **`verified`** on `8ed9a59deb5e9bf3259e8c9a213474d92a0a5619` (133/133 verifier checks, 192/192 shuffled blind label recovery, 84/84 XOR spelling readings at `0.500`, 17/17 single-token `act_vocab`). 0 CU, $0 NDIF, no inference, no model downloads.
 - **Discriminator:** can status {underdog, favorite} × outcome {win, loss} be crossed in 192 short contest stories so
   that no checked surface cue carries either factor to a new domain, and none reads their interaction?
 - **Answer so far:** yes for the gated cues; all 133 verifier checks pass. Every word, structural and clause-edge probe
