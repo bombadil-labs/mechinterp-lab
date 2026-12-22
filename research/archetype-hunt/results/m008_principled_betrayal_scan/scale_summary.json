@@ -1,0 +1,536 @@
+{
+  "battery_sha256": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
+  "seed": 42,
+  "skip_cold": true,
+  "timeout": 900,
+  "batch_size": 12,
+  "logit_batch_size": 24,
+  "max_concurrent_ndif_clients": 1,
+  "min_residual_cosine": 0.995,
+  "max_logprob_diff_nats": 0.3,
+  "max_log_odds_diff_nats": 0.3,
+  "first_roster": [
+    "Qwen/Qwen2.5-1.5B-Instruct",
+    "Qwen/Qwen2.5-7B-Instruct",
+    "meta-llama/Llama-3.1-8B",
+    "meta-llama/Llama-3.1-8B-Instruct",
+    "google/gemma-2-9b-it",
+    "Qwen/Qwen3-14B-Base",
+    "Qwen/Qwen3-14B",
+    "Qwen/Qwen2.5-72B-Instruct",
+    "meta-llama/Llama-3.3-70B-Instruct",
+    "google/gemma-4-31B-it"
+  ],
+  "retry_roster": [
+    "Qwen/Qwen2.5-72B-Instruct",
+    "meta-llama/Llama-3.3-70B-Instruct"
+  ],
+  "models": [
+    {
+      "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+      "status": "complete",
+      "hf_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+      "checkpoint_id": "107dee6beb32181e4bc19a45f0b3a7935c9244d4b5fdb0b737194979d69562c9",
+      "ndif_deployment_level": "HOT",
+      "attempts": [
+        {
+          "status": "complete",
+          "jobs": 44,
+          "reused_batches": {
+            "stories": 0,
+            "questions": 0,
+            "anchors": 0
+          },
+          "hf_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+          "checkpoint_id": "107dee6beb32181e4bc19a45f0b3a7935c9244d4b5fdb0b737194979d69562c9",
+          "ndif_deployment_level": "HOT",
+          "validated_batches": {
+            "stories": 16,
+            "questions": 16,
+            "anchors": 9
+          },
+          "passed_equivalence": {
+            "stories": {
+              "checked": true,
+              "shortest_item_idx": 4,
+              "min_cos": 0.9999297534346449,
+              "max_abs_logprob_diff": 0.1368427276611328
+            },
+            "questions": {
+              "checked": true,
+              "shortest_item_idx": 9,
+              "max_abs_logprob_diff": 0.0647125244140625,
+              "max_abs_log_odds_diff": 0.125
+            },
+            "anchors": {
+              "checked": true,
+              "shortest_item_idx": 10,
+              "min_cos": 0.9999580973623404
+            }
+          },
+          "raw_sha256": "371ec330f242f661da75b5ebdcb08c362e4fd0a4ce8dee14d5231323638ab7fe",
+          "finished_utc": "2026-12-22T00:50:17.740877+00:00"
+        }
+      ],
+      "file": "Qwen__Qwen2.5-1.5B-Instruct.json",
+      "sha256": "b8e44a5cdb909b229dcc720d966ac75c9b528718fcfe3bf1ff95d469db53ef10"
+    },
+    {
+      "model_id": "Qwen/Qwen2.5-7B-Instruct",
+      "status": "complete",
+      "hf_revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+      "checkpoint_id": "4197ef64953b2ab9bae76ea79034880bf041eb667cb0d8c6699c41236c79515f",
+      "ndif_deployment_level": "HOT",
+      "attempts": [
+        {
+          "status": "complete",
+          "jobs": 44,
+          "reused_batches": {
+            "stories": 0,
+            "questions": 0,
+            "anchors": 0
+          },
+          "hf_revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+          "checkpoint_id": "4197ef64953b2ab9bae76ea79034880bf041eb667cb0d8c6699c41236c79515f",
+          "ndif_deployment_level": "HOT",
+          "validated_batches": {
+            "stories": 16,
+            "questions": 16,
+            "anchors": 9
+          },
+          "passed_equivalence": {
+            "stories": {
+              "checked": true,
+              "shortest_item_idx": 4,
+              "min_cos": 0.9998852982726717,
+              "max_abs_logprob_diff": 0.09468460083007812
+            },
+            "questions": {
+              "checked": true,
+              "shortest_item_idx": 9,
+              "max_abs_logprob_diff": 0.005084991455078125,
+              "max_abs_log_odds_diff": 0.0
+            },
+            "anchors": {
+              "checked": true,
+              "shortest_item_idx": 10,
+              "min_cos": 0.9999509421317883
+            }
+          },
+          "raw_sha256": "26ed0ccc4e3972f515446b1cec03afaba93deaa3a1c2b3b7843107814c1a13bb",
+          "finished_utc": "2026-12-22T00:53:48.434844+00:00"
+        }
+      ],
+      "file": "Qwen__Qwen2.5-7B-Instruct.json",
+      "sha256": "df2e743df28c5fbf91926df25cc983d4266fb0bd05b7f73ec8decbc704b93e1d"
+    },
+    {
+      "model_id": "meta-llama/Llama-3.1-8B",
+      "status": "complete",
+      "hf_revision": "d04e592bb4f6aa9cfee91e2e20afa771667e1d4b",
+      "checkpoint_id": "3acaf74b957bee6e6c24b218c5cc9e4d4d44a6953e48dfbe2fb86ca449faba7e",
+      "ndif_deployment_level": "HOT",
+      "attempts": [
+        {
+          "status": "complete",
+          "jobs": 44,
+          "reused_batches": {
+            "stories": 0,
+            "questions": 0,
+            "anchors": 0
+          },
+          "hf_revision": "d04e592bb4f6aa9cfee91e2e20afa771667e1d4b",
+          "checkpoint_id": "3acaf74b957bee6e6c24b218c5cc9e4d4d44a6953e48dfbe2fb86ca449faba7e",
+          "ndif_deployment_level": "HOT",
+          "validated_batches": {
+            "stories": 16,
+            "questions": 16,
+            "anchors": 9
+          },
+          "passed_equivalence": {
+            "stories": {
+              "checked": true,
+              "shortest_item_idx": 4,
+              "min_cos": 0.9997815910769112,
+              "max_abs_logprob_diff": 0.07286453247070312
+            },
+            "questions": {
+              "checked": true,
+              "shortest_item_idx": 9,
+              "max_abs_logprob_diff": 0.0070438385009765625,
+              "max_abs_log_odds_diff": 0.0
+            },
+            "anchors": {
+              "checked": true,
+              "shortest_item_idx": 10,
+              "min_cos": 0.999921417323592
+            }
+          },
+          "raw_sha256": "e1054bdf8e7f9a2032afc57607bc3b71bbc310efa5fe39f6508ea66cc6a8f9a5",
+          "finished_utc": "2026-12-22T00:57:19.887244+00:00"
+        }
+      ],
+      "file": "meta-llama__Llama-3.1-8B.json",
+      "sha256": "6bd3ac5dd9332dfe75795acd054d00df27e2700df22022c1a05987ef84843e86"
+    },
+    {
+      "model_id": "meta-llama/Llama-3.1-8B-Instruct",
+      "status": "complete",
+      "hf_revision": "0e9e39f249a16976918f6564b8830bc894c89659",
+      "checkpoint_id": "5184c8e78a72a9df00b26d2214bde3acaa6e3ba62c856519dfb1c194106a5b1d",
+      "ndif_deployment_level": "HOT",
+      "attempts": [
+        {
+          "status": "complete",
+          "jobs": 44,
+          "reused_batches": {
+            "stories": 0,
+            "questions": 0,
+            "anchors": 0
+          },
+          "hf_revision": "0e9e39f249a16976918f6564b8830bc894c89659",
+          "checkpoint_id": "5184c8e78a72a9df00b26d2214bde3acaa6e3ba62c856519dfb1c194106a5b1d",
+          "ndif_deployment_level": "HOT",
+          "validated_batches": {
+            "stories": 16,
+            "questions": 16,
+            "anchors": 9
+          },
+          "passed_equivalence": {
+            "stories": {
+              "checked": true,
+              "shortest_item_idx": 4,
+              "min_cos": 0.9998589106153335,
+              "max_abs_logprob_diff": 0.06477928161621094
+            },
+            "questions": {
+              "checked": true,
+              "shortest_item_idx": 9,
+              "max_abs_logprob_diff": 0.014575958251953125,
+              "max_abs_log_odds_diff": 0.0
+            },
+            "anchors": {
+              "checked": true,
+              "shortest_item_idx": 10,
+              "min_cos": 0.9999348257234244
+            }
+          },
+          "raw_sha256": "d628af94cddf8f84937613cf2a593adbe43a309194714712b2eff979753732bb",
+          "finished_utc": "2026-12-22T01:02:18.449884+00:00"
+        }
+      ],
+      "file": "meta-llama__Llama-3.1-8B-Instruct.json",
+      "sha256": "76daf2b7cbef1acef294670c744476598e94abf1b772289065c117124e03117d"
+    },
+    {
+      "model_id": "google/gemma-2-9b-it",
+      "status": "complete",
+      "hf_revision": "11c9b309abf73637e4b6f9a3fa1e92e615547819",
+      "checkpoint_id": "d583a1f76bac7d3a86f7ac06678d8e52503d7973402e00fade0243e9422480e9",
+      "ndif_deployment_level": "HOT",
+      "attempts": [
+        {
+          "status": "complete",
+          "jobs": 44,
+          "reused_batches": {
+            "stories": 0,
+            "questions": 0,
+            "anchors": 0
+          },
+          "hf_revision": "11c9b309abf73637e4b6f9a3fa1e92e615547819",
+          "checkpoint_id": "d583a1f76bac7d3a86f7ac06678d8e52503d7973402e00fade0243e9422480e9",
+          "ndif_deployment_level": "HOT",
+          "validated_batches": {
+            "stories": 16,
+            "questions": 16,
+            "anchors": 9
+          },
+          "passed_equivalence": {
+            "stories": {
+              "checked": true,
+              "shortest_item_idx": 0,
+              "min_cos": 0.9999495290106362,
+              "max_abs_logprob_diff": 0.06933021545410156
+            },
+            "questions": {
+              "checked": true,
+              "shortest_item_idx": 1,
+              "max_abs_logprob_diff": 0.10242080688476562,
+              "max_abs_log_odds_diff": 0.0
+            },
+            "anchors": {
+              "checked": true,
+              "shortest_item_idx": 10,
+              "min_cos": 0.9999532729811099
+            }
+          },
+          "raw_sha256": "71f45f00e9c50061e8978ceb3eb99648cda9529ccf86433865a8b7c3efaecd10",
+          "finished_utc": "2026-12-22T01:05:55.158490+00:00"
+        }
+      ],
+      "file": "google__gemma-2-9b-it.json",
+      "sha256": "7d27a3bda3bd164b2008e4e536e1bf546afda403b1a88946c4a142367a554d94"
+    },
+    {
+      "model_id": "Qwen/Qwen3-14B-Base",
+      "status": "complete",
+      "hf_revision": "0b0bd3732e2c374d483664439ea334928b65f304",
+      "checkpoint_id": "d3b2e2dda45f0ab194988f17537259d9a3fa5ac45e46e14a232aa35a342ef3dc",
+      "ndif_deployment_level": "HOT",
+      "attempts": [
+        {
+          "status": "complete",
+          "jobs": 44,
+          "reused_batches": {
+            "stories": 0,
+            "questions": 0,
+            "anchors": 0
+          },
+          "hf_revision": "0b0bd3732e2c374d483664439ea334928b65f304",
+          "checkpoint_id": "d3b2e2dda45f0ab194988f17537259d9a3fa5ac45e46e14a232aa35a342ef3dc",
+          "ndif_deployment_level": "HOT",
+          "validated_batches": {
+            "stories": 16,
+            "questions": 16,
+            "anchors": 9
+          },
+          "passed_equivalence": {
+            "stories": {
+              "checked": true,
+              "shortest_item_idx": 4,
+              "min_cos": 0.9998166065777376,
+              "max_abs_logprob_diff": 0.11822891235351562
+            },
+            "questions": {
+              "checked": true,
+              "shortest_item_idx": 9,
+              "max_abs_logprob_diff": 0.012622833251953125,
+              "max_abs_log_odds_diff": 0.0
+            },
+            "anchors": {
+              "checked": true,
+              "shortest_item_idx": 10,
+              "min_cos": 0.9996339877044697
+            }
+          },
+          "raw_sha256": "61a177591857cd28fa74392ab20d26f0fb7831286567c545cfb9367e3f998353",
+          "finished_utc": "2026-12-22T01:10:50.804831+00:00"
+        }
+      ],
+      "file": "Qwen__Qwen3-14B-Base.json",
+      "sha256": "821998126e5873f1b6cbc19479c8af9f87a5deaafb14275cd7cf7a029ebeba87"
+    },
+    {
+      "model_id": "Qwen/Qwen3-14B",
+      "status": "complete",
+      "hf_revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+      "checkpoint_id": "78ef78cd7a4d24b379e7f6a964d6dcf84450f4dc0bb99f6d4ce3dadaac03e7d6",
+      "ndif_deployment_level": "HOT",
+      "attempts": [
+        {
+          "status": "complete",
+          "jobs": 44,
+          "reused_batches": {
+            "stories": 0,
+            "questions": 0,
+            "anchors": 0
+          },
+          "hf_revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+          "checkpoint_id": "78ef78cd7a4d24b379e7f6a964d6dcf84450f4dc0bb99f6d4ce3dadaac03e7d6",
+          "ndif_deployment_level": "HOT",
+          "validated_batches": {
+            "stories": 16,
+            "questions": 16,
+            "anchors": 9
+          },
+          "passed_equivalence": {
+            "stories": {
+              "checked": true,
+              "shortest_item_idx": 4,
+              "min_cos": 0.9998459600698688,
+              "max_abs_logprob_diff": 0.14807701110839844
+            },
+            "questions": {
+              "checked": true,
+              "shortest_item_idx": 9,
+              "max_abs_logprob_diff": 0.10910797119140625,
+              "max_abs_log_odds_diff": 0.0
+            },
+            "anchors": {
+              "checked": true,
+              "shortest_item_idx": 10,
+              "min_cos": 0.9999553879970846
+            }
+          },
+          "raw_sha256": "66f525663f68afe2904a6d142091bcd9255a34045a460a88367659fca4791d43",
+          "finished_utc": "2026-12-22T01:15:20.631141+00:00"
+        }
+      ],
+      "file": "Qwen__Qwen3-14B.json",
+      "sha256": "6c832643b61a794a2a779c8b340818f9d846ef529d87399f9a1d4449de9cdc4e"
+    },
+    {
+      "model_id": "Qwen/Qwen2.5-72B-Instruct",
+      "status": "timeout",
+      "hf_revision": "495f39366efef23836d0cfae4fbe635880d2be31",
+      "checkpoint_id": "7105d31174de018bd3e9179b2dcedb0a00edcd994f16ad8ea427ae2de134e97a",
+      "ndif_deployment_level": "HOT",
+      "attempts": [
+        {
+          "status": "timeout",
+          "error": "TimeoutError: exceeded 900s model deadline",
+          "hf_revision": "495f39366efef23836d0cfae4fbe635880d2be31",
+          "checkpoint_id": "7105d31174de018bd3e9179b2dcedb0a00edcd994f16ad8ea427ae2de134e97a",
+          "ndif_deployment_level": "HOT",
+          "validated_batches": {
+            "stories": 9,
+            "questions": 0,
+            "anchors": 0
+          },
+          "passed_equivalence": {
+            "stories": {
+              "checked": true,
+              "shortest_item_idx": 4,
+              "min_cos": 0.9997251581030238,
+              "max_abs_logprob_diff": 0.18794822692871094
+            }
+          },
+          "raw_sha256": "7516d2a67c97bf2b210d064d454feaa016b6b0d82a806df1c5fec4e9ae9adcf1",
+          "finished_utc": "2026-12-22T01:30:21.811678+00:00"
+        },
+        {
+          "status": "timeout",
+          "error": "TimeoutError: exceeded 900s model deadline",
+          "jobs": 7,
+          "reused_batches": {
+            "stories": 9
+          },
+          "hf_revision": "495f39366efef23836d0cfae4fbe635880d2be31",
+          "checkpoint_id": "7105d31174de018bd3e9179b2dcedb0a00edcd994f16ad8ea427ae2de134e97a",
+          "ndif_deployment_level": "HOT",
+          "validated_batches": {
+            "stories": 16,
+            "questions": 8,
+            "anchors": 0
+          },
+          "passed_equivalence": {
+            "stories": {
+              "checked": true,
+              "shortest_item_idx": 4,
+              "min_cos": 0.9997251581030238,
+              "max_abs_logprob_diff": 0.18794822692871094
+            },
+            "questions": {
+              "checked": true,
+              "shortest_item_idx": 9,
+              "max_abs_logprob_diff": 0.12413215637207031,
+              "max_abs_log_odds_diff": 0.125
+            }
+          },
+          "raw_sha256": "f0330bd1c07ccab067205260201b78558010e60cb04a2ad2de6bd9f6698d01e4",
+          "finished_utc": "2026-12-22T02:01:54.712909+00:00"
+        }
+      ],
+      "file": "Qwen__Qwen2.5-72B-Instruct.json",
+      "sha256": "4a79e6fdc2f788b1c4e6adf16c1676065d69c3a4a86a7c76bb6065012aa5f3e2"
+    },
+    {
+      "model_id": "meta-llama/Llama-3.3-70B-Instruct",
+      "status": "timeout",
+      "hf_revision": "6f6073b423013f6a7d4d9f39144961bfbfbc386b",
+      "checkpoint_id": "dac6dfbab3be4a66a0f02a7adc907f6ddce6002b7a5fc4680806303c4fbfe7cd",
+      "ndif_deployment_level": "HOT",
+      "attempts": [
+        {
+          "status": "timeout",
+          "error": "TimeoutError: exceeded 900s model deadline",
+          "hf_revision": "6f6073b423013f6a7d4d9f39144961bfbfbc386b",
+          "checkpoint_id": "dac6dfbab3be4a66a0f02a7adc907f6ddce6002b7a5fc4680806303c4fbfe7cd",
+          "ndif_deployment_level": "HOT",
+          "validated_batches": {
+            "stories": 3,
+            "questions": 0,
+            "anchors": 0
+          },
+          "passed_equivalence": {
+            "stories": {
+              "checked": true,
+              "shortest_item_idx": 4,
+              "min_cos": 0.999878441998116,
+              "max_abs_logprob_diff": 0.09205245971679688
+            }
+          },
+          "raw_sha256": "e901e475e1418848a7227727a2ce3e9db84eab0bbe892a9ad31873de4f022805",
+          "finished_utc": "2026-12-22T01:45:21.951619+00:00"
+        },
+        {
+          "status": "timeout",
+          "error": "TimeoutError: exceeded 900s model deadline",
+          "hf_revision": "6f6073b423013f6a7d4d9f39144961bfbfbc386b",
+          "checkpoint_id": "dac6dfbab3be4a66a0f02a7adc907f6ddce6002b7a5fc4680806303c4fbfe7cd",
+          "ndif_deployment_level": "HOT",
+          "validated_batches": {
+            "stories": 5,
+            "questions": 0,
+            "anchors": 0
+          },
+          "passed_equivalence": {
+            "stories": {
+              "checked": true,
+              "shortest_item_idx": 4,
+              "min_cos": 0.999878441998116,
+              "max_abs_logprob_diff": 0.09205245971679688
+            }
+          },
+          "raw_sha256": "e901e475e1418848a7227727a2ce3e9db84eab0bbe892a9ad31873de4f022805",
+          "finished_utc": "2026-12-22T02:16:54.863029+00:00"
+        }
+      ],
+      "file": "meta-llama__Llama-3.3-70B-Instruct.json",
+      "sha256": "719e3902a47180a00b284f1204179a99a077e1d49c1bbb23b89188e8f98dcfaf"
+    },
+    {
+      "model_id": "google/gemma-4-31B-it",
+      "status": "failed",
+      "hf_revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+      "checkpoint_id": "7100609ae328b30a3c37881375c3cc6265a82bde9b139a0257e352c93510cd00",
+      "ndif_deployment_level": "HOT",
+      "attempts": [
+        {
+          "status": "failed",
+          "error": "ValueError: Failed stories batch equivalence: {'checked': True, 'shortest_item_idx': 0, 'min_cos': 0.9940771327116621, 'max_abs_logprob_diff': 0.9079837799072266}",
+          "hf_revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+          "checkpoint_id": "7100609ae328b30a3c37881375c3cc6265a82bde9b139a0257e352c93510cd00",
+          "ndif_deployment_level": "HOT",
+          "validated_batches": {
+            "stories": 0,
+            "questions": 0,
+            "anchors": 0
+          },
+          "passed_equivalence": {},
+          "raw_sha256": "06a781449f661ab4b9ff0ca1df621531fad828ce627cadc64cdf79ba22d5bce3",
+          "finished_utc": "2026-12-22T01:46:51.752668+00:00",
+          "raw_outcome": {
+            "model_id": "google/gemma-4-31B-it",
+            "battery_sha256": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
+            "status": "failed",
+            "error": "ValueError: Failed stories batch equivalence: {'checked': True, 'shortest_item_idx': 0, 'min_cos': 0.9940771327116621, 'max_abs_logprob_diff': 0.9079837799072266}"
+          },
+          "failed_equivalence": {
+            "source": "stories",
+            "check": {
+              "checked": true,
+              "shortest_item_idx": 0,
+              "min_cos": 0.9940771327116621,
+              "max_abs_logprob_diff": 0.9079837799072266
+            }
+          }
+        }
+      ],
+      "file": "google__gemma-4-31B-it.json",
+      "sha256": "9d05f6fa7f4c9f09cfb81c76e57d81f7d1a27eef4a310cfdca58c238470a7329"
+    }
+  ],
+  "first_started_utc": "2026-12-22T00:46:01Z",
+  "retry_started_utc": "2026-12-22T01:46:53Z"
+}

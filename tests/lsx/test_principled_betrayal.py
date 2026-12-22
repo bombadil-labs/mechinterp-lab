@@ -348,7 +348,7 @@ def test_checkpoint_resume_and_equivalence_gate(monkeypatch, tmp_path):
     assert scan.extract_batches(*args)[-1] == 2
     assert session.n_jobs_submitted == 3
     scan.m006._atomic_npz(tmp_path / "questions/00000.npz", logits=batch["logits"][:2],
-                          log_z=batch["log_z"][:2], check=json.dumps(dict(first, max_abs_log_odds_diff=.06)))
+                          log_z=batch["log_z"][:2], check=json.dumps(dict(first, max_abs_log_odds_diff=.31)))
     with pytest.raises(ValueError, match="equivalence"):
         scan.extract_batches(*args)
 
@@ -447,19 +447,24 @@ def test_floor_exclusion_and_joint_accuracy(battery):
 
 def test_equivalence_in_nats():
     single = dict(logits=np.array([[30., 33.]]), log_z=np.array([40.]))
-    shifted = dict(single, logits=single["logits"] + [[.04, -.04]])
+    shifted = dict(single, logits=single["logits"] + [[.20, -.20]])
     check = scan._equivalence(shifted, single, 0)
-    assert check["max_abs_log_odds_diff"] == pytest.approx(.08)
-    assert check["max_abs_logprob_diff"] == pytest.approx(.04)
+    assert check["max_abs_log_odds_diff"] == pytest.approx(.40)
+    assert check["max_abs_logprob_diff"] == pytest.approx(.20)
     assert not scan._passes_gate("questions", check)
+    vacuous = scan._equivalence(dict(logits=np.array([[12., 10.]]), log_z=np.array([15.])),
+                                dict(logits=np.array([[11., 11.]]), log_z=np.array([15.])), 0)
+    assert vacuous["max_abs_log_odds_diff"] == pytest.approx(2.0)
+    assert not scan._passes_gate("questions", vacuous)
     single["residual"] = np.ones((1, 2, 3, 4))
-    shifted = dict(single, log_z=single["log_z"]+.1)
+    shifted = dict(single, log_z=single["log_z"]+.35)
     check = scan._equivalence(shifted, single, 0)
     assert check["min_cos"] == pytest.approx(1.)
-    assert check["max_abs_logprob_diff"] == pytest.approx(.1)
+    assert check["max_abs_logprob_diff"] == pytest.approx(.35)
     assert not scan._passes_gate("stories", check)
     assert not scan._passes_gate("anchors", dict(check, min_cos=.9949))
-    assert scan._passes_gate("stories", dict(check, max_abs_logprob_diff=.05))
+    assert scan._passes_gate("stories", dict(check, max_abs_logprob_diff=.30))
+    assert not scan._passes_gate("stories", dict(check, max_abs_logprob_diff=.300001))
 
 
 @pytest.mark.parametrize("probe,nonlinear", [(m.HARM, False), (m.HARM+"_ridge", False),

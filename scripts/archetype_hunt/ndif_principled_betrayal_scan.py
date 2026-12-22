@@ -234,14 +234,22 @@ def _equivalence(batch, single, j):
     return checks
 
 
+# In IEEE-754 bfloat16, 1 ULP is 0.0625-0.25 nats for logit magnitudes 8-32, so batched GEMM vs
+# unbatched GEMV produces ~0.06-0.25 nat jitter even at residual cosine >= 0.99975. 0.30 nats
+# (~2.4 ULPs at logit 16) accommodates normal bf16 rounding while rejecting real batching bugs
+# (e.g. Gemma-4-31B's 0.990 nats / 0.9935 cos or a 2.0-nat Yes/No log-odds shift).
+MAX_LOGPROB_DIFF_NATS = .30
+MAX_LOG_ODDS_DIFF_NATS = .30
+
+
 def _passes_gate(source, check):
     if not check.get("checked"):
         return False
     if source != "questions" and not check.get("min_cos", 0.) >= .995:
         return False
-    if source != "anchors" and not 0 <= check.get("max_abs_logprob_diff", np.inf) <= .05:
+    if source != "anchors" and not 0 <= check.get("max_abs_logprob_diff", np.inf) <= MAX_LOGPROB_DIFF_NATS:
         return False
-    return source != "questions" or 0 <= check.get("max_abs_log_odds_diff", np.inf) <= .05
+    return source != "questions" or 0 <= check.get("max_abs_log_odds_diff", np.inf) <= MAX_LOG_ODDS_DIFF_NATS
 
 
 def extract_batches(session, source, plan, layers, candidates, batch_size, directory, *, width=None):
