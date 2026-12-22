@@ -29,7 +29,7 @@ def timestamp(value):
 def verify_manifest(index, artifact):
     manifest = pack.read(pack.HERE / "tasks.json")
     assert manifest["study_id"] == "M013"
-    assert manifest["status"] == "in_review" and manifest["verdict"] == "pending"
+    assert manifest["status"] == "completed" and manifest["verdict"] == "verified"
     assert manifest["base_commit"] == pack.BASE
     assert manifest["battery_sha256"] == pack.scan.BATTERY_SHA256
     options = manifest["constraints"]
@@ -41,19 +41,24 @@ def verify_manifest(index, artifact):
     public = artifact.relative_to(pack.ROOT).as_posix()
     tasks = manifest["tasks"]
     assert [t["id"] for t in tasks] == ["M013-T1", "M013-T2", "M013-T3"]
-    assert [t["status"] for t in tasks] == ["completed", "completed", "pending"]
+    assert [t["status"] for t in tasks] == ["completed", "completed", "completed"]
     assert [t["depends_on"] for t in tasks] == [[], ["M013-T1"], ["M013-T2"]]
     review_rounds = manifest["review_rounds"]
     assert [r["reviewed_commit"] for r in review_rounds] == [
-        "cc5e7d148dd5df28ccb93ee8508f4f4ca78cf01a", "bac002684064917bf8d28881bb070afeebb1471b",
+        "cc5e7d148dd5df28ccb93ee8508f4f4ca78cf01a",
+        "bac002684064917bf8d28881bb070afeebb1471b",
+        "05a8ac992b6da1101b8b7e28ef4d5ed8e0642dd3",
     ]
-    for number, reviewed in enumerate(review_rounds, start=1):
-        assert (reviewed["round"], reviewed["task_id"], reviewed["verdict"]) == (number, "M013-T3", "revise")
+    expected_verdicts = ["revise", "revise", "verified"]
+    for number, (reviewed, verdict) in enumerate(zip(review_rounds, expected_verdicts, strict=True), start=1):
+        assert (reviewed["round"], reviewed["task_id"], reviewed["verdict"]) == (number, "M013-T3", verdict)
         assert (reviewed["reviewer_family"], reviewed["reviewer_model"]) == ("claude", "Opus 5.6")
     for i, task in enumerate(tasks):
         review = task["independent_review"]
         assert review == dict(required=True, author_family="codex", reviewer_family="claude",
-                              reviewer_model="Opus 5.6", verdict="pending")
+                              reviewer_model="Opus 5.6",
+                              reviewed_commit="05a8ac992b6da1101b8b7e28ef4d5ed8e0642dd3",
+                              verdict="verified")
         pin = task["evidence_pin"]
         assert pin["base_commit"] == pack.BASE
         expected = [*index["sha256"], public] if i == 0 else [public, *study]

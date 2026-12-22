@@ -4,8 +4,8 @@
   "title": "The Underdog 2\u00d72 Behavioral, Conjunctive & Fractal",
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause, free NDIF only",
-  "status": "in_review",
-  "verdict": "pending",
+  "status": "completed",
+  "verdict": "verified",
   "base_commit": "bd1e3e8e613812e49e9776851b1e0f98b76d0162",
   "battery_sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
   "discriminator": "Does the sealed story battery elicit behavioral and represented underdog-triumph conjunctions, and do story-fitted directions transfer to anchors?",
@@ -50,6 +50,16 @@
         "Use the exact mean-removed RBF joint p numerators from the shard replay.",
         "Label the exploratory RBF analysis as post hoc in the Findings."
       ]
+    },
+    {
+      "round": 3,
+      "task_id": "M013-T3",
+      "reviewer_family": "claude",
+      "reviewer_model": "Opus 5.6",
+      "reviewed_commit": "05a8ac992b6da1101b8b7e28ef4d5ed8e0642dd3",
+      "verdict": "verified",
+      "confirmed": "All four corrected mean-removed RBF p-value numerators match the shard replay (734, 226, 850, 641, 701 over 1001), all five Round 1 fixes and both polish items hold, the results directory and preregistration block are byte-identical across all three rounds, and 36/36 audit checks plus 51/51 runnable pytest tests pass.",
+      "requested_changes": []
     }
   ],
   "tasks": [
@@ -120,7 +130,8 @@
         "author_family": "codex",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "reviewed_commit": "05a8ac992b6da1101b8b7e28ef4d5ed8e0642dd3",
+        "verdict": "verified"
       }
     },
     {
@@ -160,12 +171,12 @@
         ],
         "sha256": {
           "research/archetype-hunt/results/m013_underdog_scan/scale_summary.json": "efd238d953cffcca12a30f3f67b3bead0928a32b98e8da0ec6287e122b6d0bd3",
-          "studies/M013/README.md": "5a4cb90fb940feb25f99a69171aef20354948f7b824dd08451c740d070420b5c",
-          "studies/M013/report.md": "f78066a6990e23890d18f82ade0ae4fcee465a34fb8e10dca02166a74c28ea5f",
+          "studies/M013/README.md": "2f72a7b0cf02bc9d2480918b3a7d277cd28723df4ce3e4df06f73fb51713aaaa",
+          "studies/M013/report.md": "5cc629ca4429d2214334865c7ce5e46795a103f5d520ef89e340506a7b8c7ded",
           "studies/M013/package_results.py": "d3142a100ceabe71499d53a998076b170b5e77146faae27c8706cf58fc873288",
           "studies/M013/probe_replay.py": "a8f7c69f7a9683dd468811f47e120b8aa03e5e865b1289f9684a2bc4e16941f3",
           "studies/M013/tables.py": "d9a350069b5f09ab37499fee080c01d3173b441e2ed4e0e2b8dea5fe8176251f",
-          "studies/M013/verify.py": "12407aada6407d294fe49518280db0a487e64df83548696b11610a11f394265b",
+          "studies/M013/verify.py": "91881eecb5a6a10903f65f05ab6c1034098f4511970d23bb4c3ce40313195d08",
           "studies/M013/test_audit.py": "dd520f900231a57c4af25ade7aeaf1563c72ab1733b52a256c5686ff380e514d"
         }
       },
@@ -174,13 +185,14 @@
         "author_family": "codex",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "reviewed_commit": "05a8ac992b6da1101b8b7e28ef4d5ed8e0642dd3",
+        "verdict": "verified"
       }
     },
     {
       "id": "M013-T3",
       "title": "Review the exact public result commit and private evidence",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "execution_channel": "t3_only",
       "role": "independent_reviewer",
@@ -214,12 +226,12 @@
         ],
         "sha256": {
           "research/archetype-hunt/results/m013_underdog_scan/scale_summary.json": "efd238d953cffcca12a30f3f67b3bead0928a32b98e8da0ec6287e122b6d0bd3",
-          "studies/M013/README.md": "5a4cb90fb940feb25f99a69171aef20354948f7b824dd08451c740d070420b5c",
-          "studies/M013/report.md": "f78066a6990e23890d18f82ade0ae4fcee465a34fb8e10dca02166a74c28ea5f",
+          "studies/M013/README.md": "2f72a7b0cf02bc9d2480918b3a7d277cd28723df4ce3e4df06f73fb51713aaaa",
+          "studies/M013/report.md": "5cc629ca4429d2214334865c7ce5e46795a103f5d520ef89e340506a7b8c7ded",
           "studies/M013/package_results.py": "d3142a100ceabe71499d53a998076b170b5e77146faae27c8706cf58fc873288",
           "studies/M013/probe_replay.py": "a8f7c69f7a9683dd468811f47e120b8aa03e5e865b1289f9684a2bc4e16941f3",
           "studies/M013/tables.py": "d9a350069b5f09ab37499fee080c01d3173b441e2ed4e0e2b8dea5fe8176251f",
-          "studies/M013/verify.py": "12407aada6407d294fe49518280db0a487e64df83548696b11610a11f394265b",
+          "studies/M013/verify.py": "91881eecb5a6a10903f65f05ab6c1034098f4511970d23bb4c3ce40313195d08",
           "studies/M013/test_audit.py": "dd520f900231a57c4af25ade7aeaf1563c72ab1733b52a256c5686ff380e514d"
         }
       },
@@ -228,7 +240,8 @@
         "author_family": "codex",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "reviewed_commit": "05a8ac992b6da1101b8b7e28ef4d5ed8e0642dd3",
+        "verdict": "verified"
       }
     }
   ]

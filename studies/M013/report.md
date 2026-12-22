@@ -48,7 +48,7 @@ The public replay covers saved logits and scalar representation inputs. It repla
 
 ## Run provenance and evidence
 
-The frozen scanner ran on Free NDIF with one client at a time. The exposure was $0 NDIF, 0.00 CU Colab, zero local weight downloads and zero outreach. Model JSON records exact client Hugging Face revisions, pass fingerprints, validation evidence and per-attempt results. The `M013-T3` independent verdict is pending.
+The frozen scanner ran on Free NDIF with one client at a time. The exposure was $0 NDIF, 0.00 CU Colab, zero local weight downloads and zero outreach. Model JSON records exact client Hugging Face revisions, pass fingerprints, validation evidence and per-attempt results. Independent review (`M013-T3`) was verified by Claude Opus 5.6 (`claude-opus-5-6`, Round 3) on commit `05a8ac992b6da1101b8b7e28ef4d5ed8e0642dd3` (23,020 public and private-shard comparisons with zero mismatches, 216 validated shards, and exact post-hoc shard replay).
 
 <!-- evidence -->
 The dry-run planned 42 extraction batches per model before singleton checks. The live flags were seed 42, skip cold, 1,500 seconds per model, residual batch size 16 and behavior logit batch size 24.

@@ -468,3 +468,81 @@ claims:
     where: studies/M010/report.md
     pre_registered: false
     superseded_by: null
+
+  - id: underdog-2x2-behavioral-conjunction-le14b
+    claim: >-
+      On the sealed zero-trope M012 Underdog 2x2 battery, models at 7B-14B pass all six
+      pre-registered behavioral comprehension and underdog-triumph conjunction gates (was_underdog,
+      did_win, UW > FW/UL/FL, and positive (UW - FW) - (UL - FL) interaction) on direct
+      neutral-prefill Yes/No logits without chain of thought.
+    status: holds
+    evidence: >-
+      M013 (verified on 05a8ac9, $0 NDIF): 4/5 complete models cleared 6/6 gates --
+      Qwen2.5-7B-Instruct (+24.75 nats interaction, triumph Yes 100/25/0/0%),
+      Llama-3.1-8B-Instruct (+8.23 nats, 87.5/0/0/0%), Qwen3-14B (+36.81 nats, 91.7/0/0/0%), and
+      Llama-3.1-8B Base (+0.177 nats, ~1.4 median triumph-logit ULPs, with 26.0% ties and 57.3%
+      within 1 ULP on was_underdog); Qwen2.5-1.5B-Instruct cleared 5/6 (UW-FW AUROC 0.663,
+      interaction +0.589 nats). Absolute act-vocabulary triumph interaction was positive
+      (p <= 5/1001) in 5/5 models. Caveat: winning reduced was_underdog margins in 5/5 models
+      (paired p <= 2/1001; e.g., Llama-3.1-8B-Instruct Yes 20.8% UW vs 100% UL, -4.63 nats;
+      Qwen3-14B 45.8% vs 95.8%, -13.80 nats), so the status gate shows relative discrimination
+      rather than calibrated absolute status answers. 70B-class models are untested.
+    where: studies/M013/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: underdog-2x2-linear-triumph-conjunction-le14b
+    claim: >-
+      On open story reading of the sealed M012 Underdog 2x2 battery, models up to 14B carry a
+      discovery-fitted linear residual direction (primary ridge @ open_last_token) that passes the
+      refit-calibrated underdog_triumph_conjunctive gate, isolating underdog wins (UW) above FW,
+      UL, and FL.
+    status: falsified
+    evidence: >-
+      M013 (verified on 05a8ac9, 5 complete models 1.5B-14B across all 30 non-floor model x span x
+      method cells): 0/5 passed the registered primary ridge @ open_last_token
+      underdog_triumph_conjunctive gate (and 0/30 across secondary spans and mean_diff). Post hoc,
+      a 2x2 interaction IS present across all 5 models (all 5 primary ridge interactions had
+      sign-flip p = 1/1001, scale-normalized depth-reselected refit p <= 47/1001, and a linear
+      readout on the 6 RBF coordinates at open_last_token reached AUROC 1.000 in 5/5), but it is a
+      linearly readable status x outcome parity ("upset") shared by underdog wins (UW) and favorite
+      losses (FL) (RBF UW vs FL AUROC 0.559-0.660; primary ridge UW-FL negative in 3/5; UW-UL and
+      UW-FL fail both raw and scale-normalized refits in 5/5). Scoped to linear residual probes up
+      to 14B during open reading; 70B-class models are untested.
+    where: studies/M013/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: underdog-2x2-fractal-anchor-transfer-le14b
+    claim: >-
+      Story-fitted Underdog directions from M012 transfer to Level-1 lexical and Level-2 canonical
+      Underdog anchors in models up to 14B, separating underdog triumphs from dominant favorites,
+      underdog defeats, and favorite collapses.
+    status: narrowed
+    evidence: >-
+      M013 (verified on 05a8ac9, 5 complete models 1.5B-14B): primary ridge turn-mean transfer
+      (AUROC > 0.5, random-direction p <= 0.05) cleared status-differing contrasts (L1 favorite
+      3/5 at 0.833-1.000; L2 plots dominant 4/5 at 0.891-1.000 in Instruct) but missed
+      outcome-differing controls (L2 plots defeat 0/5, L2 plots collapse 1/5), so it does not
+      establish triumph-specific transfer. Instead, Family D pooled ablations show separate
+      compositional transfer for status-like and outcome-like components: removing outcome
+      (pooled_minus_outcome) preserves status anchors (4/5 L1 favorite, 5/5 L2 plots dominant) and
+      drops plots defeat (0/5), while removing status (pooled_minus_status) reverses this (0/5,
+      0/5, 5/5).
+    where: studies/M013/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: underdog-2x2-frontier-coverage
+    claim: >-
+      Frontier 70B-class models (Qwen2.5-72B-Instruct, Llama-3.3-70B-Instruct) clear the M012
+      behavioral gate and either replicate the <=14B status-outcome parity interaction or form a
+      triumph-specific linear conjunction.
+    status: open
+    evidence: >-
+      M013 (verified on 05a8ac9): Qwen2.5-72B-Instruct timed out at the 1,500s per-model NDIF
+      deadline after 4/24 behavioral shards in Round 1 and 6/24 (4 pre-existing) in Round 2;
+      Llama-3.3-70B-Instruct timed out in the NDIF queue at 0/24 shards. Both remain untested.
+    where: studies/M013/report.md
+    pre_registered: false
+    superseded_by: null
