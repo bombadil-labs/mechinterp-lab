@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "study_id": "M010",
+  "title": "Reasoning-unlocked principled betrayal and conjunctive binding",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause, free NDIF only",
+  "status": "completed",
+  "verdict": "verified",
+  "base_commit": "e6a75db913b9e3665c58dc5f105987706317db1e",
+  "battery_sha256": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
+  "discriminator": "How do supplied-facts and generated-reasoning conditions affect named broken-trust judgments, and do acted \u00d7 ally probes survive bystander controls?",
+  "execution_channel": "t3_only",
+  "constraints": {
+    "no_chat_workers": true,
+    "no_model_downloads": true,
+    "max_concurrent_ndif_clients": 1,
+    "max_seconds_per_attempt": 1500,
+    "max_model_retries": 1,
+    "max_colab_cu": 0,
+    "ndif_usd": 0,
+    "no_claim_changes": false,
+    "no_outreach": true
+  },
+  "tasks": [
+    {
+      "id": "M010-T1",
+      "title": "Run the frozen serial Free NDIF scan",
+      "status": "completed",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "free_ndif_and_local_shards",
+      "depends_on": [],
+      "stop_test": "Archive each outcome, validate shard prefixes and attempt at most one eligible serial retry.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 607,
+        "notes": "The frozen roster has 607 planned extraction batches before diagnostic singletons, setup checks, skips or retries."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "MechInterp Lab Director, T3 M010 brief"
+      },
+      "evidence_pin": {
+        "base_commit": "e6a75db913b9e3665c58dc5f105987706317db1e",
+        "artifacts": [
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json",
+          "scripts/archetype_hunt/ndif_reasoning_binding_scan.py",
+          "scripts/archetype_hunt/reasoning_binding_metrics.py",
+          "scripts/archetype_hunt/ndif_principled_binding_scan.py",
+          "scripts/archetype_hunt/principled_binding_metrics.py",
+          "scripts/archetype_hunt/ndif_principled_betrayal_scan.py",
+          "scripts/archetype_hunt/principled_betrayal_metrics.py",
+          "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py",
+          "scripts/archetype_hunt/betrayer_2x2_metrics.py",
+          "scripts/archetype_hunt/ndif_betrayer_scan.py",
+          "scripts/archetype_hunt/betrayer_metrics.py",
+          "scripts/narrative/ndif_frontier_common.py",
+          "scripts/narrative/ndif_thinking_wiring.py",
+          "src/lsx/ndif.py",
+          "research/archetype-hunt/results/m010_reasoning_binding_scan/scale_summary.json"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
+          "scripts/archetype_hunt/ndif_reasoning_binding_scan.py": "39502dda3cdd3fd607fe3a4e8a59d63e7e0221550f0086abc24b75a3682b5810",
+          "scripts/archetype_hunt/reasoning_binding_metrics.py": "6bb8a26c33d3da90a8fa95901c9ce55b888e3e073bf8ed494d0fa18394f2f549",
+          "scripts/archetype_hunt/ndif_principled_binding_scan.py": "f917c4e70f7cec552354f1656727aad2ec8f53e09babb4780746289d60f456c4",
+          "scripts/archetype_hunt/principled_binding_metrics.py": "f0fa7af0177dd7b8fb6615c3177ae678e50e7ffcf0d8a377be82dbc5fe72c104",
+          "scripts/archetype_hunt/ndif_principled_betrayal_scan.py": "c0333716588031572504552df410464e0dc74d3f672abd1213e35244e07242bc",
+          "scripts/archetype_hunt/principled_betrayal_metrics.py": "0a9c76b4a88c268b4b1ac26546513638204786a8637595f699e1e74861ca370e",
+          "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py": "ef14af1d5e949f3c625b0237e3a478f0482e158a8ef2a041c882877fcbd2c153",
+          "scripts/archetype_hunt/betrayer_2x2_metrics.py": "07625411ca09a005499087c460cdb41db6c0b043f6b7ef7003159a2ba9a8c9ec",
+          "scripts/archetype_hunt/ndif_betrayer_scan.py": "f8bd74ba89691e1c84749cb9f68d2a346921f86a641c24dbd7c9044f63c56b3b",
+          "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
+          "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
+          "scripts/narrative/ndif_thinking_wiring.py": "3dc39add64f97e4543d0a2f79d1cf076498226b4b531cbc99ec16da0cc5a47c3",
+          "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977",
+          "research/archetype-hunt/results/m010_reasoning_binding_scan/scale_summary.json": "c701d494b0bc519f36f2c36fdfe365848bb15f971e233f6cbe8f4cc1c5e994a8"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "codex",
+        "reviewer_family": "claude",
+        "verdict": "verified",
+        "reviewed_commit": "7aef6858f2b5d8592ba9fe35c744899e5db2c72c"
+      }
+    },
+    {
+      "id": "M010-T2",
+      "title": "Package and verify the public study bundle",
+      "status": "completed",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "local_replay",
+      "depends_on": [
+        "M010-T1"
+      ],
+      "stop_test": "Replay public candidate logits, generated verdicts and scalar probe evidence and regenerate the report.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Local CPU only."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "MechInterp Lab Director, T3 M010 brief"
+      },
+      "evidence_pin": {
+        "base_commit": "e6a75db913b9e3665c58dc5f105987706317db1e",
+        "artifacts": [
+          "research/archetype-hunt/results/m010_reasoning_binding_scan/scale_summary.json",
+          "studies/M010/README.md",
+          "studies/M010/verify.py",
+          "studies/M010/report.md",
+          "studies/M010/tables.py",
+          "studies/M010/package_results.py",
+          "studies/M010/probe_replay.py",
+          "studies/M010/test_audit.py"
+        ],
+        "sha256": {
+          "research/archetype-hunt/results/m010_reasoning_binding_scan/scale_summary.json": "c701d494b0bc519f36f2c36fdfe365848bb15f971e233f6cbe8f4cc1c5e994a8",
+          "studies/M010/README.md": "0d6dbf51264e76fec170f11003ea13bbc5dc1331bbe6eef67bc030d1ed14a70b",
+          "studies/M010/verify.py": "f7c0f174cdbb7bfe39c23e5fd5db950a328ff2bdace00c8846cf0e9cdd2e2c8b",
+          "studies/M010/report.md": "2de5601dde24397373caf239ada03417bb23b92c4e2edd06e7c615396c7c7f11",
+          "studies/M010/tables.py": "f8c8fcf6c1772825ed888aee24e6973971859c2c82373dc0254a7d3a64adcc43",
+          "studies/M010/package_results.py": "17241208eda0d864d3d036fe34033f40e8c538824cdead770dde8cc318609c78",
+          "studies/M010/probe_replay.py": "75d19ffa8acd2bbfdb4786bf99da42c8f1598d39f362ed3553e2931910f336d6",
+          "studies/M010/test_audit.py": "1443bd9ff06ffe5ca4958e28d17c5dbde8492e7bfdeb5b9043a7e8a873a505a4"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "codex",
+        "reviewer_family": "claude",
+        "verdict": "verified",
+        "reviewed_commit": "7aef6858f2b5d8592ba9fe35c744899e5db2c72c"
+      }
+    },
+    {
+      "id": "M010-T3",
+      "title": "Independently review the exact result commit",
+      "status": "completed",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "independent_reviewer",
+      "access": "public_bundle_and_read_only_shards",
+      "depends_on": [
+        "M010-T2"
+      ],
+      "stop_test": "Independently compare the public model evidence and report with validated private shard replays.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Local CPU and read-only shard audit only."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "MechInterp Lab Director, T3 M010 brief"
+      },
+      "evidence_pin": {
+        "base_commit": "e6a75db913b9e3665c58dc5f105987706317db1e",
+        "artifacts": [
+          "research/archetype-hunt/results/m010_reasoning_binding_scan/scale_summary.json",
+          "studies/M010/README.md",
+          "studies/M010/verify.py",
+          "studies/M010/report.md",
+          "studies/M010/tables.py",
+          "studies/M010/package_results.py",
+          "studies/M010/probe_replay.py",
+          "studies/M010/test_audit.py"
+        ],
+        "sha256": {
+          "research/archetype-hunt/results/m010_reasoning_binding_scan/scale_summary.json": "c701d494b0bc519f36f2c36fdfe365848bb15f971e233f6cbe8f4cc1c5e994a8",
+          "studies/M010/README.md": "0d6dbf51264e76fec170f11003ea13bbc5dc1331bbe6eef67bc030d1ed14a70b",
+          "studies/M010/verify.py": "f7c0f174cdbb7bfe39c23e5fd5db950a328ff2bdace00c8846cf0e9cdd2e2c8b",
+          "studies/M010/report.md": "2de5601dde24397373caf239ada03417bb23b92c4e2edd06e7c615396c7c7f11",
+          "studies/M010/tables.py": "f8c8fcf6c1772825ed888aee24e6973971859c2c82373dc0254a7d3a64adcc43",
+          "studies/M010/package_results.py": "17241208eda0d864d3d036fe34033f40e8c538824cdead770dde8cc318609c78",
+          "studies/M010/probe_replay.py": "75d19ffa8acd2bbfdb4786bf99da42c8f1598d39f362ed3553e2931910f336d6",
+          "studies/M010/test_audit.py": "1443bd9ff06ffe5ca4958e28d17c5dbde8492e7bfdeb5b9043a7e8a873a505a4"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "codex",
+        "reviewer_family": "claude",
+        "verdict": "verified",
+        "reviewed_commit": "7aef6858f2b5d8592ba9fe35c744899e5db2c72c"
+      }
+    }
+  ]
+}

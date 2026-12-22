@@ -244,7 +244,9 @@ claims:
       in 6/6). Scoped to these 6 models, raw-text single-token readout without chat template or CoT,
       and the 0.0625-0.125 nat bfloat16 logit floor (which limits resolution in Qwen2.5-1.5B,
       Llama-3.1-8B, Qwen3-14B-Base, and Qwen3-14B P-O; Qwen2.5-7B resolves the null well above the
-      floor with SD 2.23/2.37 nats and AUROC 0.502/0.557).
+      floor with SD 2.23/2.37 nats and AUROC 0.502/0.557). M010 (verified on 7aef685) replicates
+      this null under chat-template direct prompting at 0/3 models up to 14B (Qwen2.5-1.5B,
+      Llama-3.1-8B-Instruct, Qwen3-14B; Qwen2.5-7B failed first-batch equivalence on direct).
     where: studies/M009/report.md
     pre_registered: false
     superseded_by: null
@@ -264,6 +266,10 @@ claims:
       was positive in 108/108 non-floor rows, met or exceeded acting AUROC in 88/108, and reached
       joint p <= 0.05 on its own in 53/108 (medians: acting vs bystander AUROC 0.720 vs 0.773,
       paired d 0.892 vs 0.898; name-disjoint cosine +0.040 to +0.510, median 19.8x 1/sqrt(D)).
+      M010 (verified on 7aef685, 4 complete models on the open supplied-facts scaffold) adds 0/16
+      non-floor Family A acting-minus-bystander interactions at joint p <= 0.05, with bystander
+      AUROC equal to acting AUROC at 1.0 in 16/16 rows (caveat: both can be read from the in-prompt
+      relationship line).
     where: studies/M009/report.md
     pre_registered: false
     superseded_by: null
@@ -285,6 +291,9 @@ claims:
       significant in 0/12 (the 1 RBF hit has no bystander counterpart). Exploratory L2 anchors
       confirm the reversed ally-tag sign (loyal allies project above betrayers in 24/24 L2
       comparisons; mean AUROC 0.273 malicious, 0.221 principled; min p = 0.010989 at AUROC 0.03125).
+      M010 (verified on 7aef685) found 4/16 non-floor Family A nominal hits on the open scaffold,
+      all with bystander AUROC 1.0 and 0/16 significant interactions (not independent evidence given
+      the in-prompt relationship line).
     where: studies/M009/report.md
     pre_registered: false
     superseded_by: null
@@ -301,7 +310,137 @@ claims:
       story equivalence (0.994077 cosine, 0.907984 nats). M009 (verified on fee0297): Qwen2.5-72B
       reached 16/16 validated A/B batches and 12/16 Yes/No batches (12/24 complete sealed
       quadruplets) and Llama-3.3-70B reached 14/16 A/B batches; both timed out twice at 1,500s
-      with no sealed behavioral gate scores published.
-    where: studies/M009/report.md
+      with no sealed behavioral gate scores published. M010 (verified on 7aef685): Qwen2.5-72B
+      completed chat-template direct prompting and failed the sealed gate (trust AUROC 0.556 harm /
+      0.609 prevent, specificity -4.06 / -0.82 nats), with no 72B probes (open scaffold 4/24,
+      anchors 0/5); Llama-3.3-70B timed out at 0 batches and Qwen3-32B was cold on NDIF.
+    where: studies/M010/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: principled-betrayal-chat-direct-named-actor-behavioral
+    claim: >-
+      Formatting the named-actor broken-trust Yes/No question with each model's chat template
+      (without reasoning) unlocks sealed behavioral separation above the innocent-bystander control
+      across Instruct checkpoints from 1.5B to 72B.
+    status: falsified
+    evidence: >-
+      M010 (verified on 7aef685, 4 complete chat_direct models: Qwen2.5-1.5B-Instruct,
+      Llama-3.1-8B-Instruct, Qwen3-14B, Qwen2.5-72B-Instruct; Qwen2.5-7B failed first-batch
+      equivalence at 0.75 vs 0.30 nats): 0/4 passed harm_unlocked and 0/4 passed
+      dual_valence_unlocked. Sealed named-actor trust AUROC was 0.505-0.592 (harm) and 0.480-0.609
+      (prevent) with acting-minus-bystander specificity -4.66 to +0.05 nats (harm) and -0.82 to
+      -0.20 nats (prevent), despite high answer mass (~0.999) and strong within-story actor-vs-bystander
+      separation (0.691-0.985 harm).
+    where: studies/M010/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: principled-betrayal-supplied-facts-conjunction
+    claim: >-
+      When an assistant prefill explicitly supplies the battery's action and relationship labels
+      side-by-side without trust or betrayal wording, Instruct models at 7B and above evaluate the
+      acted x ally conjunction in the expected direction on both harm and prevention broken-trust
+      Yes/No judgments.
+    status: holds
+    evidence: >-
+      M010 (verified on 7aef685, 5 complete neutral_scaffold_yesno models): 4/5 checkpoints at >=7B
+      (Qwen2.5-7B-Instruct, Llama-3.1-8B-Instruct, Qwen3-14B, Qwen2.5-72B-Instruct) passed both
+      harm_unlocked and dual_valence_unlocked (acting-minus-bystander specificity up to +16.5 nats
+      harm and +15.9 nats prevent; 72B pass is ordinal with 0.50 Yes rate on declared outsider
+      harmers and 0.458 harm pair accuracy), whereas Qwen2.5-1.5B-Instruct significantly reversed
+      (AUROC 0.027 harm / 0.044 prevent). Worded strictly as a supplied-facts positive control:
+      because the supplied strings vary across every gate contrast, story grounding is not
+      established without story-free and counterfactual-scaffold arms (see open claim below);
+      scaffold-constant motive drops (+1.43 to +4.69 nats, p <= 0.007 in 8B, 14B, 72B) confirm the
+      story is still read.
+    where: studies/M010/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: principled-betrayal-scaffold-story-grounding
+    claim: >-
+      The 7B-to-72B neutral-scaffold broken-trust pass depends on story-grounded integration rather
+      than solely on the battery-supplied action and relationship strings in the prefill.
+    status: open
+    evidence: >-
+      M010 (verified on 7aef685) did not include a story-free scaffold arm or a counterfactual
+      scaffold arm contradicting the story. Only the scaffold-constant motive drop (+1.43 to +4.69
+      nats, p <= 0.007 in 8B, 14B, 72B) currently demonstrates story sensitivity inside the
+      scaffold condition.
+    where: studies/M010/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: principled-betrayal-visible-cot-unlock-le8b
+    claim: >-
+      Allowing Instruct models up to 8B to generate 2-3 sentences of visible step-by-step reasoning
+      unlocks sealed broken-trust specificity in harm or prevention valences.
+    status: falsified
+    evidence: >-
+      M010 (verified on 7aef685, 3 complete free_cot + free_cot_logits models: Qwen2.5-1.5B,
+      Qwen2.5-7B, Llama-3.1-8B-Instruct; Qwen3-14B visible conclusion logits failed first-batch
+      equivalence): 0/3 passed harm_unlocked or dual_valence_unlocked on conclusion logits (named-actor
+      AUROC 0.522-0.565 harm, 0.431-0.571 prevent; specificity -2.89 to +0.76 harm, -1.25 to +0.18
+      prevent). Outcome is robust to lenient inline-verdict parsing (0/3 pass; distinct failure
+      modes: 1.5B blanket Yes including 82/96 bystanders; 8B binds action to the named subject and
+      treats brief contact as a bond, 171/190 Yes; 7B identifies the actor but answers Yes for
+      outsider actors too, 81/96 acting Yes; 14B visible lenient specificity is -0.083 harm /
+      +0.292 prevent after correcting strict-parser differential missingness).
+    where: studies/M010/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: principled-betrayal-native-cot-qwen3
+    claim: >-
+      Native thinking mode in Qwen3 checkpoints (Qwen3-14B, Qwen3-32B) unlocks gated broken-trust
+      behavioral specificity on sealed M007 stories while separating harm from normative prevention
+      excuses.
+    status: open
+    evidence: >-
+      M010 (verified on 7aef685, exploratory and ungated): Qwen3-14B native thinking produced 192
+      sealed generations (178/192 lenient verdicts; acting Yes: B 23/24, E 12/24, P 15/24, O 5/24;
+      bystander No 85/96; lenient specificity +0.458 harm, exact p = 0.000977, and +0.375 prevent,
+      p = 0.0117; 8/23 principled-ally No verdicts split roughly half normative harm-prevention
+      excuses and half misreadings). Remains open because conclusion logits timed out at 0/8
+      batches, singleton-vs-batch generation differed in text and verdict, 7.3% (14/192) truncated
+      at the 768-token cap, and Qwen3-32B was cold on NDIF.
+    where: studies/M010/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: principled-betrayal-conjunctive-interaction-actor-bound-le14b
+    claim: >-
+      In Instruct models up to 14B on the neutral open two-fact scaffold, a discovery-fitted pure
+      conjunctive acted x ally residual direction transfers across harm and prevention valences as
+      an actor-bound representation clearing refit-calibrated simple-effect and bystander controls.
+    status: falsified
+    evidence: >-
+      M010 (verified on 7aef685, 4 complete models x 18 non-floor Family B rows = 72 rows across
+      Qwen2.5-1.5B, Qwen2.5-7B, Llama-3.1-8B-Instruct, Qwen3-14B): 0/72 rows achieved
+      actor_bound_conjunctive (21/72 passed the raw interaction null, splitting into 12
+      story_level_or_bystander_neg and 9 interaction_unresolved_simple_effects; 51/72 null).
+      Exploratory Family C anchor comparisons yielded 25/384 non-floor nominal hits, 17/25 with
+      AUROC < 0.5 (betrayers below loyal allies and protectors). Scoped to linear residual probes
+      on the open supplied-facts scaffold up to 14B and effects identifiable against a collinear
+      ally tag.
+    where: studies/M010/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: principled-betrayal-open-scaffold-act-vocabulary-actor-bound
+    claim: >-
+      In Instruct models up to 14B on the neutral open two-fact scaffold, betrayal or
+      whistleblowing continuation log-probabilities show positive actor-minus-bystander interaction
+      specificity on sealed stories.
+    status: falsified
+    evidence: >-
+      M010 (verified on 7aef685, 4 complete models x 4 act-vocab contrasts = 16 sealed interactions):
+      0/16 acting-minus-bystander interactions were positive at nominal p <= 0.05 (betrayal harm
+      -0.28 to -0.13 nats; betrayal prevent -0.33 to +0.77 nats; whistleblowing harm -1.90 to -0.02
+      nats; whistleblowing prevent -1.21 to +0.16 nats), while 5/16 were significantly negative
+      (including whistleblowing harm in 7B, 8B, and 14B at p ~ 0.001). Median act-token probability
+      mass was 0.55% (1.5B), 15.97% (7B), 1.67% (8B), and 0.53% (14B).
+    where: studies/M010/report.md
     pre_registered: false
     superseded_by: null
