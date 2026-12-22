@@ -28,4 +28,4 @@ The scanner ran with nnsight 0.8.4 in Python 3.12, `--skip-cold`, seed 42, resid
 
 `package_results.py first` archives the first scanner output and emits the eligible retry IDs. When that list is nonempty, run one serial retry invocation with only those IDs, the same options and shard path, and its UTC start in `cache/archetype_hunt/m009/retry-start`. Run `package_results.py retry` to archive that invocation, then `package_results.py package` to construct the public bundle. The first invocation's start is recorded in `cache/archetype_hunt/m009/first-start`. Run packaging in Python 3.11 after the scanner exits.
 
-M009-T3 remains pending for independent Claude review of the revised report and verifier on the exact commit.
+Independent review (`M009-T3`): `verified` by Claude (`claude-fable-5-2`, Round 2) on commit `fee0297d0981194a0734b7690b8528863fb779bc` (zero discrepancies across 10,782 public JSON checks, 5,706 raw-shard re-derivations, and 960 leak checks).

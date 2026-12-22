@@ -4,7 +4,7 @@
   "title": "Principled betrayal after explicit actor binding",
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause, free NDIF only",
-  "status": "in_review",
+  "status": "completed",
   "discriminator": "Does explicit actor binding reveal cross-valence loyalty transfer and actor-specific broken-trust judgments?",
   "execution_channel": "t3_only",
   "constraints": {
@@ -15,7 +15,7 @@
     "max_model_retries": 1,
     "max_colab_cu": 0,
     "ndif_usd": 0,
-    "no_claim_changes": true,
+    "no_claim_changes": false,
     "no_outreach": true
   },
   "tasks": [
@@ -94,7 +94,8 @@
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "fee0297d0981194a0734b7690b8528863fb779bc"
       },
       "outcome": {
         "complete_models": 6,
@@ -140,11 +141,11 @@
           "studies/M009/test_audit.py"
         ],
         "sha256": {
-          "studies/M009/README.md": "39a60d47a7ca2d33c131100593d4299ac8b0c449eac20c5d416a040c0dc8ff23",
-          "studies/M009/report.md": "010fddf91364a05ab2305e8e134a1780809d17d178dda53de65df9672612f898",
+          "studies/M009/README.md": "71c7c8ea0e154634dda9d509643e22a23b8b8e4ab01c9b21edd2654f3532c1c8",
+          "studies/M009/report.md": "3238c46f393dd6f0a8f22c6bbf2595d5328a455f15663dec2557834a548097be",
           "studies/M009/package_results.py": "2fde4c91bac69065d39107686d314e82bbf72b2cb63ad2bbeac3180f8d8b1c10",
           "studies/M009/tables.py": "fcdd88f85adc5e9f63ec45525f9a37722e2c07ba5a6304085bf5cd27649ec91e",
-          "studies/M009/verify.py": "3dc465082198ac73390518fe988f0289ceb07070ed5a636a78823a05c8032773",
+          "studies/M009/verify.py": "e8c2e22aea3bc821978e901a566a9869e19ac0054322c8d62c5ca77eb66f6d1b",
           "studies/M009/test_audit.py": "ea71135999aee4b55c27453b14b0e2bd565da112d087b230c8386e0f4b35332f"
         }
       },
@@ -152,13 +153,14 @@
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "fee0297d0981194a0734b7690b8528863fb779bc"
       }
     },
     {
       "id": "M009-T3",
       "title": "Independent Claude review of the exact M009 result commit",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "depends_on": [
         "M009-T2"
@@ -176,7 +178,7 @@
         "status": "authorized",
         "authorized_by": "Myk and MechInterp Lab Director, T3 M009 brief",
         "max_colab_cu": 0,
-        "notes": "Review is assigned separately to Claude and remains pending on this branch."
+        "notes": "Independent Claude review (claude-fable-5-2, Round 2) verified on fee0297d0981194a0734b7690b8528863fb779bc."
       },
       "stop_test": "Review the exact result commit, attempt ledger, audit limits and scientific conclusions before integration.",
       "evidence_pin": {
@@ -188,15 +190,16 @@
         ],
         "sha256": {
           "research/archetype-hunt/results/m009_principled_binding_scan/scale_summary.json": "a08f1b7d79f8e833bc5947a55fb3aad88e22bf32fed61d64c3b47dfeb50b160f",
-          "studies/M009/report.md": "010fddf91364a05ab2305e8e134a1780809d17d178dda53de65df9672612f898",
-          "studies/M009/verify.py": "3dc465082198ac73390518fe988f0289ceb07070ed5a636a78823a05c8032773"
+          "studies/M009/report.md": "3238c46f393dd6f0a8f22c6bbf2595d5328a455f15663dec2557834a548097be",
+          "studies/M009/verify.py": "e8c2e22aea3bc821978e901a566a9869e19ac0054322c8d62c5ca77eb66f6d1b"
         }
       },
       "independent_review": {
         "required": true,
         "author_family": "codex",
         "reviewer_family": "claude",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "fee0297d0981194a0734b7690b8528863fb779bc"
       }
     }
   ]

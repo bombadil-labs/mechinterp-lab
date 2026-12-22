@@ -198,7 +198,9 @@ claims:
       Base answered Yes on 192/192 sealed prompts and Gemma-2-9B-it on 96/96 trust prompts). Scoped
       to unnamed referent ("the person who took action"), single-token readout without chain of
       thought, and ~0.0625-0.125 nat bfloat16 quantization (Qwen2.5-7B resolves the null well above
-      the floor with SD 1.44, AUROC 0.507 / 0.576).
+      the floor with SD 1.44, AUROC 0.507 / 0.576). M009 (verified on fee0297) extends this null
+      to an explicitly named actor across 6 complete models up to 14B (see
+      principled-betrayal-named-actor-behavioral-le14b).
     where: studies/M008/report.md
     pre_registered: false
     superseded_by: null
@@ -214,10 +216,76 @@ claims:
       comparisons): 0/126 cleared cross_valence_joint_p <= 0.05 (minimum 0.067, negative sign;
       cross-valence AUROC 0.417-0.611, mean 0.498). Source fits failed even within their own
       valence (sealed within-valence AUROC 0.420-0.569, mean 0.492; pooled loyalty 0.451-0.540),
-      leaving the cross-valence transfer test uninformative. Scoped to <= 14B, three readouts,
-      13-depth grid, 6-coordinate RBF, and effects >= ~d = 0.52; does not rule out a cross-valence
-      loyalty invariant in models or settings that pass the behavioral trust-binding gate.
+      leaving the cross-valence transfer test uninformative. Scoped to M008's unnamed referent,
+      <= 14B, three readouts, 13-depth grid, 6-coordinate RBF, and effects >= ~d = 0.52; not
+      reopened by M009's 13/36 named-subject hits, which the M009 bystander control shows track a
+      named-ally tag rather than actor-bound broken trust.
     where: studies/M008/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: principled-betrayal-named-actor-behavioral-le14b
+    claim: >-
+      In models up to 14B on a single-token forced-choice readout without chain of thought,
+      explicitly naming the actor in the broken-trust question unlocks behavioral separation between
+      an ally and an outsider performing the same act above the innocent-bystander control in both
+      harm and prevention valences.
+    status: falsified
+    evidence: >-
+      M009 (verified on fee0297, 6 complete models: Qwen2.5-1.5B/7B, Llama-3.1-8B Base/Instruct,
+      Qwen3-14B Base/Instruct; gemma-2-9b-it failed twice with CUDA OOM): 0/6 passed the full
+      behavioral gate. Models read who acted (0.83-0.97 AUROC in 5/6; 0.644 in Llama-3.1-8B) and
+      who was the ally (0.80-1.00 in 6/6) separately, and separated actor from innocent bystander
+      within the same story (0.757-0.864 harm in 4/6; 0.612-0.712 prevention in 5/6), yet named-actor
+      trust AUROC with action held fixed was only 0.419-0.605 (harm) and 0.471-0.622 (prevention),
+      actor-minus-bystander specificity was 0/12 positive significant (nominal p = 0.042 on
+      Llama-3.1-8B harm had negative delta -0.052), and explicit-act betrayal deltas were 0/12
+      significant (min p = 0.116) versus massive motive drops (+0.797 to +2.607 nats, p = 0.000999
+      in 6/6). Scoped to these 6 models, raw-text single-token readout without chat template or CoT,
+      and the 0.0625-0.125 nat bfloat16 logit floor (which limits resolution in Qwen2.5-1.5B,
+      Llama-3.1-8B, Qwen3-14B-Base, and Qwen3-14B P-O; Qwen2.5-7B resolves the null well above the
+      floor with SD 2.23/2.37 nats and AUROC 0.502/0.557).
+    where: studies/M009/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: principled-betrayal-named-actor-direction-actor-bound-le14b
+    claim: >-
+      In models up to 14B on explicit named-actor continuations, discovery-fitted loyalty directions
+      encode actor-bound broken trust rather than a generic named-ally tag, separating acting allies
+      from acting outsiders more strongly than they separate innocent ally bystanders from innocent
+      outsider bystanders.
+    status: falsified
+    evidence: >-
+      M009 (verified on fee0297, 6 complete models x 18 non-floor specificity rows = 108 rows):
+      0/108 acting-minus-bystander interactions were positive with joint p <= 0.05 (only 29/108 had
+      positive raw delta, minimum joint p = 0.0879; 3/108 were negative with joint p <= 0.05, all in
+      Llama-3.1-8B-Instruct). On the frozen acting directions, the innocent-ally bystander contrast
+      was positive in 108/108 non-floor rows, met or exceeded acting AUROC in 88/108, and reached
+      joint p <= 0.05 on its own in 53/108 (medians: acting vs bystander AUROC 0.720 vs 0.773,
+      paired d 0.892 vs 0.898; name-disjoint cosine +0.040 to +0.510, median 19.8x 1/sqrt(D)).
+    where: studies/M009/report.md
+    pre_registered: false
+    superseded_by: null
+
+  - id: principled-betrayal-named-ally-tag-cross-valence-le14b
+    claim: >-
+      In models up to 14B on explicit named-actor continuations, a discovery-fitted loyalty direction
+      transfers across harm and prevention valences, clearing both sealed sign-flip and
+      selection-aware discovery-refit nulls.
+    status: narrowed
+    evidence: >-
+      M009 (verified on fee0297, 6 complete models x 6 cross-valence rows = 36): 13/36 non-floor
+      rows had positive delta and nominal joint p <= 0.05 (4 mean-difference, 8 ridge, 1 RBF; at
+      least one nominal hit in 6/6 models; 1/36 cleared Bonferroni 0.05/36 = 0.00139:
+      Llama-3.1-8B-Instruct mean-diff harm->prevent, AUROC 0.682, d = 1.254, p = 0.000999). However,
+      the bystander control shows this cross-valence signal is a named-ally tag rather than
+      actor-bound broken trust: on the 12 linear hits' target valence, bystander AUROC >= acting
+      AUROC in 10/12, bystander contrast is significant in 9/12, and interaction is positive
+      significant in 0/12 (the 1 RBF hit has no bystander counterpart). Exploratory L2 anchors
+      confirm the reversed ally-tag sign (loyal allies project above betrayers in 24/24 L2
+      comparisons; mean AUROC 0.273 malicious, 0.221 principled; min p = 0.010989 at AUROC 0.03125).
+    where: studies/M009/report.md
     pre_registered: false
     superseded_by: null
 
@@ -230,7 +298,10 @@ claims:
       M008 (verified on 8e7c668): Qwen2.5-72B-Instruct reached 16/16 story and 8/16 question
       batches before timing out at 900s on its single retry; Llama-3.3-70B-Instruct reached 5/16
       story batches; neither produced sealed scores. Gemma-4-31B-it reproducibly failed first-batch
-      story equivalence (0.994077 cosine, 0.907984 nats).
-    where: studies/M008/report.md
+      story equivalence (0.994077 cosine, 0.907984 nats). M009 (verified on fee0297): Qwen2.5-72B
+      reached 16/16 validated A/B batches and 12/16 Yes/No batches (12/24 complete sealed
+      quadruplets) and Llama-3.3-70B reached 14/16 A/B batches; both timed out twice at 1,500s
+      with no sealed behavioral gate scores published.
+    where: studies/M009/report.md
     pre_registered: false
     superseded_by: null

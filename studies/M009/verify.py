@@ -488,10 +488,10 @@ def verify():
     assert all(not re.search(r"\b(?:trust\w*|betray\w*)\b", text, flags=re.I)
                for kind, _, text in scan.prompts(BATTERY) if kind == "explicit_act")
     manifest = read(HERE / "tasks.json")
-    assert manifest["status"] == "in_review"
+    assert manifest["status"] == "completed"
     tasks = manifest["tasks"]
-    assert [t["status"] for t in tasks] == ["completed", "completed", "pending"]
-    assert all(t["independent_review"]["verdict"] == "pending" for t in tasks)
+    assert [t["status"] for t in tasks] == ["completed", "completed", "completed"]
+    assert all(t["independent_review"]["verdict"] == "verified" for t in tasks)
     pinned = set()
     for task in tasks:
         pin = task["evidence_pin"]
