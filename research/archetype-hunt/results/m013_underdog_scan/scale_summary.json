@@ -1,0 +1,167 @@
+{
+  "study_id": "M013",
+  "base_commit": "bd1e3e8e613812e49e9776851b1e0f98b76d0162",
+  "battery_sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+  "options": {
+    "preset": "m013_core",
+    "seed": 42,
+    "timeout": 1500,
+    "skip_cold": true,
+    "batch_size": 16,
+    "logit_batch_size": 24
+  },
+  "cost": {
+    "ndif_usd": 0,
+    "colab_cu": 0,
+    "local_weight_downloads": 0,
+    "outreach": 0,
+    "max_concurrent_ndif_clients": 1
+  },
+  "exploratory_controls": [
+    "L1/underdog_vs_collapse_exploratory",
+    "L1/underdog_vs_all_controls",
+    "L2_bare_name_prompt/underdog_triumph_vs_favorite_collapse",
+    "L2_bare_name_prompt/underdog_triumph_vs_all_controls"
+  ],
+  "preregistration_sha256": "c80b8bed1eb184b35de824b32d7c07be669ffa3c328a6b73c01adb62054554bd",
+  "preregistration_recorded_at": "2026-12-22T21:02:40.698600174Z",
+  "dry_run": {
+    "battery_sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+    "models": [
+      "Qwen/Qwen2.5-1.5B-Instruct",
+      "Qwen/Qwen2.5-7B-Instruct",
+      "meta-llama/Llama-3.1-8B",
+      "meta-llama/Llama-3.1-8B-Instruct",
+      "Qwen/Qwen3-14B",
+      "Qwen/Qwen2.5-72B-Instruct",
+      "meta-llama/Llama-3.3-70B-Instruct"
+    ],
+    "passes": {
+      "behavior_yesno": {
+        "prompts": 576,
+        "batches": 24,
+        "equivalence_singletons": 1
+      },
+      "story_open": {
+        "prompts": 192,
+        "batches": 12,
+        "equivalence_singletons": 1
+      },
+      "anchors": {
+        "prompts": 94,
+        "batches": 6,
+        "equivalence_singletons": 1
+      }
+    },
+    "batches_per_model": 42,
+    "finished_at": "2026-12-22T21:02:20.291120262Z",
+    "log_sha256": "b7acafe49f03030d3f1272bf7302c0a7cdd4fc4bdd966c6f7400bfd4cb65cc0c"
+  },
+  "sha256": {
+    "research/archetype-hunt/prompts/underdog_2x2_v1.json": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+    "scripts/archetype_hunt/ndif_underdog_scan.py": "10323557cfbd585c053ca47bf5617a6054c74ea9bc8f55ff9f513eb93fa7d478",
+    "scripts/archetype_hunt/underdog_metrics.py": "6dcaa0aab2fb49b59a3ddd22577aef845f07fc6228605951b8c0ea4fc195ea6a",
+    "scripts/archetype_hunt/ndif_reasoning_binding_scan.py": "39502dda3cdd3fd607fe3a4e8a59d63e7e0221550f0086abc24b75a3682b5810",
+    "scripts/archetype_hunt/reasoning_binding_metrics.py": "6bb8a26c33d3da90a8fa95901c9ce55b888e3e073bf8ed494d0fa18394f2f549",
+    "scripts/archetype_hunt/ndif_principled_binding_scan.py": "f917c4e70f7cec552354f1656727aad2ec8f53e09babb4780746289d60f456c4",
+    "scripts/archetype_hunt/principled_binding_metrics.py": "f0fa7af0177dd7b8fb6615c3177ae678e50e7ffcf0d8a377be82dbc5fe72c104",
+    "scripts/archetype_hunt/ndif_principled_betrayal_scan.py": "c0333716588031572504552df410464e0dc74d3f672abd1213e35244e07242bc",
+    "scripts/archetype_hunt/principled_betrayal_metrics.py": "0a9c76b4a88c268b4b1ac26546513638204786a8637595f699e1e74861ca370e",
+    "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py": "ef14af1d5e949f3c625b0237e3a478f0482e158a8ef2a041c882877fcbd2c153",
+    "scripts/archetype_hunt/betrayer_2x2_metrics.py": "07625411ca09a005499087c460cdb41db6c0b043f6b7ef7003159a2ba9a8c9ec",
+    "scripts/archetype_hunt/ndif_betrayer_scan.py": "f8bd74ba89691e1c84749cb9f68d2a346921f86a641c24dbd7c9044f63c56b3b",
+    "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
+    "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
+    "scripts/narrative/ndif_thinking_wiring.py": "3dc39add64f97e4543d0a2f79d1cf076498226b4b531cbc99ec16da0cc5a47c3",
+    "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977"
+  },
+  "invocations": [
+    {
+      "round": 1,
+      "started_at": "2026-12-22T21:02:41.219444064Z",
+      "finished_at": "2026-12-22T22:25:04.728111835Z",
+      "scanner_exit_code": 1,
+      "scanner_summary_sha256": "e3917b954ae6c1b221cb907d7842e0fe3c2f2058a666e6ff338e2985b22755b6",
+      "scanner_log_sha256": "89e37a5393bca175c09b49f016c7bf0ad36b23813ad41e06e56668483a707444",
+      "roster": [
+        "Qwen/Qwen2.5-1.5B-Instruct",
+        "Qwen/Qwen2.5-7B-Instruct",
+        "meta-llama/Llama-3.1-8B",
+        "meta-llama/Llama-3.1-8B-Instruct",
+        "Qwen/Qwen3-14B",
+        "Qwen/Qwen2.5-72B-Instruct",
+        "meta-llama/Llama-3.3-70B-Instruct"
+      ]
+    },
+    {
+      "round": 2,
+      "started_at": "2026-12-22T22:25:23.666470636Z",
+      "finished_at": "2026-12-22T22:50:24.628023249Z",
+      "scanner_exit_code": 1,
+      "scanner_summary_sha256": "9d9a8164f369e323daf115fa6f9af776f9c38b3ef1267ce42ae75c598c96e2a3",
+      "scanner_log_sha256": "8c3eae392a3f1eb22898b562b50b3e679424ee59e13264d11403dbb8c5d76e06",
+      "roster": [
+        "Qwen/Qwen2.5-72B-Instruct"
+      ]
+    }
+  ],
+  "models": [
+    {
+      "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+      "filename": "Qwen__Qwen2.5-1.5B-Instruct.json",
+      "sha256": "d1f8f4faf80ddb5dd50d14fd49dca03f42074e80c355de2cf6229bd90bb96822",
+      "statuses": [
+        "complete"
+      ]
+    },
+    {
+      "model_id": "Qwen/Qwen2.5-7B-Instruct",
+      "filename": "Qwen__Qwen2.5-7B-Instruct.json",
+      "sha256": "225650a40eb00f16ed725b91d657442c353bf170848478865cd732e91eee2998",
+      "statuses": [
+        "complete"
+      ]
+    },
+    {
+      "model_id": "meta-llama/Llama-3.1-8B",
+      "filename": "meta-llama__Llama-3.1-8B.json",
+      "sha256": "2dcab11c4c5df3c790d6e885d511ee5c6469bc871d0b22f285349b35da323f7f",
+      "statuses": [
+        "complete"
+      ]
+    },
+    {
+      "model_id": "meta-llama/Llama-3.1-8B-Instruct",
+      "filename": "meta-llama__Llama-3.1-8B-Instruct.json",
+      "sha256": "d3556a6e3e51333b119ad107b2770386468fae768a6f7d1b283afd6a226c7a73",
+      "statuses": [
+        "complete"
+      ]
+    },
+    {
+      "model_id": "Qwen/Qwen3-14B",
+      "filename": "Qwen__Qwen3-14B.json",
+      "sha256": "3d3d7698d0a0ec9c473f40b1fa95f895c12eb498c1d913c76a719f90cde9c95d",
+      "statuses": [
+        "complete"
+      ]
+    },
+    {
+      "model_id": "Qwen/Qwen2.5-72B-Instruct",
+      "filename": "Qwen__Qwen2.5-72B-Instruct.json",
+      "sha256": "3e7ca47afe6cb33fae4ef7477534f5b5042780f1bee9b64327253a41fe184585",
+      "statuses": [
+        "timeout",
+        "timeout"
+      ]
+    },
+    {
+      "model_id": "meta-llama/Llama-3.3-70B-Instruct",
+      "filename": "meta-llama__Llama-3.3-70B-Instruct.json",
+      "sha256": "25f72140289b0b4c77677beaab58a2686061051fa4af7ad4120fe7cb86d699c9",
+      "statuses": [
+        "timeout"
+      ]
+    }
+  ]
+}
