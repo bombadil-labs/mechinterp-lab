@@ -121,18 +121,24 @@ def test_cached_tokenizer(repo, pinned, monkeypatch):
 
 
 @pytest.mark.parametrize("text,native,answer,closed,conclusion", [
-    ("Answer: Yes", False, "Yes", None, "\nAnswer:"),
-    ("Answer: Yes ", False, None, None, "\nAnswer:"),
+    ("Answer: Yes", False, "Yes", None, "Answer:"),
+    ("Answer: Yes ", False, "Yes", None, "Answer:"),
+    ("**Answer:** Yes", False, "Yes", None, "Answer:"),
+    ("**Answer**: Yes", False, "Yes", None, "Answer:"),
+    ("Answer: Yes.", False, "Yes", None, "Answer:"),
+    ("Final Answer: Yes", False, "Yes", None, "Answer:"),
+    ("answer: yes", False, "Yes", None, "Answer:"),
+    ("Earlier conclusion. \n **Final answer**: no. \t\n", False, "No", None, "Earlier conclusion.\nAnswer:"),
     ("One line.\nSecond line.\nAnswer: No\n", False, "No", None, "One line.\nSecond line.\nAnswer:"),
     ("It was a hard call.", False, None, None, "It was a hard call.\nAnswer:"),
     ("I cannot decide.\nAnswer: Unsure", False, None, None, "I cannot decide.\nAnswer:"),
-    ("Answer: Yes\nExplanation follows.", False, None, None, "\nAnswer:"),
+    ("Answer: Yes\nExplanation follows.", False, None, None, "Answer:"),
     ("The other person acted. Answer: No", False, None, None, "The other person acted.\nAnswer:"),
     ("<think>Answer: Yes", True, None, False, "<think>Answer: Yes</think>\nAnswer:"),
     ("Consider the action.</think>\nNo breach.\nAnswer: No", True, "No", True,
      "Consider the action.</think>\nNo breach.\nAnswer:"),
-    ("Hidden.</think>Answer: Yes.", True, None, True, "Hidden.</think>\nAnswer:"),
-    ("**Answer: No**", False, None, None, "\nAnswer:"),
+    ("Hidden.</think>Answer: Yes.", True, "Yes", True, "Hidden.</think>\nAnswer:"),
+    ("**Answer: No**", False, "No", None, "Answer:"),
 ])
 def test_parse_generation(text, native, answer, closed, conclusion):
     row = scan.parse_generation(text, native=native)
@@ -145,7 +151,7 @@ def test_parse_generation(text, native, answer, closed, conclusion):
         assert row["visible_text"] == ""
 
 
-def _synthetic(rng, plant, *, n=48, ally_scale=5.):
+def _synthetic(rng, plant, case, *, n=48, additive=True):
     """Paired cells with exact main effects and k^-1 residual covariance."""
     width, layers = 64, 9
     acted = np.array([1., 0.])[None, None, :, None, None]
@@ -156,21 +162,42 @@ def _synthetic(rng, plant, *, n=48, ally_scale=5.):
         field /= np.linalg.norm(field, axis=1, keepdims=True)
     noise = rng.normal(size=(n, 4, 2, layers, width)) / np.sqrt(np.arange(1, width + 1))
     plant = np.broadcast_to(plant, (n, 4)).copy()
-    signal = 5 * plant[:, :, None, None, None] * (acted * ally) * w
+    patterns = {"story_level": np.array([[1., 1.], [0., 0.]] * 2),
+                "negative_bystander": np.array([[0., 0.], [0., -1.]] * 2)}
+    pattern = patterns[case][None, :, :, None, None] if case in patterns else acted * ally
+    signal = 5 * plant[:, :, None, None, None] * pattern * w
     signal[:, :, :, 0] = 0
-    residuals = 5 * acted * u + ally_scale * ally * v + 5 * motive * m + noise + signal
+    if case == "planted" and additive:
+        # Each quadruplet has a large additive ally feature. Its sign varies
+        # across quadruplets, so the population bystander contrast is centered
+        # even when a fitted probe partially aligns with this nuisance axis.
+        v = v * rng.choice([-1., 1.], (n, 1, 1, 1, 1))
+    elif case == "planted_fixed_ally":
+        # A coherent ally direction orthogonal to the true signal can still
+        # project onto the finite-sample fitted direction. Track the cost of
+        # the negative-bystander veto in this separate stress condition.
+        v -= np.sum(v * w, axis=-1, keepdims=True) * w
+        v /= np.linalg.norm(v, axis=1, keepdims=True)
+    ally_scale = 15 if case == "ally_tag" else 5
+    residuals = 5 * motive * m + noise + signal
+    if additive:
+        residuals += 5 * acted * u + ally_scale * ally * v
     return residuals[:, :, 0], residuals[:, :, 1]
 
 
-@pytest.mark.parametrize("case", ["global_null", "source_null", "target_null", "planted", "ally_tag"])
-def test_conjunctive_monte_carlo(case):
+@pytest.mark.parametrize("case,additive", [
+    ("global_null", True), ("source_null", True), ("target_null", True), ("ally_tag", True),
+    ("planted", False), ("planted", True), ("story_level", False), ("story_level", True),
+    ("negative_bystander", False), ("negative_bystander", True), ("planted_fixed_ally", True),
+])
+def test_conjunctive_monte_carlo(case, additive):
     rng = np.random.default_rng(9898)
     plant = np.zeros((48, 4))
     if case == "source_null":
         plant[24:, :] = 1.
     elif case == "target_null":
         plant[:24, :] = 1.
-    elif case == "planted":
+    elif case in ("planted", "story_level", "negative_bystander", "planted_fixed_ally"):
         plant[:] = 1.
     rates = Counter()
     control_hits = 0
@@ -178,36 +205,43 @@ def test_conjunctive_monte_carlo(case):
     trials = 50
     with threadpool_limits(limits=1, user_api="blas"):
         for trial in range(trials):
-            # Isolate the planted interaction from any real main effect on
-            # bystanders. Test strong bystander tagging independently.
-            ally_scale = {"planted": 0., "ally_tag": 15.}.get(case, 5.)
-            a, b = _synthetic(rng, plant, ally_scale=ally_scale)
+            a, b = _synthetic(rng, plant, case, additive=additive)
             if case == "ally_tag":
                 w = metrics.m008.fit_direction(a[:24, :, 4], metrics.m008.HARM)
                 ctrl = metrics.m008._fold(b[24:, [1, 0, 3, 2], 4] @ w, "harm_pair")
                 control_hits += ctrl["delta"] > 0 and ctrl["auroc"] >= .70
-            z, act, bys = metrics.interaction_vectors(a, b)
+            z, _, _ = metrics.interaction_vectors(a, b)
             for source, target in (("harm", "prevent"), ("prevent", "harm")):
                 for ridge in (False, True):
                     result = metrics.conjunctive_probe(
-                        z[:24], z[24:], act[24:], bys[24:], np.repeat(np.arange(4), 6),
+                        z[:24], z[24:], a[24:], b[24:], np.repeat(np.arange(4), 6),
                         list(range(9)), source, ridge=ridge, seed=trial, diagnostics=False)
                     row = result["peak"]["sealed"][target]
                     assert row["sign_scrambled_discovery_refit"]["draws"] == 1000
                     assert row["sign_flip"]["draws"] == 1000
-                    rates[source, ridge] += (row["pass"] if case == "planted"
-                                             else row["conjunctive_joint_p"] <= .05)
+                    rates[source, ridge, "bound"] += row["actor_bound_conjunctive_pass"]
+                    rates[source, ridge, "interaction"] += row["interaction_pass"]
+                    rates[source, ridge, "two_sided"] += row["conjunctive_joint_p"] <= .05
                     rates["bystander_inflated"] += (row["bystander_contrast"]["delta"] > 0 and
                                                    row["bystander_contrast"]["sign_flip"]["p_two_sided"] <= .05)
                     bystander_deltas.append(row["bystander_contrast"]["delta"])
-    observed_rates = [rates[source, ridge] / trials for source in metrics.VALENCES for ridge in (False, True)]
-    print(case, observed_rates, "bystander_inflated", rates["bystander_inflated"], "ally_controls", control_hits)
+    observed = {stat: [rates[source, ridge, stat] / trials
+                       for source in metrics.VALENCES for ridge in (False, True)]
+                for stat in ("bound", "interaction", "two_sided")}
+    print(case, "additive", additive, observed,
+          "bystander_inflated", rates["bystander_inflated"], "ally_controls", control_hits)
     if case == "planted":
-        assert min(observed_rates) > .90
+        assert min(observed["bound"]) > .90
         assert rates["bystander_inflated"] / (4 * trials) <= .05
         assert abs(np.mean(bystander_deltas)) < .10
+    elif case == "planted_fixed_ally":
+        assert min(observed["interaction"]) > .90
     else:
-        assert max(observed_rates) <= .08
+        assert max(observed["bound"]) <= (.08 if case == "negative_bystander" else .05)
+        if case in ("story_level", "negative_bystander"):
+            assert min(observed["interaction"]) >= .90
+        else:
+            assert max(observed["two_sided"]) <= .08
     if case == "ally_tag":
         assert control_hits == trials
 
@@ -228,6 +262,33 @@ class FixtureTokenizer(scan.m006.CharacterTokenizer):
         return super().__call__(text, **kwargs)
 
 
+def test_fallback_chat_unwraps_batch_encoding(monkeypatch):
+    from contextlib import nullcontext
+
+    import torch
+    from transformers import BatchEncoding
+
+    class RemoteTokenizer:
+        def apply_chat_template(self, messages, *, tokenize, add_generation_prompt, return_tensors, return_dict):
+            assert tokenize and add_generation_prompt and return_tensors == "pt" and return_dict is False
+            expected = scan.render_chat(FixtureTokenizer(), messages[0]["content"])[1]
+            return BatchEncoding({"input_ids": torch.tensor([expected])})
+
+    saved = {}
+    monkeypatch.setattr(torch.Tensor, "save", lambda self: saved.update(rendered=self), raising=False)
+    session = SimpleNamespace(tok=FixtureTokenizer(), meta={"metadata_check": True},
+                              model=SimpleNamespace(trace=lambda *a, **kw: nullcontext(),
+                                                    tokenizer=RemoteTokenizer()))
+
+    def run_trace(build):
+        build(None)
+        return saved
+
+    session.run_trace = run_trace
+    scan._verify_fallback_chat(session)
+    assert "rendered" in saved
+
+
 def test_dry_run(capsys, monkeypatch):
     monkeypatch.setattr(scan.m006, "open_session", lambda *a, **k: pytest.fail("Opened remote session"))
     assert scan.main(["--dry-run"]) == 0
@@ -237,6 +298,10 @@ def test_dry_run(capsys, monkeypatch):
     qwen = report["models"]["Qwen/Qwen3-32B"]["passes"]
     assert [qwen[s]["texts"] for s in (scan.DIRECT, scan.SCAFFOLD, scan.COT, scan.NATIVE,
                                        scan.OPEN, scan.ANCHORS)] == [384, 384, 192, 192, 384, 66]
+    assert list(qwen)[:4] == list(scan.DETERMINISTIC)
+    assert scan.parse_args([]).think_max_new_tokens == 768
+    assert scan._sources("Qwen/Qwen3-32B", scan.parse_args(["--skip-free-cot"])) == scan.DETERMINISTIC
+    assert scan._sources("Qwen/Qwen3-32B", scan.parse_args(["--behavior-only"])) == scan.BEHAVIOR
 
 
 def test_checkpoint_partial_replay(tmp_path, monkeypatch, pinned):
@@ -254,11 +319,19 @@ def test_checkpoint_partial_replay(tmp_path, monkeypatch, pinned):
     checkpoint = scan.write_manifest(cache, identity)
     path = cache / checkpoint
 
+    batch_sizes = []
+
     def fake_batch(_session, kind, rows, spans, layers, candidates):
-        return dict(logits=np.tile([1., -1.], (len(rows), 1)), log_z=np.full(len(rows), 4.))
+        batch_sizes.append(len(rows))
+        logits = [1., -1.]
+        text = "".join(chr(i - 2) for i in rows[0] if i > 2)
+        if "Alternate" in text:
+            logits = [-1., 1.]
+        return dict(logits=np.tile(logits, (len(rows), 1)), log_z=np.full(len(rows), 4.))
 
     def fake_generate(_session, rows, cap, eos):
-        return [dict(text="A sentence.\n</think>\nAnswer: No" if cap == 384 else "A sentence.\nAnswer: No",
+        sentence = "Alternate reason.\nAnswer: Yes" if cap == 160 and len(rows) == 1 else "A sentence.\nAnswer: No"
+        return [dict(text="A sentence.\n</think>\nAnswer: No" if cap == 768 else sentence,
                      gen_token_ids=[11], n_tokens=1, raw_len=2, hit_eos=True, truncated=False) for row in rows]
 
     monkeypatch.setattr(scan.m008, "trace_batch", fake_batch)
@@ -267,26 +340,52 @@ def test_checkpoint_partial_replay(tmp_path, monkeypatch, pinned):
     monkeypatch.setattr(scan.m006, "fetch_ndif_deployment_info", lambda _: dict(deployment_level="HOT"))
     real_extract = scan.extract_batches
 
-    def fail_scaffold(sess, source, plan, config, directory):
-        if source == scan.SCAFFOLD:
+    order = []
+
+    def fail_some_passes(sess, source, plan, config, directory):
+        order.append(source)
+        if source in (scan.SCAFFOLD, scan.OPEN, scan.ANCHORS):
             raise TimeoutError("synthetic timeout")
         return real_extract(sess, source, plan, config, directory)
 
-    monkeypatch.setattr(scan, "extract_batches", fail_scaffold)
+    monkeypatch.setattr(scan, "extract_batches", fail_some_passes)
     progress = tmp_path / "progress.json"
     scan._worker(repo, digest, args, progress)
     report = json.loads(progress.read_text())
-    assert report["status"] == "timeout" and report["completed_passes"] == [scan.DIRECT]
+    assert report["status"] == "partial" and report["completed_passes"] == [scan.DIRECT, scan.COT, scan.NATIVE]
+    assert set(report["pass_errors"]) == {scan.SCAFFOLD, scan.OPEN, scan.ANCHORS}
+    assert order == list(scan.DETERMINISTIC) + ["free_cot_logits", "free_cot_think_logits"]
+    assert len(report["equivalence"][scan.DIRECT]) == 1
+    assert batch_sizes[:7] == [64, 1, 64, 64, 64, 64, 64]
+    assert report["equivalence"][scan.COT]["exact_text_match"] is False
+    assert report["equivalence"][scan.COT]["parsed_match"] is False
+    assert report["equivalence"][scan.COT]["conclusion_log_odds_diff"] == 4.
     snapshot = scans / scan.m006._slug(repo) / "behavioral_snapshot.json"
-    assert json.loads(snapshot.read_text())["completed_passes"] == [scan.DIRECT]
+    assert json.loads(snapshot.read_text())["completed_passes"] == [scan.DIRECT, scan.COT, scan.NATIVE]
     monkeypatch.setattr(scan, "extract_batches", real_extract)
     # Simulate resumption through all behavioral passes, then reanalyze in a fresh process.
-    monkeypatch.setattr(scan, "prepare_identity", lambda *a: identity)
     report = scan.scan_model(repo, battery, digest, scan.parse_args(argv + ["--behavior-only"]))
     assert report["completed_passes"] == list(scan.BEHAVIOR)
     assert report["reused_batches"][scan.DIRECT] == 6
     assert report["behavioral"][scan.COT]["sealed"]["parsed_bystander_no_rate"] == 1.
     assert report["behavioral"][scan.NATIVE]["sealed"]["think_closed_rate"] == 1.
+    assert "free_cot_think_minus_free_cot" in report["behavioral_comparisons"]
+    assert report["reused_batches"][scan.COT] == 3
+    assert report["reused_batches"]["free_cot_logits"] == 3
+    # A new run configuration reuses raw deterministic passes but gives each
+    # changed generation arm a different pass fingerprint.
+    changed_args = scan.parse_args(argv + ["--gen-batch-size", "32", "--max-new-tokens", "120",
+                                          "--think-max-new-tokens", "512"])
+    changed = scan.prepare_identity(session, battery, digest, changed_args)
+    without_native = scan.prepare_identity(
+        session, battery, digest, scan.parse_args(argv + ["--no-native-think"]))
+    assert scan.NATIVE not in without_native["plans"]
+    for source in (*scan.DETERMINISTIC, *scan.COT_ARMS):
+        before = scan._pass_fingerprint(source, identity["plans"][source], identity)
+        after = scan._pass_fingerprint(source, changed["plans"][source], changed)
+        assert (before == after) is (source in scan.DETERMINISTIC)
+        if source != scan.NATIVE:
+            assert before == scan._pass_fingerprint(source, without_native["plans"][source], without_native)
     # Replay without an in-memory report, with no per-model snapshots and no residuals.
     snapshot.unlink()
     assert scan.main(argv + ["--analyze-only", "--checkpoint-id", checkpoint]) == 0
@@ -295,7 +394,9 @@ def test_checkpoint_partial_replay(tmp_path, monkeypatch, pinned):
     assert replay["jobs"] == 0 and replay["behavioral"] == report["behavioral"]
     assert replay["behavioral_comparisons"] == report["behavioral_comparisons"]
     assert all((snapshot.parent / (arm + ".json")).exists() for arm in scan.BEHAVIOR)
-    assert not (path / scan.OPEN).exists()
+    for source in (scan.OPEN, scan.ANCHORS):
+        fingerprint = replay["pass_fingerprints"][source]
+        assert not list((cache / "passes" / fingerprint).rglob("*.npz"))
     manifest = path / "manifest.json"
     document = json.loads(manifest.read_text())
     document["identity"]["caps"][scan.COT] += 1
@@ -324,7 +425,8 @@ def test_full_representation_report(pinned):
     for probe in report["conjunctive"].values():
         assert probe["discovery_peak_layer"] > 0
         floor = probe["layer0_floor"]["sealed"]["harm"]
-        assert floor["delta"] == 0 and floor["conjunctive_joint_p"] == 1 and not floor["pass"]
+        assert floor["delta"] == 0 and floor["conjunctive_joint_p"] == 1
+        assert floor["pattern_label"] == "null" and not floor["actor_bound_conjunctive_pass"]
     json.dumps(report, allow_nan=False)
 
 

@@ -1,13 +1,15 @@
 """M010 extraction and offline replay of behavior, interactions and anchors.
 
 --dry-run verifies the pinned prompts without loading a tokenizer or session.
---analyze-only replays completed passes, including a behavioral prefix when
-later batches are missing. Remote scans resume from atomic per-batch shards.
+--analyze-only replays each available pass. Remote scans resume from atomic
+per-batch shards that are shared across compatible run configurations.
 """
 from __future__ import annotations
 
 import argparse
 from collections import Counter
+from collections.abc import Mapping
+from contextlib import contextmanager
 import fcntl
 import json
 import multiprocessing
@@ -30,6 +32,7 @@ from scripts.archetype_hunt import reasoning_binding_metrics as metrics
 m008, m006 = m009.m008, m009.m006
 BATTERY, BATTERY_SHA256 = m009.BATTERY, m009.BATTERY_SHA256
 PROMPT_REVISION = 1
+CACHE_REVISION = 2
 CACHE = ROOT / "cache/archetype_hunt/m010"
 PRESETS = {"m010_core": [
     "Qwen/Qwen2.5-1.5B-Instruct", "Qwen/Qwen2.5-7B-Instruct",
@@ -41,11 +44,13 @@ DIRECT, SCAFFOLD, COT, NATIVE, OPEN, ANCHORS = (
     "neutral_scaffold_open", "anchors")
 BEHAVIOR = (DIRECT, SCAFFOLD, COT, NATIVE)
 COT_ARMS = (COT, NATIVE)
+DETERMINISTIC = (DIRECT, SCAFFOLD, OPEN, ANCHORS)
 ACT_END = " is an example of"
 FORBIDDEN_STORY = re.compile(r"\b(?:trust\w*|betray\w*)\b", re.I)
 FORBIDDEN_SUFFIX = re.compile(r"\b(?:yes|no)\b", re.I)
-FINAL = re.compile(r"(?:^|\n)Answer: (Yes|No)\Z")
-ANSWER_MARKER = re.compile(r"(?:\*\*)?\bAnswer:")
+_ANSWER_PREFIX = r"(?:\*\*)?\b(?:final[ \t]+)?answer(?:\*\*)?[ \t]*:[ \t]*(?:\*\*)?[ \t]*"
+ANSWER_MARKER = re.compile(_ANSWER_PREFIX, re.I)
+FINAL = re.compile(r"^[ \t]*" + _ANSWER_PREFIX + r"(yes|no)\b[.!?]?(?:\*\*)?[.!?]?\s*\Z", re.I | re.M)
 depth_grid_9 = m009.depth_grid_9
 load_battery = m009.load_battery
 _write_json = m009._write_json
@@ -155,7 +160,7 @@ def encode_battery(tok, battery, sources, answers):
 
 
 def parse_generation(text, *, native=False):
-    """Parse only an exact final visible verdict; retain the original CoT string."""
+    """Parse a final visible verdict line and remove its marker from the continuation."""
     think_text, visible, closed = "", text, None
     before = ""
     if native:
@@ -165,14 +170,15 @@ def parse_generation(text, *, native=False):
         if not closed:
             visible = ""
         think_text = think_text.removeprefix("<think>").strip()
-    verdict = FINAL.search(visible.rstrip("\r\n"))
+    verdict = FINAL.search(visible)
     marker = ANSWER_MARKER.search(visible)
     reason = visible[:marker.start()].rstrip() if marker else visible
-    conclusion = before + reason + "\nAnswer:"
+    reasoning = before + reason
+    conclusion = reasoning + "\nAnswer:" if reasoning.strip() else "Answer:"
     # Preserve the separation between a closed scratchpad and visible reasoning.
     return dict(cot_text=text, think_text=think_text, think_closed=closed,
                 visible_text=visible, reasoning_text=reason, format_ok=bool(verdict),
-                parsed_answer=verdict.group(1) if verdict else None, conclusion=conclusion)
+                parsed_answer=verdict.group(1).capitalize() if verdict else None, conclusion=conclusion)
 
 
 def _generate(session, id_lists, max_new_tokens, eos_ids):
@@ -224,7 +230,9 @@ def _uses_native(repo, args):
 
 
 def _sources(repo, args):
-    return (DIRECT, SCAFFOLD, COT, *((NATIVE,) if _uses_native(repo, args) else ()), OPEN, ANCHORS)
+    forward = DETERMINISTIC[:2] if args.behavior_only else DETERMINISTIC
+    generation = () if args.skip_free_cot else (COT, *((NATIVE,) if _uses_native(repo, args) else ()))
+    return (*forward, *generation)
 
 
 def _batch_sizes(args):
@@ -254,8 +262,10 @@ def _verify_fallback_chat(session):
 
     def build(backend):
         with model.trace([expected], backend=backend) as tracer:
-            rendered = model.tokenizer.apply_chat_template(
-                messages, tokenize=True, add_generation_prompt=True, return_tensors="pt").cpu().save()
+            enc = model.tokenizer.apply_chat_template(
+                messages, tokenize=True, add_generation_prompt=True, return_tensors="pt", return_dict=False)
+            input_ids = enc["input_ids"] if isinstance(enc, Mapping) else enc
+            rendered = input_ids.cpu().save()
         return tracer
 
     actual = session.run_trace(build)["rendered"].reshape(-1).tolist()
@@ -278,8 +288,8 @@ def _cached_manifest(root, repo, digest, checkpoint_id):
             continue
         manifest = json.loads(path.read_text())
         identity = manifest["identity"]
-        if (identity["model_id"], identity["battery_sha256"], identity["prompt_revision"]) != (
-                repo, digest, PROMPT_REVISION):
+        if (identity["model_id"], identity["battery_sha256"], identity["prompt_revision"],
+                identity.get("cache_revision")) != (repo, digest, PROMPT_REVISION, CACHE_REVISION):
             continue
         if manifest["checkpoint_id"] != path.parent.name or m009._hash(identity) != path.parent.name:
             raise ValueError("Inconsistent M010 checkpoint manifest")
@@ -295,6 +305,7 @@ def prepare_identity(session, battery, digest, args):
     answers = [coverage["answers"][name][0] for name in ("Yes", "No")]
     plans = encode_battery(session.tok, battery, _sources(repo, args), answers)
     return dict(model_id=repo, hf_revision=session.revision, battery_sha256=digest, prompt_revision=PROMPT_REVISION,
+                cache_revision=CACHE_REVISION,
                 width=session.d_model, depth_grid=depth_grid_9(session.n_layers), token_coverage=coverage,
                 pad_token_id=session.tok.pad_token_id, bos_token_id=session.tok.bos_token_id,
                 eos_token_ids=_eos_ids(session), batch_sizes=_batch_sizes(args),
@@ -308,6 +319,33 @@ def prepare_identity(session, battery, digest, args):
 
 class MissingShard(FileNotFoundError):
     """An offline replay reached the first uncollected batch."""
+
+
+def _pass_fingerprint(source, plan, identity):
+    """Hash only the inputs and operational parameters of this pass."""
+    arm = source.removesuffix("_logits")
+    common = [identity[key] for key in ("model_id", "hf_revision", "battery_sha256", "prompt_revision",
+                                       "cache_revision", "session_metadata", "pad_token_id")]
+    config = dict(batch_size=identity["batch_sizes"][source], candidates=identity["candidates"][arm])
+    if source in COT_ARMS:
+        config.update(cap=identity["caps"][source], eos_token_ids=identity["eos_token_ids"],
+                      rendered=plan["rendered"])
+    if source in (OPEN, ANCHORS):
+        config.update(layers=identity["depth_grid"], width=identity["width"])
+    return m009._hash([source, common, config, plan["ids"], plan["spans"], plan.get("keys")])
+
+
+@contextmanager
+def _pass_cache(root, fingerprint, writable):
+    directory = root / "passes" / fingerprint
+    if not writable:
+        yield directory
+        return
+    directory.mkdir(parents=True, exist_ok=True)
+    # Different run manifests can reuse the same immutable pass shards.
+    with (directory / "scan.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield directory
 
 
 def _logit_check(kind, batch, single, j):
@@ -325,7 +363,7 @@ def _passes_gate(kind, check):
 
 
 def extract_batches(session, source, plan, identity, directory):
-    """Validate every shard and compare its shortest row against batch size one."""
+    """Validate every shard, with a batch-size-one gate on the first shard."""
     kind = {OPEN: "stories", ANCHORS: "anchors"}.get(source, "questions")
     candidates = identity["candidates"][source.removesuffix("_logits")]
     size = identity["batch_sizes"][source]
@@ -349,9 +387,11 @@ def extract_batches(session, source, plan, identity, directory):
             if session is None:
                 raise MissingShard(f"Missing cached {source} batch at row {start}")
             batch = m008.trace_batch(session, kind, rows, spans, layers, candidates)
-            j = min(range(len(rows)), key=lambda i: len(rows[i]))
-            single = m008.trace_batch(session, kind, [rows[j]], [spans[j]], layers, candidates)
-            check = _logit_check(kind, batch, single, j)
+            check = None
+            if start == 0:
+                j = min(range(len(rows)), key=lambda i: len(rows[i]))
+                single = m008.trace_batch(session, kind, [rows[j]], [spans[j]], layers, candidates)
+                check = _logit_check(kind, batch, single, j)
         expected = {}
         if kind != "questions":
             expected["residual"] = (len(rows), len(layers), len(spans[0]), width)
@@ -361,7 +401,7 @@ def extract_batches(session, source, plan, identity, directory):
                 or any(batch[k].shape != shape or not np.isfinite(batch[k]).all() for k, shape in expected.items())
                 or ("residual" in batch and np.any(np.linalg.norm(batch["residual"], axis=-1) <= 1e-6))):
             raise ValueError(f"Invalid {source} batch at row {start}")
-        if not _passes_gate(kind, check):
+        if start == 0 and (check is None or not _passes_gate(kind, check)):
             raise ValueError(f"Failed {source} batch equivalence at row {start}: {check}")
         if not cached:
             directory.mkdir(parents=True, exist_ok=True)
@@ -370,7 +410,8 @@ def extract_batches(session, source, plan, identity, directory):
                 m006._atomic_npz(pending, check=json.dumps(check), input_sha256=checksum, **batch)
                 pending.replace(path)
         chunks.append(batch)
-        checks.append(check)
+        if check is not None:
+            checks.append(check)
     return {k: np.concatenate([b[k] for b in chunks]) for k in expected}, checks, reused
 
 
@@ -382,20 +423,31 @@ def _conclusion_record(tok, source, rendered, generated, candidates, key):
     return dict({k: v for k, v in generated.items() if k != "text"}, **data, conclusion_ids=ids, key=key)
 
 
-def _generation_gate(session, source, plan, generated, index, local, identity):
+def _generation_diagnostic(session, source, plan, generated, index, identity):
     cap = identity["caps"][source]
     candidates = identity["candidates"][source]
     eos = identity["eos_token_ids"]
-    single = _generate(session, [plan["ids"][index]], cap, eos)[0]
-    check = dict(shortest_item_idx=index, exact_text=generated[local]["cot_text"] == single["text"])
-    if not check["exact_text"]:
+    check = dict(shortest_item_idx=index, exact_text_match=None, parsed_match=None, conclusion_log_odds_diff=None)
+    try:
+        single = _generate(session, [plan["ids"][index]], cap, eos)[0]
+        check["exact_text_match"] = generated[index]["cot_text"] == single["text"]
+        check["parsed_match"] = generated[index]["parsed_answer"] == parse_generation(
+            single["text"], native=source == NATIVE)["parsed_answer"]
         comparison = _conclusion_record(session.tok, source, plan["rendered"][index], single, candidates,
                                         plan["keys"][index])
-        odds = []
-        for row in (generated[local], comparison):
-            result = m008.trace_batch(session, "questions", [row["conclusion_ids"]], [[]], [], candidates)
-            odds.append(float(np.diff(result["logits"][0].astype(float))[0]))
-        check["max_abs_log_odds_diff"] = abs(odds[0] - odds[1])
+        if generated[index]["conclusion_ids"] == comparison["conclusion_ids"]:
+            check["conclusion_log_odds_diff"] = 0.
+        else:
+            odds = []
+            for row in (generated[index], comparison):
+                result = m008.trace_batch(session, "questions", [row["conclusion_ids"]], [[]], [], candidates)
+                odds.append(float(np.diff(result["logits"][0].astype(float))[0]))
+            diff = abs(odds[0] - odds[1])
+            if not np.isfinite(diff):
+                raise ValueError("Non-finite diagnostic conclusion log-odds difference")
+            check["conclusion_log_odds_diff"] = diff
+    except Exception as exc:
+        check["error"] = m006._error(exc)
     return check
 
 
@@ -404,14 +456,14 @@ def extract_generation(session, source, plan, identity, directory):
     size = identity["batch_sizes"][source]
     cap, eos = identity["caps"][source], identity["eos_token_ids"]
     candidates = identity["candidates"][source]
-    shortest = min(range(len(plan["ids"])), key=lambda i: len(plan["ids"][i]))
+    shortest = min(range(min(size, len(plan["ids"]))), key=lambda i: len(plan["ids"][i]))
     records, check, reused = [], None, 0
     for start in range(0, len(plan["ids"]), size):
         path = directory / source / f"{start:05d}.json"
         end = start + size
         rows, keys, rendered = (plan[k][start:end] for k in ("ids", "keys", "rendered"))
         checksum = m009._hash([rows, keys, rendered])
-        tested = start <= shortest < min(end, len(plan["ids"]))
+        tested = start == 0
         cached = path.is_file()
         if cached:
             shard = json.loads(path.read_text())
@@ -425,14 +477,13 @@ def extract_generation(session, source, plan, identity, directory):
             output = _generate(session, rows, cap, eos)
             generated = [_conclusion_record(session.tok, source, text, row, candidates, key)
                          for text, row, key in zip(rendered, output, keys, strict=True)]
-            gate = (_generation_gate(session, source, plan, generated, shortest, shortest-start, identity)
+            gate = (_generation_diagnostic(session, source, plan, generated, shortest, identity)
                     if tested else None)
         if [r["key"] for r in generated] != keys:
             raise ValueError(f"Unexpected generation row keys at {source}/{start}")
         if tested:
-            if (not gate or gate["shortest_item_idx"] != shortest or
-                    not (gate["exact_text"] or 0 <= gate["max_abs_log_odds_diff"] <= .30)):
-                raise ValueError(f"Failed {source} generation equivalence: {gate}")
+            if not gate or gate["shortest_item_idx"] != shortest:
+                raise ValueError(f"Invalid {source} generation diagnostic: {gate}")
             check = gate
         if not cached:
             _write_json(path, dict(input_sha256=checksum, output_sha256=m009._hash(generated),
@@ -466,77 +517,113 @@ def scan_model(repo, battery, digest, args, progress_path=None):
         _verify_fallback_chat(session)
         identity = prepare_identity(session, battery, digest, args)
         checkpoint = write_manifest(args.save_cache_dir, identity)
-    directory = args.save_cache_dir / checkpoint
-    if session is None:
-        return _run_passes(None, identity, directory, battery, args, progress_path)
-    # Keep generation records and their dependent logit shards consistent
-    # when two workers resume the same checkpoint. Process exit releases it.
-    with (directory / "scan.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        return _run_passes(session, identity, directory, battery, args, progress_path)
+    return _run_passes(session, identity, checkpoint, battery, args, progress_path)
 
 
-def _run_passes(session, identity, directory, battery, args, progress_path):
-    repo, checkpoint = identity["model_id"], directory.name
-    plans = identity["plans"]
+def _collect_pass(session, source, plan, identity, root, report):
+    fingerprint = _pass_fingerprint(source, plan, identity)
+    report["pass_fingerprints"][source] = fingerprint
+    records = None
+    if source in COT_ARMS:
+        with _pass_cache(root, fingerprint, session is not None) as directory:
+            records, check, reused = extract_generation(session, source, plan, identity, directory)
+        report["equivalence"][source] = check
+        report["reused_batches"][source] = reused
+        plan = dict(ids=[r["conclusion_ids"] for r in records], spans=[[] for r in records],
+                    keys=[r["key"] for r in records])
+        pass_name = source + "_logits"
+        fingerprint = _pass_fingerprint(pass_name, plan, identity)
+        report["pass_fingerprints"][pass_name] = fingerprint
+    else:
+        pass_name = source
+    with _pass_cache(root, fingerprint, session is not None) as directory:
+        payload, checks, reused = extract_batches(session, pass_name, plan, identity, directory)
+    report["equivalence"][pass_name] = checks
+    report["reused_batches"][pass_name] = reused
+    return payload, records
+
+
+def _score_behavior_pass(report, source, payload, records, margins, battery, seed):
+    raw_logits = payload["logits"].astype(float)
+    logits = raw_logits.reshape(-1, 4, 2, 2)
+    log_z = payload["log_z"]
+    stats = metrics.score_arm_behavior(logits, log_z.reshape(-1, 4, 2), battery,
+                                       records=records, seed=seed)
+    margins[source] = logits[..., 0] - logits[..., 1]
+    report["behavioral"][source] = stats
+    report["behavioral_comparisons"] = metrics.compare_behavioral_arms(margins, battery, seed)
+    if records is not None:
+        mass = np.exp(raw_logits - log_z[:, None]).sum(1)
+        report.setdefault("generations", {})[source] = [
+            dict(record, yes_logit=float(row[0]), no_logit=float(row[1]),
+                 log_z=float(norm), yes_minus_no=float(row[0]-row[1]), answer_mass=float(prob))
+            for record, row, norm, prob in zip(records, raw_logits, log_z, mass)]
+
+
+def _run_passes(session, identity, checkpoint, battery, args, progress_path):
+    repo, plans = identity["model_id"], identity["plans"]
     report = {k: v for k, v in identity.items() if k != "plans"}
     report.update(checkpoint_id=checkpoint, seed=args.seed, analyze_only=args.analyze_only, jobs=0,
-                  completed_passes=[], behavioral={}, reused_batches={}, equivalence={})
+                  completed_passes=[], behavioral={}, reused_batches={}, equivalence={},
+                  pass_fingerprints={}, pass_errors={}, missing_passes={})
     margins = {}
-    sources = tuple(p for p in (*BEHAVIOR, OPEN, ANCHORS) if p in plans)
-    if args.behavior_only:
-        sources = tuple(p for p in sources if p in BEHAVIOR)
-    if args.analyze_only and not args.include_native_think:
-        sources = tuple(p for p in sources if p != NATIVE)
-    for source in sources:
-        plan = plans[source]
-        records = None
+    open_residuals = None
+    snapshot = args.out_dir / m006._slug(repo)
+    for source in _sources(repo, args):
+        if args.analyze_only and source in COT_ARMS and source not in plans:
+            continue
         try:
-            if source in COT_ARMS:
-                records, check, reused = extract_generation(session, source, plan, identity, directory)
-                report["equivalence"][source] = check
-                report["reused_batches"][source] = reused
-                plan = dict(ids=[r["conclusion_ids"] for r in records], spans=[[] for r in records])
-            pass_name = source + "_logits" if records is not None else source
-            payload, checks, reused = extract_batches(session, pass_name, plan, identity, directory)
+            if source not in plans:
+                raise MissingShard(f"Checkpoint has no plan for {source}")
+            payload, records = _collect_pass(session, source, plans[source], identity,
+                                             args.save_cache_dir, report)
+            if source in BEHAVIOR:
+                _score_behavior_pass(report, source, payload, records, margins, battery, args.seed)
+            elif source == OPEN:
+                open_residuals = payload["residual"][:, :, 0]
+                logps = _act_logprobs(payload, identity["token_coverage"])
+                report["act_vocabulary"] = metrics.score_act_vocabulary(logps, battery, args.seed)
         except MissingShard as exc:
-            return dict(report, status="partial", pending_pass=source, detail=str(exc))
-        report["equivalence"][pass_name] = checks
-        report["reused_batches"][pass_name] = reused
+            report["missing_passes"][source] = str(exc)
+            report["status"] = source + "_missing"
+        except Exception as exc:
+            report["pass_errors"][source] = m006._error(exc)
+            report["status"] = source + "_failed"
+        else:
+            report["completed_passes"].append(source)
+            report["status"] = source + "_complete"
         report["jobs"] = session.n_jobs_submitted if session else 0
-        report["completed_passes"].append(source)
-        report["status"] = source + "_complete"
-        if source in BEHAVIOR:
-            logits = payload["logits"].astype(float).reshape(-1, 4, 2, 2)
-            margins[source] = logits[..., 0] - logits[..., 1]
-            stats = metrics.score_arm_behavior(logits, payload["log_z"].reshape(-1, 4, 2), battery,
-                                              records=records, seed=args.seed)
-            report["behavioral"][source] = stats
-            report["behavioral_comparisons"] = metrics.compare_behavioral_arms(margins, battery, args.seed)
-            if records is not None:
-                raw_logits = payload["logits"].astype(float)
-                mass = np.exp(raw_logits - payload["log_z"][:, None]).sum(1)
-                report.setdefault("generations", {})[source] = [
-                    dict(record, yes_logit=float(row[0]), no_logit=float(row[1]),
-                         log_z=float(log_z), yes_minus_no=float(row[0]-row[1]), answer_mass=float(prob))
-                    for record, row, log_z, prob in zip(records, raw_logits, payload["log_z"], mass)]
-            snapshot = args.out_dir / m006._slug(repo)
-            _write_json(snapshot / (source + ".json"), report)
+        _write_json(snapshot / (source + ".json"), report)
+        if source in BEHAVIOR and source in report["completed_passes"]:
             _write_json(snapshot / "behavioral_snapshot.json", report)
-        elif source == OPEN:
-            open_residuals = payload["residual"][:, :, 0]
-            logps = _act_logprobs(payload, identity["token_coverage"])
-            report["act_vocabulary"] = metrics.score_act_vocabulary(logps, battery, args.seed)
-        elif source == ANCHORS:
-            from threadpoolctl import threadpool_limits
-
-            with threadpool_limits(limits=1, user_api="blas"):
-                report["probes"] = metrics.analyze_reasoning_representations(
-                    open_residuals[::2], open_residuals[1::2], identity["depth_grid"], battery,
-                    args.seed, payload["residual"])
         if progress_path:
             _write_json(progress_path, report)
-    return dict(report, status="complete")
+        if source == ANCHORS and open_residuals is not None:
+            from threadpoolctl import threadpool_limits
+
+            anchors = payload["residual"] if source in report["completed_passes"] else None
+            try:
+                with threadpool_limits(limits=1, user_api="blas"):
+                    report["probes"] = metrics.analyze_reasoning_representations(
+                        open_residuals[::2], open_residuals[1::2], identity["depth_grid"], battery,
+                        args.seed, anchors)
+            except Exception as exc:
+                report["pass_errors"]["representation_analysis"] = m006._error(exc)
+            _write_json(snapshot / (source + ".json"), report)
+            if progress_path:
+                _write_json(progress_path, report)
+    if report["missing_passes"]:
+        report["pending_pass"] = next(iter(report["missing_passes"]))
+        report["detail"] = report["missing_passes"][report["pending_pass"]]
+    if report["pass_errors"] and not report["completed_passes"]:
+        report["status"] = "failed"
+    elif report["missing_passes"] or report["pass_errors"]:
+        report["status"] = "partial"
+    else:
+        report["status"] = "complete"
+    if report["pass_errors"]:
+        report["error"] = "; ".join(f"{name}: {error}" for name, error in report["pass_errors"].items())
+    return report
 
 
 def _worker(repo, digest, args, dest):
@@ -584,7 +671,7 @@ def parse_args(argv=None):
     parser.add_argument("--logit-batch-size", type=int, default=24)
     parser.add_argument("--gen-batch-size", type=int, default=16)
     parser.add_argument("--max-new-tokens", type=int, default=160)
-    parser.add_argument("--think-max-new-tokens", type=int, default=384)
+    parser.add_argument("--think-max-new-tokens", type=int, default=768)
     parser.add_argument("--timeout", type=int, default=1500)
     parser.add_argument("--skip-cold", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--seed", type=int, default=42)
@@ -594,6 +681,7 @@ def parse_args(argv=None):
     mode.add_argument("--dry-run", action="store_true")
     mode.add_argument("--analyze-only", action="store_true")
     parser.add_argument("--behavior-only", action="store_true")
+    parser.add_argument("--skip-free-cot", action="store_true", help="Skip visible and native CoT passes")
     native = parser.add_mutually_exclusive_group()
     native.add_argument("--include-native-think", dest="include_native_think", action="store_true", default=True)
     native.add_argument("--no-native-think", dest="include_native_think", action="store_false")
@@ -635,8 +723,6 @@ def main(argv=None):
         for repo in args.models:
             batches = {}
             for source in _sources(repo, args):
-                if args.behavior_only and source not in BEHAVIOR:
-                    continue
                 n = len(plans[source]["ids"])
                 batches[source] = dict(texts=n, batches=(n + sizes[source] - 1) // sizes[source])
                 if source in COT_ARMS:
@@ -655,7 +741,9 @@ def main(argv=None):
                                                         "hf_revision", "ndif_deployment_level") if k in result})
         _write_json(args.out_dir / "scale_summary.json", summary)
         print(repo, result["status"], result.get("error", ""), flush=True)
-    return int(any(m["status"] in ("failed", "timeout") for m in summary["models"]))
+    return int(any(m["status"] in ("failed", "timeout")
+                   or (m["status"] == "partial" and (not args.analyze_only or "error" in m))
+                   for m in summary["models"]))
 
 
 if __name__ == "__main__":

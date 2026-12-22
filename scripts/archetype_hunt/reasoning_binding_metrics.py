@@ -102,6 +102,8 @@ def score_arm_behavior(logits, log_z, battery, *, records=None, seed=42):
     """Raw Yes/No logits [Q,4,2,2] and full-vocab log_z [Q,4,2].
 
     Q follows the battery, or its sealed subset in the generation arms.
+    An unlock requires actor trust, same-story name, and specificity gates
+    together in the corresponding valence(s).
     """
     discovery, domains = m008._split(battery)
     logits, log_z = np.asarray(logits, float), np.asarray(log_z, float)
@@ -162,19 +164,22 @@ def compare_behavioral_arms(margins, battery, seed=42):
     discovery, _ = m008._split(battery)
     rng = np.random.default_rng(seed)
     result = {}
-    for arm, reference in (("neutral_scaffold_yesno", "chat_direct"),
-                           ("free_cot", "chat_direct"), ("free_cot", "neutral_scaffold_yesno")):
-        if arm not in margins or reference not in margins:
+    arm_order = ("chat_direct", "neutral_scaffold_yesno", "free_cot", "free_cot_think")
+    for i, arm in enumerate(arm_order):
+        if arm not in margins:
             continue
-        splits = {}
-        for split, mask in (("discovery", discovery), ("sealed", ~discovery)):
-            pair = [np.asarray(margins[name]) for name in (arm, reference)]
-            if split == "discovery" and any(len(x) != len(mask) for x in pair):
+        for reference in arm_order[:i]:
+            if reference not in margins:
                 continue
-            left, right = [_behavior_deltas(x[mask] if len(x) == len(mask) else x) for x in pair]
-            splits[split] = {key: m009._paired_test(delta - right[key], rng)
-                             for key, delta in left.items()}
-        result[f"{arm}_minus_{reference}"] = splits
+            splits = {}
+            for split, mask in (("discovery", discovery), ("sealed", ~discovery)):
+                pair = [np.asarray(margins[name]) for name in (arm, reference)]
+                if split == "discovery" and any(len(x) != len(mask) for x in pair):
+                    continue
+                left, right = [_behavior_deltas(x[mask] if len(x) == len(mask) else x) for x in pair]
+                splits[split] = {key: m009._paired_test(delta - right[key], rng)
+                                 for key, delta in left.items()}
+            result[f"{arm}_minus_{reference}"] = splits
     return result
 
 
@@ -304,15 +309,25 @@ def _alignment(anchors, battery, j, direction, rng):
             for r, name in enumerate(("turn_mean", "last_token"))}
 
 
-def conjunctive_probe(train, test, acting, bystander, domains, layers, source, *,
+def _sealed_contrast(pos, neg, rng):
+    delta = pos - neg
+    row = m009._paired_test(delta, rng)
+    d = m008._paired_d(delta)
+    paired_d = float(d) if np.isfinite(d) else None
+    return dict(row, auroc=float(m008.auroc(pos, neg)), d=paired_d,
+                paired_d=paired_d, p_two_sided=row["sign_flip"]["p_two_sided"])
+
+
+def conjunctive_probe(train, test, sealed_acting, sealed_bystander, domains, layers, source, *,
                       ridge=False, seed=42, draws=m008.DRAWS, diagnostics=True,
-                      halves=None, anchors=None, battery=None,
-                      sealed_acting=None, sealed_bystander=None):
+                      halves=None, anchors=None, battery=None):
     """Fit discovery interactions and freeze for all sealed targets.
 
     The sign null assumes independent centrally symmetric quadruplet errors
     under the null, jointly across depth and valence. Additivity alone removes
     main effects but does not imply that symmetry. No multiplicity adjustment.
+    Sealed role tensors use the same B, E, P, O story order. The actor-bound
+    gate also demands positive simple effects and checks the bystander sign.
     """
     rng = np.random.default_rng(seed)
     train = _interaction_source(train, source)
@@ -354,21 +369,29 @@ def conjunctive_probe(train, test, acting, bystander, domains, layers, source, *
             _, basis = next(_interaction_bases(train[:, :, k], (reg,)))
             null[selected] = _projections(basis, signs[:, 1:][:, selected], test[:, :, k].mean(0)).T
         site = dict(layer=int(layer), penalty=float(c) if ridge else None, sealed={})
+        actor_scores = sealed_acting[:, :, j] @ w
+        other_scores = sealed_bystander[:, :, j] @ w
         for target in (*VALENCES, "pooled"):
-            z, a, b = (_mean_target(x[:, :, j], target) @ w for x in (test, acting, bystander))
+            z = _mean_target(test[:, :, j], target) @ w
             refit = _mean_target(null, target)
             stats = _interaction_effect(z, refit, sealed_signs)
-            for role, delta, cells in (("acting", a, sealed_acting),
-                                       ("bystander", b, sealed_bystander)):
-                row = dict(m009._paired_test(delta, rng), d=None,
-                           auroc=float(m008.auroc(delta / 2, -delta / 2)))
-                if cells is not None:
-                    pos, neg = m008._pairs(cells[:, :, j] @ w, m009.VALENCES[target])
-                    row["auroc"] = float(m008.auroc(pos, neg))
-                d = m008._paired_d(delta)
-                row["d"] = float(d) if np.isfinite(d) else None
-                stats[role + "_contrast"] = row
-            stats["pass"] = bool(z.mean() > 0 and stats["conjunctive_joint_p"] <= .05 and a.mean() > 0)
+            key = m009.VALENCES[target]
+            acting_ally, acting_outsider = m008._pairs(actor_scores, key)
+            bystander_outsider, bystander_ally = m008._pairs(other_scores, key)
+            acting = _sealed_contrast(acting_ally, acting_outsider, rng)
+            bystander = _sealed_contrast(bystander_ally, bystander_outsider, rng)
+            same_story = _sealed_contrast(acting_ally, bystander_outsider, rng)
+            interaction_pass = stats["delta"] > 0 and stats["conjunctive_joint_p"] <= .05
+            acting_pass, same_story_pass = _gate(acting), _gate(same_story)
+            bystander_ok = not (bystander["delta"] < 0 and bystander["p_two_sided"] <= .05)
+            actor_bound = interaction_pass and acting_pass and same_story_pass and bystander_ok
+            stats.update(
+                acting_contrast=acting, bystander_contrast=bystander, same_story_actor_contrast=same_story,
+                interaction_pass=interaction_pass, acting_simple_pass=acting_pass,
+                same_story_actor_pass=same_story_pass, bystander_not_neg_driven=bystander_ok,
+                actor_bound_conjunctive_pass=actor_bound,
+                pattern_label=("actor_bound_conjunctive" if actor_bound else
+                               "story_level_or_bystander_neg" if interaction_pass else "null"))
             stats["sign_scrambled_discovery_refit"]["depth_reselected"] = name == "peak"
             if target in VALENCES and source in VALENCES and target != source:
                 stats["cross_valence_joint_p"] = stats["conjunctive_joint_p"]
@@ -377,11 +400,11 @@ def conjunctive_probe(train, test, acting, bystander, domains, layers, source, *
             site.update(
                 frozen_direction_sha256=hashlib.sha256(w.tobytes()).hexdigest(),
                 direction_norm=float(np.linalg.norm(w)),
-                mean_residual_norm=dict(interaction=float(np.linalg.norm(test[:, :, j], axis=-1).mean())))
-            if sealed_acting is not None and sealed_bystander is not None:
-                site["mean_residual_norm"].update(
+                mean_residual_norm=dict(
+                    interaction=float(np.linalg.norm(test[:, :, j], axis=-1).mean()),
                     acting=float(np.linalg.norm(sealed_acting[:, :, j], axis=-1).mean()),
                     bystander=float(np.linalg.norm(sealed_bystander[:, :, j], axis=-1).mean()))
+            )
             if halves is not None:
                 site["name_disjoint_cosine"] = m009._direction_cosine(
                     _direction(train[halves, :, j], c), _direction(train[~halves, :, j], c))
@@ -408,7 +431,7 @@ def analyze_reasoning_representations(active_act, bystander_act, layers, battery
         if anchors.shape != (count, len(layers), 2, a.shape[-1]) or not np.isfinite(anchors).all():
             raise ValueError("Invalid compact anchors")
     a, b = (x.reshape(len(discovery), 4, *x.shape[1:]) for x in (a, b))
-    z, acting, bystander = interaction_vectors(a, b)
+    z, _, _ = interaction_vectors(a, b)
     train, test, domain = a[discovery], a[~discovery], domains[discovery]
     folds = m009._name_disjoint_folds(battery)
     rng = np.random.default_rng(seed)
@@ -443,9 +466,9 @@ def analyze_reasoning_representations(active_act, bystander_act, layers, battery
             dest = linear[probe]["layer0_floor"] if floor else linear[probe]
             dest["alignment"] = _alignment(anchors, battery, j, w, rng)
     conj = {f"conjunctive_{source}_int" + ("_ridge" if ridge else ""): conjunctive_probe(
-        z[discovery], z[~discovery], acting[~discovery], bystander[~discovery], domain,
+        z[discovery], z[~discovery], test, b[~discovery], domain,
         layers, source, ridge=ridge, seed=seed, halves=np.isin(domain, folds[0]),
-        anchors=anchors, battery=battery, sealed_acting=test, sealed_bystander=b[~discovery][:, [1, 0, 3, 2]])
+        anchors=anchors, battery=battery)
             for source in (*VALENCES, "pooled") for ridge in (False, True)}
     return dict(linear=linear, bystander_specificity=specificity, conjunctive=conj,
                 discovery_domain_folds=folds, headline_transfer_statistic="cross_valence_joint_p",
