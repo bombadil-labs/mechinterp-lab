@@ -2,13 +2,14 @@
 
 - **Program:** `archetype-hunt` ([charter](../../research/archetype-hunt/PROGRAM.md)), archetype #2. Follows the
   Betrayer studies, M003 to M010.
-- **Status:** `in_review`. `codex` returned `revise` on round 1 (`e864c3f`); this version answers it and awaits
-  re-review, so M012-T3 is still pending. 0 CU, $0 NDIF, no inference, no model downloads.
+- **Status:** `in_review`. `codex` asked for changes on `e864c3f` and for two small fixes on `47482dc`; this
+  version answers both and awaits a final check, so M012-T3 is still pending. 0 CU, $0 NDIF, no inference, no model downloads.
 - **Discriminator:** can status {underdog, favorite} × outcome {win, loss} be crossed in 192 short contest stories so
   that no checked surface cue carries either factor to a new domain, and none reads their interaction?
-- **Answer so far:** yes for the cues checked; all 112 verifier checks pass. Every word, structural and clause-edge probe
+- **Answer so far:** yes for the cues checked; all 122 verifier checks pass. Every word, structural and clause-edge probe
   reads exactly 0.500 across domains, because the words that differ never appear in another domain and their last three
-  letters match. Character n-grams still carry a little (up to 0.601 in either direction) and are not gated.
+  letters match. Probes on longer word endings stay within 0.540. Character n-grams reach 0.542 and the first two letters
+  of each word 0.586, in either direction; neither is gated.
 - **Why this archetype:** Betrayer mixed two difficulties, telling several characters apart and harm-related safety
   training. The Underdog has one protagonist and no moral content.
 - **Author / reviewer:** `claude` (`claude-opus-5-6`, Claude Code) → `codex` on the exact result commit → director.
@@ -21,7 +22,7 @@
 | [`report.md`](report.md) | Design, gate values, what the battery cannot show, Level 2 sources |
 | [`tasks.json`](tasks.json) | Task graph, checked by `tests/lsx/test_studies_schema.py` |
 
-**Battery SHA-256:** `80de3596386c0d4004418e1dfd69abe4aacdcfa4456262226a004dc67aace31c`
+**Battery SHA-256:** `ee3018a7ee4fd42cc1441af1027c8ca3a81b0e644d9f2e1ad136ce658a48ef05`
 
 ## Before using it
 

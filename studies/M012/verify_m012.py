@@ -22,6 +22,8 @@ Two properties do the work, and both are checked exactly rather than statistical
   * Matched slots. The two versions of s2 (and of s3) differ only in slot words, matched position by position
     on length and final three letters, and each slot word lives in ONE domain. A classifier fitted on other
     domains has never seen the words that differ, so it scores both versions identically.
+  * Unshared edges. Wherever the last n letters of a slot pair differ, neither ending occurs on a differing slot
+    pair of another domain, for every n. The same holds within a sentence for beginnings of three or more letters.
 
 The second property covers transfer across domains only. Within a domain the slot words do repeat, and the
 marginal contrasts are readable there by design; see the INFO lines.
@@ -65,7 +67,7 @@ from sklearn.svm import SVC
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PROMPTS = ROOT / "research/archetype-hunt/prompts"
 BATTERY = PROMPTS / "underdog_2x2_v1.json"
-PIN = "80de3596386c0d4004418e1dfd69abe4aacdcfa4456262226a004dc67aace31c"
+PIN = "ee3018a7ee4fd42cc1441af1027c8ca3a81b0e644d9f2e1ad136ce658a48ef05"
 OLD_PINS = {
     "betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
     "betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3",
@@ -109,7 +111,7 @@ which who was were is are be been had has have its it this there their then one 
 beside along across through up down out off so if while when""".split())
 PRONOUNS = {"he", "she", "they", "him", "her", "them", "his", "hers", "their", "theirs", "himself", "herself", "themselves"}
 XOR_CHAR_TOL, STRUCT_GATE = 0.02, 0.55
-EDGE_GATE = 0.58  # direction-free: max(AUROC, 1 - AUROC)
+EDGE_GATE = 0.58  # direction-free: max(AUROC, 1 - AUROC); clause-edge and long-ending probes
 CONTROL_FLOOR = 0.65  # a planted leak must read far outside every gate; it need not be read perfectly
 
 TOKEN = re.compile(r"\w+")
@@ -220,6 +222,9 @@ def families(sents: list[str]) -> dict:
         "final 3 letters, counts": dict(Counter(f"{k}_{w[-3:]}" for k, t in named for w in t)),
         "final 3 letters by position": {f"{k}_{i}_{w[-3:]}": 1 for k, t in named for i, w in enumerate(t)},
         **{f"clause edges ({rule})": clause_edges(sents, rule) for rule in CLAUSE_SPLITS},
+        **{f"final {n} letters by sentence": dict(Counter(f"{k}_{w[-n:]}" for k, t in named for w in t)) for n in (4, 5)},
+        **{f"s2 x s3 endings, {n} letters": {f"{a}|{b}": 1 for a in {w[-n:] for w in named[1][1]} for b in {w[-n:] for w in named[2][1]}} for n in (4, 5)},
+        **{f"first {n} letters by sentence": dict(Counter(f"{k}_{w[:n]}" for k, t in named for w in t)) for n in (3, 4)},
         "first 2 letters, counts": dict(Counter(f"{k}_{w[:2]}" for k, t in named for w in t)),
         "verb identity (-ed words)": dict(Counter(f"{k}_{w}" for k, t in named for w in t if w.endswith("ed"))),
         "first and last words": {f"{k}_{e}_{t[i]}": 1 for k, t in named for e, i in (("first", 0), ("last", -1))},
@@ -243,7 +248,9 @@ TEXT_PROBES = {
 WORD_PROBES = [p for p in TEXT_PROBES if p.startswith("word")]
 CHAR_LINEAR = ["char TF-IDF (3,5)", "char counts (2,4)"]
 REPORT_ONLY = {"first 2 letters, counts"}  # spelling of the slot words, not matched
-FAMILY_NAMES = [f for f in families(["A b c."] * 4) if f not in REPORT_ONLY]
+# Not matched position by position, so not exactly 0.500; gated at EDGE_GATE instead.
+LONG_EDGES = [f for f in families(["A b c."] * 4) if re.match(r"final [45]|first [34]|s2 x s3 endings", f)]
+FAMILY_NAMES = [f for f in families(["A b c."] * 4) if f not in REPORT_ONLY and f not in LONG_EDGES]
 
 
 def rows_of(quads: list[dict]) -> list[dict]:
@@ -465,6 +472,19 @@ def check_slots(rep: Report, quads: list[dict]) -> None:
     rep.none([w for w, s in seen.items() if len({d for d, _, _ in s}) > 1], "every slot word occurs in one domain only", f"{len(seen)} slot words")
     rep.none([w for w, s in seen.items() if len({(p, v) for _, p, v in s}) > 1], "every slot word keeps one sentence and one side")
     rep.none([w for w in seen if w in fixed], "no slot word occurs in any fixed text")
+    ends, starts = defaultdict(set), defaultdict(set)
+    for q in quads:
+        for part, a, b in variants(q):
+            for x, y in zip(toks(a), toks(b)):
+                for n in range(1, max(len(x), len(y)) + 1):
+                    if x[-n:] != y[-n:]:
+                        for w in (x, y):
+                            ends[w[-n:]].add(q["domain"])
+                    if n >= 3 and x[:n] != y[:n]:
+                        for w in (x, y):
+                            starts[part, w[:n]].add(q["domain"])
+    rep.none([e for e, d in ends.items() if len(d) > 1], "no ending, of any length, that differs within a slot pair recurs on a differing pair of another domain", f"{len(ends)} endings")
+    rep.none([e for e, d in starts.items() if len(d) > 1], "the same for beginnings of 3 or more letters, within a sentence", f"{len(starts)} beginnings")
     for part in ("s2", "s3"):
         rep.info(f"{part}: {len({w for w, s in seen.items() if any(p == part for _, p, _ in s)}) // 2} distinct slot pairs; per domain "
                  + ", ".join(f"{d} {len({w for w, s in seen.items() if any((e, p) == (d, part) for e, p, _ in s)}) // 2}" for d in DOMAINS))
@@ -500,7 +520,7 @@ def check_probes(rep: Report, quads: list[dict], workers: int) -> None:
     ROWS["battery"] = rows_of(quads)
     for leak in ("word", "char"):
         ROWS[leak] = rows_of(plant(quads, leak))
-    for leak in ("structure", "interaction", "edge"):
+    for leak in ("structure", "interaction", "edge", "ending"):
         ROWS[leak] = copy.deepcopy(ROWS["battery"])
         for r in ROWS[leak]:
             xor = r["cell"] in (UW, FL)
@@ -508,14 +528,16 @@ def check_probes(rep: Report, quads: list[dict], workers: int) -> None:
                 r["families"]["structure and length"]["s3_commas"] += xor
             elif leak == "edge":  # the round-1 leak: one ending on the winning side of a clause edge
                 r["families"]["clause edges (comma or `and`)"]["s3_1_first_" + ("ped" if xor else "ded")] = 1
+            elif leak == "ending":  # the round-2 leak: one four-letter ending shared across domains
+                r["families"]["final 4 letters by sentence"]["s3_cted"] = int(xor)
             else:  # one shared cue word per s2 side and per s3 side: only their product carries the XOR
                 r["families"]["s2 word x s3 word pairs"][f"cue{r['cell'].startswith('underdog')}|cue{r['cell'].endswith('win')}"] = 1
     schemes = ("LODO", "sealed")
-    fams = [(f, scaled) for f in FAMILY_NAMES for scaled in (True, False)]
+    fams = [(f, scaled) for f in FAMILY_NAMES + LONG_EDGES for scaled in (True, False)]
     jobs = [("battery", p, c, s) for p in [*TEXT_PROBES, *fams, *((f, False) for f in REPORT_ONLY)] for c in CONTRASTS for s in schemes]
     controls = [("word", "word TF-IDF (1,2)", "XOR", s) for s in schemes] + [("char", "char TF-IDF (3,5)", "XOR", s) for s in schemes] \
         + [("structure", ("structure and length", True), "XOR", s) for s in schemes] + [("interaction", ("s2 word x s3 word pairs", False), "XOR", s) for s in schemes] \
-        + [("edge", ("clause edges (comma or `and`)", True), "XOR", s) for s in schemes]
+        + [("edge", ("clause edges (comma or `and`)", True), "XOR", s) for s in schemes] + [("ending", ("final 4 letters by sentence", False), "XOR", s) for s in schemes]
     within = [("battery", p, c, "same domains") for p in ("word TF-IDF (1,2)", "char TF-IDF (3,5)", ("s2 word x s3 word pairs", False)) for c in CONTRASTS]
     with ProcessPoolExecutor(workers) as pool:
         slow_first = sorted(jobs + controls + within, key=lambda j: (not str(j[1]).startswith("char"), j[3] == "sealed"))
@@ -531,11 +553,11 @@ def check_probes(rep: Report, quads: list[dict], workers: int) -> None:
         rep.check(all(abs(x - 0.5) <= XOR_CHAR_TOL for x in v), f"{p}: XOR within {XOR_CHAR_TOL} of 0.5", f"{v[0]:.4f} / {v[1]:.4f}")
     for f in FAMILY_NAMES:
         rep.none(exact((f, True)) + exact((f, False)), f"LR {f}, scaled and unscaled: exactly 0.500 on all contrasts", "36/36 readings")
-    for rule in CLAUSE_SPLITS:
-        got = {(c, s, form): vals["battery", (f"clause edges ({rule})", scaled), c, s] for c in CONTRASTS for s in schemes for form, scaled in (("scaled", True), ("unscaled", False))}
+    edge_probes = {f"clause-edge last-3-letters + clause-length LR, split on {rule}": f"clause edges ({rule})" for rule in CLAUSE_SPLITS} | {f"LR {f}": f for f in LONG_EDGES}
+    for label, f in edge_probes.items():
+        got = {(c, s, form): vals["battery", (f, scaled), c, s] for c in CONTRASTS for s in schemes for form, scaled in (("scaled", True), ("unscaled", False))}
         raw, free = max(got.values(), key=lambda v: abs(v - 0.5)), max(max(v, 1 - v) for v in got.values())
-        rep.check(free <= EDGE_GATE, f"clause-edge last-3-letters + clause-length LR, split on {rule}: direction-free <= {EDGE_GATE} on all contrasts, both splits",
-                  f"furthest raw {raw:.3f}, direction-free {free:.3f}")
+        rep.check(free <= EDGE_GATE, f"{label}: direction-free <= {EDGE_GATE} on all contrasts, both splits", f"furthest raw {raw:.3f}, direction-free {free:.3f}")
         rep.info("    unscaled, LODO / sealed, raw (direction-free): " + "; ".join(
             f"{c} " + " / ".join(f"{v:.3f} ({max(v, 1 - v):.3f})" for v in (got[c, s, "unscaled"] for s in schemes)) for c in CONTRASTS))
     for c in CONTRASTS:
