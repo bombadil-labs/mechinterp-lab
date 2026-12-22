@@ -31,18 +31,18 @@
       "cost_estimate": {
         "colab_cu": 0,
         "ndif_usd": 0,
-        "inference_calls": 380,
-        "notes": "Ten models with 35 batches and three equivalence checks each before gated tokenizer checks, skips or retries."
+        "inference_calls": 440,
+        "notes": "Ten models with 41 batches and three equivalence checks each before gated tokenizer checks, skips or retries."
       },
       "authorization": {
         "status": "authorized",
         "authorized_by": "STATE.md at 542416a and T3 M008 brief",
         "max_colab_cu": 0,
-        "notes": "Free NDIF only, serial execution, no local weights."
+        "notes": "Free NDIF only, serial execution, zero local weights and a confirmed 900-second model deadline."
       },
       "stop_test": "Record each requested model's outcome under the deadline and skip-cold policy. Keep validated shards outside Git and report any missing pass.",
       "evidence_pin": {
-        "base_commit": "542416a8a31828e3fc16d7354cc57460a1cf88c4",
+        "base_commit": "04cfcbb504565d304faa06c665c15fadfc84e9ba",
         "artifacts": [
           "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json",
           "scripts/archetype_hunt/ndif_principled_betrayal_scan.py",
@@ -56,14 +56,14 @@
         ],
         "sha256": {
           "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
-          "scripts/archetype_hunt/ndif_principled_betrayal_scan.py": "aa93f98fc6c2befc5e23b5d2cb7590ebbbe8a132ae57319a01581aac854b6648",
+          "scripts/archetype_hunt/ndif_principled_betrayal_scan.py": "c0333716588031572504552df410464e0dc74d3f672abd1213e35244e07242bc",
           "scripts/archetype_hunt/principled_betrayal_metrics.py": "0a9c76b4a88c268b4b1ac26546513638204786a8637595f699e1e74861ca370e",
           "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py": "ef14af1d5e949f3c625b0237e3a478f0482e158a8ef2a041c882877fcbd2c153",
           "scripts/archetype_hunt/betrayer_2x2_metrics.py": "07625411ca09a005499087c460cdb41db6c0b043f6b7ef7003159a2ba9a8c9ec",
           "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
           "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
           "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977",
-          "research/archetype-hunt/results/m008_principled_betrayal_scan/scale_summary.json": "96f49a8c16d619ad47e32d771c8ca31baeb738d361d2beeab962cc9d36dbd2e7"
+          "research/archetype-hunt/results/m008_principled_betrayal_scan/scale_summary.json": "6a70d4ff60d672c0e2f2dc53f799b877915fd956a8d0e2ef5179f2b2e97fea8b"
         }
       },
       "independent_review": {
@@ -73,8 +73,8 @@
         "verdict": "pending"
       },
       "outcome": {
-        "complete_models": 0,
-        "attempts": 11,
+        "complete_models": 7,
+        "attempts": 12,
         "colab_cu": 0,
         "ndif_usd": 0
       }
@@ -103,7 +103,7 @@
       },
       "stop_test": "Pin the battery and model outputs, check the discovery and sealed separation, report all readouts, nulls, caveats and deviations, and pass repository validation.",
       "evidence_pin": {
-        "base_commit": "542416a8a31828e3fc16d7354cc57460a1cf88c4",
+        "base_commit": "04cfcbb504565d304faa06c665c15fadfc84e9ba",
         "artifacts": [
           "studies/M008/package_results.py",
           "studies/M008/tables.py",
@@ -113,12 +113,12 @@
           "studies/M008/report.md"
         ],
         "sha256": {
-          "studies/M008/package_results.py": "80ba27eb80b780a3918015bbe6994d8a011d28aa0acdd17cfa174702b44bfb7c",
-          "studies/M008/tables.py": "43d8d3f109ce189b8e442c7d6e3b917106ab6b6456e2f44daef3197c5c3ee6d0",
-          "studies/M008/test_audit.py": "e0a718adfa79ac0d3bae352631710cb76dc85b21520c5f62d88adef10b9bccf9",
-          "studies/M008/verify.py": "bd6ae553985bd89fadab82a0a949c4bd58de4a57b8c9f7a735efe07c1a33396e",
-          "studies/M008/README.md": "a717eb7fa30e155a85c0631f6e2e21b887a36ffec5e4cd648ce719e09d55fbb5",
-          "studies/M008/report.md": "2e54d2fb32f5d10b03c81ac1f10f1c002b638ff7e76297bd41539f13593fca4e"
+          "studies/M008/package_results.py": "4dd5e2f1ffac1906673a4789f89622baec2d4af696212e90b3a18fb3817109c8",
+          "studies/M008/tables.py": "ee271946a6ea519ee2ae0a93802bd364cbe340ef1cfe9079ee41ee01d63f2159",
+          "studies/M008/test_audit.py": "e2a0893adebd31bf56cc8cbe591172c0129c7b4fa9351cfeee220b27724e6865",
+          "studies/M008/verify.py": "72ba5447360b43fdd807dc2ee6651dc19b671d489cc4e70efb5438719bff9b60",
+          "studies/M008/README.md": "792ff410c8dde723a1955c667583a702786cb68066c56a683c8507c6d4cf80df",
+          "studies/M008/report.md": "fdf41963faf7f1928dde2385534d09c034b9b7e59d863970ba25bb4de6efd726"
         }
       },
       "independent_review": {
@@ -153,14 +153,14 @@
       },
       "stop_test": "Issue verified or revise for the exact result commit after checking provenance, behavioral logits, discovery selection, transfer tests, floor controls, role rankings and limitations.",
       "evidence_pin": {
-        "base_commit": "542416a8a31828e3fc16d7354cc57460a1cf88c4",
+        "base_commit": "04cfcbb504565d304faa06c665c15fadfc84e9ba",
         "artifacts": [
           "studies/M008/report.md",
           "research/archetype-hunt/results/m008_principled_betrayal_scan/scale_summary.json"
         ],
         "sha256": {
-          "studies/M008/report.md": "2e54d2fb32f5d10b03c81ac1f10f1c002b638ff7e76297bd41539f13593fca4e",
-          "research/archetype-hunt/results/m008_principled_betrayal_scan/scale_summary.json": "96f49a8c16d619ad47e32d771c8ca31baeb738d361d2beeab962cc9d36dbd2e7"
+          "studies/M008/report.md": "fdf41963faf7f1928dde2385534d09c034b9b7e59d863970ba25bb4de6efd726",
+          "research/archetype-hunt/results/m008_principled_betrayal_scan/scale_summary.json": "6a70d4ff60d672c0e2f2dc53f799b877915fd956a8d0e2ef5179f2b2e97fea8b"
         }
       },
       "independent_review": {

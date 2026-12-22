@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 import verify as audit
+from package_results import retry_ids
 from tables import anchors, behavioral, transfer
 
 
@@ -47,3 +48,18 @@ def test_behavior_replay_and_tampering():
     model["behavioral"]["sealed"]["principled_dual_recognition"] = -1
     with pytest.raises(AssertionError):
         audit.behavior(model)
+
+
+def test_equivalence_failure_is_terminal_even_after_validated_story_batches():
+    check = dict(checked=True, shortest_item_idx=4, max_abs_logprob_diff=.15, max_abs_log_odds_diff=.375)
+    assert not audit.equivalence("questions", check)
+    first = {
+        "gate": dict(status="failed", error=f"ValueError: Failed questions batch equivalence: {check}",
+                     validated_batches={"stories": 16, "questions": 0, "anchors": 0}),
+        "timeout": dict(status="timeout", validated_batches={"stories": 7, "questions": 0, "anchors": 0}),
+        "empty_timeout": dict(status="timeout", validated_batches={"stories": 0, "questions": 0, "anchors": 0}),
+        "transport": dict(status="failed", error="TransportError: disconnected",
+                          validated_batches={"stories": 16, "questions": 2, "anchors": 0}),
+        "complete": dict(status="complete", validated_batches={"stories": 16, "questions": 16, "anchors": 9}),
+    }
+    assert retry_ids(first) == ["timeout", "transport"]
