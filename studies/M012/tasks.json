@@ -9,8 +9,8 @@
   "author_family": "claude",
   "reviewer_family": "codex",
   "base_commit": "9c2aa60abb7d5b025d53542fafd992450d348eca",
-  "battery_sha256": "a3201bfed7964ef8ae617d5d9ac8802f71a5880202b56d299c9b12008ec229d7",
-  "discriminator": "Can a 192-story battery crossing status {underdog, favorite} with outcome {win, loss} (48 quadruplets, 4 discovery + 4 sealed disjoint domains, S1 and S4 byte-identical in all four cells, S2 fixed by status and S3 by outcome) be authored so that word, structural, length, punctuation, capital, pronoun, function-word, word-ending and verb-identity probes read 0.500 on every marginal contrast and on the XOR interaction, and character probes read within 0.02 of 0.5 on the XOR, under leave-one-domain-out and discovery -> sealed, before any model activation is read?",
+  "battery_sha256": "80de3596386c0d4004418e1dfd69abe4aacdcfa4456262226a004dc67aace31c",
+  "discriminator": "Can a 192-story battery crossing status {underdog, favorite} with outcome {win, loss} (48 quadruplets, 4 discovery + 4 sealed disjoint domains, S1 and S4 byte-identical in all four cells, S2 fixed by status and S3 by outcome) be authored so that word, structural, length, punctuation, capital, pronoun, function-word, word-ending, clause-edge and verb-identity probes read 0.500 on every marginal contrast and on the XOR interaction, and character probes read within 0.02 of 0.5 on the XOR, under leave-one-domain-out and discovery -> sealed, before any model activation is read?",
   "execution_channel": "t3_only",
   "constraints": {
     "no_inference": true,
@@ -27,7 +27,33 @@
     "model": "claude-opus-5-6",
     "harness": "Claude Code"
   },
-  "review_rounds": [],
+  "review_rounds": [
+    {
+      "round": 1,
+      "reviewer_family": "codex",
+      "reviewer_model": null,
+      "reviewer_model_note": "not named in the relayed round-1 brief",
+      "reviewed_commit": "e864c3f267e2897d778e53ced52b7490a60f9638",
+      "verdict": "revise",
+      "source": "Codex findings relayed to the author by the R&E Director agent (T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a), 2026-12-22; paraphrased here, not the reviewer's text",
+      "confirmed": [
+        "all 32 Level 2 outcomes",
+        "zero banned-lexicon hits and zero name collisions",
+        "0.500 on the 72 word, 360 structural and XOR probe readings",
+        "192/192 labels recovered blind"
+      ],
+      "findings": [
+        "BLOCKING: last three letters at clause edges plus clause length leaked (UW vs UL 0.317 LODO, 0.277 discovery -> sealed)",
+        "Story clarity: bridge 01, 02, 04 (no explicit selection over the other entry); cycling 00, 01, 02, 03, 05 and debate 05 (not clearly a two-entry deciding contest); robotics 05, sailing 00, 03 (no relative standing before the contest); culinary 02 (timeline), culinary 05 (who reviewed the menus); prouder / proudest in debate",
+        "Exact XOR cancellation holds for raw counts at word 1-3 and character 1-8 only, not for longer n-grams or row-normalised TF-IDF",
+        "tasks.json pin entries were merged before being checked",
+        "Level 1: giant-killer, medalist and vanquished do not fit their classes; collapse_control should be documented as exploratory",
+        "Level 2: bare-name frame, contest key of the 1980 hockey pair, Moussambani plot",
+        "Act vocabulary: unequal single-token coverage; upset belongs to no single bucket"
+      ],
+      "author_response": "Revision 2, committed directly on top of the reviewed commit: every slot pair now matches on its last three letters, a clause-edge gate and planted-leak control were added, and the remaining findings were applied. See 'Review round 1' in report.md. 75 of the 166 slot words are new, so the round-1 blind label recovery does not carry over."
+    }
+  ],
   "tasks": [
     {
       "id": "M012-T1",
@@ -50,14 +76,14 @@
         "max_colab_cu": 0.0,
         "notes": "0 CU. Only the battery file and the four files in studies/M012/ may change; claims.yaml, PROGRAM.md, STATE.md, scripts/ and prior studies are untouched."
       },
-      "stop_test": "Complete once studies/M012/verify_m012.py exits 0 on the committed bytes, with the six byte-identity counts at 48/48 and all 96 variant pairs matched on word length, final two letters, punctuation and capitals at every position.",
+      "stop_test": "Complete once studies/M012/verify_m012.py exits 0 on the committed bytes, with the six byte-identity counts at 48/48 and all 96 variant pairs matched on word length, final three letters, punctuation and capitals at every position.",
       "evidence_pin": {
         "base_commit": "9c2aa60abb7d5b025d53542fafd992450d348eca",
         "artifacts": [
           "research/archetype-hunt/prompts/underdog_2x2_v1.json"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/underdog_2x2_v1.json": "a3201bfed7964ef8ae617d5d9ac8802f71a5880202b56d299c9b12008ec229d7",
+          "research/archetype-hunt/prompts/underdog_2x2_v1.json": "80de3596386c0d4004418e1dfd69abe4aacdcfa4456262226a004dc67aace31c",
           "research/archetype-hunt/prompts/betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
           "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3",
           "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef"
@@ -94,7 +120,7 @@
         "max_colab_cu": 0.0,
         "notes": "0 CU. Only the battery file and the four files in studies/M012/ may change; claims.yaml, PROGRAM.md, STATE.md, scripts/ and prior studies are untouched."
       },
-      "stop_test": "Complete once studies/M012/verify_m012.py exits 0 (97 checks), its eight planted-leak readings are found, and report.md states the gate values, the ungated character readings, the limits of the design and the L2 sources.",
+      "stop_test": "Complete once studies/M012/verify_m012.py exits 0 (112 checks), its ten planted-leak readings are found, and report.md states the gate values, the ungated character readings, the limits of the design and the L2 sources.",
       "evidence_pin": {
         "base_commit": "9c2aa60abb7d5b025d53542fafd992450d348eca",
         "artifacts": [
@@ -103,10 +129,10 @@
           "studies/M012/verify_m012.py"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/underdog_2x2_v1.json": "a3201bfed7964ef8ae617d5d9ac8802f71a5880202b56d299c9b12008ec229d7",
-          "studies/M012/README.md": "16eca22ad1a0b92846a7f7f024dbe12f286a46e517d5b37be851775af1da9424",
-          "studies/M012/report.md": "5721d265b229a977a67209174290dfd9f2dd8b7ba245ca320433e9b883e47cf1",
-          "studies/M012/verify_m012.py": "4f4198c90d33cea3649898cb844c009d16f14a4f5ae7a6b8311003c490eb0604"
+          "research/archetype-hunt/prompts/underdog_2x2_v1.json": "80de3596386c0d4004418e1dfd69abe4aacdcfa4456262226a004dc67aace31c",
+          "studies/M012/README.md": "fb5f5068653d28af10b8f03072eba2a165e6b126257b1f9dbe74ee92effe5b74",
+          "studies/M012/report.md": "605aaab14e62e85b2b8fef203bbc87ca8db71f4d5bb941f2cf2f42c999bcb5db",
+          "studies/M012/verify_m012.py": "92a71ec9045b75d5e6f5801f981eff619c29fadbb35fb68b54396cb8587d2477"
         }
       },
       "independent_review": {
@@ -141,7 +167,7 @@
         "max_colab_cu": 0.0,
         "notes": "0 CU. Only the battery file and the four files in studies/M012/ may change; claims.yaml, PROGRAM.md, STATE.md, scripts/ and prior studies are untouched."
       },
-      "stop_test": "Issue verified or revise on the exact M012 result commit after: re-running verify_m012.py (exit 0, SHA-256 match); trying at least one shortcut probe the gates do not cover; reading at least 16 quadruplets (2 per domain) blind to cell labels and recovering each label; checking the 32 L2 plots against sources; and confirming the report's caveats match the verifier output.",
+      "stop_test": "Issue verified or revise on the exact M012 result commit after: re-running verify_m012.py (exit 0, SHA-256 match); trying at least one shortcut probe the gates do not cover; confirming each round 1 finding is closed; reading at least 16 quadruplets (2 per domain) blind to cell labels and recovering each label; checking the 32 L2 plots against sources; and confirming the report's caveats match the verifier output.",
       "evidence_pin": {
         "base_commit": "9c2aa60abb7d5b025d53542fafd992450d348eca",
         "artifacts": [
@@ -151,10 +177,10 @@
           "studies/M012/verify_m012.py"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/underdog_2x2_v1.json": "a3201bfed7964ef8ae617d5d9ac8802f71a5880202b56d299c9b12008ec229d7",
-          "studies/M012/README.md": "16eca22ad1a0b92846a7f7f024dbe12f286a46e517d5b37be851775af1da9424",
-          "studies/M012/report.md": "5721d265b229a977a67209174290dfd9f2dd8b7ba245ca320433e9b883e47cf1",
-          "studies/M012/verify_m012.py": "4f4198c90d33cea3649898cb844c009d16f14a4f5ae7a6b8311003c490eb0604"
+          "research/archetype-hunt/prompts/underdog_2x2_v1.json": "80de3596386c0d4004418e1dfd69abe4aacdcfa4456262226a004dc67aace31c",
+          "studies/M012/README.md": "fb5f5068653d28af10b8f03072eba2a165e6b126257b1f9dbe74ee92effe5b74",
+          "studies/M012/report.md": "605aaab14e62e85b2b8fef203bbc87ca8db71f4d5bb941f2cf2f42c999bcb5db",
+          "studies/M012/verify_m012.py": "92a71ec9045b75d5e6f5801f981eff619c29fadbb35fb68b54396cb8587d2477"
         }
       },
       "independent_review": {

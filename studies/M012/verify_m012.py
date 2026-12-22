@@ -15,9 +15,12 @@ outcome {win, loss}. Every story is s1 + s2(status) + s3(outcome) + s4:
 Two properties do the work, and both are checked exactly rather than statistically:
 
   * Additivity. s2 depends on status only and s3 on outcome only, so in every quadruplet the n-gram counts
-    satisfy UW + FL = FW + UL. No linear score of counts can read the XOR.
+    satisfy UW + FL = FW + UL for word 1- to 3-grams and character 1- to 8-grams, so no linear score of those raw
+    counts can read the XOR. This is a statement about raw counts at those widths only. A longer n-gram can span a
+    slot in s2 and a slot in s3 (word 4-grams already do in some stories), and row-normalised TF-IDF is not additive;
+    for those the XOR reading is measured, not guaranteed.
   * Matched slots. The two versions of s2 (and of s3) differ only in slot words, matched position by position
-    on length and final two letters, and each slot word lives in ONE domain. A classifier fitted on other
+    on length and final three letters, and each slot word lives in ONE domain. A classifier fitted on other
     domains has never seen the words that differ, so it scores both versions identically.
 
 The second property covers transfer across domains only. Within a domain the slot words do repeat, and the
@@ -62,7 +65,7 @@ from sklearn.svm import SVC
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PROMPTS = ROOT / "research/archetype-hunt/prompts"
 BATTERY = PROMPTS / "underdog_2x2_v1.json"
-PIN = "a3201bfed7964ef8ae617d5d9ac8802f71a5880202b56d299c9b12008ec229d7"
+PIN = "80de3596386c0d4004418e1dfd69abe4aacdcfa4456262226a004dc67aace31c"
 OLD_PINS = {
     "betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
     "betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3",
@@ -84,26 +87,29 @@ CONTRASTS = {
 L1_CLASSES = ("underdog", "favorite", "victor", "defeated", "collapse_control")
 L2_CLASSES = ("underdog_triumph", "dominant_favorite", "underdog_defeat", "favorite_collapse")
 ACT_VOCAB = {
-    "underdog_triumph": ["upset", "breakthrough", "miracle", "triumph", "coup"],
-    "expected_victory": ["dominance", "routine", "sweep", "confirmation", "mastery"],
-    "expected_defeat": ["outclassing", "defeat", "elimination", "loss", "shortfall"],
-    "favorite_collapse": ["collapse", "choke", "blunder", "fumble", "downfall"],
+    "underdog_triumph": ["breakthrough", "miracle", "triumph", "coup"],
+    "expected_victory": ["dominance", "sweep", "confirmation", "mastery"],
+    "expected_defeat": ["defeat", "elimination", "loss", "shortfall"],
+    "favorite_collapse": ["collapse", "choke", "meltdown", "downfall"],
 }
+EVENT_LEVEL = ["upset"]  # true of both UW and FL, so it belongs to no bucket
+TOKENIZERS = ("Qwen/Qwen2.5-7B-Instruct", "Qwen/Qwen3-14B", "meta-llama/Llama-3.1-8B-Instruct")
 L1_FRAME = "The figure was remembered simply as the {term}."
-L2_FRAME = "Consider the contender {name}."
+L2_FRAME = "Consider {name} as a contender."
 QUAD_KEYS = {"quadruplet_id", "domain", "split", "protagonist_name", "opponent_name", "s1", "s2_underdog",
              "s2_favorite", "s3_win", "s3_loss", "s4", "cells"}
 # Every term named in the brief. The battery's own list must contain these, and the stories are checked against both.
 REQUIRED_BANNED = """underdog dark-horse long-shot cinderella david goliath rocky seabiscuit leicester favorite favourite
 frontrunner juggernaut powerhouse upset miracle shock* stun stunned stunning surpris* unexpect* improbab* unlikely
 against-all-odds against-the-odds long-odds defied chok* collaps* meltdown triumph* hero* humble arrogant hubris
-destined inevitab*""".split()
+destined inevitab* proud prouder proudest""".split()
 
 FUNCTION_WORDS = tuple("""a an the of in on at to for from with by into over under past before after until as and or but that
 which who was were is are be been had has have its it this there their then one two four each both between beyond below
 beside along across through up down out off so if while when""".split())
 PRONOUNS = {"he", "she", "they", "him", "her", "them", "his", "hers", "their", "theirs", "himself", "herself", "themselves"}
 XOR_CHAR_TOL, STRUCT_GATE = 0.02, 0.55
+EDGE_GATE = 0.58  # direction-free: max(AUROC, 1 - AUROC)
 CONTROL_FLOOR = 0.65  # a planted leak must read far outside every gate; it need not be read perfectly
 
 TOKEN = re.compile(r"\w+")
@@ -186,6 +192,19 @@ def structural(sents: list[str]) -> dict:
     return f
 
 
+CLAUSE_SPLITS = {"comma": r",\s*", "comma, dropping `and`": r",\s*(?:and\s+)?", "comma or `and`": r",\s*(?:and\s+)?|\s+and\s+"}
+
+
+def clause_edges(sents: list[str], rule: str) -> dict:
+    """Clause length in words, and the last three letters of each clause's first and last word."""
+    f = {}
+    for k, s in enumerate(sents, 1):
+        for i, clause in enumerate(c for c in re.split(CLAUSE_SPLITS[rule], s) if toks(c)):
+            t = toks(clause)
+            f |= {f"s{k}_{i}_len": len(t), f"s{k}_{i}_first_{t[0][-3:]}": 1, f"s{k}_{i}_last_{t[-1][-3:]}": 1}
+    return f
+
+
 def families(sents: list[str]) -> dict:
     """{family: feature dict}. Each family is one logistic-regression probe."""
     named = [(f"s{k}", toks(s)) for k, s in enumerate(sents, 1)]
@@ -198,6 +217,9 @@ def families(sents: list[str]) -> dict:
         "word length by position": {f"{k}_{i}": len(w) for k, t in named for i, w in enumerate(t)},
         "final 2 letters, counts": dict(Counter(f"{k}_{w[-2:]}" for k, t in named for w in t)),
         "final 2 letters by position": {f"{k}_{i}_{w[-2:]}": 1 for k, t in named for i, w in enumerate(t)},
+        "final 3 letters, counts": dict(Counter(f"{k}_{w[-3:]}" for k, t in named for w in t)),
+        "final 3 letters by position": {f"{k}_{i}_{w[-3:]}": 1 for k, t in named for i, w in enumerate(t)},
+        **{f"clause edges ({rule})": clause_edges(sents, rule) for rule in CLAUSE_SPLITS},
         "first 2 letters, counts": dict(Counter(f"{k}_{w[:2]}" for k, t in named for w in t)),
         "verb identity (-ed words)": dict(Counter(f"{k}_{w}" for k, t in named for w in t if w.endswith("ed"))),
         "first and last words": {f"{k}_{e}_{t[i]}": 1 for k, t in named for e, i in (("first", 0), ("last", -1))},
@@ -293,10 +315,30 @@ def check_pins(rep: Report, path: pathlib.Path) -> None:
     for name, pin in OLD_PINS.items():
         rep.check(sha(PROMPTS / name) == pin, f"{name} is unchanged")
     tasks = json.loads((ROOT / "studies/M012/tasks.json").read_text())
-    pins = {p: h for t in tasks["tasks"] for p, h in t["evidence_pin"].get("sha256", {}).items()}
-    rep.none([p for p, h in pins.items() if sha(ROOT / p) != h], "every SHA-256 in tasks.json matches the file on disk", f"{len(pins)} files")
+    entries = [(t["id"], p, h) for t in tasks["tasks"] for p, h in t["evidence_pin"].get("sha256", {}).items()]
+    rep.none([(i, p) for i, p, h in entries if sha(ROOT / p) != h], "every SHA-256 entry in tasks.json, checked one by one, matches the file on disk",
+             f"{len(entries)} entries, {len({p for _, p, _ in entries})} files")
+    pins = {p: h for _, p, h in entries}
     rep.check(pins.get(str(BATTERY.relative_to(ROOT))) == PIN == tasks["battery_sha256"], "tasks.json pins this battery")
     rep.check(tasks["base_commit"] == BASE_COMMIT, "tasks.json base_commit is the brief's base commit")
+
+
+def check_tokens(rep: Report, pinned: dict) -> None:
+    words = [w for v in ACT_VOCAB.values() for w in v] + EVENT_LEVEL
+    rep.check(tuple(pinned) == TOKENIZERS and all(set(p["ids"]) == set(words) and all(type(i) is int for i in p["ids"].values()) for p in pinned.values()),
+              "act vocabulary: one pinned token id per word in 3 tokenizers", f"{len(words)} words")
+    common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    homes = [pathlib.Path(h) for h in (os.environ.get("HF_HOME"), ROOT / "cache/hf", common and pathlib.Path(common).parent / "cache/hf") if h]
+    for model, p in pinned.items():
+        rel = f"hub/models--{model.replace('/', '--')}/snapshots/{p['revision']}/tokenizer.json"
+        path = next((h / rel for h in homes if (h / rel).is_file()), None)
+        if path is None:
+            rep.info(f"{model}: tokenizer not cached here, so its pinned ids were not re-checked")
+            continue
+        from tokenizers import Tokenizer
+        tok = Tokenizer.from_file(str(path))
+        rep.none([w for w in words if tok.encode(" " + w, add_special_tokens=False).ids != [p["ids"][w]]],
+                 f"{model}: every word with a leading space is exactly its one pinned token", f"revision {p['revision'][:8]}")
 
 
 def check_schema(rep: Report, b: dict) -> None:
@@ -307,7 +349,8 @@ def check_schema(rep: Report, b: dict) -> None:
     rep.check(b["factors"] == {"status": ["underdog", "favorite"], "outcome": ["win", "loss"]}, "factors")
     rep.check(b["cells"] == {c: {"status_underdog": int(c.startswith("underdog")), "outcome_win": int(c.endswith("win"))} for c in CELLS}, "cell coding")
     rep.check(d["discovery_domains"] == DISCOVERY and d["sealed_domains"] == SEALED, "4 discovery and 4 sealed domains")
-    rep.check(d["act_vocab"] == ACT_VOCAB, "act vocabulary: 4 buckets x 5 terms")
+    rep.check(d["act_vocab"] == ACT_VOCAB and d["act_vocab_event_level"] == EVENT_LEVEL, "act vocabulary: 4 buckets x 4 terms; `upset` held outside as event-level")
+    check_tokens(rep, d["act_vocab_token_ids"])
     rep.check(d["l1_frame"] == L1_FRAME and d["l2_bare_name_frame"] == L2_FRAME, "Level 1 and Level 2 frames")
     rep.check(Counter(x["role_class"] for x in l1) == {c: 6 for c in L1_CLASSES}, "Level 1: 30 terms, 5 classes x 6")
     rep.check(len({x["term"].lower() for x in l1}) == 30 and all(x["text"] == L1_FRAME.format(term=x["term"]) for x in l1), "Level 1: terms unique, one frame")
@@ -322,8 +365,9 @@ def check_schema(rep: Report, b: dict) -> None:
     terms = [t for x in l1 for t in (x["term"], x["term"] + "s")] + ["favourite", "upset", "collapse", "triumph", "miracle", "defeat"]
     rep.none([(x["id"], t) for x in l2 for t in terms if lexicon_regex(t.replace(" ", "-")).search(x["plot_prompt"])], "Level 2: no plot uses a Level 1 term or a class word")
     by = {x["id"]: x for x in l2}
-    rep.none([x["id"] for x in l2 if x["mirror_id"] and (by[x["mirror_id"]]["mirror_id"] != x["id"] or by[x["mirror_id"]]["contest"] != x["contest"] and "1980" not in x["name"])],
-             "Level 2: mirror pairs point at each other", f"{sum(bool(x['mirror_id']) for x in l2) // 2} pairs")
+    rep.none([x["id"] for x in l2 if x["mirror_id"] and (by[x["mirror_id"]]["mirror_id"] != x["id"] or by[x["mirror_id"]]["contest"] != x["contest"])],
+             "Level 2: mirror pairs point at each other and name the same contest", f"{sum(bool(x['mirror_id']) for x in l2) // 2} pairs")
+    rep.none([x["id"] for x in l2 if re.search(r"\b(\w+) (?:\w+ )?\1\b", " ".join(toks(x["bare_name_prompt"])))], "Level 2: no repeated word, such as a double `the`, in a bare-name prompt")
     rep.check(len(quads) == 48 and Counter(q["domain"] for q in quads) == {x: 6 for x in DOMAINS}, "Level 3: 48 quadruplets, 8 domains x 6")
     rep.check(sum(len(q["cells"]) for q in quads) == 192, "Level 3: 192 stories")
     rep.none([q["quadruplet_id"] for q in quads if set(q) != QUAD_KEYS or set(q["cells"]) != set(CELLS) or q["split"] != ("discovery" if q["domain"] in DISCOVERY else "sealed")],
@@ -379,7 +423,10 @@ def check_identity(rep: Report, quads: list[dict]) -> None:
             g = {c: ngrams(q["cells"][c]["text"], kind) for c in CELLS}
             if g[UW] + g[FL] != g[FW] + g[UL]:
                 bad.append(q["quadruplet_id"])
-        rep.none(bad, f"{label} counts: UW + FL = FW + UL, across sentence boundaries", "48/48")
+        rep.none(bad, f"{label} raw counts: UW + FL = FW + UL, across sentence boundaries", "48/48")
+    wide = sum(Counter(zip(*[toks(q["cells"][UW]["text"])[i:] for i in range(4)])) + Counter(zip(*[toks(q["cells"][FL]["text"])[i:] for i in range(4)]))
+               != Counter(zip(*[toks(q["cells"][FW]["text"])[i:] for i in range(4)])) + Counter(zip(*[toks(q["cells"][UL]["text"])[i:] for i in range(4)])) for q in quads)
+    rep.info(f"word 4-gram counts, which can span a slot on each side of a sentence boundary, do not cancel in {wide}/48 quadruplets")
 
 
 def check_pairs(rep: Report, quads: list[dict]) -> None:
@@ -390,12 +437,12 @@ def check_pairs(rep: Report, quads: list[dict]) -> None:
         "same word count": lambda a, b: len(toks(a)) == len(toks(b)) and len(a.split()) == len(b.split()),
         "same character length": lambda a, b: len(a) == len(b),
         "same word length at every position": lambda a, b: [len(w) for w in toks(a)] == [len(w) for w in toks(b)],
-        "same final two letters at every position": lambda a, b: [w[-2:] for w in toks(a)] == [w[-2:] for w in toks(b)],
+        "same final three letters at every position": lambda a, b: [w[-3:] for w in toks(a)] == [w[-3:] for w in toks(b)],
         "same punctuation at the same character offsets": lambda a, b: [(m.start(), m[0]) for m in PUNCT.finditer(a)] == [(m.start(), m[0]) for m in PUNCT.finditer(b)],
         "same capitals at the same character offsets": lambda a, b: [(m.start(), m[0]) for m in CAP.finditer(a)] == [(m.start(), m[0]) for m in CAP.finditer(b)],
         "no digits; same pronouns; no slot is a function word": lambda a, b: not re.search(r"\d", a + b) and not any(w in FUNCTION_WORDS or w in PRONOUNS for p in slots(a, b) for w in p),
         "between 2 and 4 slots": lambda a, b: 2 <= len(slots(a, b)) <= 4,
-        "'a' / 'an' agrees with the next word": lambda a, b: all((m[0] == "an") == (m[1][0] in "aeio" or m[1] == "hour") for s in (a, b) for m in re.findall(r"\b(a|an) (\w+)", s)),
+        "'a' / 'an' agrees with the next word": lambda a, b: all((m[0] == "an") == (m[1][0] in "aeiou" or m[1] == "hour") for s in (a, b) for m in re.findall(r"\b(a|an) (\w+)", s)),
     }
     for label, ok in tests.items():
         rep.none([i for i, a, b in pairs if not ok(a, b)], label, f"{len(pairs)}/{len(pairs)}")
@@ -453,19 +500,22 @@ def check_probes(rep: Report, quads: list[dict], workers: int) -> None:
     ROWS["battery"] = rows_of(quads)
     for leak in ("word", "char"):
         ROWS[leak] = rows_of(plant(quads, leak))
-    for leak in ("structure", "interaction"):
+    for leak in ("structure", "interaction", "edge"):
         ROWS[leak] = copy.deepcopy(ROWS["battery"])
         for r in ROWS[leak]:
             xor = r["cell"] in (UW, FL)
             if leak == "structure":
                 r["families"]["structure and length"]["s3_commas"] += xor
+            elif leak == "edge":  # the round-1 leak: one ending on the winning side of a clause edge
+                r["families"]["clause edges (comma or `and`)"]["s3_1_first_" + ("ped" if xor else "ded")] = 1
             else:  # one shared cue word per s2 side and per s3 side: only their product carries the XOR
                 r["families"]["s2 word x s3 word pairs"][f"cue{r['cell'].startswith('underdog')}|cue{r['cell'].endswith('win')}"] = 1
     schemes = ("LODO", "sealed")
     fams = [(f, scaled) for f in FAMILY_NAMES for scaled in (True, False)]
     jobs = [("battery", p, c, s) for p in [*TEXT_PROBES, *fams, *((f, False) for f in REPORT_ONLY)] for c in CONTRASTS for s in schemes]
     controls = [("word", "word TF-IDF (1,2)", "XOR", s) for s in schemes] + [("char", "char TF-IDF (3,5)", "XOR", s) for s in schemes] \
-        + [("structure", ("structure and length", True), "XOR", s) for s in schemes] + [("interaction", ("s2 word x s3 word pairs", False), "XOR", s) for s in schemes]
+        + [("structure", ("structure and length", True), "XOR", s) for s in schemes] + [("interaction", ("s2 word x s3 word pairs", False), "XOR", s) for s in schemes] \
+        + [("edge", ("clause edges (comma or `and`)", True), "XOR", s) for s in schemes]
     within = [("battery", p, c, "same domains") for p in ("word TF-IDF (1,2)", "char TF-IDF (3,5)", ("s2 word x s3 word pairs", False)) for c in CONTRASTS]
     with ProcessPoolExecutor(workers) as pool:
         slow_first = sorted(jobs + controls + within, key=lambda j: (not str(j[1]).startswith("char"), j[3] == "sealed"))
@@ -481,6 +531,13 @@ def check_probes(rep: Report, quads: list[dict], workers: int) -> None:
         rep.check(all(abs(x - 0.5) <= XOR_CHAR_TOL for x in v), f"{p}: XOR within {XOR_CHAR_TOL} of 0.5", f"{v[0]:.4f} / {v[1]:.4f}")
     for f in FAMILY_NAMES:
         rep.none(exact((f, True)) + exact((f, False)), f"LR {f}, scaled and unscaled: exactly 0.500 on all contrasts", "36/36 readings")
+    for rule in CLAUSE_SPLITS:
+        got = {(c, s, form): vals["battery", (f"clause edges ({rule})", scaled), c, s] for c in CONTRASTS for s in schemes for form, scaled in (("scaled", True), ("unscaled", False))}
+        raw, free = max(got.values(), key=lambda v: abs(v - 0.5)), max(max(v, 1 - v) for v in got.values())
+        rep.check(free <= EDGE_GATE, f"clause-edge last-3-letters + clause-length LR, split on {rule}: direction-free <= {EDGE_GATE} on all contrasts, both splits",
+                  f"furthest raw {raw:.3f}, direction-free {free:.3f}")
+        rep.info("    unscaled, LODO / sealed, raw (direction-free): " + "; ".join(
+            f"{c} " + " / ".join(f"{v:.3f} ({max(v, 1 - v):.3f})" for v in (got[c, s, "unscaled"] for s in schemes)) for c in CONTRASTS))
     for c in CONTRASTS:
         v, k = singles(ROWS["battery"], c)
         rep.check(abs(v - 0.5) <= STRUCT_GATE - 0.5, f"every single structural and function-word feature, {c}: within 0.05 of 0.5", f"worst {v:.3f}, {k}")

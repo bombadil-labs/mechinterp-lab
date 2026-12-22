@@ -2,13 +2,13 @@
 
 - **Program:** `archetype-hunt` ([charter](../../research/archetype-hunt/PROGRAM.md)), archetype #2. Follows the
   Betrayer studies, M003 to M010.
-- **Status:** `in_review`. No independent review yet; M012-T3 (`codex`) is pending. 0 CU, $0 NDIF, no inference, no
-  model downloads.
+- **Status:** `in_review`. `codex` returned `revise` on round 1 (`e864c3f`); this version answers it and awaits
+  re-review, so M012-T3 is still pending. 0 CU, $0 NDIF, no inference, no model downloads.
 - **Discriminator:** can status {underdog, favorite} × outcome {win, loss} be crossed in 192 short contest stories so
   that no checked surface cue carries either factor to a new domain, and none reads their interaction?
-- **Answer so far:** yes for the cues checked; all 97 verifier checks pass. Every word and structural probe reads
-  exactly 0.500 across domains, because the words that differ never appear in another domain. Character n-grams still
-  carry a little (up to 0.590) and are not gated.
+- **Answer so far:** yes for the cues checked; all 112 verifier checks pass. Every word, structural and clause-edge probe
+  reads exactly 0.500 across domains, because the words that differ never appear in another domain and their last three
+  letters match. Character n-grams still carry a little (up to 0.601 in either direction) and are not gated.
 - **Why this archetype:** Betrayer mixed two difficulties, telling several characters apart and harm-related safety
   training. The Underdog has one protagonist and no moral content.
 - **Author / reviewer:** `claude` (`claude-opus-5-6`, Claude Code) → `codex` on the exact result commit → director.
@@ -21,7 +21,7 @@
 | [`report.md`](report.md) | Design, gate values, what the battery cannot show, Level 2 sources |
 | [`tasks.json`](tasks.json) | Task graph, checked by `tests/lsx/test_studies_schema.py` |
 
-**Battery SHA-256:** `a3201bfed7964ef8ae617d5d9ac8802f71a5880202b56d299c9b12008ec229d7`
+**Battery SHA-256:** `80de3596386c0d4004418e1dfd69abe4aacdcfa4456262226a004dc67aace31c`
 
 ## Before using it
 
@@ -34,5 +34,7 @@
 - Fit on the four discovery domains and score the four sealed ones once.
 - Treat the Level 1 `collapse_control` terms as exploratory, and do not read Level 2 bare names in
   `favorite_collapse` as collapse. The battery's `design` notes say why.
-- `outclassing` is more than one token in all five tokenizers checked, and `blunder` and `fumble` in three of them.
+- The act vocabulary has four words per bucket, each a single token (with a leading space) in Qwen2.5-7B-Instruct,
+  Qwen3-14B and Llama-3.1-8B-Instruct. The ids are pinned in the battery. Check any other tokenizer first.
+- `upset` sits outside the buckets, because it fits the favorite who loses as well as the underdog who wins.
 - Any change to the battery is a new version with a new pin.
