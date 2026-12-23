@@ -168,7 +168,13 @@ def verify_manifest(index):
     assert [t["id"] for t in tasks] == ["M015-T1", "M015-T2", "M015-T3"]
     assert [t["status"] for t in tasks] == ["completed", "completed", "pending"]
     assert [t["depends_on"] for t in tasks] == [[], ["M015-T1"], ["M015-T2"]]
-    assert manifest["review_rounds"] == []
+    assert len(manifest["review_rounds"]) == 1
+    r1 = manifest["review_rounds"][0]
+    assert (r1["round"], r1["reviewer_family"], r1["reviewer_model"], r1["verdict"]) == (
+        1, "claude", "claude-opus-5-6", "revise"
+    )
+    assert re.fullmatch(r"[a-f0-9]{40}", r1["reviewed_commit"])
+    assert isinstance(options.get("constraints_deviation"), str) and "max_model_retries=1" in options["constraints_deviation"]
     expected_review = dict(required=True, author_family="codex+gemini", reviewer_family="claude",
                            reviewer_model="Opus 5.6", verdict="pending")
     for i, task in enumerate(tasks):

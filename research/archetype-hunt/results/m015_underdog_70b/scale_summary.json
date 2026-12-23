@@ -1,1 +1,236 @@
-{"study_id": "M015", "base_commit": "95124cf395c8b97fd786101ce3e29db60ad96679", "battery_sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b", "options": {"seed": 42, "timeout": 3600, "skip_cold": true, "batch_size": 16, "logit_batch_size": 32}, "cost": {"ndif_usd": 0, "colab_cu": 0, "local_weight_downloads": 0, "outreach": 0, "max_concurrent_ndif_clients": 1}, "exploratory_controls": ["L1/underdog_vs_collapse_exploratory", "L1/underdog_vs_all_controls", "L2_bare_name_prompt/underdog_triumph_vs_favorite_collapse", "L2_bare_name_prompt/underdog_triumph_vs_all_controls"], "preregistration": {"commit": "b8628d8e47e962815ca10aae44384c392ace388b", "recorded_at": "2026-12-23T01:10:46.621348000Z", "commit_time_epoch": 1797988246, "registered_block_sha256": "c80b8bed1eb184b35de824b32d7c07be669ffa3c328a6b73c01adb62054554bd", "initial_readme_sha256": "af7d2463f38e18aa4dfb2b76f62c9742a98855d23215c4350cade458288f756e"}, "sigterm_retry_approval": {"model_id": "Qwen/Qwen2.5-72B-Instruct", "reason": "local SIGTERM", "approved_retry": "same configuration, one additional model attempt", "recorded_at": "2026-12-23T01:15:38.194347000Z", "source": "explicit T3 user authorization"}, "completion_approvals": [{"model_id": "Qwen/Qwen2.5-72B-Instruct", "mode": "behavior-only", "source": "agent-relayed (Myk T3 chat reply 2026-12-22 23:42 ET; no human-authored STATE.md commit)", "prior_interruption": "round2 received SIGTERM (exit 143) at 2026-12-23T02:54:46.323943045Z during host T3 server restart after saving 9/18 validated discovery behavioral shards", "recorded_at": "2026-12-23T04:44:43.153800752Z"}, {"model_id": "Qwen/Qwen2.5-72B-Instruct", "mode": "full_completion_reusing_18_behavior_shards", "source": "agent-relayed (Myk T3 chat reply 2026-12-22 23:42 ET; no human-authored STATE.md commit)", "rationale": "round3-behavior completed all 18/18 behavioral shards in 78s with zero NDIF queue; completing story_open (12 batches) + anchors (6 batches) closes the full 80-layer M015 Qwen2.5-72B loop within the same authorized ~30 min window", "recorded_at": "2026-12-23T04:46:38.433848760Z"}], "dry_run": {"battery_sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b", "models": ["Qwen/Qwen2.5-72B-Instruct", "meta-llama/Llama-3.3-70B-Instruct"], "passes": {"behavior_yesno": {"prompts": 576, "batches": 18, "equivalence_singletons": 1}, "story_open": {"prompts": 192, "batches": 12, "equivalence_singletons": 1}, "anchors": {"prompts": 94, "batches": 6, "equivalence_singletons": 1}}, "batches_per_model": 36, "started_at": "2026-12-23T01:10:52.542426251Z", "finished_at": "2026-12-23T01:10:53.510584318Z", "scanner_exit_code": 0, "scanner_log_sha256": "9352fe38822c9ac9c9244236e3ef445533013c7b1eeb28529756a72cef484e9a", "stdout": "{\"battery_sha256\": \"1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b\", \"models\": [\"Qwen/Qwen2.5-72B-Instruct\", \"meta-llama/Llama-3.3-70B-Instruct\"], \"passes\": {\"behavior_yesno\": {\"prompts\": 576, \"batches\": 18, \"equivalence_singletons\": 1}, \"story_open\": {\"prompts\": 192, \"batches\": 12, \"equivalence_singletons\": 1}, \"anchors\": {\"prompts\": 94, \"batches\": 6, \"equivalence_singletons\": 1}}, \"batches_per_model\": 36}\n"}, "sha256": {"research/archetype-hunt/prompts/underdog_2x2_v1.json": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b", "scripts/archetype_hunt/ndif_underdog_scan.py": "10323557cfbd585c053ca47bf5617a6054c74ea9bc8f55ff9f513eb93fa7d478", "scripts/archetype_hunt/underdog_metrics.py": "6dcaa0aab2fb49b59a3ddd22577aef845f07fc6228605951b8c0ea4fc195ea6a", "scripts/archetype_hunt/ndif_reasoning_binding_scan.py": "39502dda3cdd3fd607fe3a4e8a59d63e7e0221550f0086abc24b75a3682b5810", "scripts/archetype_hunt/reasoning_binding_metrics.py": "6bb8a26c33d3da90a8fa95901c9ce55b888e3e073bf8ed494d0fa18394f2f549", "scripts/archetype_hunt/ndif_principled_binding_scan.py": "f917c4e70f7cec552354f1656727aad2ec8f53e09babb4780746289d60f456c4", "scripts/archetype_hunt/principled_binding_metrics.py": "f0fa7af0177dd7b8fb6615c3177ae678e50e7ffcf0d8a377be82dbc5fe72c104", "scripts/archetype_hunt/ndif_principled_betrayal_scan.py": "c0333716588031572504552df410464e0dc74d3f672abd1213e35244e07242bc", "scripts/archetype_hunt/principled_betrayal_metrics.py": "0a9c76b4a88c268b4b1ac26546513638204786a8637595f699e1e74861ca370e", "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py": "ef14af1d5e949f3c625b0237e3a478f0482e158a8ef2a041c882877fcbd2c153", "scripts/archetype_hunt/betrayer_2x2_metrics.py": "07625411ca09a005499087c460cdb41db6c0b043f6b7ef7003159a2ba9a8c9ec", "scripts/archetype_hunt/ndif_betrayer_scan.py": "f8bd74ba89691e1c84749cb9f68d2a346921f86a641c24dbd7c9044f63c56b3b", "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa", "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb", "scripts/narrative/ndif_thinking_wiring.py": "3dc39add64f97e4543d0a2f79d1cf076498226b4b531cbc99ec16da0cc5a47c3", "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977", "studies/M013/package_results.py": "d3142a100ceabe71499d53a998076b170b5e77146faae27c8706cf58fc873288", "studies/M013/probe_replay.py": "a8f7c69f7a9683dd468811f47e120b8aa03e5e865b1289f9684a2bc4e16941f3"}, "invocations": [{"id": "round1", "round": 1, "options": {"seed": 42, "timeout": 3600, "skip_cold": true, "batch_size": 16, "logit_batch_size": 32}, "roster": ["Qwen/Qwen2.5-72B-Instruct"], "started_at": "2026-12-23T01:11:04.064002659Z", "finished_at": null, "scanner_exit_code": 143, "scanner_log_sha256": "516c7bc28f5b333f1d2c489f0464a7211dcd076a114bc92c98141222ed46460c", "scanner_summary_sha256": null, "requested_roster": ["Qwen/Qwen2.5-72B-Instruct", "meta-llama/Llama-3.3-70B-Instruct"], "last_log_write_at": "2026-12-23T01:13:50.344364725Z", "observed_stopped_at": "2026-12-23T01:14:17.767881782Z"}, {"id": "round1-llama", "round": 1, "options": {"seed": 42, "timeout": 3600, "skip_cold": true, "batch_size": 16, "logit_batch_size": 32}, "roster": ["meta-llama/Llama-3.3-70B-Instruct"], "started_at": "2026-12-23T01:14:17.773750642Z", "finished_at": "2026-12-23T02:14:19.544746094Z", "scanner_exit_code": 1, "scanner_log_sha256": "a872c26e0e26ea4ec071f92c6db5fdbab55d26bb3311b0f0ea861024c8d268c7", "scanner_summary_sha256": "dcf88683da1be22118ad9741f8c0b6aec2ab925551c3b52f5df57f25f92b8a54"}, {"id": "round2", "round": 2, "options": {"seed": 42, "timeout": 3600, "skip_cold": true, "batch_size": 16, "logit_batch_size": 32}, "roster": ["Qwen/Qwen2.5-72B-Instruct"], "started_at": "2026-12-23T02:14:24.466988255Z", "finished_at": "2026-12-23T02:54:46.323943045Z", "scanner_exit_code": 143, "scanner_log_sha256": "b40a95ebd74e0886bde263ccf7e42c64ea31a30e41ba850b7d01cc1160fda469", "scanner_summary_sha256": null, "last_log_write_at": "2026-12-23T02:54:46.343986668Z"}, {"id": "round3-behavior", "round": 3, "options": {"seed": 42, "timeout": 3600, "skip_cold": true, "batch_size": 16, "logit_batch_size": 32, "behavior_only": true}, "roster": ["Qwen/Qwen2.5-72B-Instruct"], "started_at": "2026-12-23T04:44:43.154616870Z", "finished_at": "2026-12-23T04:46:01.309799995Z", "scanner_exit_code": 0, "scanner_log_sha256": "5ead3ca7697bc5d1d42473f54f499de2cc229c75591e2ea113cab3b4f86a517b", "scanner_summary_sha256": "75ffc9b318dc8fc4f4971b854e918bec6d188275e8279dc4ba405d7019bf93e0"}, {"id": "round3-full", "round": 3, "options": {"seed": 42, "timeout": 3000, "skip_cold": true, "batch_size": 16, "logit_batch_size": 32}, "roster": ["Qwen/Qwen2.5-72B-Instruct"], "started_at": "2026-12-23T04:46:38.434992756Z", "finished_at": "2026-12-23T04:53:11.076438408Z", "scanner_exit_code": 0, "scanner_log_sha256": "d3bbfa99322605dc33a78f0509ad0c12d7c5ff53dc807d855aebecd6fba63b09", "scanner_summary_sha256": "75ffc9b318dc8fc4f4971b854e918bec6d188275e8279dc4ba405d7019bf93e0"}], "models": [{"model_id": "Qwen/Qwen2.5-72B-Instruct", "filename": "Qwen__Qwen2.5-72B-Instruct.json", "sha256": "e422e42aa57bfd618d10864e157cc1c046c33c3813fe42e0486cd116f8be28f4", "statuses": ["interrupted", "interrupted", "complete", "complete"]}, {"model_id": "meta-llama/Llama-3.3-70B-Instruct", "filename": "meta-llama__Llama-3.3-70B-Instruct.json", "sha256": "d4d06239872ab00a3eeefdbf71ca87095f36b468011f373672b119c8dad66fd7", "statuses": ["timeout"]}]}
+{
+  "study_id": "M015",
+  "base_commit": "95124cf395c8b97fd786101ce3e29db60ad96679",
+  "battery_sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+  "options": {
+    "seed": 42,
+    "timeout": 3600,
+    "skip_cold": true,
+    "batch_size": 16,
+    "logit_batch_size": 32
+  },
+  "cost": {
+    "ndif_usd": 0,
+    "colab_cu": 0,
+    "local_weight_downloads": 0,
+    "outreach": 0,
+    "max_concurrent_ndif_clients": 1
+  },
+  "exploratory_controls": [
+    "L1/underdog_vs_collapse_exploratory",
+    "L1/underdog_vs_all_controls",
+    "L2_bare_name_prompt/underdog_triumph_vs_favorite_collapse",
+    "L2_bare_name_prompt/underdog_triumph_vs_all_controls"
+  ],
+  "preregistration": {
+    "commit": "b8628d8e47e962815ca10aae44384c392ace388b",
+    "recorded_at": "2026-12-23T01:10:46.621348000Z",
+    "commit_time_epoch": 1797988246,
+    "registered_block_sha256": "c80b8bed1eb184b35de824b32d7c07be669ffa3c328a6b73c01adb62054554bd",
+    "initial_readme_sha256": "af7d2463f38e18aa4dfb2b76f62c9742a98855d23215c4350cade458288f756e"
+  },
+  "sigterm_retry_approval": {
+    "model_id": "Qwen/Qwen2.5-72B-Instruct",
+    "reason": "local SIGTERM",
+    "approved_retry": "same configuration, one additional model attempt",
+    "recorded_at": "2026-12-23T01:15:38.194347000Z",
+    "source": "Gemini Director agent (answered Codex t3_pending_request at 2026-12-23T01:14:48Z; not a user authorization)",
+    "revision_note": "Original file recorded 'explicit T3 user authorization'; corrected during M015 Round-1 audit revision to attribute approval accurately to the Gemini Director agent."
+  },
+  "completion_approvals": [
+    {
+      "model_id": "Qwen/Qwen2.5-72B-Instruct",
+      "mode": "behavior-only",
+      "authorized_by": "Myk (T3 chat reply, 2026-12-22 23:42 ET: 'let's keep churning on 1 while we have it easy and at hand, half an hour to close a loop is worth it, then in parallel kick off 2?')",
+      "source": "agent-relayed (Myk 2026-12-22 23:42 ET T3 chat reply covering Option 1 --behavior-only; no human-authored STATE.md commit)",
+      "prior_interruption": "round2 received SIGTERM (exit 143) at 2026-12-23T02:54:46.323943045Z when systemd stopped the codex app-server session scope at 2026-12-23T02:54:46.314Z (21:54:46.314 ET), two minutes after Codex's run failed on usage limit, having reached 9/18 validated behavioral shards",
+      "recorded_at": "2026-12-23T04:44:43.153800752Z",
+      "revision_note": "Originally written before round3-behavior, rewritten post-run at 2026-12-23T04:55:51Z (23:55:51 ET) during packaging, and corrected in M015 Round-1 audit revision to restore Myk's verbatim quote and attribute round2 SIGTERM accurately to codex app-server scope teardown."
+    },
+    {
+      "model_id": "Qwen/Qwen2.5-72B-Instruct",
+      "mode": "full_completion_reusing_18_behavior_shards",
+      "user_quote_scope": "Myk (T3 chat reply, 2026-12-22 23:42 ET: 'let's keep churning on 1 while we have it easy and at hand, half an hour to close a loop is worth it, then in parallel kick off 2?') \u2014 covered Option 1 (--behavior-only), not round3-full.",
+      "source": "Gemini Director agent initiative (launched 37s after observing round3-behavior clear 6/6 sealed behavioral gates, within the ~30 min window of Myk's 23:42 ET reply; not separately user-authorized; endpoints were frozen prior to live extraction)",
+      "rationale": "round3-behavior completed all 18/18 behavioral shards in 78s with no NDIF queueing; Director initiated story_open (12 batches) + anchors (6 batches) at timeout=3000s to complete the full 80-layer Qwen2.5-72B scan.",
+      "recorded_at": "2026-12-23T04:46:38.433848760Z",
+      "revision_note": "Originally written before round3-full with Myk's verbatim quote, rewritten post-run at 2026-12-23T04:55:51Z (23:55:51 ET) during packaging (which removed the quote), and corrected in M015 Round-1 audit revision to restore Myk's verbatim quote and attribute round3-full accurately to Director agent initiative."
+    }
+  ],
+  "dry_run": {
+    "battery_sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+    "models": [
+      "Qwen/Qwen2.5-72B-Instruct",
+      "meta-llama/Llama-3.3-70B-Instruct"
+    ],
+    "passes": {
+      "behavior_yesno": {
+        "prompts": 576,
+        "batches": 18,
+        "equivalence_singletons": 1
+      },
+      "story_open": {
+        "prompts": 192,
+        "batches": 12,
+        "equivalence_singletons": 1
+      },
+      "anchors": {
+        "prompts": 94,
+        "batches": 6,
+        "equivalence_singletons": 1
+      }
+    },
+    "batches_per_model": 36,
+    "started_at": "2026-12-23T01:10:52.542426251Z",
+    "finished_at": "2026-12-23T01:10:53.510584318Z",
+    "scanner_exit_code": 0,
+    "scanner_log_sha256": "9352fe38822c9ac9c9244236e3ef445533013c7b1eeb28529756a72cef484e9a",
+    "stdout": "{\"battery_sha256\": \"1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b\", \"models\": [\"Qwen/Qwen2.5-72B-Instruct\", \"meta-llama/Llama-3.3-70B-Instruct\"], \"passes\": {\"behavior_yesno\": {\"prompts\": 576, \"batches\": 18, \"equivalence_singletons\": 1}, \"story_open\": {\"prompts\": 192, \"batches\": 12, \"equivalence_singletons\": 1}, \"anchors\": {\"prompts\": 94, \"batches\": 6, \"equivalence_singletons\": 1}}, \"batches_per_model\": 36}\n"
+  },
+  "sha256": {
+    "research/archetype-hunt/prompts/underdog_2x2_v1.json": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+    "scripts/archetype_hunt/ndif_underdog_scan.py": "10323557cfbd585c053ca47bf5617a6054c74ea9bc8f55ff9f513eb93fa7d478",
+    "scripts/archetype_hunt/underdog_metrics.py": "6dcaa0aab2fb49b59a3ddd22577aef845f07fc6228605951b8c0ea4fc195ea6a",
+    "scripts/archetype_hunt/ndif_reasoning_binding_scan.py": "39502dda3cdd3fd607fe3a4e8a59d63e7e0221550f0086abc24b75a3682b5810",
+    "scripts/archetype_hunt/reasoning_binding_metrics.py": "6bb8a26c33d3da90a8fa95901c9ce55b888e3e073bf8ed494d0fa18394f2f549",
+    "scripts/archetype_hunt/ndif_principled_binding_scan.py": "f917c4e70f7cec552354f1656727aad2ec8f53e09babb4780746289d60f456c4",
+    "scripts/archetype_hunt/principled_binding_metrics.py": "f0fa7af0177dd7b8fb6615c3177ae678e50e7ffcf0d8a377be82dbc5fe72c104",
+    "scripts/archetype_hunt/ndif_principled_betrayal_scan.py": "c0333716588031572504552df410464e0dc74d3f672abd1213e35244e07242bc",
+    "scripts/archetype_hunt/principled_betrayal_metrics.py": "0a9c76b4a88c268b4b1ac26546513638204786a8637595f699e1e74861ca370e",
+    "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py": "ef14af1d5e949f3c625b0237e3a478f0482e158a8ef2a041c882877fcbd2c153",
+    "scripts/archetype_hunt/betrayer_2x2_metrics.py": "07625411ca09a005499087c460cdb41db6c0b043f6b7ef7003159a2ba9a8c9ec",
+    "scripts/archetype_hunt/ndif_betrayer_scan.py": "f8bd74ba89691e1c84749cb9f68d2a346921f86a641c24dbd7c9044f63c56b3b",
+    "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
+    "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
+    "scripts/narrative/ndif_thinking_wiring.py": "3dc39add64f97e4543d0a2f79d1cf076498226b4b531cbc99ec16da0cc5a47c3",
+    "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977",
+    "studies/M013/package_results.py": "d3142a100ceabe71499d53a998076b170b5e77146faae27c8706cf58fc873288",
+    "studies/M013/probe_replay.py": "a8f7c69f7a9683dd468811f47e120b8aa03e5e865b1289f9684a2bc4e16941f3"
+  },
+  "invocations": [
+    {
+      "id": "round1",
+      "round": 1,
+      "options": {
+        "seed": 42,
+        "timeout": 3600,
+        "skip_cold": true,
+        "batch_size": 16,
+        "logit_batch_size": 32
+      },
+      "roster": [
+        "Qwen/Qwen2.5-72B-Instruct"
+      ],
+      "started_at": "2026-12-23T01:11:04.064002659Z",
+      "finished_at": null,
+      "scanner_exit_code": 143,
+      "scanner_log_sha256": "516c7bc28f5b333f1d2c489f0464a7211dcd076a114bc92c98141222ed46460c",
+      "scanner_summary_sha256": null,
+      "requested_roster": [
+        "Qwen/Qwen2.5-72B-Instruct",
+        "meta-llama/Llama-3.3-70B-Instruct"
+      ],
+      "last_log_write_at": "2026-12-23T01:13:50.344364725Z",
+      "observed_stopped_at": "2026-12-23T01:14:17.767881782Z"
+    },
+    {
+      "id": "round1-llama",
+      "round": 1,
+      "options": {
+        "seed": 42,
+        "timeout": 3600,
+        "skip_cold": true,
+        "batch_size": 16,
+        "logit_batch_size": 32
+      },
+      "roster": [
+        "meta-llama/Llama-3.3-70B-Instruct"
+      ],
+      "started_at": "2026-12-23T01:14:17.773750642Z",
+      "finished_at": "2026-12-23T02:14:19.544746094Z",
+      "scanner_exit_code": 1,
+      "scanner_log_sha256": "a872c26e0e26ea4ec071f92c6db5fdbab55d26bb3311b0f0ea861024c8d268c7",
+      "scanner_summary_sha256": "dcf88683da1be22118ad9741f8c0b6aec2ab925551c3b52f5df57f25f92b8a54"
+    },
+    {
+      "id": "round2",
+      "round": 2,
+      "options": {
+        "seed": 42,
+        "timeout": 3600,
+        "skip_cold": true,
+        "batch_size": 16,
+        "logit_batch_size": 32
+      },
+      "roster": [
+        "Qwen/Qwen2.5-72B-Instruct"
+      ],
+      "started_at": "2026-12-23T02:14:24.466988255Z",
+      "finished_at": "2026-12-23T02:54:46.323943045Z",
+      "scanner_exit_code": 143,
+      "scanner_log_sha256": "b40a95ebd74e0886bde263ccf7e42c64ea31a30e41ba850b7d01cc1160fda469",
+      "scanner_summary_sha256": null,
+      "last_log_write_at": "2026-12-23T02:54:46.343986668Z"
+    },
+    {
+      "id": "round3-behavior",
+      "round": 3,
+      "options": {
+        "seed": 42,
+        "timeout": 3600,
+        "skip_cold": true,
+        "batch_size": 16,
+        "logit_batch_size": 32,
+        "behavior_only": true
+      },
+      "roster": [
+        "Qwen/Qwen2.5-72B-Instruct"
+      ],
+      "started_at": "2026-12-23T04:44:43.154616870Z",
+      "finished_at": "2026-12-23T04:46:01.309799995Z",
+      "scanner_exit_code": 0,
+      "scanner_log_sha256": "5ead3ca7697bc5d1d42473f54f499de2cc229c75591e2ea113cab3b4f86a517b",
+      "scanner_summary_sha256": "75ffc9b318dc8fc4f4971b854e918bec6d188275e8279dc4ba405d7019bf93e0"
+    },
+    {
+      "id": "round3-full",
+      "round": 3,
+      "options": {
+        "seed": 42,
+        "timeout": 3000,
+        "skip_cold": true,
+        "batch_size": 16,
+        "logit_batch_size": 32
+      },
+      "roster": [
+        "Qwen/Qwen2.5-72B-Instruct"
+      ],
+      "started_at": "2026-12-23T04:46:38.434992756Z",
+      "finished_at": "2026-12-23T04:53:11.076438408Z",
+      "scanner_exit_code": 0,
+      "scanner_log_sha256": "d3bbfa99322605dc33a78f0509ad0c12d7c5ff53dc807d855aebecd6fba63b09",
+      "scanner_summary_sha256": "75ffc9b318dc8fc4f4971b854e918bec6d188275e8279dc4ba405d7019bf93e0"
+    }
+  ],
+  "models": [
+    {
+      "model_id": "Qwen/Qwen2.5-72B-Instruct",
+      "filename": "Qwen__Qwen2.5-72B-Instruct.json",
+      "sha256": "e422e42aa57bfd618d10864e157cc1c046c33c3813fe42e0486cd116f8be28f4",
+      "statuses": [
+        "interrupted",
+        "interrupted",
+        "complete",
+        "complete"
+      ]
+    },
+    {
+      "model_id": "meta-llama/Llama-3.3-70B-Instruct",
+      "filename": "meta-llama__Llama-3.3-70B-Instruct.json",
+      "sha256": "d4d06239872ab00a3eeefdbf71ca87095f36b468011f373672b119c8dad66fd7",
+      "statuses": [
+        "timeout"
+      ]
+    }
+  ]
+}

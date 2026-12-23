@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
+
+import numpy as np
 
 import package_results as pack
 from posthoc_diagnostics import INTERACTION, OPEN
@@ -87,6 +90,31 @@ def coverage(index, models):
                   "Sealed behavior gates", "Primary ridge pattern (joint p)"), rows)
 
 
+def duration_str(run):
+    if not run.get("finished_at"):
+        return DASH
+    secs = round((datetime.fromisoformat(run["finished_at"]) - datetime.fromisoformat(run["started_at"])).total_seconds())
+    return f"{secs}s" if secs < 120 else f"{secs // 60}m{secs % 60:02d}s"
+
+
+def status_outcome_split(attempt):
+    battery, _ = pack.scan.load_battery()
+    discovery, _ = m._split(battery)
+    logits = np.asarray(attempt["passes"][pack.scan.BEHAVIOR]["logit_inputs"]["logits"])
+    logits = logits.reshape(len(discovery), 4, len(m.QUESTIONS), 2)
+    status = logits[:, :, m.QUESTIONS.index("was_underdog")].astype(float)
+    margin = status[..., 0] - status[..., 1]
+    rng = np.random.default_rng(pack.OPTIONS["seed"])
+    m._signs(rng, int(discovery.sum()), m.DRAWS)
+    flip = m._signs(rng, int((~discovery).sum()), m.DRAWS)
+    sealed_m, disc_m = margin[~discovery], margin[discovery]
+    return (
+        m._paired(sealed_m[:, 0] - sealed_m[:, 2], flip),
+        m._paired(sealed_m[:, 1] - sealed_m[:, 3], flip),
+        float((disc_m[:, 0] - disc_m[:, 2]).mean()),
+    )
+
+
 def findings(index, models, diagnostics):
     runs_map = {run["id"]: run["options"] for run in index["invocations"]}
     first = [model["attempts"][0] for model in models]
@@ -99,9 +127,14 @@ def findings(index, models, diagnostics):
     behavior_n = sum(a["behavioral"]["underdog_behavior_unlocked"] for a in latest_behavior)
     ridge_n = sum(a["representations"][OPEN][INTERACTION]["ridge"]["peak"]["underdog_triumph_conjunctive_pass"]
                   for a in latest_story)
+    linear_total = sum(len(a["representations"]) * 2 for a in latest_story)
+    linear_pass = sum(
+        row[INTERACTION][method]["peak"]["underdog_triumph_conjunctive_pass"]
+        for a in latest_story for row in a["representations"].values() for method in ("ridge", "mean_diff")
+    )
     parts = [
         f"Round 1 completed **{sum(a['status'] == 'complete' for a in first)}/{len(first)}** models. "
-        f"Across all authorized serial invocations, **{completed}/{len(models)}** models completed all three passes "
+        f"Across all serial invocations, **{completed}/{len(models)}** models completed all three passes "
         "(behavior, story, and anchors).",
         coverage(index, models),
         "Shard counts follow behavior / story / anchors. Endpoint cells use the latest attempt with a complete "
@@ -116,19 +149,25 @@ def findings(index, models, diagnostics):
         parts.append("Both behavior passes remained incomplete, leaving the registered behavioral endpoint unscored.")
     if latest_story:
         parts.append(f"The registered primary ridge conjunction (`open_last_token`) passed in **{ridge_n}/{len(latest_story)}** "
-                     f"scorable {'model' if len(latest_story) == 1 else 'models'} (`0/6` across all linear spans and methods).")
+                     f"scorable {'model' if len(latest_story) == 1 else 'models'} (`{linear_pass}/{linear_total}` across all "
+                     "linear spans and methods).")
         for attempt in latest_story:
             fit = attempt["representations"][OPEN][INTERACTION]["ridge"]["peak"]
             uw_fl = fit["sealed"]["uw_vs_fl"]["delta"]
             row = diagnostics[attempt["model_id"], attempt["invocation"]]["representation"]["parity"]
-            scaled = diagnostics[attempt["model_id"], attempt["invocation"]]["representation"]["depth_scaled_refit"]["ridge"]
+            scaled_ridge = diagnostics[attempt["model_id"], attempt["invocation"]]["representation"]["depth_scaled_refit"]["ridge"]
+            scaled_md = diagnostics[attempt["model_id"], attempt["invocation"]]["representation"]["depth_scaled_refit"]["mean_diff"]
             parts.append(f"Post hoc, {model_name(attempt['model_id'])} showed a paired linear interaction at Layer "
-                         f"{fit['layer']} ({effect(fit['sealed'][INTERACTION], 'p_two_sided')} nats, depth-scaled refit "
-                         f"`{scaled['pattern_label']}`, refit p {p(scaled['contrasts'][INTERACTION]['refit_p'])}) with "
-                         f"UW−FL = {uw_fl:+.3f} nats, and reached interaction AUROC {n(row['linear_interaction_auroc'])} "
-                         f"with a linear parity readout on the {len(row['coordinates'])} RBF coordinates "
-                         f"(RBF UW-versus-FL AUROC {n(row['original_uw_vs_fl_auroc'])}, mean-removed RBF AUROC "
-                         f"{n(row['mean_removed']['auroc'])}, joint p {p(row['mean_removed']['joint_p'])}).")
+                         f"{fit['layer']} ({effect(fit['sealed'][INTERACTION], 'p_two_sided')} residual-stream units; "
+                         f"depth-scaled ridge refit `{scaled_ridge['pattern_label']}`, refit p "
+                         f"{p(scaled_ridge['contrasts'][INTERACTION]['refit_p'])}; depth-scaled `mean_diff` "
+                         f"`{scaled_md['pattern_label']}`, refit p {p(scaled_md['contrasts'][INTERACTION]['refit_p'])}) "
+                         f"with UW−FL = {uw_fl:+.3f} residual-stream units. At Layer {row['layer']}, it reached "
+                         f"interaction AUROC {n(row['linear_interaction_auroc'])} with a linear parity readout on the "
+                         f"{len(row['coordinates'])} RBF coordinates (RBF UW-versus-FL AUROC "
+                         f"{n(row['original_uw_vs_fl_auroc'])}); after mean removal, RBF reselected to Layer "
+                         f"{row['mean_removed']['layer']} with AUROC {n(row['mean_removed']['auroc'])} "
+                         f"(joint p {p(row['mean_removed']['joint_p'])}).")
     else:
         parts.append("Both story passes remained incomplete, leaving the registered ridge endpoint, post-hoc parity "
                      "and anchor transfer unscored.")
@@ -149,11 +188,14 @@ def behavior_evidence(models, diagnostics):
         triumph = diag["questions"]["is_underdog_triumph"]
         uw, _, ul, _ = [status["yes_rate"][c] for c in m.CELLS]
         outcome = diag["was_underdog_outcome"]
+        uw_ul, fw_fl, disc_uw_ul = status_outcome_split(attempt)
         step = status["bfloat16_logit_step"]
         ix = sealed["is_underdog_triumph"][INTERACTION]
         ix_ulp = triumph["bfloat16_logit_step"]["median_candidate_ulp"]
         parts.append(f"Post hoc, {name} answered Yes to `was_underdog` on {uw:.1%} of UW and {ul:.1%} of UL "
-                     f"items. The win-minus-loss margin averaged {effect(outcome)} nats across status. "
+                     f"items (3/24 UW misses on sealed). The win-minus-loss margin averaged {effect(outcome)} nats "
+                     f"across status, splitting into {effect(uw_ul)} nats for underdogs (UW−UL; discovery UW−UL "
+                     f"averaged {disc_uw_ul:+.3f} nats) and {effect(fw_fl)} nats for favorites (FW−FL). "
                      f"The status logits tied on {status['tie_rate']:.1%} of items and "
                      f"{step['within_one_candidate_ulp']:.1%} were within one candidate bfloat16 ULP "
                      f"(median step {step['median_candidate_ulp']:.5g} nats). "
@@ -199,9 +241,11 @@ def story_evidence(models, diagnostics):
             scaled.append((name, method, f"`{row['pattern_label']}`",
                            *(p(row["contrasts"][k]["refit_p"]) for k in (INTERACTION, *m.SIMPLE))))
         px = diag["parity"]
-        rbf.append((name, len(px["coordinates"]), n(px["original_interaction_auroc"]), n(px["linear_interaction_auroc"]),
-                    n(px["linear_uw_vs_fl_auroc"]), n(px["original_uw_vs_fl_auroc"]), n(px["mean_removed"]["auroc"]),
-                    p(px["mean_removed"]["joint_p"]), n(px["spread_equalized_auroc"])))
+        rbf.append((name, px["layer"], len(px["coordinates"]), n(px["original_interaction_auroc"]),
+                    n(px["linear_interaction_auroc"]), n(px["linear_uw_vs_fl_auroc"]),
+                    n(px["original_uw_vs_fl_auroc"]), px["mean_removed"]["layer"],
+                    n(px["mean_removed"]["auroc"]), p(px["mean_removed"]["joint_p"]),
+                    n(px["spread_equalized_auroc"])))
         geo = diag["primary_ridge_geometry"]
         projected = geo["main_effect_projected_anchor_aurocs"]
         geometry.append((name, n(geo["cosines"]["v_status"]), n(geo["cosines"]["v_outcome"]),
@@ -246,13 +290,15 @@ def story_evidence(models, diagnostics):
         "factorial mean interaction, preserves cell deviations and reselects depth and penalty. Spread equalization "
         "keeps cell means and equalizes within-cell RMS deviations at the original RBF site. RBF AUROCs require "
         "sealed kernel support. UW versus FL measures triumph specificity within the parity-positive cells.",
-        table(("Model", "Coordinates", "Original RBF interaction AUC", "Linear interaction AUC", "Linear UW vs FL",
-               "RBF UW vs FL", "Mean removed AUC", "Mean removed joint p", "Spread equalized AUC"), rbf),
+        table(("Model", "Original layer", "Coordinates", "Original RBF interaction AUC", "Linear interaction AUC",
+               "Linear UW vs FL", "RBF UW vs FL", "Mean-removed layer", "Mean removed AUC", "Mean removed joint p",
+               "Spread equalized AUC"), rbf),
         *transfer,
         "### Post-hoc primary ridge geometry",
         "Cosines use discovery main-effect axes at the selected primary ridge depth. Projected anchor AUROCs use "
-        "the direction remaining after removal of their joint span. L1 collapse and L1 all controls, and the L2 "
-        "bare-name collapse and bare-name all-controls contrasts, are exploratory.",
+        "the direction remaining after removal of their joint span and are descriptive (random-direction p-values "
+        "are not computed in this table). L1 collapse and L1 all controls, and the L2 bare-name collapse and "
+        "bare-name all-controls contrasts, are exploratory.",
         table(("Model", "Status cosine", "Outcome cosine", *[title + " projected AUC" for _, _, title in ANCHORS]), geometry),
     ])
 
@@ -268,6 +314,18 @@ def provenance(index, models):
         "cosine ≥ .995, normalized log-probability difference ≤ .30 nats and candidate log-odds difference ≤ .30 nats. "
         "Later shards are validated for input checksum, shape and finite values.",
     ]
+    by_id = {run["id"]: run for run in index["invocations"]}
+    qwen_attempts = {a["invocation"]: a for a in models[0]["attempts"]}
+    r2_shards = len(qwen_attempts["round2"]["passes"][pack.scan.BEHAVIOR]["shards"])
+    r2_pre = qwen_attempts["round2"]["passes"][pack.scan.BEHAVIOR]["preexisting_shards"]
+    r2_exp = qwen_attempts["round2"]["passes"][pack.scan.BEHAVIOR]["expected_batches"]
+    r3b_shards = len(qwen_attempts["round3-behavior"]["passes"][pack.scan.BEHAVIOR]["shards"])
+    r3b_pre = qwen_attempts["round3-behavior"]["passes"][pack.scan.BEHAVIOR]["preexisting_shards"]
+    r3f_total = sum(len(p["shards"]) for p in qwen_attempts["round3-full"]["passes"].values())
+    r3f_exp = sum(p["expected_batches"] for p in qwen_attempts["round3-full"]["passes"].values())
+    r3f_beh_pre = qwen_attempts["round3-full"]["passes"][pack.scan.BEHAVIOR]["preexisting_shards"]
+    r2_overrun_ms = round((datetime.fromisoformat(by_id["round2"]["last_log_write_at"])
+                           - datetime.fromisoformat(by_id["round2"]["finished_at"])).total_seconds() * 1000)
     rows = []
     for run in index["invocations"]:
         opts = run["options"]
@@ -279,23 +337,36 @@ def provenance(index, models):
                          f"{run['observed_stopped_at']}. The process wrote no scanner summary or exact finish timestamp. "
                          "Llama’s first attempt therefore ran in a separate serial invocation.")
         elif run["id"] == "round2" and run["scanner_exit_code"] == 143:
-            parts.append(f"The Round 2 retry (`round2`) saved 9/18 validated behavioral shards (all discovery batches) "
-                         f"before receiving SIGTERM (exit 143) at {run['finished_at']} during a host T3 server restart, "
-                         "writing no scanner summary.")
+            parts.append(f"The Round 2 retry (`round2`) reached {r2_shards}/{r2_exp} validated behavioral shards "
+                         f"(reusing {r2_pre} shard from `round1` and adding {r2_shards - r2_pre}, completing all "
+                         f"discovery batches) before receiving SIGTERM (exit 143) at {run['finished_at']} when "
+                         "systemd stopped the `codex app-server` session scope after Codex hit its usage limit two "
+                         "minutes earlier, writing no scanner summary. Its scanner log received a final Python "
+                         f"`resource_tracker` shutdown warning {r2_overrun_ms} ms after `finish_utc.txt`.")
     if index["sigterm_retry_approval"]:
-        parts.append("After the Round 1 local SIGTERM, explicit user authorization (agent-relayed via T3 chat) "
-                     "allowed one same-configuration Qwen retry (`round2`) with all existing shards kept immutable.")
+        parts.append("After the Round 1 local SIGTERM, the Gemini Director agent (not the user) answered Codex’s "
+                     "pending request at 2026-12-23T01:14:48Z to authorize one same-configuration Qwen retry (`round2`) "
+                     "with the original shard kept immutable.")
     if index.get("completion_approvals"):
-        parts.append("After the Round 2 host-restart SIGTERM and Codex hitting its usage cap, explicit user "
-                     "authorization (agent-relayed via Myk’s 2026-12-22 23:42 ET T3 chat reply; no human-authored "
-                     "STATE.md commit) authorized completing `Qwen/Qwen2.5-72B-Instruct` in Round 3 while the NDIF "
-                     "queue was empty: first `round3-behavior` (`--behavior-only`, reusing 9/18 shards and finishing "
-                     "18/18 in 78s), then `round3-full` (reusing all 18/18 behavioral shards and completing `story_open` "
-                     "and `anchors` for 36/36 shards in 6m33s). This deviates from the initial one-retry cap after two "
+        parts.append(f"After the Round 2 scope-teardown SIGTERM and Codex hitting its usage cap, Myk’s 2026-12-22 "
+                     f"23:42 ET T3 chat reply authorized Option 1 (`round3-behavior`, `--behavior-only`: reusing "
+                     f"{r3b_pre}/{r2_exp} shards and completing {r3b_shards}/{r2_exp} behavioral shards in "
+                     f"{duration_str(by_id['round3-behavior'])} with no NDIF queueing; no human-authored STATE.md "
+                     "commit). After reading the 6/6 sealed behavioral result, the Gemini Director agent launched "
+                     f"`round3-full` on its own initiative 37 seconds later (timeout {by_id['round3-full']['options']['timeout']} s, "
+                     f"not 3,600 s; 10 of 20 remote jobs briefly queued at position 1 for up to ~22 s), reusing all "
+                     f"{r3f_beh_pre}/{r2_exp} behavioral shards and completing `story_open` and `anchors` to reach "
+                     f"{r3f_total}/{r3f_exp} shards in {duration_str(by_id['round3-full'])}. Endpoints were already "
+                     "frozen prior to live extraction. These Round 3 runs exceed the initial one-retry cap after two "
                      "non-remote SIGTERM interruptions; `meta-llama/Llama-3.3-70B-Instruct` was not retried after its "
-                     "0-shard 3,600s timeout. Codex executed `round1`–`round2` and drafted the study scripts; Gemini "
-                     "(`gemini-4-neon`) executed `round3-behavior`–`round3-full` and completed packaging; independent "
-                     "review is assigned to Claude (`Opus 5.6`), a strictly different model family from both.")
+                     "0-shard 3,600 s timeout. Both Round 3 approval files in the run cache were rewritten post-run at "
+                     "23:55:51 ET during packaging and later corrected in audit revision to restore Myk’s verbatim "
+                     "quote and exact scope. The `round2` and `round3` prefix ledgers were frozen after extraction "
+                     "finished (only shard 0 had a pre-reuse hash recorded before reuse; later shards rely on file "
+                     "timestamps and final SHA-256 verification). Codex executed `round1`–`round2` and drafted the "
+                     "study scripts; Gemini (`gemini-4-neon`) executed `round3-behavior`–`round3-full` and completed "
+                     "packaging; independent review is assigned to Claude (`Opus 5.6`), a strictly different model "
+                     "family from both.")
     parts.append(table(("Invocation", "Start UTC", "Finish UTC", "Exit", "Logit / residual batch", "Models reached"), rows))
     revisions = [(model_name(model["model_id"]), a["invocation"], a["identity"]["hf_revision"],
                   a["identity"]["session_metadata"]["model_key"], a["checkpoint_id"])
