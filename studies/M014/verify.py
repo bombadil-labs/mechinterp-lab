@@ -54,9 +54,16 @@ def verify_manifest(index, summary_path):
     assert [t["id"] for t in tasks] == ["M014-T1", "M014-T2", "M014-T3"]
     assert [t["status"] for t in tasks] == ["completed", "completed", "pending"]
     assert [t["depends_on"] for t in tasks] == [[], ["M014-T1"], ["M014-T2"]]
+    rounds = manifest.get("review_rounds", [])
+    assert len(rounds) == 1
+    assert (rounds[0]["round"], rounds[0]["task_id"], rounds[0]["reviewer_family"],
+            rounds[0]["reviewer_model"], rounds[0]["reviewed_commit"], rounds[0]["verdict"]) == (
+        1, "M014-T3", "claude", "Opus 5.6", "4153dc6475e85c28594d35ca50e425f02f62e1dd", "revise"
+    )
     public = summary_path.relative_to(pack.ROOT).as_posix()
     study = [f"studies/M014/{f}" for f in pack.STUDY_ARTIFACTS]
     for i, task in enumerate(tasks):
+        assert "no human-authored STATE.md commit" in task["authorization"]["authorized_by"]
         rev = task["independent_review"]
         assert rev == dict(required=True, author_family="gemini", reviewer_family="claude",
                            reviewer_model="Opus 5.6", verdict="pending")

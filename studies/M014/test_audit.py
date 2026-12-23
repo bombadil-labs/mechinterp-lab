@@ -56,6 +56,19 @@ def test_empty_round2_stage2_omits_empty_causal_tables():
         assert "no Round 2" in r2_part
 
 
+def test_non_diagnostic_ingredient_and_de_overclaimed_prose():
+    index, models = tables.load()
+    f = tables.findings(index, models)
+    assert "non-diagnostic" in f
+    assert "yes_ctrl" in f
+    assert "unlocked" not in f
+    assert "model(s)" not in f
+    qwen = next(m for m in models if m["model_id"] == "Qwen/Qwen2.5-7B-Instruct")
+    diag = tables.ingredient_control_diagnostics(qwen["attempts"][0])
+    assert diag["yes_ctrl_passes_both"] is True
+    assert diag["triumph_q_passes_both"] is True
+
+
 def test_tamper_detection_stage1_stage2_and_m013_crosscheck():
     index, models = tables.load()
     battery, _ = pack.scan.m013.load_battery()

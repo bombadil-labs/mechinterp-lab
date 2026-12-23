@@ -21,6 +21,23 @@
     "no_claim_changes": true,
     "no_outreach": true
   },
+  "review_rounds": [
+    {
+      "round": 1,
+      "task_id": "M014-T3",
+      "reviewer_family": "claude",
+      "reviewer_model": "Opus 5.6",
+      "reviewed_commit": "4153dc6475e85c28594d35ca50e425f02f62e1dd",
+      "verdict": "revise",
+      "confirmed": "9,360 Stage 1 stats and 225 Stage 2 comparisons verified with 0 mismatches (max relative error 3e-14), all private shards intact, zero engine/hook/packaging bugs.",
+      "requested_changes": [
+        "Explain beside every mention of exploratory ingredient composition PASS that generic yes_ctrl (and triumph_q) pass the exact same rule due to FW/UL control-question saturation, plus FL shifts and patch-vector cosines.",
+        "De-overclaim v_triumph_q_orth (secondary/diagnostic, ridge-only, Qwen single-depth L18, residual opposite-signed control signal & within-cell answer tracking, never causally patched, Layer-0 floor is a sanity check).",
+        "Diagnose Llama zero_hook abort accurately (ud_sailing_regatta_00/favorite_loss/did_win flipped -0.125 to +0.375; 14/24 moved on identical rows/padding to 00288; M013 drift confined to batch 23 finishing 18s earlier, pointing to apparent NDIF backend/replica drift).",
+        "Fix unsupported authorization citation in tasks.json to agent-relayed format with no human-authored STATE.md commit."
+      ]
+    }
+  ],
   "tasks": [
     {
       "id": "M014-T1",
@@ -41,7 +58,7 @@
       "authorization": {
         "status": "authorized",
         "max_colab_cu": 0,
-        "authorized_by": "STATE.md and T3 M014 brief"
+        "authorized_by": "agent-relayed (Myk T3 chat reply authorizing tracks 1 and 3); no human-authored STATE.md commit"
       },
       "evidence_pin": {
         "base_commit": "78bb632cf9c5dcb597651a378c8bfb62a3969156",
@@ -117,7 +134,7 @@
       "authorization": {
         "status": "authorized",
         "max_colab_cu": 0,
-        "authorized_by": "STATE.md and T3 M014 brief"
+        "authorized_by": "agent-relayed (Myk T3 chat reply authorizing tracks 1 and 3); no human-authored STATE.md commit"
       },
       "evidence_pin": {
         "base_commit": "78bb632cf9c5dcb597651a378c8bfb62a3969156",
@@ -132,12 +149,12 @@
         ],
         "sha256": {
           "research/archetype-hunt/results/m014_underdog_circuit/scale_summary.json": "90af52f50c0d1d6abeb79df6764a626ad48a5944f96edc52108eae871b8f8124",
-          "studies/M014/README.md": "9925d95787071dd04523529149e403c7b621be11195ebdc135aa16e09f277f50",
-          "studies/M014/report.md": "769c24880961233aeea941411db3bd7c36fbae16c77af26fd6608ab12857d9aa",
+          "studies/M014/README.md": "44df1ec324b63824c556ac3a9332d530c5ba5a87b107ebf741a2d3042a195bf6",
+          "studies/M014/report.md": "29200bbc716b4ee1a06fbc46faca7783762b67dc756df5e45b3d153edee075a1",
           "studies/M014/package_results.py": "1a5454324956e5346478b4eb6b32fe17fc77a5a6af7ebce49a1b0f4101970deb",
-          "studies/M014/tables.py": "e39e677314f473afd1f015922fc4dee90a44c43ec34f940b005c9b3f3eb34436",
-          "studies/M014/verify.py": "e8a7b37a5b5bb8a06c41b90851f4b1f06bc747c93ddefe1c7b66934c3c7cbbb2",
-          "studies/M014/test_audit.py": "14073f1db80ad0b184ce3e1a5c1b6954e12eeb13690f68041fb1bc3d6cd65824"
+          "studies/M014/tables.py": "c85843465ccae9a58425e42100354e87995cde30e8cf42f5c1ad7b12d43a3ce7",
+          "studies/M014/verify.py": "51edefd0e0d0be9fccc596a8ee6e217bcd5058f6f5fe729f9e53692b0b244b4b",
+          "studies/M014/test_audit.py": "234d1675c7b0d17e315aa2ff1f18d330c9637d28e2d92d93170dade175c3e0db"
         }
       },
       "independent_review": {
@@ -169,7 +186,7 @@
       "authorization": {
         "status": "authorized",
         "max_colab_cu": 0,
-        "authorized_by": "STATE.md and T3 M014 brief"
+        "authorized_by": "agent-relayed (Myk T3 chat reply authorizing tracks 1 and 3); no human-authored STATE.md commit"
       },
       "evidence_pin": {
         "base_commit": "78bb632cf9c5dcb597651a378c8bfb62a3969156",
@@ -184,12 +201,12 @@
         ],
         "sha256": {
           "research/archetype-hunt/results/m014_underdog_circuit/scale_summary.json": "90af52f50c0d1d6abeb79df6764a626ad48a5944f96edc52108eae871b8f8124",
-          "studies/M014/README.md": "9925d95787071dd04523529149e403c7b621be11195ebdc135aa16e09f277f50",
-          "studies/M014/report.md": "769c24880961233aeea941411db3bd7c36fbae16c77af26fd6608ab12857d9aa",
+          "studies/M014/README.md": "44df1ec324b63824c556ac3a9332d530c5ba5a87b107ebf741a2d3042a195bf6",
+          "studies/M014/report.md": "29200bbc716b4ee1a06fbc46faca7783762b67dc756df5e45b3d153edee075a1",
           "studies/M014/package_results.py": "1a5454324956e5346478b4eb6b32fe17fc77a5a6af7ebce49a1b0f4101970deb",
-          "studies/M014/tables.py": "e39e677314f473afd1f015922fc4dee90a44c43ec34f940b005c9b3f3eb34436",
-          "studies/M014/verify.py": "e8a7b37a5b5bb8a06c41b90851f4b1f06bc747c93ddefe1c7b66934c3c7cbbb2",
-          "studies/M014/test_audit.py": "14073f1db80ad0b184ce3e1a5c1b6954e12eeb13690f68041fb1bc3d6cd65824"
+          "studies/M014/tables.py": "c85843465ccae9a58425e42100354e87995cde30e8cf42f5c1ad7b12d43a3ce7",
+          "studies/M014/verify.py": "51edefd0e0d0be9fccc596a8ee6e217bcd5058f6f5fe729f9e53692b0b244b4b",
+          "studies/M014/test_audit.py": "234d1675c7b0d17e315aa2ff1f18d330c9637d28e2d92d93170dade175c3e0db"
         }
       },
       "independent_review": {
