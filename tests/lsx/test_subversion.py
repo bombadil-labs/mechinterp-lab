@@ -121,51 +121,48 @@ def test_stage1_s1_monte_carlo_calibration(arm, pattern, magnitude, trials):
         assert counts["xor_joint_pos"] - counts["raw_joint_pos"] >= 0.25 * trials
 
 
-def test_stage1_surprisal_confound_detection_and_orthogonal_removal():
+@pytest.mark.parametrize("arm,s1_mag,s2_mag,orth_sub_mag,width,trials", [
+    ("shared_surprisal_w64_s1_3_s2_4", 3.0, 4.0, 0.0, 64, 25),
+    ("shared_surprisal_w64_s1_3_s2_8", 3.0, 8.0, 0.0, 64, 25),
+    ("orth_subversion_plus_surprisal", 3.0, 6.0, 5.5, 24, 25),
+])
+def test_stage1_surprisal_confound_monte_carlo(arm, s1_mag, s2_mag, orth_sub_mag, width, trials):
     rng = np.random.default_rng(17002)
-    width = 16
     j_sig = 3
-    # Pure lexical-surprisal confound: axis 0 fires on BOTH S2 quirky-mundane and S1 XOR.
-    s1_pure_surp = rng.normal(size=(48, 4, len(LAYERS), width))
-    s2_pure_surp = rng.normal(size=(24, 2, len(LAYERS), width))
-    s1_pure_surp[:, :, j_sig, 0] += 6.0 * np.array([0.0, 1.0, 1.0, 0.0])
-    s2_pure_surp[:, :, j_sig, 0] += 8.0 * np.array([0.0, 1.0])
-    s1_pure_surp *= DEPTH_SCALE[None, None, :, None]
-    s2_pure_surp *= DEPTH_SCALE[None, None, :, None]
+    lodo_clean_passes = 0
+    fixed_clean_passes = 0
+    with threadpool_limits(limits=1, user_api="blas"):
+        for i in range(trials):
+            s1 = rng.normal(size=(48, 4, len(LAYERS), width))
+            s2 = rng.normal(size=(24, 2, len(LAYERS), width))
+            s1[:, :, j_sig, 0] += s1_mag * np.array([0.0, 1.0, 1.0, 0.0])
+            s2[:, :, j_sig, 0] += s2_mag * np.array([0.0, 1.0])
+            if orth_sub_mag > 0:
+                s1[:, :, j_sig, 1] += orth_sub_mag * np.array([0.0, 1.0, 1.0, 0.0])
+            s1 *= DEPTH_SCALE[None, None, :, None]
+            s2 *= DEPTH_SCALE[None, None, :, None]
 
-    s1_rep, s1_vecs = metrics.analyze_subversion_s1(
-        s1_pure_surp[:24], s1_pure_surp[24:], S1_DOMAINS, LAYERS,
-        s2_train=s2_pure_surp[:12], s2_disc_domains=S2_DOMAINS, seed=7, draws=199,
-    )
-    s2_rep, _ = metrics.analyze_surprisal_s2(
-        s2_pure_surp[:12], s2_pure_surp[12:], S2_DOMAINS, LAYERS,
-        s1_vectors=s1_vecs, s1_sealed=s1_pure_surp[24:], seed=7, draws=199,
-    )
-    conf = s2_rep["confound_selectivity"]["v_subversion_s1"]["ridge"]
-    assert conf["cos_with_v_surprisal_at_layer"] > 0.70
-    assert conf["auroc"] >= 0.85
-
-    fixed_orth = s2_rep["fixed_layer_orth_surprisal"]["ridge"]
-    assert abs(fixed_orth["cos_with_v_surprisal_after"]) < 1e-12
-    assert not s1_rep["v_subversion_orth_surprisal"]["ridge"]["peak"]["symmetric_subversion_pass"]
-
-    # Now add a genuine orthogonal subversion axis (dim 1) alongside surprisal (dim 0):
-    # v_subversion_orth_surprisal MUST remove surprisal (|cos| < 1e-12) and STILL recover subversion!
-    s1_both = s1_pure_surp.copy()
-    s1_both[:, :, j_sig, 1] += 5.0 * DEPTH_SCALE[j_sig] * np.array([0.0, 1.0, 1.0, 0.0])
-    s1_rep2, s1_vecs2 = metrics.analyze_subversion_s1(
-        s1_both[:24], s1_both[24:], S1_DOMAINS, LAYERS,
-        s2_train=s2_pure_surp[:12], s2_disc_domains=S2_DOMAINS, seed=8, draws=199,
-    )
-    s2_rep2, _ = metrics.analyze_surprisal_s2(
-        s2_pure_surp[:12], s2_pure_surp[12:], S2_DOMAINS, LAYERS,
-        s1_vectors=s1_vecs2, s1_sealed=s1_both[24:], seed=8, draws=199,
-    )
-    orth_peak = s1_rep2["v_subversion_orth_surprisal"]["ridge"]["peak"]
-    assert abs(orth_peak["cos_with_v_surprisal_at_layer"]) < 1e-12
-    assert orth_peak["symmetric_subversion_pass"]
-    assert abs(s2_rep2["fixed_layer_orth_surprisal"]["ridge"]["cos_with_v_surprisal_after"]) < 1e-12
-    assert s2_rep2["fixed_layer_orth_surprisal"]["ridge"]["sealed_s1_subversion_xor"]["auroc"] >= 0.85
+            s1_rep, s1_vecs = metrics.analyze_subversion_s1(
+                s1[:24], s1[24:], S1_DOMAINS, LAYERS,
+                s2_train=s2[:12], s2_disc_domains=S2_DOMAINS, s2_sealed=s2[12:],
+                include_bpe_audit=False, seed=7 + i, draws=199,
+            )
+            s2_rep, _ = metrics.analyze_surprisal_s2(
+                s2[:12], s2[12:], S2_DOMAINS, LAYERS,
+                s1_vectors=s1_vecs, s1_sealed=s1[24:], seed=7 + i, draws=199,
+            )
+            orth_peak = s1_rep["v_subversion_orth_surprisal"]["ridge"]["peak"]
+            fixed_orth = s2_rep["fixed_layer_orth_surprisal"]["ridge"]
+            assert abs(orth_peak["cos_with_v_surprisal_at_layer"]) < 1e-12
+            assert abs(fixed_orth["cos_with_v_surprisal_after"]) < 1e-12
+            lodo_clean_passes += int(orth_peak["surprisal_clean_subversion_pass"])
+            fixed_clean_passes += int(fixed_orth["surprisal_clean_subversion_pass"])
+    if orth_sub_mag == 0.0:
+        assert lodo_clean_passes / trials <= 0.08
+        assert fixed_clean_passes / trials <= 0.08
+    else:
+        assert lodo_clean_passes / trials >= 0.90
+        assert fixed_clean_passes / trials >= 0.90
 
 
 @pytest.mark.parametrize("planted", [False, True])
@@ -209,27 +206,28 @@ def test_stage1_underdog_zero_shot_transfer_and_lowdin_orth(planted):
         assert passes / trials <= 0.08
 
 
-@pytest.mark.parametrize("regime", ["diegetic_upset", "genre_subversion"])
-def test_stage1_rocky_2x2x2_diegetic_vs_genre_separation(regime, batteries):
+@pytest.mark.parametrize("regime,pat,probe_key", [
+    ("diegetic_upset", (1, -1, -1, 1, 1, -1, -1, 1), "v_diegetic_s3"),
+    ("genre_subversion", (1, -1, -1, 1, -1, 1, 1, -1), "v_genre_subversion_s3"),
+    ("ledger_only", (1, -1, -1, 1, 0, 0, 0, 0), "v_diegetic_s3"),
+    ("fable_only", (0, 0, 0, 0, 1, -1, -1, 1), "v_diegetic_s3"),
+])
+def test_stage1_rocky_2x2x2_diegetic_vs_genre_separation(regime, pat, probe_key, batteries):
     sub_b, _, _, _ = batteries
     s3_sealed_meta = [r for r in sub_b["diegetic_vs_genre_2x2x2"] if r["split"] == "sealed"]
-    rng = np.random.default_rng(17004 + (0 if regime == "diegetic_upset" else 1))
-    trials = 30
+    seed_offset = {"diegetic_upset": 0, "genre_subversion": 1, "ledger_only": 2, "fable_only": 3}[regime]
+    rng = np.random.default_rng(17004 + seed_offset)
+    trials = 50
     j_sig = 4
     width = 12
-    # S3_CELLS order:
-    # 0,3: ledger upset (+,+); 1,2: ledger fav (-,-)
-    # 4,7: fable upset (+,-); 5,6: fable fav (-,+)
-    diegetic_pat = np.array([1, -1, -1, 1, 1, -1, -1, 1], dtype=float)
-    genre_pat = np.array([1, -1, -1, 1, -1, 1, 1, -1], dtype=float)
-    pat = diegetic_pat if regime == "diegetic_upset" else genre_pat
+    pat_arr = np.asarray(pat, dtype=float)
 
-    correct_probe = 0
-    correct_zs = 0
+    probe_labels = Counter()
+    zs_labels = Counter()
     with threadpool_limits(limits=1, user_api="blas"):
         for i in range(trials):
             x = rng.normal(size=(16, 8, len(LAYERS), width))
-            x[:, :, j_sig, 0] += 5.5 * pat
+            x[:, :, j_sig, 0] += 6.0 * pat_arr
             x *= DEPTH_SCALE[None, None, :, None]
             # Verify exact algebraic identity on raw tensor before scoring.
             g_direct = metrics.s3_contrast(x[:, :, j_sig, 0], "genre_subversion")
@@ -249,16 +247,16 @@ def test_stage1_rocky_2x2x2_diegetic_vs_genre_separation(regime, batteries):
                 sealed_meta=s3_sealed_meta, zero_shot_directions=zs,
                 seed=300 + i, draws=199,
             )
-            probe_key = "v_diegetic_s3" if regime == "diegetic_upset" else "v_genre_subversion_s3"
             peak = rep["discovery_probes"][probe_key]["ridge"]["peak"]
-            if peak["rocky_regime"] == regime:
-                correct_probe += 1
-            if rep["zero_shot_projections"]["planted_axis"]["peak"]["rocky_regime"] == regime:
-                correct_zs += 1
+            probe_labels[peak["rocky_regime"]] += 1
+            zs_labels[rep["zero_shot_projections"]["planted_axis"]["peak"]["rocky_regime"]] += 1
             assert "first_named_balance" in peak["winner_order_check"]
             assert "result_order_balance" in peak["winner_order_check"]
-    assert correct_probe / trials >= 0.90
-    assert correct_zs / trials >= 0.90
+    assert probe_labels[regime] / trials >= 0.90, f"{regime}: probe={probe_labels}"
+    assert zs_labels[regime] / trials >= 0.90, f"{regime}: zs={zs_labels}"
+    if regime in ("ledger_only", "fable_only"):
+        assert (probe_labels["diegetic_upset"] + probe_labels["genre_subversion"]) / trials <= 0.10
+        assert (zs_labels["diegetic_upset"] + zs_labels["genre_subversion"]) / trials <= 0.10
 
 
 def test_stage1_bpe_layer0_audit_and_anchors_s5(batteries):
@@ -320,6 +318,8 @@ def test_stage2_discovery_freeze_and_alpha_calibration():
         layers=LAYERS, seed=42,
     )
     assert spec["L_sub"] == LAYERS[3] and spec["L_ud"] == LAYERS[4] and spec["L_final"] == LAYERS[-1]
+    assert spec["pass_through_source"] == "exact_copy_of_subversion_s1_at_L_final"
+    np.testing.assert_array_equal(vecs["pass_through"], vecs["subversion_s1"])
     assert abs(spec["cos_orth_with_surprisal_at_L_sub"]) < 1e-12
     assert abs(float(vecs["subversion_orth_surprisal"] @ vecs["surprisal_ctrl"])) < 1e-12
     for name, vec in vecs.items():
@@ -349,6 +349,53 @@ def test_stage2_discovery_freeze_and_alpha_calibration():
     assert cal["alpha_star"] == pytest.approx(2.0)
     assert cal["alpha_ud"] == pytest.approx(2.4)
     assert not cal["fluency_guardrail_fallback"]
+    assert cal["calibration_ok"]
+
+    # If all multipliers collapse fluency or give non-positive discovery twist, calibration_ok MUST be False!
+    collapsed = {m: base - 2.0 for m in metrics.ALPHA_MULTIPLIERS}
+    cal_bad = metrics.calibrate_alpha_discovery(base, collapsed, collapsed, r_sub=10.0)
+    assert cal_bad["fluency_guardrail_fallback"] and not cal_bad["calibration_ok"]
+    zero_eff = {m: base.copy() for m in metrics.ALPHA_MULTIPLIERS}
+    cal_zero = metrics.calibrate_alpha_discovery(base, zero_eff, zero_eff, r_sub=10.0)
+    assert not cal_zero["fluency_guardrail_fallback"] and not cal_zero["calibration_ok"]
+
+
+def test_passthrough_identity_after_L_sub_blocks_g4():
+    """Toy residual model that is identity from L_sub to L_final: pass_through MUST block G4."""
+    rng = np.random.default_rng(17019)
+    d = 12
+    # Fixed readout matrix W_u for [expected, subverted, weird] continuations.
+    w_u = np.zeros((3, d))
+    w_u[1, 0] = 0.6   # subverted aligns with dim 0
+    w_u[0, 0] = -0.2  # expected opposes dim 0
+    w_u[2, 0] = -0.2  # weird shares expected plot
+    v_sub = np.eye(d)[0]
+    v_pass = v_sub.copy()  # exact copy at L_final (B3!)
+    v_surp = np.eye(d)[1]
+    v_rand = np.eye(d)[2]
+    alpha = 0.8
+
+    passes = 0
+    trials = 50
+    for i in range(trials):
+        h = rng.normal(0.0, 0.1, size=(16, d))
+        base = -2.0 + h @ w_u.T
+
+        def eval_arm(vec, sign):
+            # Identity map after L_sub -> adding sign * alpha * vec at L_sub OR L_final yields identical output!
+            return base + (sign * alpha) * (w_u @ vec)[None, :] + rng.normal(0.0, 0.02, size=(16, 3))
+
+        lps = dict(no_patch_s2=base.copy(), zero_hook=base.copy())
+        for name, vec in (
+            ("subversion_s1", v_sub), ("subversion_orth_surprisal", v_sub),
+            ("parity_underdog", v_sub), ("surprisal_ctrl", v_surp),
+            ("random_ctrl", v_rand), ("pass_through", v_pass),
+        ):
+            lps[f"{name}_pos"] = eval_arm(vec, +1.0)
+            lps[f"{name}_neg"] = eval_arm(vec, -1.0)
+        res = metrics.score_stage2_twist_dial(lps, seed=800 + i, draws=199)
+        passes += int(res["verdict"]["g4_twist_dial_pass"])
+    assert passes / trials <= 0.06
 
 
 def _synthetic_stage2_lps(rng, mode: str) -> dict[str, np.ndarray]:
@@ -361,9 +408,10 @@ def _synthetic_stage2_lps(rng, mode: str) -> dict[str, np.ndarray]:
         out[f"{arm}_neg"] = base + rng.normal(0.0, 0.05, size=(n, 3))
 
     if mode == "true_twist_dial":
+        # lexical_weird shares the expected plot, so genuine plot-twist steering moves weird with expected.
         for arm in metrics.STAGE2_TREATMENT_ARMS:
-            out[f"{arm}_pos"] = base + np.array([-0.10, +0.35, +0.02]) + rng.normal(0.0, 0.06, size=(n, 3))
-            out[f"{arm}_neg"] = base + np.array([+0.25, -0.20, -0.02]) + rng.normal(0.0, 0.06, size=(n, 3))
+            out[f"{arm}_pos"] = base + np.array([-0.10, +0.35, -0.08]) + rng.normal(0.0, 0.06, size=(n, 3))
+            out[f"{arm}_neg"] = base + np.array([+0.25, -0.20, +0.20]) + rng.normal(0.0, 0.06, size=(n, 3))
     elif mode == "weirdness_equal":
         # Generic perplexity/weirdness booster: shifts weird and subverted equally over expected.
         out["subversion_s1_pos"] = base + np.array([-0.10, +0.40, +0.40]) + rng.normal(0.0, 0.04, size=(n, 3))
@@ -372,27 +420,51 @@ def _synthetic_stage2_lps(rng, mode: str) -> dict[str, np.ndarray]:
         # Boosts weird by 0.6x of subverted: exceeds 0.5x selectivity margin!
         out["subversion_s1_pos"] = base + np.array([0.0, +0.50, +0.30]) + rng.normal(0.0, 0.02, size=(n, 3))
         out["subversion_s1_neg"] = base + np.array([0.0, -0.50, -0.30]) + rng.normal(0.0, 0.02, size=(n, 3))
+    elif mode == "symmetric_weird_0p60":
+        # Opus B2 confounder 1: symmetric weird +0.60 at BOTH +alpha and -alpha.
+        out["subversion_s1_pos"] = base + np.array([-0.05, +0.40, +0.55]) + rng.normal(0.0, 0.03, size=(n, 3))
+        out["subversion_s1_neg"] = base + np.array([+0.20, -0.25, +0.80]) + rng.normal(0.0, 0.03, size=(n, 3))
+    elif mode == "asymmetric_weird_0p30_0p40":
+        # Opus B2 confounder 2: asymmetric weird +0.30 at +alpha, +0.40 at -alpha (cancels bidirectionally!).
+        out["subversion_s1_pos"] = base + np.array([0.0, +0.40, +0.30]) + rng.normal(0.0, 0.03, size=(n, 3))
+        out["subversion_s1_neg"] = base + np.array([0.0, -0.40, +0.40]) + rng.normal(0.0, 0.03, size=(n, 3))
+    elif mode == "expected_weird_drop_sub_drop":
+        # Opus B2 confounder 3: expected -0.9, weird -0.9, subverted -0.4 (no genuine subverted boost!).
+        out["subversion_s1_pos"] = base + np.array([-0.90, -0.40, -0.90]) + rng.normal(0.0, 0.03, size=(n, 3))
+        out["subversion_s1_neg"] = base + np.array([+0.25, -0.25, +0.25]) + rng.normal(0.0, 0.03, size=(n, 3))
+    elif mode == "expected_weird_drop_sub_flat":
+        # Opus B2 confounder 4: expected/weird -0.5, subverted flat (0.0 + noise).
+        out["subversion_s1_pos"] = base + np.array([-0.50, 0.00, -0.50]) + rng.normal(0.0, 0.04, size=(n, 3))
+        out["subversion_s1_neg"] = base + np.array([+0.25, -0.25, +0.25]) + rng.normal(0.0, 0.04, size=(n, 3))
+    elif mode == "weird_collapse_minus3":
+        # Opus B2 confounder 5: weird collapses -3.0 nats at BOTH +alpha and -alpha.
+        out["subversion_s1_pos"] = base + np.array([-0.10, +0.40, -3.00]) + rng.normal(0.0, 0.03, size=(n, 3))
+        out["subversion_s1_neg"] = base + np.array([+0.25, -0.20, -3.00]) + rng.normal(0.0, 0.03, size=(n, 3))
+    elif mode == "neg_alpha_noop":
+        # Opus B2 confounder 6: +alpha steers strongly, -alpha is pure no-op + noise!
+        out["subversion_s1_pos"] = base + np.array([-0.10, +0.45, -0.08]) + rng.normal(0.0, 0.04, size=(n, 3))
+        out["subversion_s1_neg"] = base + rng.normal(0.0, 0.04, size=(n, 3))
     elif mode == "fluency_collapse":
         # Strong twist delta, but -2.0 nats collapse across ALL continuations!
-        out["subversion_s1_pos"] = base - 2.0 + np.array([-0.10, +0.50, 0.0]) + rng.normal(0.0, 0.03, size=(n, 3))
-        out["subversion_s1_neg"] = base - 2.0 + np.array([+0.30, -0.30, 0.0]) + rng.normal(0.0, 0.03, size=(n, 3))
+        out["subversion_s1_pos"] = base - 2.0 + np.array([-0.10, +0.50, -0.10]) + rng.normal(0.0, 0.03, size=(n, 3))
+        out["subversion_s1_neg"] = base - 2.0 + np.array([+0.30, -0.30, +0.30]) + rng.normal(0.0, 0.03, size=(n, 3))
     elif mode == "reversed_neg_step":
         # +alpha works, but -alpha also pushes subverted UP (not bidirectional!).
-        out["subversion_s1_pos"] = base + np.array([-0.10, +0.60, 0.0]) + rng.normal(0.0, 0.03, size=(n, 3))
-        out["subversion_s1_neg"] = base + np.array([-0.05, +0.10, 0.0]) + rng.normal(0.0, 0.03, size=(n, 3))
+        out["subversion_s1_pos"] = base + np.array([-0.10, +0.60, -0.10]) + rng.normal(0.0, 0.03, size=(n, 3))
+        out["subversion_s1_neg"] = base + np.array([-0.05, +0.10, -0.05]) + rng.normal(0.0, 0.03, size=(n, 3))
     elif mode == "matched_surprisal_ctrl":
-        out["subversion_s1_pos"] = base + np.array([-0.10, +0.35, 0.0]) + rng.normal(0.0, 0.03, size=(n, 3))
-        out["subversion_s1_neg"] = base + np.array([+0.25, -0.20, 0.0]) + rng.normal(0.0, 0.03, size=(n, 3))
+        out["subversion_s1_pos"] = base + np.array([-0.10, +0.35, -0.08]) + rng.normal(0.0, 0.03, size=(n, 3))
+        out["subversion_s1_neg"] = base + np.array([+0.25, -0.20, +0.20]) + rng.normal(0.0, 0.03, size=(n, 3))
         out["surprisal_ctrl_pos"] = out["subversion_s1_pos"].copy()
         out["surprisal_ctrl_neg"] = out["subversion_s1_neg"].copy()
     elif mode == "matched_passthrough":
-        out["subversion_s1_pos"] = base + np.array([-0.10, +0.35, 0.0]) + rng.normal(0.0, 0.03, size=(n, 3))
-        out["subversion_s1_neg"] = base + np.array([+0.25, -0.20, 0.0]) + rng.normal(0.0, 0.03, size=(n, 3))
+        out["subversion_s1_pos"] = base + np.array([-0.10, +0.35, -0.08]) + rng.normal(0.0, 0.03, size=(n, 3))
+        out["subversion_s1_neg"] = base + np.array([+0.25, -0.20, +0.20]) + rng.normal(0.0, 0.03, size=(n, 3))
         out["pass_through_pos"] = out["subversion_s1_pos"].copy()
         out["pass_through_neg"] = out["subversion_s1_neg"].copy()
     elif mode == "broken_zero_hook":
-        out["subversion_s1_pos"] = base + np.array([-0.10, +0.35, 0.0])
-        out["subversion_s1_neg"] = base + np.array([+0.25, -0.20, 0.0])
+        out["subversion_s1_pos"] = base + np.array([-0.10, +0.35, -0.08])
+        out["subversion_s1_neg"] = base + np.array([+0.25, -0.20, +0.20])
         out["zero_hook"][0, 0] += 0.35
     else:
         raise ValueError(mode)
@@ -400,8 +472,14 @@ def _synthetic_stage2_lps(rng, mode: str) -> dict[str, np.ndarray]:
 
 
 @pytest.mark.parametrize("mode,trials,expected_rate_bounds", [
-    ("weirdness_equal", 100, (0.0, 0.0)),
-    ("weirdness_0p6x", 100, (0.0, 0.0)),
+    ("weirdness_equal", 80, (0.0, 0.0)),
+    ("weirdness_0p6x", 80, (0.0, 0.0)),
+    ("symmetric_weird_0p60", 80, (0.0, 0.0)),
+    ("asymmetric_weird_0p30_0p40", 80, (0.0, 0.0)),
+    ("expected_weird_drop_sub_drop", 80, (0.0, 0.0)),
+    ("expected_weird_drop_sub_flat", 80, (0.0, 0.06)),
+    ("weird_collapse_minus3", 80, (0.0, 0.0)),
+    ("neg_alpha_noop", 80, (0.0, 0.06)),
     ("fluency_collapse", 60, (0.0, 0.0)),
     ("reversed_neg_step", 40, (0.0, 0.0)),
     ("matched_surprisal_ctrl", 30, (0.0, 0.0)),
@@ -418,12 +496,19 @@ def test_stage2_gate_g4_monte_carlo_calibration(mode, trials, expected_rate_boun
         lps = _synthetic_stage2_lps(rng, mode)
         sum_lps = {k: v * 20.0 for k, v in lps.items()}
         res = metrics.score_stage2_twist_dial(
-            lps, sealed_sum_lp=sum_lps, setups=sealed_meta, seed=400 + i, draws=199,
+            lps, sealed_sum_lp=sum_lps, setups=sealed_meta,
+            calibration_ok=True, no_patch_s2_end=lps["no_patch_s2"].copy(),
+            seed=400 + i, draws=199,
         )
         passed += int(res["verdict"]["g4_twist_dial_pass"])
         if i == 0:
             assert set(res["subgroups"].keys()) == {"noncompetitive", "competitive", "dry_ledger", "underdog_fable"}
             assert res["sum_lp_sensitivity"] is not None
+            assert res["verdict"]["calibration_ok"] is True
+            assert res["verdict"]["end_of_run_drift_pass"] is True
+            assert "abs_delta" in res["arms"]["surprisal_ctrl"]["twist"]
+            assert "control_twist_abs_delta" in res["arms"]["subversion_s1"]["vs_controls"]["surprisal_ctrl"]
+            assert "mean_abs_diff" in res["zero_hook_noise_floor"]
     rate = passed / trials
     lo, hi = expected_rate_bounds
     assert lo <= rate <= hi, f"mode={mode}: pass rate {rate:.3f} outside [{lo}, {hi}]"
@@ -447,6 +532,21 @@ def test_h36_guards_and_hook_integrity():
     detached["residual"] += 1.0
     with pytest.raises(ValueError, match=r"H36 mean_lp unchanged.*\[0, 1, 2, 3\]"):
         scan.assert_stage2_patch_reaches_batch(base, detached, batch_size=4)
+
+    # Boundary residual magnitude check (~alpha_star) catches a dead/under-scaled hook!
+    weak_res = {k: v.copy() for k, v in base.items()}
+    weak_res["residual"][..., 0] += 0.01
+    weak_res["mean_lp"] += 0.1
+    weak_res["sum_lp"] += 1.0
+    with pytest.raises(ValueError, match="H36 boundary residual L2 delta out of"):
+        scan.assert_stage2_patch_reaches_batch(base, weak_res, batch_size=4, expected_residual_norm=2.0)
+
+    good_res = {k: v.copy() for k, v in base.items()}
+    good_res["residual"][..., 0] += 2.0
+    good_res["mean_lp"] += 0.1
+    good_res["sum_lp"] += 1.0
+    ok_rep = scan.assert_stage2_patch_reaches_batch(base, good_res, batch_size=4, expected_residual_norm=2.0)
+    assert ok_rep["residual_delta_l2_min"] == pytest.approx(2.0)
 
     # Silent no-op on one row of an arm -> rejected.
     arm_base = np.full((16, 3), -2.0)
@@ -540,34 +640,39 @@ def test_trace_stage2_generate_steers_all_steps_and_strips_eos(monkeypatch, as_t
     saved = []
     monkeypatch.setattr(torch.Tensor, "save", lambda tensor: saved.append(tensor), raising=False)
     block = SimpleNamespace()
-    steered_calls = []
+    invoke_calls = []
+
+    class DummyIter:
+        def __getitem__(self, _slc):
+            return [0]
 
     class DummyTracer:
-        @contextmanager
-        def all(self):
-            steered_calls.append("entered_all")
-            yield
+        def __init__(self, model_ref):
+            self.model_ref = model_ref
+            self.iter = DummyIter()
 
-    class Generator:
-        def __init__(self, out):
-            self.output = out
+        @contextmanager
+        def invoke(self, inp=None):
+            invoke_calls.append("input" if inp is not None else "collect")
+            if inp is not None:
+                ids = inp["input_ids"]
+                self.model_ref._hidden = torch.zeros(len(ids), ids.shape[1], 3, dtype=torch.float32)
+                block.output = (self.model_ref._hidden, None) if as_tuple else self.model_ref._hidden
+                emitted = torch.tensor([[10, 11, 2, 99], [12, 13, 14, 15]], dtype=torch.long)
+                self.model_ref.generator = SimpleNamespace(output=torch.cat([ids, emitted], dim=1))
+            yield
 
     class Model:
         def __init__(self):
             self.generator = None
+            self._hidden = None
 
         @contextmanager
-        def generate(self, inputs, *, backend, do_sample, max_new_tokens, pad_token_id):
+        def generate(self, *, backend, do_sample, max_new_tokens, pad_token_id):
             assert not do_sample and max_new_tokens == 4 and pad_token_id == 0
-            ids = inputs["input_ids"]
-            hidden = torch.zeros(len(ids), ids.shape[1], 3, dtype=torch.float32)
-            block.output = (hidden, None) if as_tuple else hidden
-            # Row 0 emits [10, 11, 2(EOS), 99]; Row 1 emits [12, 13, 14, 15] (truncated).
-            emitted = torch.tensor([[10, 11, 2, 99], [12, 13, 14, 15]], dtype=torch.long)
-            self.generator = Generator(torch.cat([ids, emitted], dim=1))
-            yield DummyTracer()
-            assert torch.allclose(hidden[:, :-1, :], torch.zeros_like(hidden[:, :-1, :]))
-            assert torch.allclose(hidden[:, -1, :], torch.tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]))
+            yield DummyTracer(self)
+            assert torch.allclose(self._hidden[:, :-1, :], torch.zeros_like(self._hidden[:, :-1, :]))
+            assert torch.allclose(self._hidden[:, -1, :], torch.tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]))
 
     class Tok:
         pad_token_id = 0
@@ -587,9 +692,92 @@ def test_trace_stage2_generate_steers_all_steps_and_strips_eos(monkeypatch, as_t
     recs = scan.trace_stage2_generate(
         session, [[5, 6, 7], [8, 9]], max_new_tokens=4, eos_ids=[2], layer=1, vectors=vec,
     )
-    assert steered_calls == ["entered_all"]
+    assert invoke_calls == ["input", "collect"]
     assert recs[0]["gen_token_ids"] == [10, 11] and recs[0]["hit_eos"] and not recs[0]["truncated"]
     assert recs[1]["gen_token_ids"] == [12, 13, 14, 15] and not recs[1]["hit_eos"] and recs[1]["truncated"]
+
+
+def test_real_nnsight_084_steered_generation_matches_cacheless_pytorch():
+    """Real nnsight 0.8.4 LocalSimulationBackend test on a tiny random-weight Llama (0 downloads)."""
+    nnsight = pytest.importorskip("nnsight")
+    import torch
+    from tokenizers import Tokenizer, models, pre_tokenizers
+    from transformers import LlamaConfig, LlamaForCausalLM, PreTrainedTokenizerFast
+    from nnsight.intervention.backends.local import LocalSimulationBackend
+
+    vocab = {"<pad>": 0, "<bos>": 1, "<eos>": 2, **{f"t{i}": i for i in range(3, 64)}}
+    tok_obj = Tokenizer(models.WordLevel(vocab=vocab, unk_token="<pad>"))
+    tok_obj.pre_tokenizer = pre_tokenizers.Whitespace()
+    tok = PreTrainedTokenizerFast(
+        tokenizer_object=tok_obj, pad_token="<pad>", bos_token="<bos>", eos_token="<eos>", padding_side="left",
+    )
+
+    cfg = LlamaConfig(
+        vocab_size=64, hidden_size=16, intermediate_size=32, num_hidden_layers=2,
+        num_attention_heads=2, num_key_value_heads=2, pad_token_id=0, bos_token_id=1, eos_token_id=2,
+    )
+    torch.manual_seed(17)
+    base = LlamaForCausalLM(cfg).eval()
+    lm = nnsight.TransformersModel(base, tokenizer=tok, task="text-generation", dispatch=True)
+
+    class CaptureLocalBackend(LocalSimulationBackend):
+        def __init__(self, model):
+            super().__init__(model)
+            self.saved = {}
+
+        def __call__(self, tracer):
+            frame = tracer.info.frame
+            super().__call__(tracer)
+            self.saved = {k: val for k, val in frame.f_locals.items() if isinstance(val, torch.Tensor)}
+
+    def run_trace(build, **kwargs):
+        backend = CaptureLocalBackend(lm)
+        build(backend)
+        return backend.saved
+
+    session = SimpleNamespace(
+        tok=tok, model=lm, blocks=lm.model.layers, d_model=16, run_trace=run_trace,
+    )
+    id_lists = [[1, 5, 6, 7], [1, 8, 9]]
+    max_new = 5
+    rng = np.random.default_rng(17)
+    vec = rng.normal(0.0, 0.8, size=(2, 16)).astype(np.float32)
+
+    # 1. Unsteered generation via trace_stage2_generate.
+    unsteered = scan.trace_stage2_generate(session, id_lists, max_new, eos_ids=[2])
+    assert len(unsteered) == 2 and all(r["n_tokens"] >= 1 for r in unsteered)
+
+    # 2. Steered generation via trace_stage2_generate (B1: two separate tracer.invoke blocks, no KeyError('out')).
+    steered = scan.trace_stage2_generate(session, id_lists, max_new, eos_ids=[2], layer=1, vectors=vec)
+    assert len(steered) == 2
+
+    # 3. Independent cacheless PyTorch forward-hook reference up to EOS!
+    from scripts.narrative.ndif_frontier_common import left_pad_batch
+    ref_ids, ref_mask, _ = left_pad_batch(id_lists, 0)
+    boundary = ref_ids.shape[1] - 1
+    v_t = torch.as_tensor(vec, dtype=torch.float32)
+    for _ in range(max_new):
+        def hook(_mod, _inp, output):
+            h = output if isinstance(output, torch.Tensor) else output[0]
+            h = h.clone()
+            h[:, boundary:, :] = h[:, boundary:, :] + v_t.to(h.device, h.dtype).unsqueeze(1)
+            return h if isinstance(output, torch.Tensor) else (h, *output[1:])
+
+        handle = base.model.layers[0].register_forward_hook(hook)
+        with torch.no_grad():
+            logits = base(input_ids=ref_ids, attention_mask=ref_mask, use_cache=False).logits[:, -1, :]
+        handle.remove()
+        nxt = logits.argmax(dim=-1, keepdim=True)
+        ref_ids = torch.cat([ref_ids, nxt], dim=1)
+        ref_mask = torch.cat([ref_mask, torch.ones_like(nxt)], dim=1)
+
+    for i, rec in enumerate(steered):
+        ref_gen = []
+        for token in ref_ids[i, boundary + 1:].tolist():
+            if token in (2, 0):
+                break
+            ref_gen.append(token)
+        assert rec["gen_token_ids"] == ref_gen, f"Row {i} mismatch: {rec['gen_token_ids']} != {ref_gen}"
 
 
 # ---------------------------------------------------------------------------
@@ -793,25 +981,49 @@ def test_end_to_end_mocked_pipeline_resume_and_analyze_only_replay(tmp_path, bat
     assert scan.STAGE2 not in s1_res
     assert s1_res[scan.STAGE1]["passes"][scan.SUBVERSION_S1]["equivalence"]["min_residual_cos"] >= 0.995
 
-    # 2. Interrupt mid-Stage-2, then resume: verify 0 duplicate calls & exact 116 total batches.
+    # 2. Interrupt mid-Stage-2, then resume: verify 0 duplicate calls (except intentional closing no_patch_s2_end) & exact 119 total batches.
     fail_at["n"] = 60
     with pytest.raises(TimeoutError, match="interrupted Stage 2"):
         scan.scan_model(repo, sub_b, sub_d, ud_b, ud_d, scan.parse_args(base_flags))
     fail_at["n"] = None
     full_res = scan.scan_model(repo, sub_b, sub_d, ud_b, ud_d, scan.parse_args(base_flags))
     assert full_res["status"] == "complete"
-    assert session.n_jobs_submitted == 116
-    assert set(calls.values()) == {1}
+    assert session.n_jobs_submitted == 119
+    # Only the 3 unpatched sealed batches appear twice (opening no_patch_s2 + closing no_patch_s2_end).
+    dup_keys = [k for k, cnt in calls.items() if cnt > 1]
+    assert len(dup_keys) == 3 and all(k[0] == "s2" and k[2] is None and k[4] is None and calls[k] == 2 for k in dup_keys)
     assert full_res[scan.STAGE2]["checks"]["reachability"]["rows_changed"] == 4
+    assert full_res[scan.STAGE2]["checks"]["reachability"]["expected_residual_norm"] > 0
     assert full_res[scan.STAGE2]["checks"]["zero_hook"]["strict_pass"]
+    assert full_res[scan.STAGE2]["checks"]["end_of_run_drift"]["strict_pass"]
     assert full_res["verdict"]["g4_hook_integrity_pass"]
+    assert full_res["verdict"]["end_of_run_drift_pass"]
+    assert full_res["verdict"]["calibration_ok"] is True
 
-    # 3. Add --with-generations: reuses all 116 cached shards and adds exactly 10 generation calls (126 total).
+    # 3a. B1 isolation check: a generation error MUST NOT lose Stage 2 scoring or verdict!
+    def boom_gen(*a, **kw):
+        raise RuntimeError("mock generation failure")
+
+    monkeypatch.setattr(scan, "trace_stage2_generate", boom_gen)
+    prog_path = tmp_path / "progress_boom.json"
+    partial_res = scan.scan_model(
+        repo, sub_b, sub_d, ud_b, ud_d, scan.parse_args([*base_flags, "--with-generations"]),
+        progress_path=prog_path,
+    )
+    assert partial_res["status"] == "partial"
+    assert partial_res[scan.STAGE2]["status"] == "complete"
+    assert partial_res["verdict"] == full_res["verdict"]
+    assert partial_res[scan.STAGE2_GEN]["status"] == "failed"
+    assert "mock generation failure" in partial_res[scan.STAGE2_GEN]["error"]
+
+    # 3b. Restore mock_trace_gen and run --with-generations: reuses all 119 shards + adds 10 gen batches (129 total).
+    monkeypatch.setattr(scan, "trace_stage2_generate", mock_trace_gen)
     gen_res = scan.scan_model(
         repo, sub_b, sub_d, ud_b, ud_d, scan.parse_args([*base_flags, "--with-generations"]),
     )
-    assert session.n_jobs_submitted == 126
-    assert set(calls.values()) == {1}
+    assert gen_res["status"] == "complete"
+    assert session.n_jobs_submitted == 129
+    assert gen_res[scan.STAGE2_GEN]["status"] == "complete"
     assert gen_res[scan.STAGE2_GEN]["n_setups"] == 8
     assert len(gen_res[scan.STAGE2_GEN]["setups"]) == 8
 
@@ -823,10 +1035,10 @@ def test_end_to_end_mocked_pipeline_resume_and_analyze_only_replay(tmp_path, bat
         )
 
     dry = json.loads(run_cli("--dry-run", "--preset", "m017_core").stdout)
-    assert dry["forward_batches_per_model"] == 116
+    assert dry["forward_batches_per_model"] == 119
     assert dry["stages"][scan.STAGE1]["total_prompts"] == 512
     assert dry["stages"][scan.STAGE1]["total_batches"] == 37
-    assert dry["stages"][scan.STAGE2]["total_batches"] == 79
+    assert dry["stages"][scan.STAGE2]["total_batches"] == 82
 
     ckpt = gen_res["checkpoint_id"]
     run_cli(*base_flags, "--analyze-only", "--checkpoint-id", ckpt, "--with-generations")

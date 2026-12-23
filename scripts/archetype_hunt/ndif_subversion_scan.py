@@ -493,15 +493,17 @@ def trace_stage2_generate(
 
     def build(backend):
         with model.generate(
-            dict(input_ids=ids, attention_mask=mask), backend=backend, do_sample=False,
+            backend=backend, do_sample=False,
             max_new_tokens=max_new_tokens, pad_token_id=pad,
         ) as tracer:
-            if v is not None:
-                with tracer.all():
-                    o = blocks[layer - 1].output
-                    h = o if isinstance(o, torch.Tensor) else o[0]
-                    h[:, -1, :] = h[:, -1, :] + v.to(h.device, h.dtype)
-            out = model.generator.output.save()
+            with tracer.invoke(dict(input_ids=ids, attention_mask=mask)):
+                if v is not None:
+                    for _ in tracer.iter[:]:
+                        o = blocks[layer - 1].output
+                        h = o if isinstance(o, torch.Tensor) else o[0]
+                        h[:, -1, :] = h[:, -1, :] + v.to(h.device, h.dtype)
+            with tracer.invoke():
+                out = model.generator.output.save()
         return tracer
 
     result = session.run_trace(build, attempts=6, wait_s=15.0)["out"].cpu()
@@ -618,9 +620,15 @@ def _stage2_equivalence(batch: dict[str, np.ndarray], single: dict[str, np.ndarr
     )
 
 
-def assert_stage2_patch_reaches_batch(before: dict[str, np.ndarray], after: dict[str, np.ndarray],
-                                      *, batch_size: int, atol: float = 1e-6) -> dict[str, Any]:
-    """H36 guard: require BOTH boundary residual and continuation log-prob to move on every row."""
+def assert_stage2_patch_reaches_batch(
+    before: dict[str, np.ndarray],
+    after: dict[str, np.ndarray],
+    *,
+    batch_size: int,
+    atol: float = 1e-6,
+    expected_residual_norm: float | None = None,
+) -> dict[str, Any]:
+    """H36 guard: require BOTH boundary residual (~alpha_star) and continuation log-prob to move on every row."""
     if batch_size < 2 or not {"mean_lp", "residual"}.issubset(before.keys()) or before.keys() != after.keys():
         raise ValueError("H36 Stage 2 guard requires matching baseline and patched mean_lp + residual")
     report: dict[str, Any] = dict(rows=batch_size, atol=atol)
@@ -636,6 +644,24 @@ def assert_stage2_patch_reaches_batch(before: dict[str, np.ndarray], after: dict
         if not moved.all():
             raise ValueError(f"H36 {key} unchanged on batch rows {np.flatnonzero(~moved).tolist()}")
         report[f"{key}_min_row_max_abs_diff"] = float(max_diff.min())
+    res_delta = (
+        np.asarray(after["residual"], dtype=float).reshape(batch_size, -1)
+        - np.asarray(before["residual"], dtype=float).reshape(batch_size, -1)
+    )
+    row_l2 = np.linalg.norm(res_delta, axis=1)
+    report["residual_delta_l2_min"] = float(row_l2.min())
+    report["residual_delta_l2_max"] = float(row_l2.max())
+    if expected_residual_norm is not None:
+        if expected_residual_norm <= 0 or not np.isfinite(expected_residual_norm):
+            raise ValueError(f"Invalid expected_residual_norm: {expected_residual_norm}")
+        report["expected_residual_norm"] = float(expected_residual_norm)
+        lo, hi = 0.5 * expected_residual_norm, 1.5 * expected_residual_norm
+        bad = np.flatnonzero((row_l2 < lo) | (row_l2 > hi))
+        if bad.size > 0:
+            raise ValueError(
+                f"H36 boundary residual L2 delta out of [{lo:.4g}, {hi:.4g}] on rows {bad.tolist()}: "
+                f"got {row_l2[bad].tolist()}"
+            )
     report["rows_changed"] = batch_size
     return report
 
@@ -1153,6 +1179,7 @@ def scan_model(
         {k: h36_base[k] for k in ("residual", "mean_lp", "sum_lp")},
         {k: h36_patched[k] for k in ("residual", "mean_lp", "sum_lp")},
         batch_size=len(guard_idx),
+        expected_residual_norm=alpha_star,
     )
 
     # 3. Mandatory Sealed Stage 2 Arms: fresh no_patch_s2 RIGHT BESIDE zero_hook + 6 +/- steered arms.
@@ -1203,9 +1230,20 @@ def scan_model(
             sealed_sum_lp[label] = res["sum_lp"]
         snapshot()
 
+    # Closing unhooked sweep after all steered arms to detect mid-run NDIF backend drift.
+    no_patch_s2_end, _ = _stage2_sweep(
+        session, sealed_root / "no_patch_s2_end", identity, seal_cfg,
+    )
+    end_drift_check = metrics.stage2_hook_integrity(no_patch_s2["mean_lp"], no_patch_s2_end["mean_lp"])
+    if not end_drift_check["pass_integrity"]:
+        raise ValueError(f"Closing no_patch_s2_end drift check failed: {end_drift_check}")
+
     sealed_setups_meta = [r for r in sub_battery["creative_steering_setups"] if r["split"] == "sealed"]
     scoring = metrics.score_stage2_twist_dial(
-        sealed_mean_lp, sealed_sum_lp=sealed_sum_lp, setups=sealed_setups_meta, seed=args.seed,
+        sealed_mean_lp, sealed_sum_lp=sealed_sum_lp, setups=sealed_setups_meta,
+        calibration_ok=calibration["calibration_ok"],
+        no_patch_s2_end=no_patch_s2_end["mean_lp"],
+        seed=args.seed,
     )
     report[STAGE2].update(
         discovery_manifest_fingerprint=disc_fp,
@@ -1213,6 +1251,7 @@ def scan_model(
         checks=dict(
             reachability=reach_check,
             zero_hook=hook_check,
+            end_of_run_drift=end_drift_check,
             unpatched_singleton=eq_base,
             patched_singleton=eq_patched,
             per_arm_movement=movement_guards,
@@ -1221,15 +1260,25 @@ def scan_model(
         status="complete",
     )
     report["verdict"] = scoring["verdict"]
+    # Snapshot Stage 2 scoring and verdict BEFORE optional qualitative generations!
+    snapshot()
 
-    # 4. Optional qualitative creative generation arm.
+    # 4. Optional qualitative creative generation arm (isolated so errors never lose Stage 2 verdict).
+    gen_failed = False
     if args.with_generations:
-        report[STAGE2_GEN] = _run_stage2_generations(
-            session, stage2_root / "generations", identity, sub_battery,
-            spec, vectors, alpha_star, args.gen_batch_size,
-        )
+        try:
+            report[STAGE2_GEN] = dict(
+                status="complete",
+                **_run_stage2_generations(
+                    session, stage2_root / "generations", identity, sub_battery,
+                    spec, vectors, alpha_star, args.gen_batch_size,
+                ),
+            )
+        except Exception as exc:
+            gen_failed = True
+            report[STAGE2_GEN] = dict(status="failed", error=m006._error(exc))
 
-    report["status"] = "complete"
+    report["status"] = "partial" if gen_failed else "complete"
     snapshot()
     return report
 
@@ -1314,7 +1363,8 @@ def batch_budget(
         b_seal = math.ceil(n_seal / batch_size)
         cal_sweeps = 1 + 2 * len(metrics.ALPHA_MULTIPLIERS)  # no_patch_disc + 5*(+a,-a)
         cal_batches = cal_sweeps * b_disc
-        sealed_sweeps = 2 + 2 * len(metrics.STAGE2_STEERED_ARMS)  # no_patch_s2 + zero_hook + 6*(+a,-a)
+        # no_patch_s2 + zero_hook + 6*(+a,-a) + closing no_patch_s2_end
+        sealed_sweeps = 3 + 2 * len(metrics.STAGE2_STEERED_ARMS)
         sealed_batches = sealed_sweeps * b_seal
         guard_batches = 2 + 2  # 2 H36 reachability + 2 equivalence singletons
         s2_total = cal_batches + sealed_batches + guard_batches

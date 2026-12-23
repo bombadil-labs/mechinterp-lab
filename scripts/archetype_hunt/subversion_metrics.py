@@ -716,6 +716,7 @@ def analyze_subversion_s1(
     underdog_fitted: dict[str, dict[str, Any]] | None = None,
     s2_train: np.ndarray | None = None,
     s2_disc_domains: np.ndarray | None = None,
+    s2_sealed: np.ndarray | None = None,
     include_bpe_audit: bool = True,
     seed: int = 42,
     draws: int = DRAWS,
@@ -758,6 +759,11 @@ def analyze_subversion_s1(
         s2_tr = _check_array(s2_train, (len(s2_disc_domains), 2, len(layers), width), "s2_train")
         s2_dom = np.asarray(s2_disc_domains)
         s2_diff = s2_contrast(s2_tr)
+        s2_se = (
+            _check_array(s2_sealed, (len(s2_sealed), 2, len(layers), width), "s2_sealed")
+            if s2_sealed is not None else None
+        )
+        s2_se_diff = s2_contrast(s2_se) if s2_se is not None else None
 
         def nuisance_surprisal(keep_s1: np.ndarray, j: int) -> np.ndarray:
             active_domains = set(domains[keep_s1].tolist())
@@ -780,6 +786,25 @@ def analyze_subversion_s1(
             probe["peak"]["cos_with_v_surprisal_at_layer"] = float(vecs["peak"] @ v_surp_at_peak)
             for site in ("peak", "layer0_floor"):
                 probe[site].update(_classify_s1_subversion(probe[site]["sealed"], p_key="joint_p"))
+                if s2_se is not None and s2_se_diff is not None:
+                    j_site = layers.index(probe[site]["layer"])
+                    vec_site = vecs[site]
+                    surp_scores = s2_se[:, :, j_site] @ vec_site
+                    sealed_surp = evaluate_frozen_direction(
+                        vec_site, s2_se_diff[:, j_site],
+                        auroc_value=float(auroc(surp_scores[:, 1], surp_scores[:, 0])),
+                        seed=seed, draws=draws,
+                    )
+                    delta_xor = float(probe[site]["sealed"]["subversion_xor"]["delta"])
+                    delta_surp = float(sealed_surp["delta"])
+                    surp_ratio = float(abs(delta_surp) / delta_xor) if delta_xor > 0 else None
+                    surp_clean = bool(delta_xor > 0 and abs(delta_surp) <= 0.5 * delta_xor)
+                    probe[site]["sealed_surprisal"] = sealed_surp
+                    probe[site]["sealed_surprisal_to_xor_ratio"] = surp_ratio
+                    probe[site]["sealed_surprisal_clean"] = surp_clean
+                    probe[site]["surprisal_clean_subversion_pass"] = bool(
+                        probe[site]["symmetric_subversion_pass"] and surp_clean
+                    )
             for row in probe["depth_curve"]:
                 row.update(_classify_s1_subversion(row["sealed"], p_key="joint_p"))
             report["v_subversion_orth_surprisal"][method] = probe
@@ -946,10 +971,25 @@ def analyze_surprisal_s2(
             if s1_sealed is not None:
                 j = layers.index(layer_i)
                 s1_scores = s1_sealed[:, :, j] @ v_orth
-                orth_rec["sealed_s1_subversion_xor"] = evaluate_frozen_direction(
-                    v_orth, s1_contrast(s1_sealed, "subversion_xor")[:, j],
-                    auroc_value=s1_auroc(s1_scores, "subversion_xor"),
-                    seed=seed, draws=draws,
+                s1_target_stats = {
+                    t_name: evaluate_frozen_direction(
+                        v_orth, s1_contrast(s1_sealed, t_name)[:, j],
+                        auroc_value=s1_auroc(s1_scores, t_name),
+                        seed=seed, draws=draws,
+                    )
+                    for t_name in S1_ALL_TARGETS
+                }
+                s1_class = _classify_s1_subversion(s1_target_stats, p_key="p_two_sided")
+                delta_xor = float(s1_target_stats["subversion_xor"]["delta"])
+                delta_surp = float(orth_rec["sealed_surprisal"]["delta"])
+                surp_clean = bool(delta_xor > 0 and abs(delta_surp) <= 0.5 * delta_xor)
+                orth_rec["sealed_s1_subversion_xor"] = s1_target_stats["subversion_xor"]
+                orth_rec["sealed_s1_all_targets"] = s1_target_stats
+                orth_rec["symmetric_subversion_pass"] = s1_class["symmetric_subversion_pass"]
+                orth_rec["sealed_surprisal_to_xor_ratio"] = float(abs(delta_surp) / delta_xor) if delta_xor > 0 else None
+                orth_rec["sealed_surprisal_clean"] = surp_clean
+                orth_rec["surprisal_clean_subversion_pass"] = bool(
+                    s1_class["symmetric_subversion_pass"] and surp_clean
                 )
             report["fixed_layer_orth_surprisal"][method] = orth_rec
 
@@ -1012,20 +1052,45 @@ def _rocky_winner_order_check(
 
 
 def _rocky_regime(contrast_stats: dict[str, Any]) -> str:
-    """Classify Rocky 2x2x2 regime using exact sign-flip + random-direction null."""
-    def _sig(entry: dict[str, Any]) -> bool:
+    """Classify Rocky 2x2x2 regime from both simple effects (ledger & fable).
+
+    Requires BOTH exact sign-flip p <= 0.05 AND random-direction null p <= 0.05
+    on each simple effect (diegetic_upset_in_ledger, diegetic_upset_in_fable):
+      (+1, +1) -> 'diegetic_upset'   (underdog upset positive in both genres)
+      (+1, -1) -> 'genre_subversion' (flips sign with genre expectation)
+      (+1,  0) -> 'ledger_only'      (positive in dry_ledger only)
+      ( 0, ±1) -> 'fable_only'       (significant in underdog_fable only)
+      (-1, -1) -> 'reversed_diegetic'
+      (-1, +1) -> 'reversed_genre'
+      (-1,  0) -> 'reversed_ledger_only'
+      ( 0,  0) -> 'null'
+    """
+    def _signed_sig(entry: dict[str, Any]) -> int:
         p_flip = entry.get("sign_flip_p", entry.get("p_two_sided", 1.0))
         p_rand = entry["random_direction_null"]["p_two_sided"]
-        return bool(entry["delta"] > 0 and p_flip <= 0.05 and p_rand <= 0.05)
+        if p_flip <= 0.05 and p_rand <= 0.05:
+            if entry["delta"] > 0:
+                return 1
+            if entry["delta"] < 0:
+                return -1
+        return 0
 
-    d_ok = _sig(contrast_stats["diegetic_upset"])
-    g_ok = _sig(contrast_stats["genre_subversion"])
-    if d_ok and g_ok:
-        return "both"
-    if d_ok:
+    led = _signed_sig(contrast_stats["diegetic_upset_in_ledger"])
+    fab = _signed_sig(contrast_stats["diegetic_upset_in_fable"])
+    if led == 1 and fab == 1:
         return "diegetic_upset"
-    if g_ok:
+    if led == 1 and fab == -1:
         return "genre_subversion"
+    if led == 1 and fab == 0:
+        return "ledger_only"
+    if led == 0 and fab != 0:
+        return "fable_only"
+    if led == -1 and fab == -1:
+        return "reversed_diegetic"
+    if led == -1 and fab == 1:
+        return "reversed_genre"
+    if led == -1 and fab == 0:
+        return "reversed_ledger_only"
     return "null"
 
 
@@ -1240,6 +1305,7 @@ def analyze_stage1(
             underdog_fitted=ud_fit,
             s2_train=s2_x[s2_disc_mask, :, :, sp_idx],
             s2_disc_domains=s2_domains[s2_disc_mask],
+            s2_sealed=s2_x[~s2_disc_mask, :, :, sp_idx],
             seed=seed, draws=draws,
         )
         s2_rep, surp_vecs = analyze_surprisal_s2(
@@ -1360,14 +1426,10 @@ def build_stage2_steering_spec(
     rng = np.random.default_rng(seed)
     v_rand = _unit(rng.standard_normal(width))
 
-    # pass_through at L_final: discovery subversion_s1 fitted at L_final (or fallback copy if degenerate).
-    v_final_raw = s1_fit["by_layer"][l_final]["vector"]
-    if np.linalg.norm(v_final_raw) > 1e-12 and abs(float(s1_xor[:, j_final].mean(axis=0) @ v_final_raw)) > 1e-12:
-        v_pass = _orient(v_final_raw, s1_xor[:, j_final], "pass_through")
-        pass_source = "discovery_subversion_s1_at_L_final"
-    else:
-        v_pass = v_sub.copy()
-        pass_source = "copy_of_subversion_s1_at_L_sub"
+    # pass_through at L_final: exact copy of the treatment vector v_sub at matched dose alpha_star
+    # (matches M014 & isolates interior computation from trivial output-layer unembedding bias).
+    v_pass = v_sub.copy()
+    pass_source = "exact_copy_of_subversion_s1_at_L_final"
 
     vectors = dict(
         subversion_s1=v_sub.astype("<f8"),
@@ -1496,12 +1558,15 @@ def calibrate_alpha_discovery(
     mult_star = float(chosen["multiplier"])
     alpha_star = float(mult_star * r_sub)
     alpha_ud = float(mult_star * r_ud_val)
+    best_delta = float(chosen["discovery_delta_twist"])
+    calibration_ok = bool((not fallback) and (best_delta > 0.0))
     return dict(
         mult_star=mult_star,
         alpha_star=alpha_star,
         alpha_ud=alpha_ud,
         fluency_guardrail_fallback=bool(fallback),
-        selected_discovery_delta_twist=float(chosen["discovery_delta_twist"]),
+        calibration_ok=calibration_ok,
+        selected_discovery_delta_twist=best_delta,
         selected_fluency=chosen["fluency"],
         grid=grid_report,
     )
@@ -1515,13 +1580,16 @@ def stage2_hook_integrity(no_patch: np.ndarray, zero_hook: np.ndarray,
     if (base.shape != zero.shape or base.ndim != 2 or base.shape[1] != 3
             or len(base) < 1 or not np.isfinite(base).all() or not np.isfinite(zero).all()):
         raise ValueError(f"Expected matching finite [N, 3] arrays for hook integrity; got {base.shape} vs {zero.shape}")
-    diff = float(np.max(np.abs(zero - base)))
+    diff_arr = np.abs(zero - base)
+    diff = float(np.max(diff_arr))
     flips = 0
     for a, b in ((0, 1), (0, 2), (1, 2)):
         flips += int(np.count_nonzero(np.sign(base[:, a] - base[:, b]) != np.sign(zero[:, a] - zero[:, b])))
     return dict(
         n_setups=int(len(base)),
         max_abs_diff=diff,
+        mean_abs_diff=float(np.mean(diff_arr)),
+        rms_diff=float(np.sqrt(np.mean((zero - base) ** 2))),
         rank_flips=flips,
         tolerance=float(max_abs_diff),
         strict_pass=bool(diff <= 1e-4 and flips == 0),
@@ -1547,6 +1615,7 @@ def _score_twist_dial_subset(
     signs = rng.choice((-1.0, 1.0), size=(n, draws)) if n > 10 else None
     base = lp_map["no_patch_s2"][idx]
     m_twist_0 = base[:, 1] - base[:, 0]
+    m_weird_0 = base[:, 2] - base[:, 0]
 
     arm_deltas: dict[str, dict[str, Any]] = {}
     for arm in STAGE2_STEERED_ARMS:
@@ -1560,12 +1629,24 @@ def _score_twist_dial_subset(
         d_weird = m_weird_pos - m_weird_neg
         d_pos = m_twist_pos - m_twist_0
         d_neg = m_twist_0 - m_twist_neg  # positive => M_twist(-alpha) < M_twist(0)
+        d_weird_pos = m_weird_pos - m_weird_0
+        d_weird_neg = m_weird_0 - m_weird_neg
+        d_lp_sub_pos = pos[:, 1] - base[:, 1]
+        d_lp_exp_neg = neg[:, 0] - base[:, 0]
+        twist_st = _paired_summary(d_twist, rng=rng, signs=signs, draws=draws)
+        weird_st = _paired_summary(d_weird, rng=rng, signs=signs, draws=draws)
+        twist_st["abs_delta"] = abs(twist_st["delta"])
+        weird_st["abs_delta"] = abs(weird_st["delta"])
         arm_deltas[arm] = dict(
             pos=pos, neg=neg, d_twist=d_twist, d_weird=d_weird, d_pos=d_pos, d_neg=d_neg,
-            twist=_paired_summary(d_twist, rng=rng, signs=signs, draws=draws),
-            weird=_paired_summary(d_weird, rng=rng, signs=signs, draws=draws),
+            twist=twist_st,
+            weird=weird_st,
             pos_half_step=_paired_summary(d_pos, rng=rng, signs=signs, draws=draws),
             neg_half_step=_paired_summary(d_neg, rng=rng, signs=signs, draws=draws),
+            weird_pos_half_step=_paired_summary(d_weird_pos, rng=rng, signs=signs, draws=draws),
+            weird_neg_half_step=_paired_summary(d_weird_neg, rng=rng, signs=signs, draws=draws),
+            subverted_lp_pos_shift=_paired_summary(d_lp_sub_pos, rng=rng, signs=signs, draws=draws),
+            expected_lp_neg_shift=_paired_summary(d_lp_exp_neg, rng=rng, signs=signs, draws=draws),
             twist_minus_weird=_paired_summary(d_twist - d_weird, rng=rng, signs=signs, draws=draws),
             fluency=_fluency_metrics(base, pos, neg, max_fluency_drop=max_fluency_drop),
         )
@@ -1575,27 +1656,46 @@ def _score_twist_dial_subset(
         st = arm_deltas[arm]
         delta_t = st["twist"]["delta"]
         delta_w = st["weird"]["delta"]
-        # Gate 1: Bidirectional twist effect.
+        delta_pos = st["pos_half_step"]["delta"]
+        delta_neg = st["neg_half_step"]["delta"]
+        delta_w_pos = st["weird_pos_half_step"]["delta"]
+        delta_w_neg = st["weird_neg_half_step"]["delta"]
+        delta_sub_pos = st["subverted_lp_pos_shift"]["delta"]
+        # Gate 1: Strict bidirectional twist effect — BOTH +alpha vs 0 AND 0 vs -alpha must be significant!
+        both_half_steps_sig = bool(
+            delta_pos > 0 and st["pos_half_step"]["p_two_sided"] <= 0.05
+            and delta_neg > 0 and st["neg_half_step"]["p_two_sided"] <= 0.05
+        )
         gate1_bidir = bool(
             delta_t > 0 and st["twist"]["p_two_sided"] <= 0.05
-            and st["pos_half_step"]["delta"] > 0 and st["pos_half_step"]["p_two_sided"] <= 0.05
-            and st["neg_half_step"]["delta"] > 0
+            and both_half_steps_sig
         )
-        both_half_steps_sig = bool(
-            gate1_bidir and st["neg_half_step"]["p_two_sided"] <= 0.05
-        )
-        # Gate 2: Plot-vs-weirdness selectivity (paired dominance + scale-free <= 0.5x margin).
+        # Gate 2: Plot-vs-weirdness selectivity (bidirectional + one-sided +alpha & -alpha + genuine subverted boost).
         ratio_ok = bool(delta_t > 0 and abs(delta_w) <= MAX_WEIRD_TO_TWIST_RATIO * delta_t)
+        weird_pos_ratio_ok = bool(delta_pos > 0 and abs(delta_w_pos) <= MAX_WEIRD_TO_TWIST_RATIO * delta_pos)
+        weird_neg_ratio_ok = bool(delta_neg > 0 and abs(delta_w_neg) <= MAX_WEIRD_TO_TWIST_RATIO * delta_neg)
+        subverted_lp_boost_ok = bool(
+            delta_sub_pos > 0 and st["subverted_lp_pos_shift"]["p_two_sided"] <= 0.05
+        )
         paired_sel_ok = bool(
             st["twist_minus_weird"]["delta"] > 0 and st["twist_minus_weird"]["p_two_sided"] <= 0.05
         )
-        gate2_selectivity = bool(ratio_ok and paired_sel_ok)
+        gate2_selectivity = bool(
+            ratio_ok and paired_sel_ok
+            and weird_pos_ratio_ok and weird_neg_ratio_ok
+            and subverted_lp_boost_ok
+        )
         weird_to_twist_ratio = float(abs(delta_w) / delta_t) if delta_t > 0 else None
+        weird_pos_to_twist_pos_ratio = float(abs(delta_w_pos) / delta_pos) if delta_pos > 0 else None
+        weird_neg_to_twist_neg_ratio = float(abs(delta_w_neg) / delta_neg) if delta_neg > 0 else None
 
-        # Gates 3, 4, 5: Paired comparisons vs controls + fluency.
+        # Gates 3, 4, 5: Paired comparisons vs controls (with signed & |delta| control reporting) + fluency.
         vs_controls: dict[str, Any] = {}
         for ctrl in STAGE2_CONTROL_ARMS:
+            ctrl_st = arm_deltas[ctrl]["twist"]
             adv = _paired_summary(st["d_twist"] - arm_deltas[ctrl]["d_twist"], rng=rng, signs=signs, draws=draws)
+            adv["control_twist_delta"] = ctrl_st["delta"]
+            adv["control_twist_abs_delta"] = ctrl_st["abs_delta"]
             adv["passed"] = bool(adv["delta"] > 0 and adv["p_two_sided"] <= 0.05)
             vs_controls[ctrl] = adv
 
@@ -1611,6 +1711,9 @@ def _score_twist_dial_subset(
             both_half_steps_sig=both_half_steps_sig,
             plot_vs_weird_selectivity_pass=gate2_selectivity,
             weird_to_twist_ratio_pass=ratio_ok,
+            weird_pos_selectivity_pass=weird_pos_ratio_ok,
+            weird_neg_selectivity_pass=weird_neg_ratio_ok,
+            subverted_lp_boost_pass=subverted_lp_boost_ok,
             paired_twist_gt_weird_pass=paired_sel_ok,
             beats_surprisal_ctrl_pass=gate3_surprisal,
             beats_random_ctrl_pass=gate4_random,
@@ -1629,8 +1732,14 @@ def _score_twist_dial_subset(
             weird=st["weird"],
             pos_half_step=st["pos_half_step"],
             neg_half_step=st["neg_half_step"],
+            weird_pos_half_step=st["weird_pos_half_step"],
+            weird_neg_half_step=st["weird_neg_half_step"],
+            subverted_lp_pos_shift=st["subverted_lp_pos_shift"],
+            expected_lp_neg_shift=st["expected_lp_neg_shift"],
             twist_minus_weird=st["twist_minus_weird"],
             weird_to_twist_ratio=weird_to_twist_ratio,
+            weird_pos_to_twist_pos_ratio=weird_pos_to_twist_pos_ratio,
+            weird_neg_to_twist_neg_ratio=weird_neg_to_twist_neg_ratio,
             fluency=st["fluency"],
             vs_controls=vs_controls,
             gates=gates,
@@ -1644,6 +1753,8 @@ def score_stage2_twist_dial(
     *,
     sealed_sum_lp: dict[str, np.ndarray] | None = None,
     setups: list[dict[str, Any]] | None = None,
+    calibration_ok: bool | None = None,
+    no_patch_s2_end: np.ndarray | None = None,
     seed: int = 42,
     draws: int = DRAWS,
     max_fluency_drop: float = MAX_FLUENCY_DROP_NATS,
@@ -1664,9 +1775,17 @@ def score_stage2_twist_dial(
     lp_map = {k: _check_array(sealed_mean_lp[k], (n, 3), k) for k in required}
 
     hook = stage2_hook_integrity(lp_map["no_patch_s2"], lp_map["zero_hook"], max_abs_diff=zero_hook_tol)
+    end_drift = (
+        stage2_hook_integrity(
+            lp_map["no_patch_s2"], _check_array(no_patch_s2_end, (n, 3), "no_patch_s2_end"),
+            max_abs_diff=zero_hook_tol,
+        )
+        if no_patch_s2_end is not None else None
+    )
+    hook_ok = bool(hook["pass_integrity"] and (True if end_drift is None else end_drift["pass_integrity"]))
     all_idx = np.arange(n, dtype=int)
     arms = _score_twist_dial_subset(
-        lp_map, all_idx, hook_ok=hook["pass_integrity"], seed=seed, draws=draws,
+        lp_map, all_idx, hook_ok=hook_ok, seed=seed, draws=draws,
         max_fluency_drop=max_fluency_drop,
     )
 
@@ -1678,14 +1797,14 @@ def score_stage2_twist_dial(
             idx = np.array([i for i, r in enumerate(setups) if r.get("kind") == kind], dtype=int)
             if len(idx) >= 2:
                 subgroups[kind] = _score_twist_dial_subset(
-                    lp_map, idx, hook_ok=hook["pass_integrity"], seed=seed, draws=draws,
+                    lp_map, idx, hook_ok=hook_ok, seed=seed, draws=draws,
                     max_fluency_drop=max_fluency_drop,
                 )
         for genre in ("dry_ledger", "underdog_fable"):
             idx = np.array([i for i, r in enumerate(setups) if r.get("genre") == genre], dtype=int)
             if len(idx) >= 2:
                 subgroups[genre] = _score_twist_dial_subset(
-                    lp_map, idx, hook_ok=hook["pass_integrity"], seed=seed, draws=draws,
+                    lp_map, idx, hook_ok=hook_ok, seed=seed, draws=draws,
                     max_fluency_drop=max_fluency_drop,
                 )
 
@@ -1696,7 +1815,7 @@ def score_stage2_twist_dial(
         # primary Gate G4 uses mean_lp (length-normalized per token).
         sum_hook = stage2_hook_integrity(sum_map["no_patch_s2"], sum_map["zero_hook"], max_abs_diff=1e9)
         sum_arms = _score_twist_dial_subset(
-            sum_map, all_idx, hook_ok=hook["pass_integrity"], seed=seed, draws=draws,
+            sum_map, all_idx, hook_ok=hook_ok, seed=seed, draws=draws,
             max_fluency_drop=1e9,
         )
         sum_lp_sensitivity = dict(
@@ -1719,7 +1838,10 @@ def score_stage2_twist_dial(
 
     primary = arms["subversion_s1"]
     verdict = dict(
-        g4_hook_integrity_pass=hook["pass_integrity"],
+        g4_hook_integrity_pass=hook_ok,
+        zero_hook_pass=hook["pass_integrity"],
+        end_of_run_drift_pass=None if end_drift is None else end_drift["pass_integrity"],
+        calibration_ok=calibration_ok,
         g4_twist_dial_pass=primary["g4_twist_dial_pass"],
         g4_orth_surprisal_pass=arms["subversion_orth_surprisal"]["g4_twist_dial_pass"],
         g4_parity_underdog_pass=arms["parity_underdog"]["g4_twist_dial_pass"],
@@ -1728,6 +1850,12 @@ def score_stage2_twist_dial(
     return dict(
         verdict=verdict,
         zero_hook=hook,
+        zero_hook_noise_floor=dict(
+            max_abs_diff=hook["max_abs_diff"],
+            mean_abs_diff=hook["mean_abs_diff"],
+            rms_diff=hook["rms_diff"],
+        ),
+        end_of_run_drift=end_drift,
         arms=arms,
         subgroups=subgroups,
         sum_lp_sensitivity=sum_lp_sensitivity,
