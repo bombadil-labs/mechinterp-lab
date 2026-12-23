@@ -51,6 +51,9 @@ POST_HOC_ZERO_HOOK = {
         stage1_shard="00288.npz",
         rows_moved=14,
         flipped_key="ud_sailing_regatta_00/favorite_loss/did_win",
+        s1_logits=(27.625, 27.75),
+        zh_logits=(27.75, 27.375),
+        ulp=0.125,
         s1_margin=-0.125,
         zh_margin=0.375,
         batch_max_len=168,
@@ -254,8 +257,15 @@ def _overview_table(models):
         s1_raw_cell = (f"L{pk_raw['layer']}: `{pk_raw['pattern_label']}` "
                        f"(p={probability(pk_raw['sealed']['conjunctive_int']['joint_p'])}, "
                        f"cos={signed(pk_raw['cos_with_v_yes_ctrl'])})")
+        md_pass_layers = [
+            f"L{row['layer']}"
+            for row in s1["questions"][TRIUMPH_Q]["mean_diff"]["v_triumph_q_orth"]["depth_curve"]
+            if row["underdog_triumph_conjunctive_pass"]
+        ]
+        md_tag = (f"ridge peak; `mean_diff` peak misses, clears fixed {', '.join(md_pass_layers)} only; secondary"
+                  if md_pass_layers else "ridge peak; `mean_diff` misses all depths; secondary")
         s1_orth_cell = (f"L{pk_orth['layer']}: `{pk_orth['pattern_label']}` "
-                        f"(p={probability(pk_orth['sealed']['conjunctive_int']['joint_p'])}, ridge only; secondary)")
+                        f"(p={probability(pk_orth['sealed']['conjunctive_int']['joint_p'])}, {md_tag})")
         s2 = c1.get(scan.STAGE2)
         if s2 is None:
             rows.append((name(model["model_id"]), statuses, s1_raw_cell, s1_orth_cell,
@@ -358,6 +368,8 @@ def _orth_caveats_prose(attempt):
     s1 = attempt[scan.STAGE1]["questions"][TRIUMPH_Q]
     pk_orth = s1["ridge"]["v_triumph_q_orth"]["peak"]
     md_orth = s1["mean_diff"]["v_triumph_q_orth"]["peak"]
+    md_passing = [row for row in s1["mean_diff"]["v_triumph_q_orth"]["depth_curve"]
+                  if row["underdog_triumph_conjunctive_pass"]]
     passing_rows = [row for row in s1["ridge"]["v_triumph_q_orth"]["depth_curve"]
                     if row["underdog_triumph_conjunctive_pass"]]
     orth_layers = [f"L{row['layer']}" for row in passing_rows]
@@ -366,6 +378,25 @@ def _orth_caveats_prose(attempt):
          for row in passing_rows),
         default=None,
     )
+    if md_passing:
+        md_bits = ", ".join(
+            f"fixed L{row['layer']} only (interaction p={probability(row['sealed']['conjunctive_int']['joint_p'])}, "
+            f"simple contrasts {probability(row['sealed']['uw_vs_fw']['joint_p'])}, "
+            f"{probability(row['sealed']['uw_vs_ul']['joint_p'])}, {probability(row['sealed']['uw_vs_fl']['joint_p'])})"
+            for row in md_passing
+        )
+        md_caveat = (f"its discovery-selected peak passes with **ridge only** (`mean_diff` discovery-selected peak is "
+                     f"`{md_orth['pattern_label']}` at L{md_orth['layer']}, clearing at {md_bits})")
+    else:
+        md_caveat = (f"its discovery-selected peak passes with **ridge only** (`mean_diff` discovery-selected peak is "
+                     f"`{md_orth['pattern_label']}` at L{md_orth['layer']} and misses all depths)")
+    s2 = attempt.get(scan.STAGE2)
+    if s2 is not None and s2.get("status") == "complete":
+        causal_caveat = "`v_triumph_q_orth` was **never causally patched** in Stage 2 (which patched un-orthogonalized `v_triumph_q`), so it has zero causal evidence"
+    else:
+        causal_caveat = ("`v_triumph_q_orth` was **never causally patched** in Stage 2 (for this model, only the 4-row H36 "
+                         "reachability guard ran a `v_triumph_q` patch before the zero-hook abort — never a full Stage 2 sweep), "
+                         "so it has zero causal evidence")
     ph = POST_HOC_ORTH.get(repo)
     text = (
         f"On the pre-registered **secondary/diagnostic** probe `v_triumph_q_orth` (ridge, `v_yes_ctrl` projected out; "
@@ -377,20 +408,30 @@ def _orth_caveats_prose(attempt):
         + (f", max fixed-depth conjunctive p={probability(max_fixed_p)} without across-depth multiple-comparison correction"
            if max_fixed_p is not None else "")
         + f"). Caveats: (1) `v_triumph_q_orth` is secondary/diagnostic while the primary Stage 1 endpoint passed in 0/2; "
-        f"(2) it passes with **ridge only** (`mean_diff` peak is `{md_orth['pattern_label']}` at L{md_orth['layer']}); "
-        f"(3) `v_triumph_q_orth` was **never causally patched** in Stage 2 (which patched un-orthogonalized `v_triumph_q`), so it has zero causal evidence; "
+        f"(2) {md_caveat}; "
+        f"(3) {causal_caveat}; "
         f"(4) the Layer-0 floor is identically `0.000` because every prompt ends on the identical `Answer:` token (a sanity check, not lexical-control evidence)."
     )
     if ph:
         fw_note = (f"; `FW` {ph['fw_yes_n']} Yes vs {ph['fw_no_n']} No AUROC={ph['fw_yes_vs_no_auc']:.3f}"
                    if "fw_yes_vs_no_auc" in ph else "")
+        if ph["did_flip_p"] <= 50:
+            resid_txt = (
+                f"leaves well-supported opposite-signed residual control-question Yes−No signal "
+                f"(`was_underdog` {signed(ph['was_delta'])}, flip p={ph['was_flip_p']}/1001, AUC {ph['was_auc']:.3f}; "
+                f"`did_win` {signed(ph['did_delta'])}, flip p={ph['did_flip_p']}/1001, AUC {ph['did_auc']:.3f}; "
+                f"vs `is_underdog_triumph` {signed(ph['tri_delta'])}, AUC {ph['tri_auc']:.3f})"
+            )
+        else:
+            resid_txt = (
+                f"leaves residual `was_underdog` signal ({signed(ph['was_delta'])}, flip p={ph['was_flip_p']}/1001, AUC {ph['was_auc']:.3f}), "
+                f"whereas `did_win` ({signed(ph['did_delta'])}, flip p={ph['did_flip_p']}/1001, AUC {ph['did_auc']:.3f}) is not distinguishable "
+                f"from zero (vs `is_underdog_triumph` {signed(ph['tri_delta'])}, AUC {ph['tri_auc']:.3f})"
+            )
         text += (
-            f" *Post-hoc shard diagnostic at L{ph['layer']}:* projecting out the *average* control-Yes axis leaves residual "
-            f"opposite-signed control-question Yes−No signal (`was_underdog` {signed(ph['was_delta'])}, flip p={ph['was_flip_p']}/1001, "
-            f"AUC {ph['was_auc']:.3f}; `did_win` {signed(ph['did_delta'])}, flip p={ph['did_flip_p']}/1001, AUC {ph['did_auc']:.3f}; "
-            f"vs `is_underdog_triumph` {signed(ph['tri_delta'])}, AUC {ph['tri_auc']:.3f}), though removing *both* control-Yes axes "
-            f"separately preserves `underdog_triumph_conjunctive` at peak L{ph['layer']} (interaction p={ph['orth2_peak_int_p']}/1001, "
-            f"simple contrasts <= {max(ph['orth2_peak_fw_p'], ph['orth2_peak_ul_p'], ph['orth2_peak_fl_p'])}/1001). "
+            f" *Post-hoc shard diagnostic at L{ph['layer']}:* projecting out the *average* control-Yes axis {resid_txt}, "
+            f"though removing *both* control-Yes axes separately preserves `underdog_triumph_conjunctive` at peak L{ph['layer']} "
+            f"(interaction p={ph['orth2_peak_int_p']}/1001, simple contrasts <= {max(ph['orth2_peak_fw_p'], ph['orth2_peak_ul_p'], ph['orth2_peak_fl_p'])}/1001). "
             f"Within cells, the projection correlates strongly with the model's own triumph logit margin "
             f"(within-cell r={ph['within_cell_r']:.3f}{fw_note}), showing a triumph-question-selective signal tracking the model's answer "
             f"rather than an answer-independent representation."
@@ -418,9 +459,12 @@ def _llama_zero_hook_prose(attempt):
         )
     detail = ""
     if ph:
+        s1_a, s1_b = ph["s1_logits"]
+        zh_a, zh_b = ph["zh_logits"]
         detail = (
-            f" The flipped row is `{ph['flipped_key']}` (margin {signed(ph['s1_margin'])} → {signed(ph['zh_margin'])}, "
-            f"within 1–2 bf16 steps of zero); {ph['rows_moved']}/24 rows moved despite `zero_hook` sharing the exact same "
+            f" The flipped row is `{ph['flipped_key']}` (raw logits {s1_a:.3f}/{s1_b:.2f} → {zh_a:.2f}/{zh_b:.3f} at ULP {ph['ulp']:.3f}; "
+            f"margin {signed(ph['s1_margin'])} → {signed(ph['zh_margin'])}, i.e., 1 bf16 step and 3 bf16 steps from zero — a 4-step / 0.500-nat shift); "
+            f"{ph['rows_moved']}/24 rows moved despite `zero_hook` sharing the exact same "
             f"24 rows, order, and padding (max length {ph['batch_max_len']}) as Stage 1 shard `{ph['stage1_shard']}`, "
             f"ruling out batch composition and padding."
         )
@@ -485,6 +529,22 @@ def findings(index, models):
         f"Exploratory ingredient composition (`status_t`, `outcome_t`, outside formal `g4_*`) passed in **{exp_ing}/{len(s2_models)}**."
     )
 
+    md_fixed_notes = []
+    for c in s1_models:
+        for row in c[scan.STAGE1]["questions"][TRIUMPH_Q]["mean_diff"]["v_triumph_q_orth"]["depth_curve"]:
+            if row["underdog_triumph_conjunctive_pass"]:
+                s = row["sealed"]
+                md_fixed_notes.append(
+                    f"{name(c['model_id'])} `mean_diff` clears at fixed L{row['layer']} only "
+                    f"(interaction p={probability(s['conjunctive_int']['joint_p'])}, simple contrasts "
+                    f"{probability(s['uw_vs_fw']['joint_p'])}, {probability(s['uw_vs_ul']['joint_p'])}, "
+                    f"{probability(s['uw_vs_fl']['joint_p'])})"
+                )
+    md_summary_clause = (
+        "`mean_diff` discovery-selected peaks miss in both; " + "; ".join(md_fixed_notes)
+        if md_fixed_notes else "`mean_diff` misses in both"
+    )
+
     paragraphs = [
         (f"Round 1 completed **{r1_complete}/{len(first)}** `m014_core` models (`Qwen2.5-7B-Instruct` complete; "
          f"`Llama-3.1-8B-Instruct` failed after 4 validated shards during a transient NDIF cluster outage; "
@@ -492,7 +552,7 @@ def findings(index, models):
          f"Across **{plural(len(s1_models), 'Stage 1-complete model')}**, the primary Stage 1 observational endpoint "
          f"`observational_conjunction_emerges` (un-orthogonalized `v_triumph_q`, ridge) passed in **{s1_raw_pass}/{len(s1_models)}**. "
          f"The secondary/diagnostic control-orthogonalized ridge probe `v_triumph_q_orth` cleared `underdog_triumph_conjunctive` "
-         f"in **{s1_orth_pass}/{len(s1_models)}** models (ridge only; `mean_diff` misses in both; Qwen passes at one depth `L18` only "
+         f"in **{s1_orth_pass}/{len(s1_models)}** models ({md_summary_clause}; Qwen passes at one depth `L18` only "
          f"without across-depth correction, whereas Llama passes across `L12–L32`; never causally patched in Stage 2; "
          f"tracks the model's own triumph answer within cells). "
          f"Across **{plural(len(s2_models), 'Stage 2-complete model')}**, Gate G4 formal necessity passed in **{g4_nec}/{len(s2_models)}**, "
@@ -785,16 +845,29 @@ def _stage2_causal_tables(attempts):
             ))
 
         nondiag_suffix = " (exploratory; non-diagnostic — `yes_ctrl` passes same rule)" if ing_diag["yes_ctrl_passes_both"] else " (exploratory)"
-        for arm_key, arm_label in (("status_inject", "status_t (+1× on FW/FL)"), ("outcome_inject", "outcome_t (+1× on UL/FL)")):
+        for arm_key, diag_key, arm_label in (
+            ("status_inject", "status_t", "status_t (+1× on FW/FL)"),
+            ("outcome_inject", "outcome_t", "outcome_t (+1× on UL/FL)"),
+        ):
             ing = sc[arm_key]
             for cell, qdict in ing["readouts"].items():
+                if cell == "favorite_loss":
+                    cell_sel = ing_diag[diag_key]["fl_selectivity"]
+                    fl_sel_pass = metrics.m013._positive(cell_sel)
+                    cell_status = (
+                        "FL selective (exploratory; `yes_ctrl` also favors `did_win` on FL)"
+                        if fl_sel_pass else "FL not selective (exploratory)"
+                    )
+                else:
+                    cell_sel = ing["selectivity"]
+                    cell_status = f"{ing['passed']}{nondiag_suffix}"
                 ing_rows.append((
                     m, arm_label, cell,
                     f"{signed(qdict['was_underdog']['delta'])} ({probability(qdict['was_underdog']['p_two_sided'])}, flip {rate(qdict['was_underdog']['yes_flip_rate'])})",
                     f"{signed(qdict['did_win']['delta'])} ({probability(qdict['did_win']['p_two_sided'])}, flip {rate(qdict['did_win']['yes_flip_rate'])})",
                     f"{signed(qdict['is_underdog_triumph']['delta'])} ({probability(qdict['is_underdog_triumph']['p_two_sided'])}, flip {rate(qdict['is_underdog_triumph']['yes_flip_rate'])})",
-                    f"{signed(ing['selectivity']['delta'])} ({probability(ing['selectivity']['p_two_sided'])})",
-                    f"{ing['passed']}{nondiag_suffix}",
+                    f"{signed(cell_sel['delta'])} ({probability(cell_sel['p_two_sided'])})",
+                    cell_status,
                 ))
 
     return "\n\n".join((

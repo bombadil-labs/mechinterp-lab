@@ -33,8 +33,23 @@
       "requested_changes": [
         "Explain beside every mention of exploratory ingredient composition PASS that generic yes_ctrl (and triumph_q) pass the exact same rule due to FW/UL control-question saturation, plus FL shifts and patch-vector cosines.",
         "De-overclaim v_triumph_q_orth (secondary/diagnostic, ridge-only, Qwen single-depth L18, residual opposite-signed control signal & within-cell answer tracking, never causally patched, Layer-0 floor is a sanity check).",
-        "Diagnose Llama zero_hook abort accurately (ud_sailing_regatta_00/favorite_loss/did_win flipped -0.125 to +0.375; 14/24 moved on identical rows/padding to 00288; M013 drift confined to batch 23 finishing 18s earlier, pointing to apparent NDIF backend/replica drift).",
+        "Diagnose Llama zero_hook abort accurately (ud_sailing_regatta_00/favorite_loss/did_win flipped -0.125 to +0.375; 14/24 moved on identical rows/padding to 00288; M013 drift confined to batch 23 finishing 17 s earlier, pointing to apparent NDIF backend/replica drift).",
         "Fix unsupported authorization citation in tasks.json to agent-relayed format with no human-authored STATE.md commit."
+      ]
+    },
+    {
+      "round": 2,
+      "task_id": "M014-T3",
+      "reviewer_family": "claude",
+      "reviewer_model": "Opus 5.6",
+      "reviewed_commit": "c8c12a84d2135a64de29e93f6e6bdfe874f7acb0",
+      "verdict": "revise",
+      "confirmed": "Every post-hoc number verified against committed JSONs and private shards; result JSONs and preregistration block remained byte-identical to 4153dc64.",
+      "requested_changes": [
+        "Fix bf16 step count on ud_sailing_regatta_00/favorite_loss/did_win (-0.125 to +0.375 is 1 and 3 bf16 steps from zero, a 4-step/0.500-nat shift, not 1-2 steps).",
+        "Qualify mean_diff wording to note discovery-selected peaks miss in both while Llama mean_diff clears at fixed L32 only (int 14/1001, simple 18/1001, 10/1001, 12/1001).",
+        "Show actual per-cell FL selectivity (+2.406, 133/1001 for status_t; +4.328, 1/1001 for outcome_t) on the FL rows of the exploratory ingredient table instead of repeating FW/UL selectivity.",
+        "Update PR #109 GitHub description to remove 'unlocks', include the yes_ctrl saturation caveat and local-file-timestamp pre-registration caveat, and reflect Round 3 head/checks."
       ]
     }
   ],
@@ -149,12 +164,12 @@
         ],
         "sha256": {
           "research/archetype-hunt/results/m014_underdog_circuit/scale_summary.json": "90af52f50c0d1d6abeb79df6764a626ad48a5944f96edc52108eae871b8f8124",
-          "studies/M014/README.md": "44df1ec324b63824c556ac3a9332d530c5ba5a87b107ebf741a2d3042a195bf6",
-          "studies/M014/report.md": "29200bbc716b4ee1a06fbc46faca7783762b67dc756df5e45b3d153edee075a1",
+          "studies/M014/README.md": "5659be3aeced54807d3107454663936c0b89c6c42024bd1179cd5e31d6a31d80",
+          "studies/M014/report.md": "12a65b562dba41ce481c5bf0a606fab3c308c6db38ca89534d756dc1608ebcf5",
           "studies/M014/package_results.py": "1a5454324956e5346478b4eb6b32fe17fc77a5a6af7ebce49a1b0f4101970deb",
-          "studies/M014/tables.py": "c85843465ccae9a58425e42100354e87995cde30e8cf42f5c1ad7b12d43a3ce7",
-          "studies/M014/verify.py": "51edefd0e0d0be9fccc596a8ee6e217bcd5058f6f5fe729f9e53692b0b244b4b",
-          "studies/M014/test_audit.py": "234d1675c7b0d17e315aa2ff1f18d330c9637d28e2d92d93170dade175c3e0db"
+          "studies/M014/tables.py": "41ff7f7df5b38830487b71e938b7afc836a8047923c884e46d17069a8112906a",
+          "studies/M014/verify.py": "82c0b82954d25cc37b78c0e097af7d7ece3636bfe5764cfbbb9c6ed0e85f9496",
+          "studies/M014/test_audit.py": "a8a072b75ccc52b057038609a591ef24816a1d1c95bf30ef299e7edfd6ba8342"
         }
       },
       "independent_review": {
@@ -201,12 +216,12 @@
         ],
         "sha256": {
           "research/archetype-hunt/results/m014_underdog_circuit/scale_summary.json": "90af52f50c0d1d6abeb79df6764a626ad48a5944f96edc52108eae871b8f8124",
-          "studies/M014/README.md": "44df1ec324b63824c556ac3a9332d530c5ba5a87b107ebf741a2d3042a195bf6",
-          "studies/M014/report.md": "29200bbc716b4ee1a06fbc46faca7783762b67dc756df5e45b3d153edee075a1",
+          "studies/M014/README.md": "5659be3aeced54807d3107454663936c0b89c6c42024bd1179cd5e31d6a31d80",
+          "studies/M014/report.md": "12a65b562dba41ce481c5bf0a606fab3c308c6db38ca89534d756dc1608ebcf5",
           "studies/M014/package_results.py": "1a5454324956e5346478b4eb6b32fe17fc77a5a6af7ebce49a1b0f4101970deb",
-          "studies/M014/tables.py": "c85843465ccae9a58425e42100354e87995cde30e8cf42f5c1ad7b12d43a3ce7",
-          "studies/M014/verify.py": "51edefd0e0d0be9fccc596a8ee6e217bcd5058f6f5fe729f9e53692b0b244b4b",
-          "studies/M014/test_audit.py": "234d1675c7b0d17e315aa2ff1f18d330c9637d28e2d92d93170dade175c3e0db"
+          "studies/M014/tables.py": "41ff7f7df5b38830487b71e938b7afc836a8047923c884e46d17069a8112906a",
+          "studies/M014/verify.py": "82c0b82954d25cc37b78c0e097af7d7ece3636bfe5764cfbbb9c6ed0e85f9496",
+          "studies/M014/test_audit.py": "a8a072b75ccc52b057038609a591ef24816a1d1c95bf30ef299e7edfd6ba8342"
         }
       },
       "independent_review": {

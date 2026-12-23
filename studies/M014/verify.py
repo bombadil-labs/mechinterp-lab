@@ -55,11 +55,14 @@ def verify_manifest(index, summary_path):
     assert [t["status"] for t in tasks] == ["completed", "completed", "pending"]
     assert [t["depends_on"] for t in tasks] == [[], ["M014-T1"], ["M014-T2"]]
     rounds = manifest.get("review_rounds", [])
-    assert len(rounds) == 1
-    assert (rounds[0]["round"], rounds[0]["task_id"], rounds[0]["reviewer_family"],
-            rounds[0]["reviewer_model"], rounds[0]["reviewed_commit"], rounds[0]["verdict"]) == (
-        1, "M014-T3", "claude", "Opus 5.6", "4153dc6475e85c28594d35ca50e425f02f62e1dd", "revise"
-    )
+    expected_rounds = [
+        (1, "M014-T3", "claude", "Opus 5.6", "4153dc6475e85c28594d35ca50e425f02f62e1dd", "revise"),
+        (2, "M014-T3", "claude", "Opus 5.6", "c8c12a84d2135a64de29e93f6e6bdfe874f7acb0", "revise"),
+    ]
+    assert len(rounds) == len(expected_rounds)
+    for row, expected in zip(rounds, expected_rounds, strict=True):
+        assert (row["round"], row["task_id"], row["reviewer_family"],
+                row["reviewer_model"], row["reviewed_commit"], row["verdict"]) == expected
     public = summary_path.relative_to(pack.ROOT).as_posix()
     study = [f"studies/M014/{f}" for f in pack.STUDY_ARTIFACTS]
     for i, task in enumerate(tasks):

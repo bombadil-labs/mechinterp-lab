@@ -59,10 +59,16 @@ def test_empty_round2_stage2_omits_empty_causal_tables():
 def test_non_diagnostic_ingredient_and_de_overclaimed_prose():
     index, models = tables.load()
     f = tables.findings(index, models)
+    ev = tables.evidence(index, models)
     assert "non-diagnostic" in f
     assert "yes_ctrl" in f
     assert "unlocked" not in f
     assert "model(s)" not in f
+    assert "1–2 bf16 steps" not in f
+    assert "1 bf16 step and 3 bf16 steps from zero" in f
+    assert "fixed L32 only" in f
+    assert "+2.406 (133/1001)" in ev
+    assert "+4.328 (1/1001)" in ev
     qwen = next(m for m in models if m["model_id"] == "Qwen/Qwen2.5-7B-Instruct")
     diag = tables.ingredient_control_diagnostics(qwen["attempts"][0])
     assert diag["yes_ctrl_passes_both"] is True
