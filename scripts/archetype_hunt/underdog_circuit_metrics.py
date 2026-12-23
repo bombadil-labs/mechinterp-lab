@@ -19,7 +19,9 @@ TRIUMPH = QUESTIONS.index("is_underdog_triumph")
 TARGETS = dict(v_status_t="v_status", v_outcome_t="v_outcome",
                v_parity_t="conjunctive_int", v_triumph_q="pooled_underdog",
                v_triumph_q_orth="pooled_underdog")
-CONTROLS = ("random_0", "random_1", "random_2", "shuffled_control", "pass_through")
+CONTROLS = ("random_0", "random_1", "random_2", "shuffled_control", "valence_control", "pass_through")
+MAX_CONTROL_QUESTION_FRACTION = .5
+SELECTIVITY_EPSILON = 1e-12
 CONTRASTS = ("conjunctive_int", *m013.SIMPLE)
 DRAWS = 1000
 _EPS = np.finfo(float).eps
@@ -219,16 +221,23 @@ def build_causal_patch_spec(discovery_states, discovery_domains, layers, *, seed
     contrasts = {name: m013._effect(triumph, TARGETS[key]) for name, key in (
         ("triumph_q", "v_triumph_q"), ("status_t", "v_status_t"), ("outcome_t", "v_outcome_t")
     )}
+    contrasts["valence_control"] = m013._effect(x[:, :, QUESTIONS.index("did_win")], "v_outcome")
     with threadpool_limits(limits=1, user_api="blas"):
         lodo = _lodo(contrasts["triumph_q"], domains, layers, np.ones((len(x), 1)), m013.PENALTIES)
         layer, penalty = _choose(lodo, layers[1:-1])[0]
         j = layers.index(int(layer))
         bases = {name: next(_bases(delta[:, j], (penalty,), None))[1] for name, delta in contrasts.items()}
         vectors = {name: _unit(basis.sum(axis=1)) for name, basis in bases.items()}
-        status, outcome = vectors["status_t"], vectors["outcome_t"]
-        vectors.update(status_t=_unit(_remove_axis(status[:, None], outcome)[:, 0]),
-                       outcome_t=_unit(_remove_axis(outcome[:, None], status)[:, 0]),
-                       v_yes_ctrl=_motor(x[:, :, :TRIUMPH, j]))
+        ingredients = np.column_stack((vectors["status_t"], vectors["outcome_t"]))
+        gram = ingredients.T @ ingredients
+        eigenvalues, eigenvectors = np.linalg.eigh(gram)
+        if eigenvalues[0] <= _EPS:
+            raise ValueError("Linearly dependent discovery ingredient directions")
+        # Symmetric Löwdin orthogonalization preserves both axes jointly.
+        orth = ingredients @ ((eigenvectors / np.sqrt(eigenvalues)) @ eigenvectors.T)
+        if not np.allclose(orth.T @ orth, np.eye(2), atol=1e-12, rtol=0):
+            raise ValueError("Ill-conditioned discovery ingredient orthogonalization")
+        vectors.update(status_t=orth[:, 0], outcome_t=orth[:, 1], v_yes_ctrl=_motor(x[:, :, :TRIUMPH, j]))
         shifts = {}
         for name, delta in contrasts.items():
             gap = float(delta[:, j].mean(axis=0) @ vectors[name])
@@ -236,25 +245,40 @@ def build_causal_patch_spec(discovery_states, discovery_domains, layers, *, seed
                 raise ValueError(f"Degenerate discovery projection gap for {name}")
             if gap < 0:
                 vectors[name] = -vectors[name]
-            shifts[name] = abs(gap)
+            if name != "valence_control":
+                shifts[name] = abs(gap)
         rng = np.random.default_rng(seed)
         for i in range(3):
             vectors[f"random_{i}"] = _unit(rng.standard_normal(x.shape[-1]))
         signs = rng.permutation(np.repeat([-1., 1.], len(x) // 2))
         vectors["shuffled_control"] = _unit(bases["triumph_q"] @ signs)
         vectors["pass_through"] = vectors["triumph_q"].copy()
-        if not np.any(vectors["shuffled_control"]):
-            raise ValueError("Degenerate shuffled discovery direction")
+        for name in ("v_yes_ctrl", "shuffled_control"):
+            if not np.any(vectors[name]):
+                raise ValueError(f"Degenerate discovery direction for {name}")
     records = {}
     for name, vector in vectors.items():
-        matched = {"triumph_q": shifts["triumph_q"]} if name == "pass_through" else shifts
-        magnitude = shifts["triumph_q"] if name in CONTROLS else shifts.get(name)
+        matched = {"triumph_q": shifts["triumph_q"]} if name in (*CONTROLS, "v_yes_ctrl") else {}
         records[name] = dict(**_vector_record(vector),
-                             delta_norm=magnitude, matched_delta_norms=matched if name in CONTROLS else {})
+                             delta_norm=shifts[name] if name in shifts else matched["triumph_q"],
+                             matched_delta_norms=matched)
+    records["valence_control"]["discovery_question"] = "did_win"
+    residual_norms = {
+        site: float(np.linalg.norm(triumph[:, :, depth], axis=-1).mean())
+        for site, depth in (("L_patch", j), ("L_max", -1))
+    }
+    discovery_d = float(lodo[layer, penalty][0][0])
     spec = dict(L_patch=int(layer), L_max=int(layers[-1]), C=float(penalty), seed=seed,
+                normalized_patch_depth=float(layer / layers[-1]),
+                discovery_lodo_d=discovery_d, discovery_signal_present=discovery_d > 0,
                 directions=records, shift_norms=shifts, shuffled_discovery_signs=signs.tolist(),
+                mean_discovery_triumph_residual_l2_norm=residual_norms,
+                shift_to_resid_norm_ratio={site: shifts["triumph_q"] / norm if norm else None
+                                           for site, norm in residual_norms.items()},
                 vector_encoding="little-endian float64, C order",
                 cos_triumph_with_v_yes_ctrl=float(vectors["triumph_q"] @ vectors["v_yes_ctrl"]),
+                cos_status_outcome_before_orthogonalization=float(gram[0, 1]),
+                cos_status_outcome_after_orthogonalization=float(vectors["status_t"] @ vectors["outcome_t"]),
                 discovery_lodo={f"{depth}/{reg}": float(d[0]) for (depth, reg), (d, _) in lodo.items()
                                 if depth in layers[1:-1]})
     return spec, vectors
@@ -284,14 +308,18 @@ def _margin_stats(base, patched, flip):
                 no_to_yes_rate=float(np.mean(~before & after)), yes_to_no_rate=float(np.mean(before & ~after)))
 
 
-def score_causal_interventions(margins, *, observational_conjunction_emerges=False, seed=42, draws=DRAWS):
+def score_causal_interventions(margins, *, domains=None, observational_conjunction_emerges=False,
+                               seed=42, draws=DRAWS):
     """Score the sealed M014 schedule from Yes-minus-No margins in nats.
 
     no_patch is [quad, cell, question]. zero_hook is the prefix of the
     flattened no_patch array tested by the zero-hook batch. Treatments have
     axes [quad, selected cells, question] in battery order (including the UW
-    singleton axis). Controls are [quad, cell] on the triumph question.
-    Pooled tests share one sign within each quadruplet across cells.
+    singleton axis). yes_ctrl is [quad, cell, question], exactly aligned with
+    the signed triumph sweep. Other controls are [quad, cell] on the triumph
+    question. Both selectivity requirements apply on UW, each sufficiency
+    corner and the pooled sufficiency readout. Pooled tests share one sign
+    within each quadruplet across cells. Domain means are descriptive.
     """
     base = np.asarray(margins["no_patch"], float)
     n = len(base)
@@ -302,6 +330,10 @@ def score_causal_interventions(margins, *, observational_conjunction_emerges=Fal
     hook = hook_integrity(base.ravel()[:len(zero)], zero)
     flip = m013._signs(np.random.default_rng(seed), n, draws)
     controls = {name: m013._check_array(margins[name], (n, 4), name) for name in CONTROLS}
+    yes_ctrl = m013._check_array(margins["yes_ctrl"], base.shape, "yes_ctrl")
+
+    def index(triumph, other):
+        return (triumph - other) / (triumph + other + SELECTIVITY_EPSILON)
 
     def triumph_readout(baseline, patched, indices, polarity):
         primary = _margin_stats(baseline[..., TRIUMPH], patched[..., TRIUMPH], flip)
@@ -313,15 +345,27 @@ def score_causal_interventions(margins, *, observational_conjunction_emerges=Fal
             shift = control - baseline[..., TRIUMPH]
             advantage = _shift_stats(polarity * (t - shift), flip)
             control_stats[name] = dict(**_margin_stats(baseline[..., TRIUMPH], control, flip),
-                                       advantage=advantage, passed=advantage["delta"] > 0)
+                                       advantage=advantage, passed=m013._positive(advantage))
         selectivity = {}
+        yes_delta = np.abs(yes_ctrl[:, indices] - baseline)
+        abs_triumph = np.abs(t)
         for q, question in enumerate(QUESTIONS[:TRIUMPH]):
-            advantage = _shift_stats(np.abs(t) - np.abs(delta[..., q]), flip)
+            abs_other = np.abs(delta[..., q])
+            treated_index = index(abs_triumph, abs_other)
+            yes_index = index(yes_delta[..., TRIUMPH], yes_delta[..., q])
+            difference = treated_index - yes_index
+            # Equal ratios at different doses can differ by the stabilizer
+            # alone. Treat those numerical differences as ties.
+            difference[np.abs(difference) <= SELECTIVITY_EPSILON] = 0
+            advantage = _shift_stats(difference, flip)
+            abs_triumph_mean, abs_other_mean = float(abs_triumph.mean()), float(abs_other.mean())
+            magnitude_pass = abs_other_mean <= MAX_CONTROL_QUESTION_FRACTION * abs_triumph_mean
             selectivity[question] = dict(
                 **_margin_stats(baseline[..., q], patched[..., q], flip),
-                magnitude_advantage=advantage, passed=bool(
-                    abs(t.mean()) > abs(delta[..., q].mean())
-                    and advantage["delta"] > 0 and advantage["p_two_sided"] <= .05))
+                treatment_index=float(treated_index.mean()), yes_ctrl_index=float(yes_index.mean()),
+                index_advantage=advantage, mean_abs_triumph_shift=abs_triumph_mean,
+                mean_abs_control_question_shift=abs_other_mean, magnitude_pass=magnitude_pass,
+                passed=magnitude_pass and m013._positive(advantage))
         return dict(triumph=primary, controls=control_stats, question_selectivity=selectivity,
                     directional_pass=polarity * primary["delta"] > 0 and primary["p_two_sided"] <= .05,
                     selectivity_pass=all(x["passed"] for x in selectivity.values()),
@@ -350,8 +394,8 @@ def score_causal_interventions(margins, *, observational_conjunction_emerges=Fal
         delta = patched[:, 0] - base[:, primary_cell]
         selectivity = _shift_stats(delta[:, matching] - delta[:, other], flip)
         required = (readouts[CELLS[primary_cell]][QUESTIONS[q]] for q in (TRIUMPH, matching))
-        passed = all(stat["delta"] > 0 and stat["p_two_sided"] <= .05 for stat in required)
-        return dict(readouts=readouts, selectivity=selectivity, passed=passed and selectivity["delta"] > 0)
+        passed = all(m013._positive(stat) for stat in required) and m013._positive(selectivity)
+        return dict(readouts=readouts, selectivity=selectivity, passed=passed)
 
     status_patched = treatment("status_inject_fw_fl", (1, 3))
     outcome_patched = treatment("outcome_inject_ul_fl", (2, 3))
@@ -370,14 +414,28 @@ def score_causal_interventions(margins, *, observational_conjunction_emerges=Fal
                    g4_necessity_pass=gate(necessity),
                    g4_sufficiency_pass=all(gate(row) for row in sufficiency.values()),
                    g4_selectivity_pass=all(row["selectivity_pass"] for row in readouts),
-                   g4_beats_passthrough=all(row["beats_passthrough"] for row in readouts),
-                   g4_ingredient_composition_pass=hook["pass_bfloat16"] and status["passed"] and outcome["passed"])
+                   g4_beats_passthrough=all(row["beats_passthrough"] for row in readouts))
     within_story = dict(
-        triumph_suppress_uw=(uw - base[:, :1]).tolist(),
-        triumph_inject_non_uw=(others - base[:, 1:]).tolist(),
-        status_inject_fw_fl=(status_patched - base[:, (1, 3)]).tolist(),
-        outcome_inject_ul_fl=(outcome_patched - base[:, (2, 3)]).tolist(),
-        **{name: (values - base[:, :, TRIUMPH]).tolist() for name, values in controls.items()})
+        triumph_suppress_uw=uw - base[:, :1], triumph_inject_non_uw=others - base[:, 1:],
+        status_inject_fw_fl=status_patched - base[:, (1, 3)],
+        outcome_inject_ul_fl=outcome_patched - base[:, (2, 3)], yes_ctrl=yes_ctrl - base,
+        **{name: values - base[:, :, TRIUMPH] for name, values in controls.items()})
+    domain_shifts = {}
+    if domains is not None:
+        domains = np.asarray(domains, dtype=str)
+        if domains.shape != (n,):
+            raise ValueError("Expected one sealed domain label per quadruplet")
+        for domain in np.unique(domains):
+            keep = domains == domain
+            domain_shifts[domain] = dict(n_quadruplets=int(keep.sum()), mean_delta_margins={
+                arm: delta[keep].mean(axis=0).tolist() for arm, delta in within_story.items()
+            })
+    # Ingredient contrasts are exploratory since their amplitudes have no
+    # matching random, valence, shuffled, or pass-through interventions.
+    exploratory_pass = hook["pass_bfloat16"] and status["passed"] and outcome["passed"]
     return dict(verdict=verdict, zero_hook=hook, necessity=necessity, sufficiency=sufficiency,
                 status_inject=status, outcome_inject=outcome, fl_status_minus_outcome=fl_comparison,
-                within_story_delta_margins=within_story, paired_draws=draws, seed=seed)
+                exploratory_ingredient_composition_pass=exploratory_pass,
+                within_story_delta_margins={arm: delta.tolist() for arm, delta in within_story.items()},
+                per_domain_sealed_shifts=domain_shifts,
+                max_control_question_fraction=MAX_CONTROL_QUESTION_FRACTION, paired_draws=draws, seed=seed)

@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from scipy.special import logsumexp
+from threadpoolctl import threadpool_limits
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -98,6 +99,7 @@ def test_freeze_is_discovery_only(battery):
     data, _ = battery
     is_discovery, domains = metrics.m013._split(data)
     states = _question_states()
+    states[:, :, 2, 3, 4] += [2, 0, 0, -2]
     logits = np.zeros((48, 4, 3, 2))
     spec, vectors = metrics.build_causal_patch_spec(states[is_discovery], domains[is_discovery], LAYERS)
     states[~is_discovery] = np.nan
@@ -105,12 +107,29 @@ def test_freeze_is_discovery_only(battery):
     replay, frozen = metrics.build_causal_patch_spec(states[is_discovery], domains[is_discovery], LAYERS)
     assert replay == spec
     assert spec["L_patch"] == 12 and spec["L_max"] == 32
+    assert spec["normalized_patch_depth"] == 12 / 32
+    assert spec["discovery_signal_present"] == (spec["discovery_lodo_d"] > 0)
+    assert abs(spec["cos_status_outcome_before_orthogonalization"]) > .01
+    assert abs(vectors["status_t"] @ vectors["outcome_t"]) < 1e-12
+    assert abs(spec["cos_status_outcome_after_orthogonalization"]) < 1e-12
+    for site, depth in (("L_patch", 3), ("L_max", -1)):
+        norm = np.linalg.norm(states[is_discovery, :, metrics.TRIUMPH, depth].astype(float), axis=-1).mean()
+        assert spec["shift_to_resid_norm_ratio"][site] == pytest.approx(spec["shift_norms"]["triumph_q"] / norm)
     for name, vector in vectors.items():
         assert vector.tobytes() == frozen[name].tobytes()
         assert metrics._vector_record(vector)["sha256"] == spec["directions"][name]["sha256"]
         assert np.linalg.norm(vector) == pytest.approx(1.)
-    for name in ("random_0", "random_1", "random_2", "shuffled_control"):
-        assert spec["directions"][name]["matched_delta_norms"] == spec["shift_norms"]
+    for name in (*metrics.CONTROLS, "v_yes_ctrl"):
+        assert spec["directions"][name]["matched_delta_norms"] == {"triumph_q": spec["shift_norms"]["triumph_q"]}
+        assert spec["directions"][name]["delta_norm"] == spec["shift_norms"]["triumph_q"]
+    # Reversing discovery did_win valence flips the valence control without
+    # changing the selected triumph site or the treatment and ingredient vectors.
+    flipped = states[is_discovery].copy()
+    flipped[:, :, 1] = flipped[:, [2, 3, 0, 1], 1]
+    _, flipped_vectors = metrics.build_causal_patch_spec(flipped, domains[is_discovery], LAYERS)
+    np.testing.assert_allclose(flipped_vectors["valence_control"], -vectors["valence_control"], atol=1e-12)
+    for name in ("triumph_q", "status_t", "outcome_t"):
+        np.testing.assert_array_equal(flipped_vectors[name], vectors[name])
     with pytest.raises(ValueError, match="four discovery domains"):
         metrics.build_causal_patch_spec(states, domains, LAYERS)
 
@@ -137,7 +156,12 @@ def _causal_margins(arm):
     effect = np.array([.1, .2, 3.])
     if arm == "generic":
         effect[:] = 3.
+    if arm == "generic_gain":
+        effect = np.array([3., 3., 3.3])
+    polarity = np.array([-1., 1., 1., 1.])[None, :, None]
+    yes_effect = effect if arm == "generic_gain" else np.ones(3)
     values = dict(no_patch=baseline, zero_hook=baseline.ravel()[:24].copy(),
+                  yes_ctrl=baseline + polarity * yes_effect,
                   triumph_suppress_uw=baseline[:, :1] - effect,
                   triumph_inject_non_uw=baseline[:, 1:] + effect,
                   status_inject_fw_fl=baseline[:, (1, 3)] + np.array([2., .1, 1.]),
@@ -150,22 +174,81 @@ def _causal_margins(arm):
         values["triumph_inject_non_uw"][:, -1, 2] = baseline[:, -1, 2]
     if arm == "integrity":
         values["zero_hook"][0] += .13
+    if arm == "valence":
+        values["valence_control"] = baseline[:, :, 2] + np.array([-4., 4., 4., 4.])
     return values
 
 
-@pytest.mark.parametrize("arm", ["triumph", "generic", "passthrough", "one_corner", "integrity"])
+@pytest.mark.parametrize("arm", ["triumph", "generic", "generic_gain", "passthrough",
+                                "valence", "one_corner", "integrity"])
 def test_causal_controls(arm):
     result = metrics.score_causal_interventions(_causal_margins(arm), observational_conjunction_emerges=True)
     verdict = result["verdict"]
     assert verdict["observational_conjunction_emerges"]
-    assert verdict["g4_selectivity_pass"] == (arm not in ("generic", "one_corner"))
+    assert verdict["g4_selectivity_pass"] == (arm not in ("generic", "generic_gain", "one_corner"))
     assert verdict["g4_beats_passthrough"] == (arm not in ("passthrough", "one_corner"))
     assert verdict["g4_necessity_pass"] == (arm in ("triumph", "one_corner"))
     assert verdict["g4_sufficiency_pass"] == (arm == "triumph")
-    assert verdict["g4_ingredient_composition_pass"] == (arm != "integrity")
+    assert result["exploratory_ingredient_composition_pass"] == (arm != "integrity")
+    assert "g4_ingredient_composition_pass" not in verdict
     assert result["necessity"]["triumph"]["yes_to_no_rate"] == 1.
     assert result["sufficiency"]["pooled"]["triumph"]["no_to_yes_rate"] >= 2 / 3
     assert result["fl_status_minus_outcome"]["did_win"]["delta"] < 0
+    if arm == "generic_gain":
+        for row in (result["necessity"], *result["sufficiency"].values()):
+            for record in row["question_selectivity"].values():
+                assert record["mean_abs_triumph_shift"] == pytest.approx(1.1 * record["mean_abs_control_question_shift"])
+                assert record["index_advantage"]["p_two_sided"] == 1
+                assert not record["magnitude_pass"]
+
+
+def test_passthrough_noise_null_false_pass_rate():
+    rng = np.random.default_rng(7340)
+    counts = Counter()
+    trials = 300
+    with threadpool_limits(limits=1, user_api="blas"):
+        for i in range(trials):
+            values = _causal_margins("triumph")
+            treatment = np.concatenate([values["triumph_suppress_uw"], values["triumph_inject_non_uw"]], axis=1)
+            # Independent necessity/sufficiency noise, shared across the three
+            # sufficiency corners so each contrast has the same null error rate.
+            noise = rng.normal(0, .20, size=(24, 2))
+            values["pass_through"] = treatment[..., 2] + noise[:, [0, 1, 1, 1]]
+            verdict = metrics.score_causal_interventions(values, seed=i)["verdict"]
+            counts.update(key for key in ("g4_necessity_pass", "g4_sufficiency_pass") if verdict[key])
+    # A positive advantage plus a two-sided alpha=.05 test has a .025 null
+    # pass probability. A sign-only comparison would pass near .5 here.
+    assert .005 <= counts["g4_necessity_pass"] / trials <= .06
+    assert .005 <= counts["g4_sufficiency_pass"] / trials <= .06
+
+
+def test_selectivity_requirements_are_independent():
+    generic = _causal_margins("generic_gain")
+    base = generic["no_patch"]
+    generic["yes_ctrl"] = base + np.array([-1, 1, 1, 1])[None, :, None]
+    readout = metrics.score_causal_interventions(generic)["necessity"]
+    assert all(record["index_advantage"]["p_two_sided"] <= .05 and not record["magnitude_pass"]
+               for record in readout["question_selectivity"].values())
+    assert not readout["selectivity_pass"]
+
+    scaled = _causal_margins("triumph")
+    base = scaled["no_patch"]
+    treatment = np.concatenate([scaled["triumph_suppress_uw"], scaled["triumph_inject_non_uw"]], axis=1)
+    scaled["yes_ctrl"] = base + .5 * (treatment - base)
+    result = metrics.score_causal_interventions(scaled)
+    assert not result["verdict"]["g4_selectivity_pass"]
+    for record in result["necessity"]["question_selectivity"].values():
+        assert record["magnitude_pass"] and record["index_advantage"]["p_two_sided"] == 1
+
+
+def test_ingredient_selectivity_requires_significance():
+    values = _causal_margins("triumph")
+    values["status_inject_fw_fl"][:, 0, 1] += 1.89 + np.linspace(-.3, .3, 24)
+    result = metrics.score_causal_interventions(values)
+    selectivity = result["status_inject"]["selectivity"]
+    assert selectivity["delta"] > 0 and selectivity["p_two_sided"] > .05
+    assert not result["exploratory_ingredient_composition_pass"]
+    assert result["verdict"]["g4_necessity_pass"] and result["verdict"]["g4_sufficiency_pass"]
 
 
 def test_h36_row_zero_only():
@@ -176,6 +259,15 @@ def test_h36_row_zero_only():
         scan.assert_patch_reaches_batch({"logits": x}, {"logits": y}, batch_size=4)
     assert scan.assert_patch_reaches_batch({"logits": x}, {"logits": x + 1}, batch_size=4)["rows_changed"] == 4
     assert not metrics.hook_integrity(np.array([-.01]), np.array([.01]))["pass_bfloat16"]
+
+
+def test_h36_detached_residual_write():
+    logits = np.zeros((4, 2))
+    residual = np.zeros((4, 1, 3))
+    before = dict(logits=logits, residual=residual)
+    after = dict(logits=logits.copy(), residual=residual + 1)
+    with pytest.raises(ValueError, match=r"H36 logits unchanged.*\[0, 1, 2, 3\]"):
+        scan.assert_patch_reaches_batch(before, after, batch_size=4)
 
 
 @pytest.mark.parametrize("repo", scan.PRESETS["m014_core"])
@@ -259,7 +351,7 @@ def test_checkpoint_resume_and_offline_cli(tmp_path, battery, monkeypatch):
     result = scan.scan_model(repo, data, digest, scan.parse_args(flags))
     assert result[scan.STAGE2]["checks"]["reachability"]["rows_changed"] == 4
     assert result[scan.STAGE2]["checks"]["zero_hook"]["strict_pass"]
-    assert session.n_jobs_submitted == sum(calls.values()) == 73
+    assert session.n_jobs_submitted == sum(calls.values()) == 89
     assert set(calls.values()) == {1}
     assert len(list(tmp_path.rglob("patch_spec.json"))) == 1
     assert len(list(tmp_path.rglob("patch_vectors.npz"))) == 1
@@ -270,9 +362,11 @@ def test_checkpoint_resume_and_offline_cli(tmp_path, battery, monkeypatch):
                               check=True, cwd=ROOT, capture_output=True)
 
     dry = json.loads(cli("--dry-run").stdout)
-    assert dry["forward_batches_per_model"] == 73
+    assert dry["forward_batches_per_model"] == 89
     assert dry["stages"][scan.STAGE1]["prompts"] == 576
     assert dry["stages"][scan.STAGE2]["sealed_stories"] == 96
+    assert dry["stages"][scan.STAGE2]["arms"]["valence_control"] == {"prompts": 96, "batches": 4}
+    assert dry["stages"][scan.STAGE2]["arms"]["yes_ctrl"] == {"prompts": 288, "batches": 12}
     assert dry["models"] == scan.PRESETS["m014_core"]
     cli(*flags, "--analyze-only", "--checkpoint-id", checkpoint_id)
     replay = json.loads((tmp_path / "reports" / (scan.m006._slug(repo) + ".json")).read_text())
@@ -280,6 +374,17 @@ def test_checkpoint_resume_and_offline_cli(tmp_path, battery, monkeypatch):
     assert replay["jobs_submitted"] == 0
     assert replay[scan.STAGE1] == result[scan.STAGE1]
     assert replay[scan.STAGE2] == result[scan.STAGE2]
+    shifts = result[scan.STAGE2]["scoring"]["per_domain_sealed_shifts"]
+    assert set(shifts) == set(data["design"]["sealed_domains"])
+    assert all(row["n_quadruplets"] == 6 for row in shifts.values())
+    np.testing.assert_allclose(
+        np.mean([row["mean_delta_margins"]["yes_ctrl"] for row in shifts.values()], axis=0),
+        np.mean(result[scan.STAGE2]["scoring"]["within_story_delta_margins"]["yes_ctrl"], axis=0))
+
+    changed_text = [dict(specs[0], text=specs[0]["text"] + " "), *specs[1:]]
+    manifest_path = next(tmp_path.rglob("stage1_questions-24.json"))
+    with pytest.raises(ValueError, match="Invalid question-prompt manifest"):
+        scan._stage1_manifest(None, checkpoint_id, changed_text, data, 24, manifest_path)
 
     frozen_path = next(tmp_path.rglob("patch_vectors.npz"))
     with np.load(frozen_path, allow_pickle=False) as stored:
@@ -288,6 +393,16 @@ def test_checkpoint_resume_and_offline_cli(tmp_path, battery, monkeypatch):
     np.savez(frozen_path, **vectors)
     with pytest.raises(ValueError, match="Frozen direction vector fingerprint"):
         scan.scan_model(repo, data, digest, scan.parse_args([*flags, "--analyze-only"]))
+
+
+def test_worker_checks_pinned_battery(tmp_path, battery, monkeypatch):
+    data, digest = battery
+    monkeypatch.setattr(scan.m013, "load_battery", lambda: (data, "changed-digest"))
+    dest = tmp_path / "result.json"
+    scan._worker(scan.PRESETS["m014_core"][0], digest, scan.parse_args([]), dest)
+    result = json.loads(dest.read_text())
+    assert result["status"] == "failed"
+    assert "Worker battery SHA-256 differs" in result["error"]
 
 
 @pytest.mark.parametrize("as_tuple", [False, True])

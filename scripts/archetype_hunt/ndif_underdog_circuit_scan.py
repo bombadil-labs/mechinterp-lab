@@ -29,7 +29,7 @@ PRESETS = {"m014_core": [
 ]}
 STAGE1 = "stage1_questions"
 STAGE2 = "stage2_causal"
-CACHE_REVISION = 1
+CACHE_REVISION = 2
 CACHE = ROOT / "cache/archetype_hunt/m014"
 QUESTIONS, ANSWER_PROMPT, ANSWERS = m013.QUESTIONS, m013.ANSWER_PROMPT, m013.ANSWERS
 _hash, _write_json = m013._hash, m013._write_json
@@ -88,19 +88,21 @@ def _margins(batch):
 
 
 def assert_patch_reaches_batch(before, after, *, batch_size, atol=1e-6):
-    """Reject a partial-batch patch even when row zero moves strongly."""
-    if batch_size < 2 or not before or before.keys() != after.keys():
-        raise ValueError("H36 requires matching batched baseline and patched readouts")
-    moved = np.zeros(batch_size, dtype=bool)
-    for key, values in before.items():
-        x, y = np.asarray(values, float), np.asarray(after[key], float)
-        if (x.shape != y.shape or x.shape[0] != batch_size
+    """Require downstream candidate logits to move for each patched row."""
+    if batch_size < 2 or "logits" not in before or before.keys() != after.keys():
+        raise ValueError("H36 requires matching batched baseline and patched logits")
+    result = dict(rows=batch_size, atol=atol)
+    for key in before:
+        x, y = np.asarray(before[key], float), np.asarray(after[key], float)
+        if (x.shape != y.shape or x.ndim < 2 or not x.size or x.shape[0] != batch_size
                 or not np.isfinite(x).all() or not np.isfinite(y).all()):
             raise ValueError(f"H36 invalid batch shape or values for {key}")
-        moved |= (np.abs(y - x).reshape(batch_size, -1) > atol).any(axis=1)
-    if not moved.all():
-        raise ValueError(f"H36 patch failed to reach batch rows {np.flatnonzero(~moved).tolist()}")
-    return dict(rows=batch_size, rows_changed=int(moved.sum()), atol=atol)
+        max_diff = np.abs(y - x).reshape(batch_size, -1).max(axis=1)
+        moved = max_diff > atol
+        if not moved.all():
+            raise ValueError(f"H36 {key} unchanged on batch rows {np.flatnonzero(~moved).tolist()}")
+        result[f"{key}_min_row_max_abs_diff"] = float(max_diff.min())
+    return dict(result, rows_changed=batch_size)
 
 
 def _array_hash(array):
@@ -157,16 +159,19 @@ def _encode(session, specs, battery):
 
 def _stage1_manifest(session, checkpoint, specs, battery, size, path):
     keys = [row["key"] for row in specs]
+    prompt_text_sha256 = _hash([row["text"] for row in specs])
     if not path.is_file() and session is not None:
         plan = _encode(session, specs, battery)
         m013._verify_fallback_raw(session, m013.BEHAVIOR, specs, plan)
         config = dict(checkpoint_id=checkpoint, batch_size=size, keys=plan["keys"], ids=plan["ids"],
+                      prompt_text_sha256=prompt_text_sha256,
                       candidates=[plan["candidates"][word] for word in ANSWERS])
         _write_json(path, dict(config=config, fingerprint=_hash(config)))
     manifest = _read_json(path)
     config = manifest["config"]
     if (_hash(config) != manifest["fingerprint"] or config["checkpoint_id"] != checkpoint
             or config["batch_size"] != size or config["keys"] != keys or len(config["ids"]) != len(keys)
+            or config.get("prompt_text_sha256") != prompt_text_sha256
             or any(not row for row in config["ids"]) or len(set(config["candidates"])) != 2):
         raise ValueError("Invalid question-prompt manifest")
     return config, manifest["fingerprint"]
@@ -240,10 +245,10 @@ def _frozen_patch(root, stage1_id, discovery_states, domains, layers, seed, *, r
 
 
 def _sealed_schedule(sealed_rows):
-    """One signed triumph sweep, two ingredient sweeps, and primary-question controls."""
+    """Matched signed triumph and Yes-axis sweeps, ingredient sweeps, and controls."""
     rows = sealed_rows.reshape(-1, 4, 3)
     signs = np.broadcast_to(np.array([-1., 1., 1., 1.])[None, :, None], rows.shape)
-    schedule = {"triumph_q": (rows, signs)}
+    schedule = {"triumph_q": (rows, signs), "yes_ctrl": (rows, signs)}
     for name, cells in (("status_t", (1, 3)), ("outcome_t", (2, 3))):
         selected = rows[:, cells, :]
         schedule[name] = selected, np.ones(selected.shape)
@@ -265,8 +270,9 @@ def _extract_stage2(session, root, identity, config, sealed_rows, baseline, spec
     patch = np.tile(vectors["triumph_q"] * shift, (len(guard_rows), 1))
     after = _scan_shard(session, root / "h36_patched.npz", identity, config, guard_rows,
                         layer=layer, vectors=patch, reachability=True)
-    reach = assert_patch_reaches_batch({"residual": before["residual"]}, {"residual": after["residual"]},
-                                      batch_size=len(guard_rows))
+    reach = assert_patch_reaches_batch(
+        {key: before[key] for key in ("logits", "residual")},
+        {key: after[key] for key in ("logits", "residual")}, batch_size=len(guard_rows))
 
     zero_rows = sealed_rows[:size].tolist()
     zero = _scan_shard(session, root / "zero_hook.npz", identity, config, zero_rows, layer=layer,
@@ -280,12 +286,13 @@ def _extract_stage2(session, root, identity, config, sealed_rows, baseline, spec
 
     results = {}
     for name, (indices, polarity) in _sealed_schedule(sealed_rows).items():
-        amplitude = spec["directions"][name]["delta_norm"]
+        vector_name = "v_yes_ctrl" if name == "yes_ctrl" else name
+        amplitude = spec["directions"][vector_name]["delta_norm"]
         patch_layer = spec["L_max"] if name == "pass_through" else layer
         pieces = []
         for start in range(0, indices.size, size):
             rows = indices.ravel()[start:start + size].tolist()
-            patch = polarity.ravel()[start:start + size, None] * amplitude * vectors[name]
+            patch = polarity.ravel()[start:start + size, None] * amplitude * vectors[vector_name]
             batch = _scan_shard(session, root / name / f"{start:05d}.npz", identity, config,
                                 rows, layer=patch_layer, vectors=patch)
             if name == "triumph_q" and start == 0:
@@ -295,7 +302,8 @@ def _extract_stage2(session, root, identity, config, sealed_rows, baseline, spec
                 check = _equivalence(batch, single, j)
             pieces.append(_margins(batch))
         results[name] = np.concatenate(pieces).reshape(indices.shape)
-    margins = dict(no_patch=base, zero_hook=_margins(zero), triumph_suppress_uw=results["triumph_q"][:, :1],
+    margins = dict(no_patch=base, zero_hook=_margins(zero), yes_ctrl=results["yes_ctrl"],
+                   triumph_suppress_uw=results["triumph_q"][:, :1],
                    triumph_inject_non_uw=results["triumph_q"][:, 1:],
                    status_inject_fw_fl=results["status_t"], outcome_inject_ul_fl=results["outcome_t"],
                    **{name: results[name] for name in metrics.CONTROLS})
@@ -346,7 +354,8 @@ def scan_model(repo, battery, digest, args, progress_path=None):
     shape = (len(domains), 4, 3)
     states = batch["residual"].reshape(*shape, len(identity["layers"]), identity["width"])
     observational = metrics.analyze_question_probes(states, identity["layers"], battery, seed=args.seed)
-    report[STAGE1] = dict(fingerprint=stage1_id, prompts=len(specs), shortest_singleton=check, **observational)
+    report[STAGE1] = dict(fingerprint=stage1_id, prompt_text_sha256=config["prompt_text_sha256"],
+                          prompts=len(specs), shortest_singleton=check, **observational)
     report["verdict"] = dict(observational_conjunction_emerges=observational["observational_conjunction_emerges"])
     snapshot()
     if not args.stage1_only:
@@ -358,7 +367,8 @@ def scan_model(repo, battery, digest, args, progress_path=None):
         sealed_rows = np.arange(len(specs)).reshape(shape)[~discovery].ravel()
         no_patch = {"logits": batch["logits"][sealed_rows]}
         margins, checks = _extract_stage2(session, stage2_root, identity, config, sealed_rows, no_patch, spec, vectors)
-        causal = metrics.score_causal_interventions(margins, seed=args.seed, **report["verdict"])
+        causal = metrics.score_causal_interventions(margins, domains=domains[~discovery],
+                                                    seed=args.seed, **report["verdict"])
         report[STAGE2].update(checks=checks, scoring=causal, status="complete")
         report["verdict"] = causal["verdict"]
     report["status"] = "complete"
@@ -366,20 +376,23 @@ def scan_model(repo, battery, digest, args, progress_path=None):
     return report
 
 
-def _worker(repo, battery, digest, args, dest):
+def _worker(repo, digest, args, dest):
     try:
-        report = scan_model(repo, battery, digest, args, dest)
+        battery, loaded = m013.load_battery()
+        if loaded != digest:
+            raise ValueError("Worker battery SHA-256 differs from the launcher")
+        report = scan_model(repo, battery, loaded, args, dest)
     except Exception as exc:
         report = _read_json(dest) if dest.is_file() else dict(model_id=repo, battery_sha256=digest)
         report.update(status="timeout" if isinstance(exc, TimeoutError) else "failed", error=m006._error(exc))
     _write_json(dest, report)
 
 
-def _run_model(repo, battery, digest, args):
+def _run_model(repo, digest, args):
     with TemporaryDirectory(dir=args.out_dir) as staging:
         progress = Path(staging) / "result.json"
         worker = multiprocessing.get_context("spawn").Process(
-            target=_worker, args=(repo, battery, digest, args, progress))
+            target=_worker, args=(repo, digest, args, progress))
         worker.start()
         try:
             worker.join(args.timeout)
@@ -450,7 +463,7 @@ def main(argv=None):
     args.out_dir.mkdir(parents=True, exist_ok=True)
     summary = dict(battery_sha256=digest, models=[])
     for repo in args.models:
-        result = _run_model(repo, battery, digest, args)
+        result = _run_model(repo, digest, args)
         summary["models"].append({key: result[key] for key in (
             "model_id", "status", "error", "checkpoint_id", "hf_revision", "ndif_deployment_level", "verdict")
                                   if key in result})
