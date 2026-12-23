@@ -156,7 +156,7 @@ def verify_attempt(attempt, model, run, battery, previous=None):
 
 def verify_manifest(index):
     manifest = pack.read(pack.HERE / "tasks.json")
-    assert manifest["study_id"] == "M015" and manifest["verdict"] == "pending"
+    assert manifest["study_id"] == "M015" and manifest["verdict"] in {"pending", "verified"}
     assert manifest["base_commit"] == pack.BASE
     assert manifest["battery_sha256"] == pack.scan.BATTERY_SHA256
     options = manifest["constraints"]
@@ -165,18 +165,27 @@ def verify_manifest(index):
     assert options["max_colab_cu"] == options["ndif_usd"] == 0
     assert all(options[k] is True for k in ("no_chat_workers", "no_model_downloads", "no_claim_changes", "no_outreach"))
     tasks = manifest["tasks"]
+    verified = manifest["verdict"] == "verified"
     assert [t["id"] for t in tasks] == ["M015-T1", "M015-T2", "M015-T3"]
-    assert [t["status"] for t in tasks] == ["completed", "completed", "pending"]
+    assert [t["status"] for t in tasks] == ["completed", "completed", "completed" if verified else "pending"]
     assert [t["depends_on"] for t in tasks] == [[], ["M015-T1"], ["M015-T2"]]
-    assert len(manifest["review_rounds"]) == 1
+    assert len(manifest["review_rounds"]) == (2 if verified else 1)
     r1 = manifest["review_rounds"][0]
     assert (r1["round"], r1["reviewer_family"], r1["reviewer_model"], r1["verdict"]) == (
         1, "claude", "claude-opus-5-6", "revise"
     )
     assert re.fullmatch(r"[a-f0-9]{40}", r1["reviewed_commit"])
+    if verified:
+        r2 = manifest["review_rounds"][1]
+        assert (r2["round"], r2["reviewer_family"], r2["reviewer_model"], r2["verdict"]) == (
+            2, "claude", "claude-opus-5-6", "verified"
+        )
+        assert re.fullmatch(r"[a-f0-9]{40}", r2["reviewed_commit"])
     assert isinstance(options.get("constraints_deviation"), str) and "max_model_retries=1" in options["constraints_deviation"]
     expected_review = dict(required=True, author_family="codex+gemini", reviewer_family="claude",
-                           reviewer_model="Opus 5.6", verdict="pending")
+                           reviewer_model="Opus 5.6", verdict="verified" if verified else "pending")
+    if verified:
+        expected_review["reviewed_commit"] = manifest["review_rounds"][1]["reviewed_commit"]
     for i, task in enumerate(tasks):
         assert task["independent_review"] == expected_review
         pin = task["evidence_pin"]
