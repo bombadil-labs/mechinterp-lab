@@ -55,6 +55,14 @@ def verify_manifest(index: dict, summary_path: Path):
     assert [t["id"] for t in tasks] == ["M017-T1", "M017-T2", "M017-T3"]
     assert [t["status"] for t in tasks] == ["completed", "completed", "pending"]
     assert [t["depends_on"] for t in tasks] == [[], ["M017-T1"], ["M017-T2"]]
+    rounds = manifest.get("review_rounds", [])
+    expected_rounds = [
+        (1, "M017-T3", "claude", "Opus 5.6", "0bc0306f27aea941e5beb948cb472247cfe47131", "revise"),
+    ]
+    assert len(rounds) == len(expected_rounds)
+    for row, expected in zip(rounds, expected_rounds, strict=True):
+        assert (row["round"], row["task_id"], row["reviewer_family"],
+                row["reviewer_model"], row["reviewed_commit"], row["verdict"]) == expected
 
     public = summary_path.relative_to(pack.ROOT).as_posix()
     study = [f"studies/M017/{f}" for f in pack.STUDY_ARTIFACTS]

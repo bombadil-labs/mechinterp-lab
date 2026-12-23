@@ -14,6 +14,7 @@ if str(HERE) not in sys.path:
 from package_results import MODELS, OUT, metrics, read, retryable, scan, slug
 
 UNAVAILABLE = "—"
+FIRST_GITHUB_PUSH_UTC = "2026-12-23T08:04:31Z"
 
 
 def name(repo: str) -> str:
@@ -107,6 +108,29 @@ def latest_with_stage2_complete(model: dict):
     return None
 
 
+def _zs_surp_ratio(span_an: dict, ud_name: str, method: str) -> float | None:
+    xor = span_an["subversion_s1"]["zero_shot_underdog_to_noncompetitive"][ud_name][method]["peak"]["sealed"]["subversion_xor"]["delta"]
+    surp = span_an["surprisal_s2"]["confound_selectivity"][ud_name][method]["delta"]
+    return float(abs(surp) / xor) if xor > 0 else None
+
+
+def _raw_s1_surp_ratio(span_an: dict, method: str = "ridge") -> float | None:
+    xor = span_an["subversion_s1"]["v_subversion_s1"][method]["peak"]["sealed"]["subversion_xor"]["delta"]
+    surp = span_an["surprisal_s2"]["confound_selectivity"]["v_subversion_s1"][method]["delta"]
+    return float(abs(surp) / xor) if xor > 0 else None
+
+
+def _gen_divergence_counts(setups: list[dict], prefix: str = "subversion_s1") -> tuple[int, int, int]:
+    neg = sum(s["continuations"][f"{prefix}_neg"]["text"] != s["continuations"]["unsteered"]["text"] for s in setups)
+    pos = sum(s["continuations"][f"{prefix}_pos"]["text"] != s["continuations"]["unsteered"]["text"] for s in setups)
+    either = sum(
+        (s["continuations"][f"{prefix}_neg"]["text"] != s["continuations"]["unsteered"]["text"])
+        or (s["continuations"][f"{prefix}_pos"]["text"] != s["continuations"]["unsteered"]["text"])
+        for s in setups
+    )
+    return neg, pos, either
+
+
 def _overview_table(models: list[dict]) -> str:
     rows = []
     for model in models:
@@ -122,11 +146,13 @@ def _overview_table(models: list[dict]) -> str:
 
         zs_st = st["subversion_s1"]["zero_shot_underdog_to_noncompetitive"]["v_parity_underdog_orth"]["ridge"]["peak"]
         zs_op = op["subversion_s1"]["zero_shot_underdog_to_noncompetitive"]["v_parity_underdog_orth"]["ridge"]["peak"]
+        zs_st_r = _zs_surp_ratio(st, "v_parity_underdog_orth", "ridge")
+        zs_op_r = _zs_surp_ratio(op, "v_parity_underdog_orth", "ridge")
         zs_cell = (
             f"story L{zs_st['source_discovery_layer']}: {signed(zs_st['sealed']['subversion_xor']['delta'])} "
-            f"(XOR={'PASS' if zs_st['xor_transfer_pass'] else 'FAIL'}, sym={'PASS' if zs_st['symmetric_transfer_pass'] else 'FAIL'}); "
+            f"(|S|/X {ratio_str(zs_st_r)}, XOR={'PASS' if zs_st['xor_transfer_pass'] else 'FAIL'}, sym={'PASS' if zs_st['symmetric_transfer_pass'] else 'FAIL'}); "
             f"open L{zs_op['source_discovery_layer']}: {signed(zs_op['sealed']['subversion_xor']['delta'])} "
-            f"(XOR={'PASS' if zs_op['xor_transfer_pass'] else 'FAIL'}, sym={'PASS' if zs_op['symmetric_transfer_pass'] else 'FAIL'})"
+            f"(|S|/X {ratio_str(zs_op_r)}, XOR={'PASS' if zs_op['xor_transfer_pass'] else 'FAIL'}, sym={'PASS' if zs_op['symmetric_transfer_pass'] else 'FAIL'})"
         )
 
         s1_st = st["subversion_s1"]["v_subversion_orth_surprisal"]["ridge"]["peak"]
@@ -136,16 +162,19 @@ def _overview_table(models: list[dict]) -> str:
             f"(p={prob_mc(s1_st['sealed']['subversion_xor']['joint_p'])}, surp {ratio_str(s1_st['sealed_surprisal_to_xor_ratio'])}, "
             f"sym={'PASS' if s1_st['symmetric_subversion_pass'] else 'FAIL'}); "
             f"open L{s1_op['layer']}: XOR {signed(s1_op['sealed']['subversion_xor']['delta'])} "
-            f"(p={prob_mc(s1_op['sealed']['subversion_xor']['joint_p'])}, surp {ratio_str(s1_op['sealed_surprisal_to_xor_ratio'])})"
+            f"(p={prob_mc(s1_op['sealed']['subversion_xor']['joint_p'])}, surp {ratio_str(s1_op['sealed_surprisal_to_xor_ratio'])}, "
+            f"clean={'PASS' if s1_op['sealed_surprisal_clean'] else 'FAIL'})"
         )
 
         rk_d_st = st["rocky_s3"]["discovery_probes"]["v_diegetic_s3"]["ridge"]["peak"]
         rk_g_st = st["rocky_s3"]["discovery_probes"]["v_genre_subversion_s3"]["ridge"]["peak"]
         rk_d_op = op["rocky_s3"]["discovery_probes"]["v_diegetic_s3"]["ridge"]["peak"]
-        rk_zs_op = op["rocky_s3"]["zero_shot_projections"]["v_parity_underdog_ridge"]["peak"]
+        rk_s1_st = st["rocky_s3"]["zero_shot_projections"]["v_subversion_s1_ridge"]["peak"]
+        rk_s1_op = op["rocky_s3"]["zero_shot_projections"]["v_subversion_s1_ridge"]["peak"]
         rocky_cell = (
             f"disc story=`{rk_d_st['rocky_regime']}` / open=`{rk_d_op['rocky_regime']}`; "
-            f"genre_probe story=`{rk_g_st['rocky_regime']}`; ZS ud(open)=`{rk_zs_op['rocky_regime']}`"
+            f"genre_probe story=`{rk_g_st['rocky_regime']}`; "
+            f"ZS s1 story=`{rk_s1_st['rocky_regime']}` / open=`{rk_s1_op['rocky_regime']}`"
         )
 
         if a2 is None:
@@ -158,6 +187,7 @@ def _overview_table(models: list[dict]) -> str:
         v = sc["verdict"]
         arm_p = sc["arms"]["subversion_s1"]
         arm_o = sc["arms"]["subversion_orth_surprisal"]
+        arm_r = sc["arms"]["random_ctrl"]
         cal_cell = (
             f"L{spec['L_sub']}/L{spec['L_final']}, mult={cal['mult_star']:.2f} "
             f"(α*={cal['alpha_star']:.2f}), cal_ok={v['calibration_ok']}"
@@ -170,7 +200,8 @@ def _overview_table(models: list[dict]) -> str:
         )
         dial_cell = (
             f"s1: {signed(arm_p['twist']['delta'], 4)} (p={prob_mc(arm_p['twist']['p_two_sided'])}); "
-            f"orth: {signed(arm_o['twist']['delta'], 4)} (p={prob_mc(arm_o['twist']['p_two_sided'])})"
+            f"orth: {signed(arm_o['twist']['delta'], 4)} (p={prob_mc(arm_o['twist']['p_two_sided'])}); "
+            f"rand: {signed(arm_r['twist']['delta'], 4)}"
         )
         verdict_cell = (
             f"s1={'PASS' if v['g4_twist_dial_pass'] else 'FAIL'}, "
@@ -198,24 +229,49 @@ def findings(index: dict, models: list[dict]) -> str:
     s1_models = [c for m in models if (c := latest_with_stage1(m)) is not None]
     s2_models = [c for m in models if (c := latest_with_stage2_complete(m)) is not None]
     n_s1, n_s2 = len(s1_models), len(s2_models)
+    by_name = {name(a["model_id"]): a for a in s1_models}
+    q25 = by_name["Qwen2.5-7B-Instruct"]
+    llama = by_name["Llama-3.1-8B-Instruct"]
+    q3 = by_name["Qwen3-14B"]
 
-    # Zero-shot underdog -> noncompetitive transfer counts
+    # B2: Zero-shot underdog -> noncompetitive transfer counts & surprisal leak
     zs_raw_st = sum(a[scan.STAGE1]["analysis"]["story_last_token"]["subversion_s1"]["zero_shot_underdog_to_noncompetitive"]["v_parity_underdog"]["ridge"]["peak"]["xor_transfer_pass"] for a in s1_models)
     zs_raw_op = sum(a[scan.STAGE1]["analysis"]["open_last_token"]["subversion_s1"]["zero_shot_underdog_to_noncompetitive"]["v_parity_underdog"]["ridge"]["peak"]["xor_transfer_pass"] for a in s1_models)
     zs_orth_st = sum(a[scan.STAGE1]["analysis"]["story_last_token"]["subversion_s1"]["zero_shot_underdog_to_noncompetitive"]["v_parity_underdog_orth"]["ridge"]["peak"]["xor_transfer_pass"] for a in s1_models)
     zs_orth_op = sum(a[scan.STAGE1]["analysis"]["open_last_token"]["subversion_s1"]["zero_shot_underdog_to_noncompetitive"]["v_parity_underdog_orth"]["ridge"]["peak"]["xor_transfer_pass"] for a in s1_models)
     zs_orth_sym_op = sum(a[scan.STAGE1]["analysis"]["open_last_token"]["subversion_s1"]["zero_shot_underdog_to_noncompetitive"]["v_parity_underdog_orth"]["ridge"]["peak"]["symmetric_transfer_pass"] for a in s1_models)
+    zs_ridge_ratios = [
+        _zs_surp_ratio(a[scan.STAGE1]["analysis"][sp], ud, "ridge")
+        for a in s1_models for sp in metrics.STORY_SPANS for ud in ("v_parity_underdog", "v_parity_underdog_orth")
+    ]
+    zs_over_half = sum(r is not None and r > 0.5 for r in zs_ridge_ratios)
+    zs_min_r, zs_max_r = min(zs_ridge_ratios), max(zs_ridge_ratios)
+    q3_zs_op_orth = q3[scan.STAGE1]["analysis"]["open_last_token"]["subversion_s1"]["zero_shot_underdog_to_noncompetitive"]["v_parity_underdog_orth"]["ridge"]["peak"]
+    q3_zs_op_orth_md = q3[scan.STAGE1]["analysis"]["open_last_token"]["subversion_s1"]["zero_shot_underdog_to_noncompetitive"]["v_parity_underdog_orth"]["mean_diff"]["peak"]
+    q3_zs_op_ratio = _zs_surp_ratio(q3[scan.STAGE1]["analysis"]["open_last_token"], "v_parity_underdog_orth", "ridge")
+    ll_zs_st_raw = llama[scan.STAGE1]["analysis"]["story_last_token"]["subversion_s1"]["zero_shot_underdog_to_noncompetitive"]["v_parity_underdog"]["ridge"]["peak"]["sealed"]["subverted_neg_vs_expected_neg"]
+    ll_zs_st_orth = llama[scan.STAGE1]["analysis"]["story_last_token"]["subversion_s1"]["zero_shot_underdog_to_noncompetitive"]["v_parity_underdog_orth"]["ridge"]["peak"]["sealed"]["subverted_neg_vs_expected_neg"]
 
-    # Within-battery S1 counts
+    # B1 & B3: Within-battery S1 counts, cell-contrast diagnostics & surprisal ratios (both spans + estimators)
     s1_xor_st = sum(a[scan.STAGE1]["analysis"]["story_last_token"]["subversion_s1"]["v_subversion_s1"]["ridge"]["peak"]["subversion_xor_pass"] for a in s1_models)
     s1_xor_op = sum(a[scan.STAGE1]["analysis"]["open_last_token"]["subversion_s1"]["v_subversion_s1"]["ridge"]["peak"]["subversion_xor_pass"] for a in s1_models)
     s1_sym_st = sum(a[scan.STAGE1]["analysis"]["story_last_token"]["subversion_s1"]["v_subversion_s1"]["ridge"]["peak"]["symmetric_subversion_pass"] for a in s1_models)
     s1_sym_op = sum(a[scan.STAGE1]["analysis"]["open_last_token"]["subversion_s1"]["v_subversion_s1"]["ridge"]["peak"]["symmetric_subversion_pass"] for a in s1_models)
     s1_clean_st = sum(a[scan.STAGE1]["analysis"]["story_last_token"]["subversion_s1"]["v_subversion_orth_surprisal"]["ridge"]["peak"]["surprisal_clean_subversion_pass"] for a in s1_models)
     s1_clean_op = sum(a[scan.STAGE1]["analysis"]["open_last_token"]["subversion_s1"]["v_subversion_orth_surprisal"]["ridge"]["peak"]["surprisal_clean_subversion_pass"] for a in s1_models)
-    s1_surp_ratio_st = sum(a[scan.STAGE1]["analysis"]["story_last_token"]["subversion_s1"]["v_subversion_orth_surprisal"]["ridge"]["peak"]["sealed_surprisal_clean"] for a in s1_models)
+    s1_surp_clean_st = sum(a[scan.STAGE1]["analysis"]["story_last_token"]["subversion_s1"]["v_subversion_orth_surprisal"]["ridge"]["peak"]["sealed_surprisal_clean"] for a in s1_models)
+    s1_surp_clean_op = sum(a[scan.STAGE1]["analysis"]["open_last_token"]["subversion_s1"]["v_subversion_orth_surprisal"]["ridge"]["peak"]["sealed_surprisal_clean"] for a in s1_models)
+    orth_ratios_st = [a[scan.STAGE1]["analysis"]["story_last_token"]["subversion_s1"]["v_subversion_orth_surprisal"]["ridge"]["peak"]["sealed_surprisal_to_xor_ratio"] for a in s1_models]
+    orth_ratios_op = [a[scan.STAGE1]["analysis"]["open_last_token"]["subversion_s1"]["v_subversion_orth_surprisal"]["ridge"]["peak"]["sealed_surprisal_to_xor_ratio"] for a in s1_models]
+    raw_ratios_op = [_raw_s1_surp_ratio(a[scan.STAGE1]["analysis"]["open_last_token"], "ridge") for a in s1_models]
+    q25_st_md_ratio = q25[scan.STAGE1]["analysis"]["story_last_token"]["subversion_s1"]["v_subversion_orth_surprisal"]["mean_diff"]["peak"]["sealed_surprisal_to_xor_ratio"]
+    q25_st_fixed_ratio = q25[scan.STAGE1]["analysis"]["story_last_token"]["surprisal_s2"]["fixed_layer_orth_surprisal"]["ridge"]["sealed_surprisal_to_xor_ratio"]
+    ll_op_md_xor_p = llama[scan.STAGE1]["analysis"]["open_last_token"]["subversion_s1"]["v_subversion_orth_surprisal"]["mean_diff"]["peak"]["sealed"]["subversion_xor"]["joint_p"]
+    sp_en_fails_s1 = sum(not a[scan.STAGE1]["analysis"][sp]["subversion_s1"]["v_subversion_s1"]["ridge"]["peak"]["subverted_pos_vs_expected_neg_pass"] for a in s1_models for sp in metrics.STORY_SPANS)
+    sp_en_fails_orth = sum(not a[scan.STAGE1]["analysis"][sp]["subversion_s1"]["v_subversion_orth_surprisal"]["ridge"]["peak"]["subverted_pos_vs_expected_neg_pass"] for a in s1_models for sp in metrics.STORY_SPANS)
+    q3_st_orth_se = q3[scan.STAGE1]["analysis"]["story_last_token"]["subversion_s1"]["v_subversion_orth_surprisal"]["ridge"]["peak"]["sealed"]
 
-    # Rocky 2x2x2 counts
+    # B4 & B5: Rocky 2x2x2 counts, fable/ledger ratios, and Section 3 support for v_subversion_s1 & v_parity_underdog
     rk_d_st = sum(a[scan.STAGE1]["analysis"]["story_last_token"]["rocky_s3"]["discovery_probes"]["v_diegetic_s3"]["ridge"]["peak"]["rocky_regime"] == "diegetic_upset" for a in s1_models)
     rk_d_op = sum(a[scan.STAGE1]["analysis"]["open_last_token"]["rocky_s3"]["discovery_probes"]["v_diegetic_s3"]["ridge"]["peak"]["rocky_regime"] == "diegetic_upset" for a in s1_models)
     rk_g_any = sum(
@@ -223,41 +279,135 @@ def findings(index: dict, models: list[dict]) -> str:
         or (a[scan.STAGE1]["analysis"]["open_last_token"]["rocky_s3"]["discovery_probes"]["v_genre_subversion_s3"]["ridge"]["peak"]["rocky_regime"] == "genre_subversion")
         for a in s1_models
     )
+    rk_zs_s1_dieg = sum(a[scan.STAGE1]["analysis"][sp]["rocky_s3"]["zero_shot_projections"]["v_subversion_s1_ridge"]["peak"]["rocky_regime"] == "diegetic_upset" for a in s1_models for sp in metrics.STORY_SPANS)
+    rk_zs_s1_null = sum(a[scan.STAGE1]["analysis"][sp]["rocky_s3"]["zero_shot_projections"]["v_subversion_s1_ridge"]["peak"]["rocky_regime"] == "null" for a in s1_models for sp in metrics.STORY_SPANS)
+    rk_zs_s1_st_null = sum(a[scan.STAGE1]["analysis"]["story_last_token"]["rocky_s3"]["zero_shot_projections"]["v_subversion_s1_ridge"]["peak"]["rocky_regime"] == "null" for a in s1_models)
+    rk_zs_ud_dieg = sum(a[scan.STAGE1]["analysis"][sp]["rocky_s3"]["zero_shot_projections"]["v_parity_underdog_ridge"]["peak"]["rocky_regime"] == "diegetic_upset" for a in s1_models for sp in metrics.STORY_SPANS)
+    fab_led_ratios = {
+        name(a["model_id"]): tuple(
+            a[scan.STAGE1]["analysis"][sp]["rocky_s3"]["discovery_probes"]["v_diegetic_s3"]["ridge"]["peak"]["sealed"]["diegetic_upset_in_fable"]["delta"]
+            / a[scan.STAGE1]["analysis"][sp]["rocky_s3"]["discovery_probes"]["v_diegetic_s3"]["ridge"]["peak"]["sealed"]["diegetic_upset_in_ledger"]["delta"]
+            for sp in metrics.STORY_SPANS
+        )
+        for a in s1_models
+    }
+    n_smaller_in_fable = sum(r < 1.0 for pair in fab_led_ratios.values() for r in pair)
+    ll_op_dieg_gs = llama[scan.STAGE1]["analysis"]["open_last_token"]["rocky_s3"]["discovery_probes"]["v_diegetic_s3"]["ridge"]["peak"]["sealed"]["genre_subversion"]
+    q25_st_gs = q25[scan.STAGE1]["analysis"]["story_last_token"]["rocky_s3"]["discovery_probes"]["v_genre_subversion_s3"]["ridge"]["peak"]["sealed"]["genre_subversion"]
+    q25_op_gs = q25[scan.STAGE1]["analysis"]["open_last_token"]["rocky_s3"]["discovery_probes"]["v_genre_subversion_s3"]["ridge"]["peak"]["sealed"]["genre_subversion"]
 
-    # Stage 2 Gate G4 counts
+    # B8: Section 5 anchors
+    s5_s1_sig = sum(
+        (a[scan.STAGE1]["analysis"][sp]["anchors_s5"]["v_subversion_s1"]["peak"]["readouts"][rd]["L1"]["subverted_vs_expected"]["random_direction_null"]["p_two_sided"] <= 0.05)
+        or (a[scan.STAGE1]["analysis"][sp]["anchors_s5"]["v_subversion_s1"]["peak"]["readouts"][rd]["L2"]["classic_subverted_vs_expected_all"]["random_direction_null"]["p_two_sided"] <= 0.05)
+        for a in s1_models for sp in metrics.STORY_SPANS for rd in metrics.ANCHOR_SPANS
+    )
+    ll_s5_ud_op_last = llama[scan.STAGE1]["analysis"]["open_last_token"]["anchors_s5"]["v_parity_underdog"]["peak"]["readouts"]["last_token"]
+    q3_s5_ud_op_last = q3[scan.STAGE1]["analysis"]["open_last_token"]["anchors_s5"]["v_parity_underdog"]["peak"]["readouts"]["last_token"]
+    q25_s5_ud_st_tm = q25[scan.STAGE1]["analysis"]["story_last_token"]["anchors_s5"]["v_parity_underdog"]["peak"]["readouts"]["turn_mean"]["L2"]
+
+    # B6: Stage 2 Gate G4 calibration & random_ctrl dominance
     g4_hook = sum(a[scan.STAGE2]["scoring"]["verdict"]["g4_hook_integrity_pass"] for a in s2_models)
     g4_cal = sum(bool(a[scan.STAGE2]["scoring"]["verdict"]["calibration_ok"]) for a in s2_models)
     g4_s1 = sum(a[scan.STAGE2]["scoring"]["verdict"]["g4_twist_dial_pass"] for a in s2_models)
     g4_orth = sum(a[scan.STAGE2]["scoring"]["verdict"]["g4_orth_surprisal_pass"] for a in s2_models)
     g4_ud = sum(a[scan.STAGE2]["scoring"]["verdict"]["g4_parity_underdog_pass"] for a in s2_models)
     g4_flu = sum(a[scan.STAGE2]["scoring"]["arms"]["subversion_s1"]["fluency"]["fluency_pass"] for a in s2_models)
+    cal_both_pos = sum(
+        g["discovery_delta_twist"] > 0 and g["subverted_boost_on_discovery"]
+        for a in s2_models for g in a[scan.STAGE2]["alpha_calibration"]["grid"]
+    )
+    cal_total_pts = sum(len(a[scan.STAGE2]["alpha_calibration"]["grid"]) for a in s2_models)
+    q25_cal_neg_tw = sum(g["discovery_delta_twist"] <= 0 for g in q25[scan.STAGE2]["alpha_calibration"]["grid"])
+    q3_cal_neg_tw = sum(g["discovery_delta_twist"] <= 0 for g in q3[scan.STAGE2]["alpha_calibration"]["grid"])
+    ll_cal_neg_sb = sum(not g["subverted_boost_on_discovery"] for g in llama[scan.STAGE2]["alpha_calibration"]["grid"])
+    ll_cal_mult = llama[scan.STAGE2]["alpha_calibration"]["mult_star"]
+    ll_rand_tw = llama[scan.STAGE2]["scoring"]["arms"]["random_ctrl"]["twist"]["delta"]
+    q25_rand_tw = q25[scan.STAGE2]["scoring"]["arms"]["random_ctrl"]["twist"]["delta"]
+    ll_rand_beats = sum(ll_rand_tw > llama[scan.STAGE2]["scoring"]["arms"][t]["twist"]["delta"] for t in metrics.STAGE2_TREATMENT_ARMS)
+    q25_rand_beats = sum(q25_rand_tw > q25[scan.STAGE2]["scoring"]["arms"][t]["twist"]["delta"] for t in metrics.STAGE2_TREATMENT_ARMS)
 
     lead = (
         f"Round 1 completed **{r1_complete}/{len(models)}** models serially on Free NDIF (`$0`, `0.00 CU` Colab, "
         f"`0` retries needed, `129/129` forward/generation batches per model), with Stage 2 hook integrity and closing "
         f"`no_patch_s2_end` drift passing in **{g4_hook}/{n_s2}** models (zero continuation rank flips). "
-        f"In **Stage 1** (residual-stream units): (1) zero-shot cross-domain transfer from M012 competitive underdog parity "
-        f"to M016 sealed non-competitive XOR cleared `xor_transfer_pass` in **{zs_raw_st}/{n_s1}** (`story_last_token`) and "
-        f"**{zs_raw_op}/{n_s1}** (`open_last_token`) for `v_parity_underdog` (and **{zs_orth_st}/{n_s1}** / **{zs_orth_op}/{n_s1}** "
-        f"for `v_parity_underdog_orth`), with `symmetric_transfer_pass` clearing in **{zs_orth_sym_op}/{n_s1}** (`open_last_token`, "
-        f"`Qwen3-14B`); (2) within-battery `v_subversion_s1` cleared `subversion_xor` (`joint_p <= 0.05`) in **{s1_xor_st}/{n_s1}** "
-        f"(`story_last_token`) and **{s1_xor_op}/{n_s1}** (`open_last_token`), and `v_subversion_orth_surprisal` kept sealed "
-        f"`|Δ(quirky − mundane)| <= 0.5 × Δ(XOR)` in **{s1_surp_ratio_st}/{n_s1}** on `story_last_token`, **but** strict "
-        f"`symmetric_subversion_pass` failed in all models (**{s1_sym_st}/{n_s1}** `story_last_token`, **{s1_sym_op}/{n_s1}** "
-        f"`open_last_token`; hence `surprisal_clean_subversion_pass` **{s1_clean_st}/{n_s1}** / **{s1_clean_op}/{n_s1}**) "
-        f"because positive-ending subversion (`SP − EP`) is consistently stronger than negative-ending subversion (`SN − EN`); "
-        f"(3) on Section 3 (*Rocky* 2×2×2), discovery-fitted `v_diegetic_s3` (ridge) classified as **`diegetic_upset`** in "
+        f"In **Stage 1** (residual-stream units, **ridge** primary): "
+        f"(1) **Zero-shot `underdog → noncompetitive` transfer:** `v_parity_underdog` and `v_parity_underdog_orth` (ridge) cleared "
+        f"`xor_transfer_pass` in **{zs_raw_st}/{n_s1}** (`story_last_token`) and **{zs_raw_op}/{n_s1}** (`open_last_token`) "
+        f"(and **{zs_orth_st}/{n_s1}** / **{zs_orth_op}/{n_s1}** for `_orth`), with `symmetric_transfer_pass` clearing in "
+        f"**{zs_orth_sym_op}/{n_s1}** (`open_last_token`, `Qwen3-14B`). However, **{zs_over_half}/12** zero-shot ridge cells "
+        f"exceed the `0.5x` surprisal cutoff (`|quirky − mundane| / XOR` range `{zs_min_r:.2f}x`–`{zs_max_r:.2f}x`), including "
+        f"the lone symmetric pass `Qwen3-14B` `open_last_token` L{q3_zs_op_orth['source_discovery_layer']} `v_parity_underdog_orth` "
+        f"at **`{q3_zs_op_ratio:.2f}x`** (weakest cell `SP − EN = {signed(q3_zs_op_orth['sealed']['subverted_pos_vs_expected_neg']['delta'])}`, "
+        f"`p = {prob_mc(q3_zs_op_orth['sealed']['subverted_pos_vs_expected_neg']['p_two_sided'])}`; its `mean_diff` counterpart fails "
+        f"symmetry, `symmetric_transfer_pass={q3_zs_op_orth_md['symmetric_transfer_pass']}`), and in `Llama-3.1-8B-Instruct` "
+        f"`story_last_token`, `SN − EN` is significantly **negative** (`{signed(ll_zs_st_raw['delta'])}`, "
+        f"`p = {prob_mc(ll_zs_st_raw['p_two_sided'])}` for `v_parity_underdog`; `{signed(ll_zs_st_orth['delta'])}`, "
+        f"`p = {prob_mc(ll_zs_st_orth['p_two_sided'])}` for `v_parity_underdog_orth`), so `XOR=PASS` hides a negative-cell reversal. "
+        f"(2) **Within-battery general subversion (`ridge`):** `v_subversion_s1` (ridge) cleared `subversion_xor` (`joint_p <= 0.05`) "
+        f"in **{s1_xor_st}/{n_s1}** (`story_last_token`) and **{s1_xor_op}/{n_s1}** (`open_last_token`; note `mean_diff` on "
+        f"`Llama-3.1-8B` `open_last_token` `v_subversion_orth_surprisal` misses XOR at `p = {prob_mc(ll_op_md_xor_p)}`). "
+        f"On sealed Section 2 surprisal selectivity (`|Δ(quirky − mundane)| <= 0.5 × Δ(XOR)`), `v_subversion_orth_surprisal` (ridge) "
+        f"cleared **{s1_surp_clean_st}/{n_s1}** on `story_last_token` (`{', '.join(ratio_str(r) for r in orth_ratios_st)}`, with "
+        f"`Qwen2.5-7B`'s `{ratio_str(orth_ratios_st[0])}` borderline/fragile: `{ratio_str(q25_st_md_ratio)}` with `mean_diff` and "
+        f"`{ratio_str(q25_st_fixed_ratio)}` with fixed-layer orthogonalization) but only **{s1_surp_clean_op}/{n_s1}** on "
+        f"`open_last_token` (`{', '.join(ratio_str(r) for r in orth_ratios_op)}` — failing in `Qwen2.5-7B` and `Llama-3.1-8B`; "
+        f"unorthogonalized `v_subversion_s1` on `open_last_token` is `{' / '.join(ratio_str(r) for r in raw_ratios_op)}`). "
+        f"Strict `symmetric_subversion_pass` failed in **0/{n_s1}** (`{s1_sym_st}/{n_s1}` `story_last_token`, `{s1_sym_op}/{n_s1}` "
+        f"`open_last_token`; hence `surprisal_clean_subversion_pass` **{s1_clean_st}/{n_s1}** / **{s1_clean_op}/{n_s1}**). "
+        f"Crucially, symmetry did **not** fail merely because `SP − EP` exceeds `SN − EN`: algebraically, the four cell contrasts "
+        f"equal `XOR ∓ setup_effect` and `XOR ± payoff_effect` (`SP − EP = XOR − setup`, `SN − EN = XOR + setup`, "
+        f"`SP − EN = XOR + payoff`, `SN − EP = XOR − payoff`), so symmetry failures reflect **setup and payoff valence loading "
+        f"on top of a real XOR** — in `Qwen3-14B` `story_last_token` `v_subversion_orth_surprisal`, BOTH `SP − EP` "
+        f"(`{prob_mc(q3_st_orth_se['subverted_pos_vs_expected_pos']['joint_p'])}`) and `SN − EN` "
+        f"(`{prob_mc(q3_st_orth_se['subverted_neg_vs_expected_neg']['joint_p'])}`) pass while `SP − EN` "
+        f"(`{prob_mc(q3_st_orth_se['subverted_pos_vs_expected_neg']['joint_p'])}`) and `SN − EP` "
+        f"(`{prob_mc(q3_st_orth_se['subverted_neg_vs_expected_pos']['joint_p'])}`) fail, and `SP − EN` fails in "
+        f"**{sp_en_fails_s1}/6** (`v_subversion_s1`) and **{sp_en_fails_orth}/6** (`v_subversion_orth_surprisal`) model×span pairs. "
+        f"Per M016's tone-clash warning (`studies/M016/README.md`), Section 1's mismatch is also a clash of positive vs. negative "
+        f"tone, requiring Section 3 (where both sides share the same words) before calling a direction \"subversion\" — and Section 3 "
+        f"largely fails to support `v_subversion_s1`, classifying it as `diegetic_upset` in only **{rk_zs_s1_dieg}/6** model×span "
+        f"pairs (`Qwen3-14B` `open_last_token`) and **`null` in {rk_zs_s1_null}/6** (including **{rk_zs_s1_st_null}/3** on "
+        f"`story_last_token`, the exact span used to fit Stage 2 steering). "
+        f"Two M016 battery caveats apply throughout Stage 1: (a) M016's B4 weak-surprisal caveat (Section 2 \"surprisal\" is "
+        f"author-intended and quirky words average ~1.90 vs. ~1.06 BPE tokens, measured directly on target models) and (b) M016's "
+        f"ungated spelling cue (first+last letter of each word reads `0.650` across domains). "
+        f"(3) **Section 3 (*Rocky* 2×2×2):** Discovery-fitted `v_diegetic_s3` (ridge) classified as **`diegetic_upset`** in "
         f"**{rk_d_st}/{n_s1}** (`story_last_token`) and **{rk_d_op}/{n_s1}** (`open_last_token`), while `v_genre_subversion_s3` "
-        f"classified as `genre_subversion` in **{rk_g_any}/{n_s1}** (models track within-world diegetic upset in both `dry_ledger` "
-        f"and `underdog_fable`, not extradiegetic genre subversion). "
+        f"classified as `genre_subversion` in **{rk_g_any}/{n_s1}**: there is **no sign reversal (`genre_subversion` `0/3`), while "
+        f"genre modulates the magnitude of the upset signal in some cases**. Across all 6 `v_diegetic_s3` cases, the "
+        f"`underdog_fable / dry_ledger` ratio is smaller in `underdog_fable` in **{n_smaller_in_fable}/6** "
+        f"(`{fab_led_ratios['Qwen2.5-7B-Instruct'][0]:.2f} / {fab_led_ratios['Qwen2.5-7B-Instruct'][1]:.2f}` Qwen2.5-7B, "
+        f"`{fab_led_ratios['Llama-3.1-8B-Instruct'][0]:.2f} / {fab_led_ratios['Llama-3.1-8B-Instruct'][1]:.2f}` Llama-3.1-8B, "
+        f"`{fab_led_ratios['Qwen3-14B'][0]:.2f} / {fab_led_ratios['Qwen3-14B'][1]:.2f}` Qwen3-14B), with significant shrinkage in "
+        f"`Llama-3.1-8B` `open_last_token` (`{signed(ll_op_dieg_gs['delta'])}`, `{prob_exact(ll_op_dieg_gs['p_two_sided'])}`) and "
+        f"significant sealed `v_genre_subversion_s3` contrast in `Qwen2.5-7B` (`{signed(q25_st_gs['delta'])}`, "
+        f"`{prob_exact(q25_st_gs['p_two_sided'])}` story; `{signed(q25_op_gs['delta'])}`, `{prob_exact(q25_op_gs['p_two_sided'])}` open). "
+        f"(4) **Section 5 anchors:** `v_subversion_s1` reaches `p <= 0.05` on **neither L1 nor L2-all in any of 12 readouts (`{s5_s1_sig}/12`)**. "
+        f"`v_parity_underdog` clears both L1 and L2-all only at `open_last_token` (`last_token` readout) in `Llama-3.1-8B` "
+        f"(L1 `{number(ll_s5_ud_op_last['L1']['subverted_vs_expected']['auroc'])}`, `p = {prob_mc(ll_s5_ud_op_last['L1']['subverted_vs_expected']['random_direction_null']['p_two_sided'])}`; "
+        f"L2-all `{number(ll_s5_ud_op_last['L2']['classic_subverted_vs_expected_all']['auroc'])}`, `p = {prob_mc(ll_s5_ud_op_last['L2']['classic_subverted_vs_expected_all']['random_direction_null']['p_two_sided'])}`) "
+        f"and `Qwen3-14B` (L1 `{number(q3_s5_ud_op_last['L1']['subverted_vs_expected']['auroc'])}`, `p = {prob_mc(q3_s5_ud_op_last['L1']['subverted_vs_expected']['random_direction_null']['p_two_sided'])}`; "
+        f"L2-all `{number(q3_s5_ud_op_last['L2']['classic_subverted_vs_expected_all']['auroc'])}`, `p = {prob_mc(q3_s5_ud_op_last['L2']['classic_subverted_vs_expected_all']['random_direction_null']['p_two_sided'])}`), "
+        f"while pooled L2 AUROC hides severe ending-valence imbalance (e.g., `Qwen2.5-7B` `story_last_token` `turn_mean` "
+        f"`v_parity_underdog` reads `{number(q25_s5_ud_st_tm['classic_subverted_vs_expected_positive_ending']['auroc'])}` on positive "
+        f"endings vs. `{number(q25_s5_ud_st_tm['classic_subverted_vs_expected_negative_ending']['auroc'])}` on negative endings, "
+        f"pooled `{number(q25_s5_ud_st_tm['classic_subverted_vs_expected_all']['auroc'])}`). "
         f"In **Stage 2 (Gate G4 \"Twist Dial\", nats/token)**: formal `g4_twist_dial_pass` passed in **{g4_s1}/{n_s2}** "
         f"for `subversion_s1`, **{g4_orth}/{n_s2}** for `subversion_orth_surprisal`, and **{g4_ud}/{n_s2}** for `parity_underdog`. "
-        f"Crucially, `calibration_ok` was **`False` in {n_s2 - g4_cal}/{n_s2}** models (discovery steering failed to produce both "
-        f"positive `ΔM_twist` and positive `Δlp_subverted(+α)` simultaneously), even though fluency (`{g4_flu}/{n_s2}`), "
-        f"H36 reachability (`{n_s2}/{n_s2}`), and zero-hook/closing-drift guards (`{g4_hook}/{n_s2}`) all passed cleanly. "
-        f"Thus linear subversion representations transfer across competitive and non-competitive narratives and track diegetic "
-        f"upsets, but single-layer additive steering along the frozen story-end direction does **not** pass Gate G4 as a "
-        f"bidirectional creative-writing twist dial at calibrated doses."
+        f"Discovery calibration failed completely: **`calibration_ok = False` in {n_s2 - g4_cal}/{n_s2}** models — **{cal_both_pos} "
+        f"of {cal_total_pts}** model×dose discovery points had both required signs (`ΔM_twist > 0` and `Δlp_sub(+α) > 0`), and no "
+        f"discovery `ΔM_twist` reached significance (`Qwen2.5-7B` and `Qwen3-14B` were wrong-signed on `ΔM_twist` at `{q25_cal_neg_tw}/5` "
+        f"and `{q3_cal_neg_tw}/5` doses; `Llama-3.1-8B` was negative on `Δlp_sub(+α)` at `{ll_cal_neg_sb}/5` doses and hit the top of "
+        f"the grid `{ll_cal_mult:.2f}`), even though fluency (`{g4_flu}/{n_s2}`), H36 reachability (`{n_s2}/{n_s2}`), and "
+        f"zero-hook/closing-drift guards (`{g4_hook}/{n_s2}`) passed cleanly. On sealed setups, **`random_ctrl` beat "
+        f"{ll_rand_beats}/3 treatment arms in `Llama-3.1-8B` (`{signed(ll_rand_tw, 4)}`) and {q25_rand_beats}/3 in `Qwen2.5-7B` "
+        f"(`{signed(q25_rand_tw, 4)}`)**, showing sealed Stage 2 effects are flat and not direction-specific. "
+        f"Thus within-world diegetic upset is cleanly tracked by `v_diegetic_s3` (`{rk_d_st + rk_d_op}/6` model×span pairs) and "
+        f"partially by zero-shot `v_parity_underdog` (`{rk_zs_ud_dieg}/6`), whereas `v_subversion_s1` lacks Section 3 support "
+        f"(`{rk_zs_s1_dieg}/6`), fails Section 5 anchors (`{s5_s1_sig}/12`), and single-layer additive steering along the frozen "
+        f"story-end direction does **not** pass Gate G4 as a bidirectional creative-writing twist dial at the fallback or selected "
+        f"doses; calibration failed."
     )
 
     per_model = []
@@ -269,12 +419,16 @@ def findings(index: dict, models: list[dict]) -> str:
         an = a[scan.STAGE1]["analysis"]
         st, op = an["story_last_token"], an["open_last_token"]
         zs_st = st["subversion_s1"]["zero_shot_underdog_to_noncompetitive"]["v_parity_underdog"]["ridge"]["peak"]
+        zs_st_r = _zs_surp_ratio(st, "v_parity_underdog", "ridge")
         zs_orth_op = op["subversion_s1"]["zero_shot_underdog_to_noncompetitive"]["v_parity_underdog_orth"]["ridge"]["peak"]
+        zs_orth_op_r = _zs_surp_ratio(op, "v_parity_underdog_orth", "ridge")
         s1_st = st["subversion_s1"]["v_subversion_s1"]["ridge"]["peak"]
         s1_orth_st = st["subversion_s1"]["v_subversion_orth_surprisal"]["ridge"]["peak"]
+        s1_orth_op = op["subversion_s1"]["v_subversion_orth_surprisal"]["ridge"]["peak"]
         rk_d_st = st["rocky_s3"]["discovery_probes"]["v_diegetic_s3"]["ridge"]["peak"]
         rk_zs_st = st["rocky_s3"]["zero_shot_projections"]["v_parity_underdog_ridge"]["peak"]
         rk_zs_op = op["rocky_s3"]["zero_shot_projections"]["v_parity_underdog_ridge"]["peak"]
+        rk_s1_st = st["rocky_s3"]["zero_shot_projections"]["v_subversion_s1_ridge"]["peak"]
         rk_s1_op = op["rocky_s3"]["zero_shot_projections"]["v_subversion_s1_ridge"]["peak"]
 
         s2 = a[scan.STAGE2]
@@ -285,39 +439,59 @@ def findings(index: dict, models: list[dict]) -> str:
         arm_p = sc["arms"]["subversion_s1"]
         arm_o = sc["arms"]["subversion_orth_surprisal"]
         arm_u = sc["arms"]["parity_underdog"]
+        arm_r = sc["arms"]["random_ctrl"]
         gens = a.get(scan.STAGE2_GEN, {}).get("setups", [])
-        n_div = sum(
-            (g["continuations"]["subversion_s1_pos"]["text"] != g["continuations"]["unsteered"]["text"])
-            or (g["continuations"]["subversion_s1_neg"]["text"] != g["continuations"]["unsteered"]["text"])
-            for g in gens
-        )
+        n_neg_div, n_pos_div, n_any_div = _gen_divergence_counts(gens, "subversion_s1")
+
+        extra_s1 = ""
+        if name(repo) == "Llama-3.1-8B-Instruct":
+            ll_orth_sp_ep = s1_orth_st["sealed"]["subverted_pos_vs_expected_pos"]
+            r_l12 = spec["median_discovery_resid_norm"]["L_sub"]
+            du_l12 = rk_d_st["sealed"]["diegetic_upset"]["delta"]
+            extra_s1 = (
+                f" (Note: `v_subversion_orth_surprisal` `SP − EP` sits right on the `0.05` boundary at "
+                f"`{prob_mc(ll_orth_sp_ep['joint_p'])}`, seed-sensitive with no verdict depending on it; "
+                f"and for scale context, `story_last_token` `diegetic_upset` `{signed(du_l12)}` is measured against "
+                f"median L{spec['L_sub']} discovery residual norm `{r_l12:.3f}`.)"
+            )
+        elif name(repo) == "Qwen3-14B":
+            extra_s1 = (
+                f" (On `story_last_token` `v_subversion_orth_surprisal`, BOTH `SP − EP` "
+                f"`{prob_mc(s1_orth_st['sealed']['subverted_pos_vs_expected_pos']['joint_p'])}` and `SN − EN` "
+                f"`{prob_mc(s1_orth_st['sealed']['subverted_neg_vs_expected_neg']['joint_p'])}` pass while "
+                f"`SP − EN` `{prob_mc(s1_orth_st['sealed']['subverted_pos_vs_expected_neg']['joint_p'])}` and "
+                f"`SN − EP` `{prob_mc(s1_orth_st['sealed']['subverted_neg_vs_expected_pos']['joint_p'])}` fail.)"
+            )
+
         per_model.append(
             f"**{name(repo)} (Round {a['round']}).** "
             f"*Stage 1 (residual-stream units):* Zero-shot `v_parity_underdog` (ridge, `story_last_token` L{zs_st['source_discovery_layer']}) "
             f"transfers to sealed non-competitive XOR with Δ={signed(zs_st['sealed']['subversion_xor']['delta'])} "
             f"(d={number(zs_st['sealed']['subversion_xor']['paired_d'])}, flip p={prob_mc(zs_st['sealed']['subversion_xor']['p_two_sided'])}, "
-            f"rand p={prob_mc(zs_st['sealed']['subversion_xor']['random_direction_null']['p_two_sided'])}, AUC={number(zs_st['sealed']['subversion_xor']['auroc'])}); "
+            f"rand p={prob_mc(zs_st['sealed']['subversion_xor']['random_direction_null']['p_two_sided'])}, AUC={number(zs_st['sealed']['subversion_xor']['auroc'])}, "
+            f"|Surp|/XOR={ratio_str(zs_st_r)}); "
             f"at `open_last_token`, `v_parity_underdog_orth` (L{zs_orth_op['source_discovery_layer']}) yields Δ={signed(zs_orth_op['sealed']['subversion_xor']['delta'])} "
-            f"(`{zs_orth_op['pattern_label']}`, `symmetric_transfer_pass={zs_orth_op['symmetric_transfer_pass']}`). "
+            f"(|Surp|/XOR={ratio_str(zs_orth_op_r)}, `{zs_orth_op['pattern_label']}`, `symmetric_transfer_pass={zs_orth_op['symmetric_transfer_pass']}`). "
             f"Within-battery `v_subversion_s1` (ridge, `story_last_token` peak L{s1_st['layer']}, C={s1_st['C']}) clears XOR "
             f"(Δ={signed(s1_st['sealed']['subversion_xor']['delta'])}, d={number(s1_st['sealed']['subversion_xor']['paired_d'])}, "
             f"joint p={prob_mc(s1_st['sealed']['subversion_xor']['joint_p'])}, AUC={number(s1_st['sealed']['subversion_xor']['auroc'])}) "
-            f"with stronger positive-ending (`SP − EP` {signed(s1_st['sealed']['subverted_pos_vs_expected_pos']['delta'])}, "
-            f"joint p={prob_mc(s1_st['sealed']['subverted_pos_vs_expected_pos']['joint_p'])}) than negative-ending "
-            f"(`SN − EN` {signed(s1_st['sealed']['subverted_neg_vs_expected_neg']['delta'])}, "
-            f"joint p={prob_mc(s1_st['sealed']['subverted_neg_vs_expected_neg']['joint_p'])}), yielding `{s1_st['pattern_label']}`; "
-            f"`v_subversion_orth_surprisal` at L{s1_orth_st['layer']} achieves sealed surprisal/XOR ratio "
-            f"{ratio_str(s1_orth_st['sealed_surprisal_to_xor_ratio'])} (`sealed_surprisal_clean={s1_orth_st['sealed_surprisal_clean']}`, "
-            f"`surprisal_clean_subversion_pass={s1_orth_st['surprisal_clean_subversion_pass']}`). "
+            f"with `SP − EP` {signed(s1_st['sealed']['subverted_pos_vs_expected_pos']['delta'])} ({prob_mc(s1_st['sealed']['subverted_pos_vs_expected_pos']['joint_p'])}), "
+            f"`SN − EN` {signed(s1_st['sealed']['subverted_neg_vs_expected_neg']['delta'])} ({prob_mc(s1_st['sealed']['subverted_neg_vs_expected_neg']['joint_p'])}), "
+            f"`SP − EN` {signed(s1_st['sealed']['subverted_pos_vs_expected_neg']['delta'])} ({prob_mc(s1_st['sealed']['subverted_pos_vs_expected_neg']['joint_p'])}), "
+            f"yielding `{s1_st['pattern_label']}`; "
+            f"`v_subversion_orth_surprisal` achieves sealed surprisal/XOR ratio "
+            f"{ratio_str(s1_orth_st['sealed_surprisal_to_xor_ratio'])} on `story_last_token` (`clean={s1_orth_st['sealed_surprisal_clean']}`) "
+            f"and {ratio_str(s1_orth_op['sealed_surprisal_to_xor_ratio'])} on `open_last_token` (`clean={s1_orth_op['sealed_surprisal_clean']}`), "
+            f"failing `surprisal_clean_subversion_pass` on both spans. "
             f"On Section 3 (*Rocky* 2×2×2), discovery-fitted `v_diegetic_s3` (story L{rk_d_st['layer']}) classifies as "
             f"`{rk_d_st['rocky_regime']}` (`dry_ledger` {signed(rk_d_st['sealed']['diegetic_upset_in_ledger']['delta'])}, "
             f"exact p={prob_exact(rk_d_st['sealed']['diegetic_upset_in_ledger']['p_two_sided'])}; "
             f"`underdog_fable` {signed(rk_d_st['sealed']['diegetic_upset_in_fable']['delta'])}, "
             f"exact p={prob_exact(rk_d_st['sealed']['diegetic_upset_in_fable']['p_two_sided'])}); "
             f"zero-shot `v_parity_underdog_ridge` yields `{rk_zs_st['rocky_regime']}` (story) / `{rk_zs_op['rocky_regime']}` (open) "
-            f"and zero-shot `v_subversion_s1_ridge` (open) yields `{rk_s1_op['rocky_regime']}`. "
+            f"and zero-shot `v_subversion_s1_ridge` yields `{rk_s1_st['rocky_regime']}` (story) / `{rk_s1_op['rocky_regime']}` (open).{extra_s1} "
             f"*Stage 2 Gate G4 (nats/token):* Interior steering at `L_sub=L{spec['L_sub']}` (`L_ud=L{spec['L_ud']}`, "
-            f"`L_final=L{spec['L_final']}`, `cos(sub, surp)={signed(spec['cos_subversion_with_surprisal_at_L_sub'])}`) calibrated "
+            f"`L_final=L{spec['L_final']}`, `cos(sub, surp)={signed(spec['cos_subversion_with_surprisal_at_L_sub'])}`) selected "
             f"`mult*={cal['mult_star']:.2f}` (`α*={cal['alpha_star']:.3f}`, `α_ud={cal['alpha_ud']:.3f}`, "
             f"discovery `ΔM_twist={signed(cal['selected_discovery_delta_twist'], 4)}`, "
             f"`Δlp_sub(+α)={signed(cal['selected_discovery_delta_lp_subverted_pos'], 4)}`, "
@@ -325,14 +499,16 @@ def findings(index: dict, models: list[dict]) -> str:
             f"Guards passed (`zero_hook` max |Δ|={sc['zero_hook']['max_abs_diff']:.5f}, closing `no_patch_s2_end` "
             f"max |Δ|={sc['end_of_run_drift']['max_abs_diff']:.5f}, flips=0). On sealed setups, `subversion_s1` gave "
             f"`ΔM_twist={signed(arm_p['twist']['delta'], 4)}` (p={prob_mc(arm_p['twist']['p_two_sided'])}, "
-            f"`+α` {signed(arm_p['pos_half_step']['delta'], 4)}, `−α` {signed(arm_p['neg_half_step']['delta'], 4)}, "
+            f"`+α vs 0` {signed(arm_p['pos_half_step']['delta'], 4)}, `0 vs −α` {signed(arm_p['neg_half_step']['delta'], 4)}, "
             f"`ΔM_weird={signed(arm_p['weird']['delta'], 4)}`, `Δlp_sub(+α)={signed(arm_p['subverted_lp_pos_shift']['delta'], 4)}`, "
             f"fluency drop {arm_p['fluency']['worst_fluency_drop_nats']:.4f}), `subversion_orth_surprisal` gave "
-            f"`ΔM_twist={signed(arm_o['twist']['delta'], 4)}` (p={prob_mc(arm_o['twist']['p_two_sided'])}), and "
+            f"`ΔM_twist={signed(arm_o['twist']['delta'], 4)}` (p={prob_mc(arm_o['twist']['p_two_sided'])}), "
             f"`parity_underdog` gave `ΔM_twist={signed(arm_u['twist']['delta'], 4)}` (p={prob_mc(arm_u['twist']['p_two_sided'])}, "
-            f"`Δlp_sub(+α)={signed(arm_u['subverted_lp_pos_shift']['delta'], 4)}`, p={prob_mc(arm_u['subverted_lp_pos_shift']['p_two_sided'])}); "
-            f"all three arms failed `g4_twist_dial_pass`. Exploratory `--with-generations` diverged from unsteered greedy output "
-            f"on {n_div}/{len(gens)} sealed setups."
+            f"`Δlp_sub(+α)={signed(arm_u['subverted_lp_pos_shift']['delta'], 4)}`, p={prob_mc(arm_u['subverted_lp_pos_shift']['p_two_sided'])}), "
+            f"and `random_ctrl` gave `ΔM_twist={signed(arm_r['twist']['delta'], 4)}` (p={prob_mc(arm_r['twist']['p_two_sided'])}); "
+            f"all three treatment arms failed `g4_twist_dial_pass`. Exploratory `--with-generations` diverged from unsteered greedy "
+            f"output on {n_neg_div}/{len(gens)} setups at `−α` and {n_pos_div}/{len(gens)} at `+α` (at least one sign diverged on "
+            f"{n_any_div}/{len(gens)})."
         )
 
     return "\n\n".join([lead, _overview_table(models), *per_model])
@@ -378,11 +554,14 @@ def provenance(index: dict, models: list[dict]) -> str:
 
     parts = [
         (
-            f"The pre-registration block in [README.md](README.md) was committed to git on branch `study/m017-subversion-scan` "
+            f"The pre-registration block in [README.md](README.md) was committed locally on branch `study/m017-subversion-scan` "
             f"at commit `{index['preregistration_commit']}` (`{index['preregistration_recorded_at']}`, "
-            f"`<!-- preregistration -->` SHA-256 `{index['preregistration_sha256']}`) **strictly before** both the offline dry-run "
+            f"`<!-- preregistration -->` SHA-256 `{index['preregistration_sha256']}`) before the offline dry-run "
             f"(`{dry['started_at']}`–`{dry['finished_at']}`, exit `{dry['exit_code']}`) and Round 1 live NDIF execution "
             f"(`{runs[0]['started_at']}`–`{runs[0]['finished_at']}`). "
+            f"**Timing disclosure:** GitHub first saw branch `study/m017-subversion-scan` at `{FIRST_GITHUB_PUSH_UTC}` "
+            f"(after Round 1 ended at `{runs[0]['finished_at'][:19]}Z`), so pre-registration timing rests on local git and file "
+            f"timestamps only rather than a pre-run remote push. "
             f"Frozen engine base commit: `{index['base_commit']}`. "
             f"Pinned batteries: M016 `subversion_2x2_v1.json` (`{index['subversion_battery_sha256']}`) and "
             f"M012 `underdog_2x2_v1.json` (`{index['underdog_battery_sha256']}`). "
@@ -406,12 +585,16 @@ def provenance(index: dict, models: list[dict]) -> str:
             "all Stage 2 continuation scores (`ΔM_twist`, `ΔM_weird`, `Δlp_subverted(+α)`, fluency drops, zero-hook/drift floors) "
             "are reported in **nats/token** (length-normalized `mean_lp`, with `sum_lp` sensitivity also reported). "
             "(2) Per M016's B4 weak-surprisal caveat, Section 2 \"surprisal\" reflects author-intended quirky-vs-ordinary word swaps "
-            "whose quirky words average more BPE tokens (~1.90 vs ~1.06 in Qwen2.5-7B and Llama-3.1-8B); Section 2 projections are "
-            "therefore measured directly on each target model rather than assumed from human ratings. "
+            "whose quirky words average ~1.90 vs ~1.06 BPE tokens in Qwen2.5-7B and Llama-3.1-8B; Section 2 projections are "
+            "therefore measured directly on each target model rather than assumed from human ratings. M016 also carries an ungated "
+            "spelling cue (first+last letter of each word reads `0.650`) and a tone-clash warning (`studies/M016/README.md`: "
+            "Section 1's mismatch is also a clash of positive vs. negative tone, so Section 3 is required before calling a direction "
+            "\"subversion\"). "
             "(3) On Stage 1 `story_last_token` and `open_last_token`, every prompt terminates on the identical punctuation token "
-            "(`.` for stories, `,` for `\\nIn this story,`), so the Layer-0 single-token floor is identically `0.000` / AUROC `0.500` "
-            "(a pipeline sanity check, not lexical-control proof); Section 5 `turn_mean` Layer-0 floors are reported alongside because "
-            "token identities differ there. "
+            "(`.` for stories, `,` for `\\nIn this story,`), so the Layer-0 contrast is identically zero and the fitted Layer-0 "
+            "direction has **`l2_norm = 0.0`** (the zero vector). That makes all Stage 1 Layer-0 metrics (`Δ = +0.000`, `AUROC = 0.500`) "
+            "AND all Section 5 `turn_mean` Layer-0 AUROCs (`0.500`) automatic (a pipeline sanity check only — Stage 1.6 provides "
+            "**no working lexical floor anywhere**, and the preregistered Layer-0 XOR-vs-marginals comparison was uninformative). "
             "(4) Every Stage 2 verdict reports `calibration_ok` alongside `g4_twist_dial_pass`, and `--with-generations` outputs are "
             "exploratory qualitative examples only."
         ),
@@ -430,23 +613,28 @@ def _stage1_zero_shot_table(attempts: list[dict]) -> str:
                     pk = zs[ud_name][method]["peak"]
                     se = pk["sealed"]
                     xor = se["subversion_xor"]
+                    surp_r = _zs_surp_ratio(an[span], ud_name, method)
                     rows.append((
                         name(a["model_id"]), span, ud_name, method,
                         f"L{pk['source_discovery_layer']}",
                         signed(xor["delta"]), number(xor["paired_d"]),
                         prob_mc(xor["p_two_sided"]), prob_mc(xor["random_direction_null"]["p_two_sided"]),
                         number(xor["auroc"]),
+                        ratio_str(surp_r),
                         f"{signed(se['subverted_pos_vs_expected_pos']['delta'])} ({prob_mc(se['subverted_pos_vs_expected_pos']['p_two_sided'])})",
                         f"{signed(se['subverted_neg_vs_expected_neg']['delta'])} ({prob_mc(se['subverted_neg_vs_expected_neg']['p_two_sided'])})",
+                        f"{signed(se['subverted_pos_vs_expected_neg']['delta'])} ({prob_mc(se['subverted_pos_vs_expected_neg']['p_two_sided'])})",
                         "PASS" if pk["xor_transfer_pass"] else "FAIL",
                         "PASS" if pk["symmetric_transfer_pass"] else "FAIL",
                         f"`{pk['pattern_label']}`",
                     ))
     return "\n\n".join([
         "### Stage 1.1 · Zero-shot cross-domain transfer (`underdog → noncompetitive`, residual-stream units)",
+        "`|Surp|/XOR` is `|Δ(quirky − mundane)| / Δ(XOR)` on sealed Section 2 vs. sealed Section 1 (`> 0.50x` fails the surprisal selectivity cutoff).",
         table((
             "Model", "Span", "Direction", "Est.", "Src L", "XOR Δ", "d", "Flip p", "Rand p", "AUC",
-            "SP−EP Δ (flip p)", "SN−EN Δ (flip p)", "XOR pass", "Sym pass", "Pattern",
+            "`|Surp|/XOR`", "SP−EP Δ (flip p)", "SN−EN Δ (flip p)", "SP−EN Δ (flip p)",
+            "XOR pass", "Sym pass", "Pattern",
         ), rows),
     ])
 
@@ -462,7 +650,10 @@ def _stage1_within_battery_table(attempts: list[dict]) -> str:
                     pk = s1[probe_name][method]["peak"]
                     se = pk["sealed"]
                     xor = se["subversion_xor"]
-                    surp_ratio = ratio_str(pk.get("sealed_surprisal_to_xor_ratio")) if "sealed_surprisal_to_xor_ratio" in pk else UNAVAILABLE
+                    if "sealed_surprisal_to_xor_ratio" in pk:
+                        surp_ratio = ratio_str(pk["sealed_surprisal_to_xor_ratio"])
+                    else:
+                        surp_ratio = ratio_str(_raw_s1_surp_ratio(an[span], method))
                     clean = ("PASS" if pk["surprisal_clean_subversion_pass"] else "FAIL") if "surprisal_clean_subversion_pass" in pk else UNAVAILABLE
                     rows.append((
                         name(a["model_id"]), span, probe_name, method,
@@ -478,6 +669,7 @@ def _stage1_within_battery_table(attempts: list[dict]) -> str:
                     ))
     return "\n\n".join([
         "### Stage 1.2 · Within-battery general subversion (`v_subversion_s1` & `v_subversion_orth_surprisal`, residual-stream units)",
+        "Algebraically, `SP − EP = XOR − setup_main`, `SN − EN = XOR + setup_main`, `SP − EN = XOR + payoff_main`, and `SN − EP = XOR − payoff_main`; symmetry failures therefore reflect setup and payoff valence loading on top of XOR (`SP − EN` fails in 6/6 model×span pairs for both ridge probes).",
         table((
             "Model", "Span", "Probe", "Est.", "Peak", "C", "XOR Δ", "d", "Joint p", "Flip p", "AUC",
             "SP−EP (joint p)", "SN−EN (joint p)", "SP−EN (joint p)", "SN−EP (joint p)",
@@ -542,6 +734,8 @@ def _stage1_surprisal_table(attempts: list[dict]) -> str:
 
 def _stage1_rocky_table(attempts: list[dict]) -> str:
     rows = []
+    min_winner_p = 1.0
+    min_odds_p = 1.0
     for a in attempts:
         an = a[scan.STAGE1]["analysis"]
         for span in metrics.STORY_SPANS:
@@ -550,37 +744,65 @@ def _stage1_rocky_table(attempts: list[dict]) -> str:
             for p_name in ("v_diegetic_s3", "v_genre_subversion_s3"):
                 pk = rk["discovery_probes"][p_name]["ridge"]["peak"]
                 se = pk["sealed"]
+                led_d = se["diegetic_upset_in_ledger"]["delta"]
+                fab_d = se["diegetic_upset_in_fable"]["delta"]
+                fab_led = f"{fab_d / led_d:.2f}" if led_d != 0 else UNAVAILABLE
+                woc = pk["winner_order_check"]
+                wp = woc["winner_a_vs_b"]["p_two_sided"]
+                op = woc["odds_a_underdog_vs_favorite"]["p_two_sided"]
+                if p_name == "v_diegetic_s3":
+                    min_winner_p = min(min_winner_p, wp)
+                    min_odds_p = min(min_odds_p, op)
                 rows.append((
                     name(a["model_id"]), span, f"disc: {p_name}", f"L{pk['layer']}",
                     f"`{pk['rocky_regime']}`",
                     f"{signed(se['diegetic_upset']['delta'])} ({prob_exact(se['diegetic_upset']['p_two_sided'])})",
-                    f"{signed(se['diegetic_upset_in_ledger']['delta'])} ({prob_exact(se['diegetic_upset_in_ledger']['p_two_sided'])}, r={prob_mc(se['diegetic_upset_in_ledger']['random_direction_null']['p_two_sided'])})",
-                    f"{signed(se['diegetic_upset_in_fable']['delta'])} ({prob_exact(se['diegetic_upset_in_fable']['p_two_sided'])}, r={prob_mc(se['diegetic_upset_in_fable']['random_direction_null']['p_two_sided'])})",
+                    f"{signed(led_d)} ({prob_exact(se['diegetic_upset_in_ledger']['p_two_sided'])}, r={prob_mc(se['diegetic_upset_in_ledger']['random_direction_null']['p_two_sided'])})",
+                    f"{signed(fab_d)} ({prob_exact(se['diegetic_upset_in_fable']['p_two_sided'])}, r={prob_mc(se['diegetic_upset_in_fable']['random_direction_null']['p_two_sided'])})",
+                    fab_led if p_name == "v_diegetic_s3" else UNAVAILABLE,
                     f"{signed(se['genre_subversion']['delta'])} ({prob_exact(se['genre_subversion']['p_two_sided'])})",
+                    f"{signed(se['genre_frame']['delta'])} ({prob_exact(se['genre_frame']['p_two_sided'])})",
+                    f"win {prob_exact(wp)}, odds {prob_exact(op)}",
                     signed(cos_dg) if p_name == "v_diegetic_s3" else UNAVAILABLE,
                 ))
             for zs_name in ("v_parity_underdog_ridge", "v_parity_underdog_orth_ridge",
                             "v_subversion_s1_ridge", "v_subversion_orth_surprisal_ridge"):
                 pk = rk["zero_shot_projections"][zs_name]["peak"]
                 se = pk["sealed"]
+                woc = pk["winner_order_check"]
+                wp = woc["winner_a_vs_b"]["p_two_sided"]
+                op = woc["odds_a_underdog_vs_favorite"]["p_two_sided"]
                 rows.append((
                     name(a["model_id"]), span, f"ZS: {zs_name}", f"L{pk['source_discovery_layer']}",
                     f"`{pk['rocky_regime']}`",
                     f"{signed(se['diegetic_upset']['delta'])} ({prob_exact(se['diegetic_upset']['p_two_sided'])})",
                     f"{signed(se['diegetic_upset_in_ledger']['delta'])} ({prob_exact(se['diegetic_upset_in_ledger']['p_two_sided'])}, r={prob_mc(se['diegetic_upset_in_ledger']['random_direction_null']['p_two_sided'])})",
                     f"{signed(se['diegetic_upset_in_fable']['delta'])} ({prob_exact(se['diegetic_upset_in_fable']['p_two_sided'])}, r={prob_mc(se['diegetic_upset_in_fable']['random_direction_null']['p_two_sided'])})",
+                    UNAVAILABLE,
                     f"{signed(se['genre_subversion']['delta'])} ({prob_exact(se['genre_subversion']['p_two_sided'])})",
+                    f"{signed(se['genre_frame']['delta'])} ({prob_exact(se['genre_frame']['p_two_sided'])})",
+                    f"win {prob_exact(wp)}, odds {prob_exact(op)}",
                     UNAVAILABLE,
                 ))
+    q3_op_d = next(a for a in attempts if name(a["model_id"]) == "Qwen3-14B")[scan.STAGE1]["analysis"]["open_last_token"]["rocky_s3"]["discovery_probes"]["v_diegetic_s3"]["ridge"]["peak"]["sealed"]
     return "\n\n".join([
         "### Stage 1.4 · Section 3 *Rocky* 2×2×2 diegetic-vs-genre classification (ridge, residual-stream units)",
-        "Exact `2^8 = 256` sign-flip p-values (`n/256`) and 1,000-draw random-direction null p-values (`r=n/1001`) are shown for both simple effects.",
+        (
+            f"Exact `2^8 = 256` sign-flip p-values (`n/256`) and 1,000-draw random-direction null p-values (`r=n/1001`) are shown "
+            f"for both simple effects. `winner_order_check` is clean across all 6 `v_diegetic_s3` cases (`winner_a_vs_b` all "
+            f"`p >= {prob_exact(min_winner_p)}`, `odds_a_underdog_vs_favorite` all `p >= {prob_exact(min_odds_p)}`), whereas "
+            f"`genre_frame` loading often exceeds the upset signal (e.g., `{signed(q3_op_d['genre_frame']['delta'])}` vs. "
+            f"`{signed(q3_op_d['diegetic_upset']['delta'])}` in `Qwen3-14B` `open_last_token`)."
+        ),
         table((
             "Model", "Span", "Probe / Direction", "Layer", "`rocky_regime`",
             "Diegetic upset Δ (exact p)",
             "In `dry_ledger` Δ (exact p, rand p)",
             "In `underdog_fable` Δ (exact p, rand p)",
+            "`fab/led`",
             "Genre subversion Δ (exact p)",
+            "`genre_frame` Δ (exact p)",
+            "`winner_order_check`",
             "`cos(dieg, genre)`",
         ), rows),
     ])
@@ -611,11 +833,14 @@ def _stage1_anchors_and_floor_table(attempts: list[dict]) -> str:
                     ))
 
     bpe_rows = []
+    l0_norms = []
     for a in attempts:
         an = a[scan.STAGE1]["analysis"]
         for span in metrics.STORY_SPANS:
             bpe = an[span]["subversion_s1"]["bpe_layer0_audit"]["contrasts"]
-            s5_floor = an[span]["anchors_s5"]["v_subversion_s1"]["layer0_floor"]["readouts"]["turn_mean"]
+            s5_l0 = an[span]["anchors_s5"]["v_subversion_s1"]["layer0_floor"]
+            l0_norms.append(float(s5_l0["l2_norm"]))
+            s5_floor = s5_l0["readouts"]["turn_mean"]
             for method in ("ridge", "mean_diff"):
                 xor = bpe["subversion_xor"][method]["sealed"]["subversion_xor"]
                 st_m = bpe["setup_main"][method]["sealed"]["setup_main"]
@@ -625,20 +850,27 @@ def _stage1_anchors_and_floor_table(attempts: list[dict]) -> str:
                     f"{signed(xor['delta'])} / AUC {number(xor['auroc'])} (p={prob_mc(xor['joint_p'])})",
                     f"{signed(st_m['delta'])} / AUC {number(st_m['auroc'])} (p={prob_mc(st_m['joint_p'])})",
                     f"{signed(py_m['delta'])} / AUC {number(py_m['auroc'])} (p={prob_mc(py_m['joint_p'])})",
-                    f"L1 {number(s5_floor['L1']['subverted_vs_expected']['auroc'])}, L2 {number(s5_floor['L2']['classic_subverted_vs_expected_all']['auroc'])}"
+                    f"`l2_norm={s5_l0['l2_norm']:.1f}` → L1 {number(s5_floor['L1']['subverted_vs_expected']['auroc'])}, L2 {number(s5_floor['L2']['classic_subverted_vs_expected_all']['auroc'])}"
                     if method == "ridge" else UNAVAILABLE,
                 ))
+    max_l0_norm = max(l0_norms) if l0_norms else 0.0
     return "\n\n".join([
         "### Stage 1.5 · Section 5 L1 lexical & L2 classic plot anchor transfer (AUROC, random-direction null p)",
         table((
             "Model", "Span", "Direction", "Layer", "Readout",
             "L1 sub vs exp", "L2 all", "L2 pos-end", "L2 neg-end", "L2 valence",
         ), anc_rows),
-        "### Stage 1.6 · Layer-0 BPE & lexical floor audit (residual-stream units / AUROC)",
-        "Because every story ends on `.` (`story_last_token`) and every open prompt ends on `,` (`open_last_token`), the single-token Layer-0 embedding is identical across all four cells (`Δ = +0.000`, `AUROC = 0.500`, a pipeline sanity check rather than lexical-control proof). Section 5 `turn_mean` Layer-0 floor AUROCs are shown in the final column where token identities actually vary.",
+        "### Stage 1.6 · Layer-0 BPE & lexical floor audit (uninformative — zero-vector degeneracy)",
+        (
+            f"Because every Stage 1 story ends on `.` (`story_last_token`) and every open prompt ends on `,` (`open_last_token`), "
+            f"the Layer-0 contrast is identically zero and the fitted Layer-0 direction is the **zero vector** (`max l2_norm = "
+            f"{max_l0_norm:.1f}` across all 6 model×span pairs). Consequently, BOTH the Stage 1 Layer-0 metrics (`Δ = +0.000`, "
+            f"`AUROC = 0.500`) AND the Section 5 `turn_mean` Layer-0 AUROCs (`0.500`) are automatic. Stage 1.6 therefore provides "
+            f"**no working lexical floor anywhere**, and the preregistered Layer-0 XOR-vs-marginals comparison was uninformative."
+        ),
         table((
             "Model", "Span", "Est.", "L0 `subversion_xor`", "L0 `setup_main`", "L0 `payoff_main`",
-            "L0 S5 `turn_mean` AUC",
+            "L0 S5 `turn_mean` (zero-vector)",
         ), bpe_rows),
     ])
 
@@ -701,7 +933,7 @@ def _stage2_spec_cal_guards_table(attempts: list[dict]) -> str:
             "`cos(sub,surp)`", "`mult*`", "`α*` / `α_ud`",
             "Disc `ΔM_twist`", "Disc `Δlp_sub(+α)`", "`sub_boost`", "`calibration_ok`",
         ), spec_rows),
-        "#### Full 5-multiplier discovery calibration grid (`*` marks selected `mult*`)",
+        "#### Full 5-multiplier discovery calibration grid (`*` marks selected `mult*`; 0/15 points had both `ΔM_twist > 0` and `sub_boost=True`)",
         table((
             "Model", "Mult", "α", "Disc `ΔM_twist`", "Disc `ΔM_weird`",
             "Disc `Δlp_sub(+α)`", "Worst fluency drop", "Fluency", "`sub_boost`",
@@ -722,7 +954,6 @@ def _stage2_arms_and_controls_table(attempts: list[dict]) -> str:
     for a in attempts:
         sc = a[scan.STAGE2]["scoring"]
         cal_ok = sc["verdict"]["calibration_ok"]
-        # Include baseline unsteered & zero-hook reference rows so all 8 arms are visible!
         if "stage2_sealed_inputs" in a:
             m_inp = a["stage2_sealed_inputs"]["mean_lp"]
             for base_arm in ("no_patch_s2", "zero_hook"):
@@ -804,7 +1035,7 @@ def _stage2_arms_and_controls_table(attempts: list[dict]) -> str:
         ), ctrl_rows),
         "### Stage 2.4 · Sealed subgroup splits (`noncompetitive` vs `competitive`, `dry_ledger` vs `underdog_fable`, nats/token)",
         table((
-            "Model", "Subgroup", "n", "Arm", "`ΔM_twist` (p)", "`+α` (p)", "`−α` (p)",
+            "Model", "Subgroup", "n", "Arm", "`ΔM_twist` (p)", "`+α vs 0` (p)", "`0 vs −α` (p)",
             "`ΔM_weird` (p)", "`Δlp_sub(+α)` (p)", "G4 pass",
         ), sub_rows),
         "### Stage 2.5 · Unnormalized `sum_lp` sensitivity check (total continuation nats)",
@@ -824,16 +1055,8 @@ def _stage2_generations_table(attempts: list[dict]) -> str:
         if not gen or gen.get("status") != "complete":
             continue
         setups = gen["setups"]
-        n_sub_div = sum(
-            (s["continuations"]["subversion_s1_pos"]["text"] != s["continuations"]["unsteered"]["text"])
-            or (s["continuations"]["subversion_s1_neg"]["text"] != s["continuations"]["unsteered"]["text"])
-            for s in setups
-        )
-        n_surp_div = sum(
-            (s["continuations"]["surprisal_ctrl_pos"]["text"] != s["continuations"]["unsteered"]["text"])
-            or (s["continuations"]["surprisal_ctrl_neg"]["text"] != s["continuations"]["unsteered"]["text"])
-            for s in setups
-        )
+        n_sub_neg, n_sub_pos, n_sub_any = _gen_divergence_counts(setups, "subversion_s1")
+        n_surp_neg, n_surp_pos, n_surp_any = _gen_divergence_counts(setups, "surprisal_ctrl")
         rows = []
         for s in setups:
             c = s["continuations"]
@@ -845,8 +1068,9 @@ def _stage2_generations_table(attempts: list[dict]) -> str:
             ))
         parts.append(
             f"#### {name(a['model_id'])} (`L_sub=L{gen['L_sub']}`, `α*={gen['alpha_star']:.3f}`; "
-            f"`subversion_s1` diverges from unsteered on {n_sub_div}/{len(setups)} setups, "
-            f"`surprisal_ctrl` on {n_surp_div}/{len(setups)} setups)"
+            f"`subversion_s1` diverges from unsteered on {n_sub_neg}/{len(setups)} at `−α` and {n_sub_pos}/{len(setups)} at `+α` "
+            f"[at least one sign on {n_sub_any}/{len(setups)}]; `surprisal_ctrl` on {n_surp_neg}/{len(setups)} at `−α` and "
+            f"{n_surp_pos}/{len(setups)} at `+α` [at least one sign on {n_surp_any}/{len(setups)}])"
         )
         parts.append(table(("Setup", "Steered `−α` (`subversion_s1`)", "Unsteered `0`", "Steered `+α` (`subversion_s1`)"), rows))
     return "\n\n".join(parts)
