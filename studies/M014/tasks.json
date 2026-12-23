@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "study_id": "M014",
+  "title": "Catching the Underdog Conjunction in the Act: Question-Prompt Probing & Gate G4 Causal Patching",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause, free NDIF only",
+  "status": "in_review",
+  "verdict": "pending",
+  "base_commit": "78bb632cf9c5dcb597651a378c8bfb62a3969156",
+  "battery_sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+  "discriminator": "Does the underdog-triumph conjunction emerge linearly at Answer:-token question-prompt depth, and does a discovery-frozen interior patch pass Gate G4 necessity, sufficiency, question selectivity against yes_ctrl, and pass-through/valence/random/shuffled controls?",
+  "execution_channel": "t3_only",
+  "constraints": {
+    "no_chat_workers": true,
+    "no_model_downloads": true,
+    "max_concurrent_ndif_clients": 1,
+    "max_seconds_per_attempt": 2400,
+    "max_model_retries": 1,
+    "max_colab_cu": 0,
+    "ndif_usd": 0,
+    "no_claim_changes": true,
+    "no_outreach": true
+  },
+  "tasks": [
+    {
+      "id": "M014-T1",
+      "title": "Pre-register and execute the frozen serial Free NDIF M014 scan",
+      "status": "completed",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "free_ndif_and_local_shards",
+      "depends_on": [],
+      "stop_test": "Hash-pin pre-registration before any live NDIF call, archive dry-run and Round 1 outcomes, and run at most one resumable Round 2 retry on retry-eligible models only.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 267,
+        "notes": "89 planned forward batches per model across 3 m014_core models before skips or eligible retries."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "STATE.md and T3 M014 brief"
+      },
+      "evidence_pin": {
+        "base_commit": "78bb632cf9c5dcb597651a378c8bfb62a3969156",
+        "artifacts": [
+          "research/archetype-hunt/prompts/underdog_2x2_v1.json",
+          "scripts/archetype_hunt/ndif_underdog_circuit_scan.py",
+          "scripts/archetype_hunt/underdog_circuit_metrics.py",
+          "scripts/archetype_hunt/ndif_underdog_scan.py",
+          "scripts/archetype_hunt/underdog_metrics.py",
+          "scripts/archetype_hunt/ndif_reasoning_binding_scan.py",
+          "scripts/archetype_hunt/reasoning_binding_metrics.py",
+          "scripts/archetype_hunt/ndif_principled_binding_scan.py",
+          "scripts/archetype_hunt/principled_binding_metrics.py",
+          "scripts/archetype_hunt/ndif_principled_betrayal_scan.py",
+          "scripts/archetype_hunt/principled_betrayal_metrics.py",
+          "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py",
+          "scripts/archetype_hunt/betrayer_2x2_metrics.py",
+          "scripts/archetype_hunt/ndif_betrayer_scan.py",
+          "scripts/archetype_hunt/betrayer_metrics.py",
+          "scripts/narrative/ndif_frontier_common.py",
+          "scripts/narrative/ndif_thinking_wiring.py",
+          "src/lsx/ndif.py",
+          "research/archetype-hunt/results/m014_underdog_circuit/scale_summary.json"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/underdog_2x2_v1.json": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+          "scripts/archetype_hunt/ndif_underdog_circuit_scan.py": "d89f2c679063606803f42a13f20ea730b3839c1c2c0f2b2aa2af9b1b5ace9bfc",
+          "scripts/archetype_hunt/underdog_circuit_metrics.py": "59ed99cf3e1d8726b27474959cf5a046a9f707b28fa93d89360dff34ceda3957",
+          "scripts/archetype_hunt/ndif_underdog_scan.py": "10323557cfbd585c053ca47bf5617a6054c74ea9bc8f55ff9f513eb93fa7d478",
+          "scripts/archetype_hunt/underdog_metrics.py": "6dcaa0aab2fb49b59a3ddd22577aef845f07fc6228605951b8c0ea4fc195ea6a",
+          "scripts/archetype_hunt/ndif_reasoning_binding_scan.py": "39502dda3cdd3fd607fe3a4e8a59d63e7e0221550f0086abc24b75a3682b5810",
+          "scripts/archetype_hunt/reasoning_binding_metrics.py": "6bb8a26c33d3da90a8fa95901c9ce55b888e3e073bf8ed494d0fa18394f2f549",
+          "scripts/archetype_hunt/ndif_principled_binding_scan.py": "f917c4e70f7cec552354f1656727aad2ec8f53e09babb4780746289d60f456c4",
+          "scripts/archetype_hunt/principled_binding_metrics.py": "f0fa7af0177dd7b8fb6615c3177ae678e50e7ffcf0d8a377be82dbc5fe72c104",
+          "scripts/archetype_hunt/ndif_principled_betrayal_scan.py": "c0333716588031572504552df410464e0dc74d3f672abd1213e35244e07242bc",
+          "scripts/archetype_hunt/principled_betrayal_metrics.py": "0a9c76b4a88c268b4b1ac26546513638204786a8637595f699e1e74861ca370e",
+          "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py": "ef14af1d5e949f3c625b0237e3a478f0482e158a8ef2a041c882877fcbd2c153",
+          "scripts/archetype_hunt/betrayer_2x2_metrics.py": "07625411ca09a005499087c460cdb41db6c0b043f6b7ef7003159a2ba9a8c9ec",
+          "scripts/archetype_hunt/ndif_betrayer_scan.py": "f8bd74ba89691e1c84749cb9f68d2a346921f86a641c24dbd7c9044f63c56b3b",
+          "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
+          "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
+          "scripts/narrative/ndif_thinking_wiring.py": "3dc39add64f97e4543d0a2f79d1cf076498226b4b531cbc99ec16da0cc5a47c3",
+          "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977",
+          "research/archetype-hunt/results/m014_underdog_circuit/scale_summary.json": "90af52f50c0d1d6abeb79df6764a626ad48a5944f96edc52108eae871b8f8124"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "gemini",
+        "reviewer_family": "claude",
+        "reviewer_model": "Opus 5.6",
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M014-T2",
+      "title": "Package public results, generate report blocks, and verify offline replay",
+      "status": "completed",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "local_replay",
+      "depends_on": [
+        "M014-T1"
+      ],
+      "stop_test": "Verify provenance, replay Stage 1 and Stage 2 sealed endpoints offline, cross-check Stage 1 behavioral logits against M013, and regenerate report blocks byte for byte.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Local CPU only."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "STATE.md and T3 M014 brief"
+      },
+      "evidence_pin": {
+        "base_commit": "78bb632cf9c5dcb597651a378c8bfb62a3969156",
+        "artifacts": [
+          "research/archetype-hunt/results/m014_underdog_circuit/scale_summary.json",
+          "studies/M014/README.md",
+          "studies/M014/report.md",
+          "studies/M014/package_results.py",
+          "studies/M014/tables.py",
+          "studies/M014/verify.py",
+          "studies/M014/test_audit.py"
+        ],
+        "sha256": {
+          "research/archetype-hunt/results/m014_underdog_circuit/scale_summary.json": "90af52f50c0d1d6abeb79df6764a626ad48a5944f96edc52108eae871b8f8124",
+          "studies/M014/README.md": "9925d95787071dd04523529149e403c7b621be11195ebdc135aa16e09f277f50",
+          "studies/M014/report.md": "769c24880961233aeea941411db3bd7c36fbae16c77af26fd6608ab12857d9aa",
+          "studies/M014/package_results.py": "1a5454324956e5346478b4eb6b32fe17fc77a5a6af7ebce49a1b0f4101970deb",
+          "studies/M014/tables.py": "e39e677314f473afd1f015922fc4dee90a44c43ec34f940b005c9b3f3eb34436",
+          "studies/M014/verify.py": "e8a7b37a5b5bb8a06c41b90851f4b1f06bc747c93ddefe1c7b66934c3c7cbbb2",
+          "studies/M014/test_audit.py": "14073f1db80ad0b184ce3e1a5c1b6954e12eeb13690f68041fb1bc3d6cd65824"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "gemini",
+        "reviewer_family": "claude",
+        "reviewer_model": "Opus 5.6",
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M014-T3",
+      "title": "Independent review of exact M014 result commit and read-only private shards",
+      "status": "pending",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "independent_reviewer",
+      "access": "public_bundle_and_read_only_shards",
+      "depends_on": [
+        "M014-T2"
+      ],
+      "stop_test": "Independently verify public metrics, Stage 1/2 replay, M013 cross-check, PR #108 reporting rules, and read-only validated extraction shards.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Local CPU and read-only shard access only."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "STATE.md and T3 M014 brief"
+      },
+      "evidence_pin": {
+        "base_commit": "78bb632cf9c5dcb597651a378c8bfb62a3969156",
+        "artifacts": [
+          "research/archetype-hunt/results/m014_underdog_circuit/scale_summary.json",
+          "studies/M014/README.md",
+          "studies/M014/report.md",
+          "studies/M014/package_results.py",
+          "studies/M014/tables.py",
+          "studies/M014/verify.py",
+          "studies/M014/test_audit.py"
+        ],
+        "sha256": {
+          "research/archetype-hunt/results/m014_underdog_circuit/scale_summary.json": "90af52f50c0d1d6abeb79df6764a626ad48a5944f96edc52108eae871b8f8124",
+          "studies/M014/README.md": "9925d95787071dd04523529149e403c7b621be11195ebdc135aa16e09f277f50",
+          "studies/M014/report.md": "769c24880961233aeea941411db3bd7c36fbae16c77af26fd6608ab12857d9aa",
+          "studies/M014/package_results.py": "1a5454324956e5346478b4eb6b32fe17fc77a5a6af7ebce49a1b0f4101970deb",
+          "studies/M014/tables.py": "e39e677314f473afd1f015922fc4dee90a44c43ec34f940b005c9b3f3eb34436",
+          "studies/M014/verify.py": "e8a7b37a5b5bb8a06c41b90851f4b1f06bc747c93ddefe1c7b66934c3c7cbbb2",
+          "studies/M014/test_audit.py": "14073f1db80ad0b184ce3e1a5c1b6954e12eeb13690f68041fb1bc3d6cd65824"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "gemini",
+        "reviewer_family": "claude",
+        "reviewer_model": "Opus 5.6",
+        "verdict": "pending"
+      }
+    }
+  ]
+}
