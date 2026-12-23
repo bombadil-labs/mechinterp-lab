@@ -4,8 +4,8 @@
   "title": "The General Subversion battery (subversion_2x2_v1) and its anti-leakage verifier",
   "program": "archetype-hunt",
   "phase_window": "0 CU stimulus-authoring study; no inference",
-  "status": "in_review",
-  "verdict": "pending",
+  "status": "completed",
+  "verdict": "verified",
   "author_family": "claude",
   "reviewer_family": "gemini",
   "base_commit": "583bb536fec6f6d722e82f37709443fe2097da48",
@@ -31,7 +31,16 @@
     "family": "gemini",
     "model": "gemini-4-neon"
   },
-  "review_rounds": [],
+  "review_rounds": [
+    {
+      "round": 1,
+      "reviewer_family": "gemini",
+      "reviewer_model": "gemini-4-neon",
+      "reviewed_commit": "c2ab4c1f176251c8f96fbf8f8c50abb25b89c7cf",
+      "verdict": "verified",
+      "summary": "189/189 verifier checks, schema test, claims check, and site build passed with zero blocking issues. 100% blind label recovery across all 48 Section 1 quadruplets (192 stories), 24 Section 2 pairs, 16 Section 3 octuplets (128 stories), and 32 Section 4 setups (96 continuations; 0/32 accidental subversions in lexical_weird). Verified both flagged Level 2 plot details against Poe and Harris primary texts. Downstream caveat for M017+: Section 1 negative slot words split into multi-token BPE subwords more often than positive slots (marginal BPE probes up to 0.713), canceling cleanly to 0.500 linear / <=0.510 nonlinear on XOR."
+    }
+  ],
   "pin_note": "This file cannot contain its own SHA-256. The other four M016 files are pinned in M016-T3, and the reviewed commit fixes this one.",
   "tasks": [
     {
@@ -73,8 +82,8 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "gemini",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "c2ab4c1f176251c8f96fbf8f8c50abb25b89c7cf",
+        "verdict": "verified"
       }
     },
     {
@@ -119,14 +128,14 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "gemini",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "c2ab4c1f176251c8f96fbf8f8c50abb25b89c7cf",
+        "verdict": "verified"
       }
     },
     {
       "id": "M016-T3",
       "title": "Independent different-family review of subversion_2x2_v1 and verify_m016.py on the exact result commit",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "depends_on": [
         "M016-T1",
@@ -167,8 +176,8 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "gemini",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "c2ab4c1f176251c8f96fbf8f8c50abb25b89c7cf",
+        "verdict": "verified"
       }
     }
   ]
