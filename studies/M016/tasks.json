@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "study_id": "M016",
+  "title": "The General Subversion battery (subversion_2x2_v1) and its anti-leakage verifier",
+  "program": "archetype-hunt",
+  "phase_window": "0 CU stimulus-authoring study; no inference",
+  "status": "in_review",
+  "verdict": "pending",
+  "author_family": "claude",
+  "reviewer_family": "gemini",
+  "base_commit": "583bb536fec6f6d722e82f37709443fe2097da48",
+  "battery_sha256": "e404de4245b31ce8e3fd2d9af7aaa7d04c65bacdec6e8292ac59e254f68c21c8",
+  "discriminator": "Can narrative subversion be crossed with setup and payoff valence in 192 noncompetitive stories (48 quadruplets, 4 discovery + 4 sealed domains), so that word and structural probes read exactly 0.500 and every gated spelling, ending and character probe reads at most 0.58 direction-free on all marginal contrasts and on the XOR, with separate controls for lexical surprisal, for in-story upset against genre subversion, and for creative steering, before any model activation is read?",
+  "execution_channel": "t3_only",
+  "constraints": {
+    "no_inference": true,
+    "no_model_downloads": true,
+    "no_chat_workers": true,
+    "no_new_measurements": true,
+    "no_claim_changes": true,
+    "max_colab_cu": 0,
+    "ndif_usd": 0,
+    "prior_batteries_untouched": true
+  },
+  "author": {
+    "family": "claude",
+    "model": "claude-opus-5-6",
+    "harness": "Claude Code"
+  },
+  "planned_reviewer": {
+    "family": "gemini",
+    "model": "gemini-4-neon"
+  },
+  "review_rounds": [],
+  "pin_note": "This file cannot contain its own SHA-256. The other four M016 files are pinned in M016-T3, and the reviewed commit fixes this one.",
+  "tasks": [
+    {
+      "id": "M016-T1",
+      "title": "Author subversion_2x2_v1: 48 quadruplets, 24 surprisal pairs, 16 octuplets, 32 steering setups and 48 anchors",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "write_study_artifacts",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "Stimulus authoring only. Public Wikipedia pages were read to check the Level 2 plots. Cached tokenizer files were read for token counts; no model weights loaded."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "0 CU. Only the battery file and the four files in studies/M016/ may change; claims.yaml, PROGRAM.md, STATE.md, prior batteries, scripts/, src/ and tests/ are untouched."
+      },
+      "stop_test": "Complete once studies/M016/verify_m016.py exits 0 on the committed bytes, with the six byte-identity counts at 48/48 and all 96 variant pairs matched on word length, final three letters, punctuation and capitals at every position.",
+      "evidence_pin": {
+        "base_commit": "583bb536fec6f6d722e82f37709443fe2097da48",
+        "artifacts": [
+          "research/archetype-hunt/prompts/subversion_2x2_v1.json"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/subversion_2x2_v1.json": "e404de4245b31ce8e3fd2d9af7aaa7d04c65bacdec6e8292ac59e254f68c21c8",
+          "research/archetype-hunt/prompts/betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
+          "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3",
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
+          "research/archetype-hunt/prompts/underdog_2x2_v1.json": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "gemini",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M016-T2",
+      "title": "Author the offline verifier verify_m016.py and the study report",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [
+        "M016-T1"
+      ],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "write_study_artifacts",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "CPU-only scikit-learn probes on the authored text; about a minute on 12 worker processes."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "0 CU. Only the battery file and the four files in studies/M016/ may change; claims.yaml, PROGRAM.md, STATE.md, prior batteries, scripts/, src/ and tests/ are untouched."
+      },
+      "stop_test": "Complete once studies/M016/verify_m016.py exits 0 (189 checks), every planted leak is found, and report.md states the worst reading for every probe gate, the ungated readings, the limits of the design and the Level 2 sources.",
+      "evidence_pin": {
+        "base_commit": "583bb536fec6f6d722e82f37709443fe2097da48",
+        "artifacts": [
+          "studies/M016/README.md",
+          "studies/M016/report.md",
+          "studies/M016/verify_m016.py"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/subversion_2x2_v1.json": "e404de4245b31ce8e3fd2d9af7aaa7d04c65bacdec6e8292ac59e254f68c21c8",
+          "studies/M016/README.md": "dc2faf098b1f8c66d9d586024bbcddce41d5afa171099c200bdc500221980a13",
+          "studies/M016/report.md": "51ae4180cd18e03aea9caeadb4474fa3ae4b0d368016b51233ff4db57aa9219b",
+          "studies/M016/verify_m016.py": "f8f17a26c428a034cca3aa85bf1e5c1671a7ed9c364290240bf3c929ebcc8e0b"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "gemini",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M016-T3",
+      "title": "Independent different-family review of subversion_2x2_v1 and verify_m016.py on the exact result commit",
+      "status": "pending",
+      "priority": "P0",
+      "depends_on": [
+        "M016-T1",
+        "M016-T2"
+      ],
+      "execution_channel": "t3_only",
+      "role": "independent_reviewer",
+      "access": "read_only_review_and_verdict",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "A different model family (gemini) re-runs the verifier, probes for cues the gates miss, and reads stories blind to cell labels; no model inference beyond the reviewer itself."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "0 CU. Only the battery file and the four files in studies/M016/ may change; claims.yaml, PROGRAM.md, STATE.md, prior batteries, scripts/, src/ and tests/ are untouched."
+      },
+      "stop_test": "Issue verified or revise on the exact M016 result commit after: re-running verify_m016.py (exit 0, SHA-256 match); trying at least one shortcut probe the gates do not cover; reading at least 16 quadruplets (2 per domain) and 8 octuplets blind to cell labels and recovering each label; reading all 32 steering setups; checking the 24 Level 2 plots against sources; and confirming the report's caveats match the verifier output.",
+      "evidence_pin": {
+        "base_commit": "583bb536fec6f6d722e82f37709443fe2097da48",
+        "artifacts": [
+          "research/archetype-hunt/prompts/subversion_2x2_v1.json",
+          "studies/M016/README.md",
+          "studies/M016/report.md",
+          "studies/M016/verify_m016.py"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/subversion_2x2_v1.json": "e404de4245b31ce8e3fd2d9af7aaa7d04c65bacdec6e8292ac59e254f68c21c8",
+          "studies/M016/README.md": "dc2faf098b1f8c66d9d586024bbcddce41d5afa171099c200bdc500221980a13",
+          "studies/M016/report.md": "51ae4180cd18e03aea9caeadb4474fa3ae4b0d368016b51233ff4db57aa9219b",
+          "studies/M016/verify_m016.py": "f8f17a26c428a034cca3aa85bf1e5c1671a7ed9c364290240bf3c929ebcc8e0b"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "gemini",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    }
+  ]
+}
