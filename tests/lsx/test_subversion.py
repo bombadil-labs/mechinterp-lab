@@ -357,7 +357,77 @@ def test_stage2_discovery_freeze_and_alpha_calibration():
     assert cal_bad["fluency_guardrail_fallback"] and not cal_bad["calibration_ok"]
     zero_eff = {m: base.copy() for m in metrics.ALPHA_MULTIPLIERS}
     cal_zero = metrics.calibrate_alpha_discovery(base, zero_eff, zero_eff, r_sub=10.0)
-    assert not cal_zero["fluency_guardrail_fallback"] and not cal_zero["calibration_ok"]
+    assert not cal_zero["fluency_guardrail_fallback"] and not cal_zero["subverted_boost_on_discovery"] and not cal_zero["calibration_ok"]
+
+
+@pytest.mark.parametrize("slope,cost,check_g4_power", [
+    (4.0, 8.0, True),
+    (2.0, 4.0, False),
+])
+def test_quadratic_cost_alpha_calibration_and_g4_power(slope, cost, check_g4_power):
+    """Genuine bidirectional dial with off-manifold quadratic cost c*mult^2 on all continuations."""
+    rng = np.random.default_rng(17021 + int(slope))
+    trials = 40 if check_g4_power else 10
+    passes = 0
+    cal_ok_count = 0
+    for i in range(trials):
+        disc_base = -2.0 + rng.normal(0.0, 0.05, size=(16, 3))
+        pos_map, neg_map = {}, {}
+        for m in metrics.ALPHA_MULTIPLIERS:
+            quad = cost * (m ** 2)
+            # lexical_weird moves with expected; subverted moves opposite; all pay quadratic cost.
+            pos_shift = np.array([-0.5 * slope * m - quad, +0.5 * slope * m - quad, -0.5 * slope * m - quad])
+            neg_shift = np.array([+0.5 * slope * m - quad, -0.5 * slope * m - quad, +0.5 * slope * m - quad])
+            pos_map[m] = disc_base + pos_shift + rng.normal(0.0, 0.015, size=(16, 3))
+            neg_map[m] = disc_base + neg_shift + rng.normal(0.0, 0.015, size=(16, 3))
+        cal = metrics.calibrate_alpha_discovery(disc_base, pos_map, neg_map, r_sub=10.0)
+        # At mult=0.30, 0.5*slope*0.30 - cost*0.09 < 0 even while fluent -> MUST pick smaller mult with Δlp_sub > 0!
+        assert cal["mult_star"] <= 0.20
+        assert cal["subverted_boost_on_discovery"]
+        assert cal["calibration_ok"]
+        assert cal["selected_discovery_delta_lp_subverted_pos"] > 0.0
+        cal_ok_count += int(cal["calibration_ok"])
+
+        if check_g4_power:
+            m_star = cal["mult_star"]
+            quad = cost * (m_star ** 2)
+            seal_base = -2.0 + rng.normal(0.0, 0.15, size=(16, 3))
+            lps = dict(no_patch_s2=seal_base.copy(), zero_hook=seal_base.copy())
+            for arm in metrics.STAGE2_CONTROL_ARMS:
+                lps[f"{arm}_pos"] = seal_base + rng.normal(0.0, 0.03, size=(16, 3))
+                lps[f"{arm}_neg"] = seal_base + rng.normal(0.0, 0.03, size=(16, 3))
+            pos_s = np.array([-0.5 * slope * m_star - quad, +0.5 * slope * m_star - quad, -0.5 * slope * m_star - quad])
+            neg_s = np.array([+0.5 * slope * m_star - quad, -0.5 * slope * m_star - quad, +0.5 * slope * m_star - quad])
+            for arm in metrics.STAGE2_TREATMENT_ARMS:
+                lps[f"{arm}_pos"] = seal_base + pos_s + rng.normal(0.0, 0.04, size=(16, 3))
+                lps[f"{arm}_neg"] = seal_base + neg_s + rng.normal(0.0, 0.04, size=(16, 3))
+            res = metrics.score_stage2_twist_dial(lps, calibration_ok=cal["calibration_ok"], seed=900 + i, draws=199)
+            passes += int(res["verdict"]["g4_twist_dial_pass"])
+    assert cal_ok_count == trials
+    if check_g4_power:
+        assert passes / trials >= 0.90
+
+    # Pure expected-suppression confounder (Δlp_sub(+α) < 0 at ALL multipliers): calibration_ok MUST be False and G4 = 0.00!
+    disc_base = np.full((16, 3), -2.0)
+    c_pos, c_neg = {}, {}
+    for m in metrics.ALPHA_MULTIPLIERS:
+        c_pos[m] = disc_base + np.array([-2.0 * m, -0.2 * m, -2.0 * m])
+        c_neg[m] = disc_base + np.array([+1.0 * m, -1.0 * m, +1.0 * m])
+    cal_conf = metrics.calibrate_alpha_discovery(disc_base, c_pos, c_neg, r_sub=10.0)
+    assert not cal_conf["fluency_guardrail_fallback"]
+    assert not cal_conf["subverted_boost_on_discovery"]
+    assert not cal_conf["calibration_ok"]
+    m_c = cal_conf["mult_star"]
+    seal_base = np.full((16, 3), -2.0)
+    conf_lps = dict(no_patch_s2=seal_base.copy(), zero_hook=seal_base.copy())
+    for arm in metrics.STAGE2_CONTROL_ARMS:
+        conf_lps[f"{arm}_pos"] = seal_base.copy()
+        conf_lps[f"{arm}_neg"] = seal_base.copy()
+    for arm in metrics.STAGE2_TREATMENT_ARMS:
+        conf_lps[f"{arm}_pos"] = seal_base + np.array([-2.0 * m_c, -0.2 * m_c, -2.0 * m_c])
+        conf_lps[f"{arm}_neg"] = seal_base + np.array([+1.0 * m_c, -1.0 * m_c, +1.0 * m_c])
+    conf_res = metrics.score_stage2_twist_dial(conf_lps, calibration_ok=cal_conf["calibration_ok"], seed=999, draws=199)
+    assert not conf_res["verdict"]["g4_twist_dial_pass"]
 
 
 def test_passthrough_identity_after_L_sub_blocks_g4():
@@ -1057,3 +1127,114 @@ def test_end_to_end_mocked_pipeline_resume_and_analyze_only_replay(tmp_path, bat
     np.savez(vec_path, **tampered)
     with pytest.raises(ValueError, match="Frozen Stage 2 vector fingerprint mismatch"):
         scan.scan_model(repo, sub_b, sub_d, ud_b, ud_d, scan.parse_args([*base_flags, "--analyze-only"]))
+
+
+def test_drifted_closing_sweep_preserves_stage2_scores_and_fails_integrity(tmp_path, batteries, monkeypatch):
+    """If no_patch_s2_end drifts vs no_patch_s2, do NOT raise before scoring: record drift & fail integrity cleanly."""
+    sub_b, sub_d, ud_b, ud_d = batteries
+    repo = scan.PRESETS["m017_core"][0]
+    width = 10
+    rng = np.random.default_rng(17111)
+    s1_plans = scan.stage1_prompt_plans(sub_b, ud_b)
+    s2_plans = scan.stage2_prompt_plans(sub_b)
+
+    pass_states = {}
+    for source, specs in s1_plans.items():
+        arr = rng.normal(0.0, 1.0, size=(len(specs), len(LAYERS), 2, width)).astype(np.float32) + 2.0
+        if source == scan.SUBVERSION_S1:
+            for idx in range(len(specs)):
+                if idx % 4 in (1, 2):
+                    arr[idx, 3, :, 0] += 5.0
+        elif source == scan.UNDERDOG_DISC:
+            for idx in range(len(specs)):
+                if idx % 4 in (0, 3):
+                    arr[idx, 3, :, 0] += 5.0
+        elif source == scan.SURPRISAL_S2:
+            for idx in range(len(specs)):
+                if idx % 2 == 1:
+                    arr[idx, 3, :, 1] += 5.0
+        pass_states[source] = arr
+
+    pass_tag_map = {src: idx + 1 for idx, src in enumerate(scan.STAGE1_PASSES)}
+    rev_tag_map = {v: k for k, v in pass_tag_map.items()}
+    unpatched_sealed_calls = {"n": 0}
+
+    def mock_encode_s1(_tok, source, specs):
+        tag = pass_tag_map[source]
+        ids = [[tag, i, *([9] * (3 + i % 5))] for i in range(len(specs))]
+        spans = [[[len(r) - 2], [len(r) - 1]] for r in ids]
+        return dict(keys=[s["key"] for s in specs], ids=ids, spans=spans)
+
+    def mock_encode_s2(_tok, specs):
+        base_id = 100 if specs[0]["setup_id"] in {r["setup_id"] for r in s2_plans["discovery"]} else 200
+        ids = [[base_id + i, *([7] * (4 + i % 6)), 8, 8, 8] for i in range(len(specs))]
+        bpos = [len(r) - 4 for r in ids]
+        return dict(keys=[s["key"] for s in specs], ids=ids, boundary_positions=bpos, n_cont_tokens=[3] * len(specs))
+
+    session = SimpleNamespace(
+        repo_id=repo,
+        tok=SimpleNamespace(padding_side="left", pad_token_id=0, bos_token_id=None),
+        revision="mock-m017-drift-rev",
+        n_layers=32,
+        d_model=width,
+        meta={"model_key": "mock", "versions": {"nnsight": "0.8"}, "metadata_check": False, "padding_side": "left"},
+        n_jobs_submitted=0,
+    )
+
+    def mock_trace_s1(sess, rows, spans, layers):
+        sess.n_jobs_submitted += 1
+        src = rev_tag_map[rows[0][0]]
+        return dict(residual=pass_states[src][[r[1] for r in rows]].copy())
+
+    def mock_trace_s2(sess, rows, bpos, *, layer=None, vectors=None, reachability=False):
+        sess.n_jobs_submitted += 1
+        is_sealed = rows[0][0] >= 200
+        idxs = [r[0] % 100 for r in rows]
+        base = np.array([-2.0 - 0.05 * (i % 7) for i in idxs], dtype=np.float32)
+        if vectors is None and is_sealed and not reachability:
+            unpatched_sealed_calls["n"] += 1
+            # First 4 unpatched sealed calls are no_patch_s2 (3 batches + 1 singleton);
+            # subsequent 3 calls are closing no_patch_s2_end -> inject +0.50 nat NDIF drift!
+            if unpatched_sealed_calls["n"] > 4:
+                base = base + 0.50
+        if vectors is not None:
+            v0 = vectors[:, 0]
+            kind = np.array([i % 3 for i in idxs])
+            shift = np.where(kind == 1, 0.08 * v0, np.where(kind == 0, -0.05 * v0, -0.05 * v0))
+            shift = shift + 0.002 * vectors.sum(axis=-1)
+            mean_lp = np.minimum(base + shift, -0.01).astype(np.float32)
+        else:
+            mean_lp = base
+        n_tok = np.full(len(rows), 3, dtype=np.int64)
+        out = dict(mean_lp=mean_lp, sum_lp=(mean_lp * n_tok).astype(np.float32), n_cont_tokens=n_tok)
+        if reachability:
+            res = np.ones((len(rows), 1, width), dtype=np.float32)
+            if vectors is not None:
+                res = res + vectors[:, None, :].astype(np.float32)
+            out["residual"] = res
+        return out
+
+    monkeypatch.setattr(scan, "_open_session", lambda *a: session)
+    monkeypatch.setattr(scan, "encode_stage1_pass", mock_encode_s1)
+    monkeypatch.setattr(scan, "encode_stage2_continuations", mock_encode_s2)
+    monkeypatch.setattr(scan, "trace_stage1_batch", mock_trace_s1)
+    monkeypatch.setattr(scan, "trace_stage2_batch", mock_trace_s2)
+
+    flags = ["--models", repo, "--cache-dir", str(tmp_path)]
+    prog = tmp_path / "drift_progress.json"
+    res = scan.scan_model(repo, sub_b, sub_d, ud_b, ud_d, scan.parse_args(flags), progress_path=prog)
+    assert res["status"] == "complete"
+    assert res[scan.STAGE2]["status"] == "complete"
+    assert res[scan.STAGE2]["checks"]["zero_hook"]["strict_pass"] is True
+    assert res[scan.STAGE2]["checks"]["end_of_run_drift"]["pass_integrity"] is False
+    assert res[scan.STAGE2]["checks"]["end_of_run_drift"]["max_abs_diff"] == pytest.approx(0.50, abs=1e-4)
+    assert res["verdict"]["end_of_run_drift_pass"] is False
+    assert res["verdict"]["g4_hook_integrity_pass"] is False
+    assert res["verdict"]["g4_twist_dial_pass"] is False
+    # Scores & verdict persisted to progress file AND --analyze-only replays cleanly without raising!
+    persisted = json.loads(prog.read_text())
+    assert persisted["verdict"] == res["verdict"]
+    assert "arms" in persisted[scan.STAGE2]["scoring"]
+    replay = scan.scan_model(repo, sub_b, sub_d, ud_b, ud_d, scan.parse_args([*flags, "--analyze-only"]))
+    assert replay["verdict"] == res["verdict"]
+    assert replay[scan.STAGE2]["scoring"] == res[scan.STAGE2]["scoring"]

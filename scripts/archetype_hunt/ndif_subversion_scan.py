@@ -1231,12 +1231,12 @@ def scan_model(
         snapshot()
 
     # Closing unhooked sweep after all steered arms to detect mid-run NDIF backend drift.
+    # Never raise here before scoring: record drift in Stage 2 checks and fail integrity cleanly
+    # in score_stage2_twist_dial so Stage 2 scores persist and reruns are not trapped on a drifted shard.
     no_patch_s2_end, _ = _stage2_sweep(
         session, sealed_root / "no_patch_s2_end", identity, seal_cfg,
     )
     end_drift_check = metrics.stage2_hook_integrity(no_patch_s2["mean_lp"], no_patch_s2_end["mean_lp"])
-    if not end_drift_check["pass_integrity"]:
-        raise ValueError(f"Closing no_patch_s2_end drift check failed: {end_drift_check}")
 
     sealed_setups_meta = [r for r in sub_battery["creative_steering_setups"] if r["split"] == "sealed"]
     scoring = metrics.score_stage2_twist_dial(

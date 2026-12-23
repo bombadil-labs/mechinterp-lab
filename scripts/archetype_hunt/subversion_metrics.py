@@ -1528,6 +1528,7 @@ def calibrate_alpha_discovery(
     r_ud_val = float(r_sub if r_ud is None else r_ud)
     grid_report = []
     passing = []
+    boosted_passing = []
     for mult in sorted(float(m) for m in multipliers):
         pos = _check_array(disc_pos_by_mult[mult], (16, 3), f"disc_pos[{mult}]")
         neg = _check_array(disc_neg_by_mult[mult], (16, 3), f"disc_neg[{mult}]")
@@ -1538,20 +1539,29 @@ def calibrate_alpha_discovery(
         obj = float((m_twist_pos - m_twist_neg).mean())
         weird = float((m_weird_pos - m_weird_neg).mean())
         fluency = _fluency_metrics(base, pos, neg, max_fluency_drop=max_fluency_drop)
+        # Positive discovery Δlp_subverted(+α) iff boosted_subverted_drop_at_pos < 0.
+        sub_boost = bool(fluency["boosted_subverted_drop_at_pos"] < 0.0)
         row = dict(
             multiplier=mult,
             alpha=float(mult * r_sub),
             discovery_delta_twist=obj,
             discovery_delta_weird=weird,
+            discovery_delta_lp_subverted_pos=float(-fluency["boosted_subverted_drop_at_pos"]),
+            subverted_boost_on_discovery=sub_boost,
             fluency=fluency,
         )
         grid_report.append(row)
         if fluency["fluency_pass"]:
             passing.append(row)
+            if sub_boost:
+                boosted_passing.append(row)
 
     fallback = not passing
-    if passing:
-        # Maximize discovery_delta_twist; break ties by smaller multiplier.
+    if boosted_passing:
+        # Prefer fluent multipliers with positive discovery Δlp_subverted(+α); ties go to smaller mult.
+        chosen = max(boosted_passing, key=lambda r: (round(r["discovery_delta_twist"], 12), -r["multiplier"]))
+    elif passing:
+        # Fallback if no fluent multiplier boosts lp_subverted on discovery (marks calibration_ok=False).
         chosen = max(passing, key=lambda r: (round(r["discovery_delta_twist"], 12), -r["multiplier"]))
     else:
         chosen = grid_report[0]
@@ -1559,14 +1569,17 @@ def calibrate_alpha_discovery(
     alpha_star = float(mult_star * r_sub)
     alpha_ud = float(mult_star * r_ud_val)
     best_delta = float(chosen["discovery_delta_twist"])
-    calibration_ok = bool((not fallback) and (best_delta > 0.0))
+    sub_boost_ok = bool(chosen["subverted_boost_on_discovery"])
+    calibration_ok = bool((not fallback) and (best_delta > 0.0) and sub_boost_ok)
     return dict(
         mult_star=mult_star,
         alpha_star=alpha_star,
         alpha_ud=alpha_ud,
         fluency_guardrail_fallback=bool(fallback),
+        subverted_boost_on_discovery=sub_boost_ok,
         calibration_ok=calibration_ok,
         selected_discovery_delta_twist=best_delta,
+        selected_discovery_delta_lp_subverted_pos=float(chosen["discovery_delta_lp_subverted_pos"]),
         selected_fluency=chosen["fluency"],
         grid=grid_report,
     )
