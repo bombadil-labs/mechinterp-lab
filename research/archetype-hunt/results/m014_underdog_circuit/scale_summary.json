@@ -1,0 +1,163 @@
+{
+  "study_id": "M014",
+  "base_commit": "78bb632cf9c5dcb597651a378c8bfb62a3969156",
+  "battery_sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+  "options": {
+    "preset": "m014_core",
+    "seed": 42,
+    "timeout": 2400,
+    "skip_cold": true,
+    "batch_size": 24
+  },
+  "cost": {
+    "ndif_usd": 0,
+    "colab_cu": 0,
+    "local_weight_downloads": 0,
+    "outreach": 0,
+    "max_concurrent_ndif_clients": 1
+  },
+  "preregistration_sha256": "6e092c92cc151c4c2067335682069329b50c6802f4228f45fd480631459be22b",
+  "preregistration_recorded_at": "2026-12-23T03:19:01.806657000Z",
+  "dry_run": {
+    "battery_sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+    "models": [
+      "Qwen/Qwen2.5-7B-Instruct",
+      "meta-llama/Llama-3.1-8B-Instruct",
+      "Qwen/Qwen3-14B"
+    ],
+    "stages": {
+      "stage1_questions": {
+        "prompts": 576,
+        "batches": 24,
+        "equivalence_singletons": 1
+      },
+      "stage2_causal": {
+        "sealed_stories": 96,
+        "arms": {
+          "triumph_q": {
+            "prompts": 288,
+            "batches": 12
+          },
+          "yes_ctrl": {
+            "prompts": 288,
+            "batches": 12
+          },
+          "status_t": {
+            "prompts": 144,
+            "batches": 6
+          },
+          "outcome_t": {
+            "prompts": 144,
+            "batches": 6
+          },
+          "random_0": {
+            "prompts": 96,
+            "batches": 4
+          },
+          "random_1": {
+            "prompts": 96,
+            "batches": 4
+          },
+          "random_2": {
+            "prompts": 96,
+            "batches": 4
+          },
+          "shuffled_control": {
+            "prompts": 96,
+            "batches": 4
+          },
+          "valence_control": {
+            "prompts": 96,
+            "batches": 4
+          },
+          "pass_through": {
+            "prompts": 96,
+            "batches": 4
+          }
+        },
+        "batches": 60,
+        "zero_hook": 1,
+        "reachability_batches": 2,
+        "equivalence_singletons": 1
+      }
+    },
+    "forward_batches_per_model": 89,
+    "started_at": "2026-12-23T03:19:01.814061250Z",
+    "finished_at": "2026-12-23T03:19:02.922464870Z",
+    "exit_code": 0,
+    "log_sha256": "48eef3e3c2e9caa1038c43fb0395142666b3e74e23fe1ae45cc07e0f857e2738"
+  },
+  "sha256": {
+    "research/archetype-hunt/prompts/underdog_2x2_v1.json": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+    "scripts/archetype_hunt/ndif_underdog_circuit_scan.py": "d89f2c679063606803f42a13f20ea730b3839c1c2c0f2b2aa2af9b1b5ace9bfc",
+    "scripts/archetype_hunt/underdog_circuit_metrics.py": "59ed99cf3e1d8726b27474959cf5a046a9f707b28fa93d89360dff34ceda3957",
+    "scripts/archetype_hunt/ndif_underdog_scan.py": "10323557cfbd585c053ca47bf5617a6054c74ea9bc8f55ff9f513eb93fa7d478",
+    "scripts/archetype_hunt/underdog_metrics.py": "6dcaa0aab2fb49b59a3ddd22577aef845f07fc6228605951b8c0ea4fc195ea6a",
+    "scripts/archetype_hunt/ndif_reasoning_binding_scan.py": "39502dda3cdd3fd607fe3a4e8a59d63e7e0221550f0086abc24b75a3682b5810",
+    "scripts/archetype_hunt/reasoning_binding_metrics.py": "6bb8a26c33d3da90a8fa95901c9ce55b888e3e073bf8ed494d0fa18394f2f549",
+    "scripts/archetype_hunt/ndif_principled_binding_scan.py": "f917c4e70f7cec552354f1656727aad2ec8f53e09babb4780746289d60f456c4",
+    "scripts/archetype_hunt/principled_binding_metrics.py": "f0fa7af0177dd7b8fb6615c3177ae678e50e7ffcf0d8a377be82dbc5fe72c104",
+    "scripts/archetype_hunt/ndif_principled_betrayal_scan.py": "c0333716588031572504552df410464e0dc74d3f672abd1213e35244e07242bc",
+    "scripts/archetype_hunt/principled_betrayal_metrics.py": "0a9c76b4a88c268b4b1ac26546513638204786a8637595f699e1e74861ca370e",
+    "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py": "ef14af1d5e949f3c625b0237e3a478f0482e158a8ef2a041c882877fcbd2c153",
+    "scripts/archetype_hunt/betrayer_2x2_metrics.py": "07625411ca09a005499087c460cdb41db6c0b043f6b7ef7003159a2ba9a8c9ec",
+    "scripts/archetype_hunt/ndif_betrayer_scan.py": "f8bd74ba89691e1c84749cb9f68d2a346921f86a641c24dbd7c9044f63c56b3b",
+    "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
+    "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
+    "scripts/narrative/ndif_thinking_wiring.py": "3dc39add64f97e4543d0a2f79d1cf076498226b4b531cbc99ec16da0cc5a47c3",
+    "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977"
+  },
+  "invocations": [
+    {
+      "round": 1,
+      "started_at": "2026-12-23T03:19:15.099519526Z",
+      "finished_at": "2026-12-23T03:44:34.498121127Z",
+      "scanner_exit_code": 1,
+      "scanner_summary_sha256": "9df64e878452da0b2dc9f14c472646714ebe36b07853db0f694232ebb455b08f",
+      "scanner_log_sha256": "67667fcd943affc2ae6ee624fe2d57f7650368e69532e129984b0aee558c3a8b",
+      "roster": [
+        "Qwen/Qwen2.5-7B-Instruct",
+        "meta-llama/Llama-3.1-8B-Instruct",
+        "Qwen/Qwen3-14B"
+      ]
+    },
+    {
+      "round": 2,
+      "started_at": "2026-12-23T03:54:09.627140111Z",
+      "finished_at": "2026-12-23T03:58:53.048708753Z",
+      "scanner_exit_code": 1,
+      "scanner_summary_sha256": "6f8ad56caf0be934a3dc2cee269366ae4c4d626b43000a85f3c9176e2d965140",
+      "scanner_log_sha256": "6b4edc1efc0db8944e4ab911da91ec2b0ae3a8c9029e1e28808430b27711349b",
+      "roster": [
+        "meta-llama/Llama-3.1-8B-Instruct"
+      ]
+    }
+  ],
+  "models": [
+    {
+      "model_id": "Qwen/Qwen2.5-7B-Instruct",
+      "filename": "Qwen__Qwen2.5-7B-Instruct.json",
+      "sha256": "77e62472d124b9b5d33b44dd64c1cd6d36f910c59c1a6bd86f50f7738e2d6126",
+      "statuses": [
+        "complete"
+      ]
+    },
+    {
+      "model_id": "meta-llama/Llama-3.1-8B-Instruct",
+      "filename": "meta-llama__Llama-3.1-8B-Instruct.json",
+      "sha256": "12a2f0b2a9baece03507798b5a5c3b800c0d80aa1fb16ca1ad0b18aa845ce98a",
+      "statuses": [
+        "failed",
+        "failed"
+      ]
+    },
+    {
+      "model_id": "Qwen/Qwen3-14B",
+      "filename": "Qwen__Qwen3-14B.json",
+      "sha256": "2afa7cc934372c053e7601049a8dbbdae90e77d2e45f06cf2c7711525d04fc97",
+      "statuses": [
+        "skipped"
+      ]
+    }
+  ]
+}
