@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "study_id": "M017",
+  "title": "General Subversion, Diegetic-vs-Genre (Rocky) & Gate G4 Twist Dial Live Free-NDIF Study",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause, free NDIF only",
+  "status": "in_review",
+  "verdict": "pending",
+  "base_commit": "bb65c7f8d3e3c29a360f4dbf19cf91eae93b1ddb",
+  "subversion_battery_sha256": "e404de4245b31ce8e3fd2d9af7aaa7d04c65bacdec6e8292ac59e254f68c21c8",
+  "underdog_battery_sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+  "discriminator": "Does a linear general-subversion representation transfer zero-shot from competitive underdog parity to non-competitive 2x2 stories, distinguish diegetic upset from extradiegetic genre subversion on Rocky 2x2x2, and pass Gate G4 bidirectional creative-writing Twist Dial causal steering?",
+  "execution_channel": "t3_only",
+  "constraints": {
+    "no_chat_workers": true,
+    "no_model_downloads": true,
+    "max_concurrent_ndif_clients": 1,
+    "max_seconds_per_attempt": 2400,
+    "max_model_retries": 1,
+    "max_colab_cu": 0,
+    "ndif_usd": 0,
+    "no_claim_changes": true,
+    "no_outreach": true
+  },
+  "tasks": [
+    {
+      "id": "M017-T1",
+      "title": "Commit frozen preregistration and execute serial Free-NDIF M017 scan",
+      "status": "completed",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "free_ndif_and_local_shards",
+      "depends_on": [],
+      "stop_test": "Commit frozen preregistration block before dry-run or live NDIF calls, archive dry-run budget, and execute serial Free-NDIF scan across Qwen2.5-7B-Instruct, Llama-3.1-8B-Instruct, and Qwen3-14B with immutable shards.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 387,
+        "notes": "129 planned forward/generation batches per model across 3 HOT models (37 Stage 1 + 82 Stage 2 + 10 exploratory generations)."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "agent-relayed (Myk 2026-12-22 23:42 ET T3 chat reply authorizing Track 2 subversion & twist-dial steering in parallel with M015; no human-authored STATE.md commit)"
+      },
+      "evidence_pin": {
+        "base_commit": "bb65c7f8d3e3c29a360f4dbf19cf91eae93b1ddb",
+        "artifacts": [
+          "research/archetype-hunt/prompts/subversion_2x2_v1.json",
+          "research/archetype-hunt/prompts/underdog_2x2_v1.json",
+          "scripts/archetype_hunt/ndif_subversion_scan.py",
+          "scripts/archetype_hunt/subversion_metrics.py",
+          "scripts/archetype_hunt/ndif_underdog_scan.py",
+          "scripts/archetype_hunt/underdog_metrics.py",
+          "scripts/archetype_hunt/ndif_reasoning_binding_scan.py",
+          "scripts/archetype_hunt/reasoning_binding_metrics.py",
+          "scripts/archetype_hunt/ndif_principled_binding_scan.py",
+          "scripts/archetype_hunt/principled_binding_metrics.py",
+          "scripts/archetype_hunt/ndif_principled_betrayal_scan.py",
+          "scripts/archetype_hunt/principled_betrayal_metrics.py",
+          "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py",
+          "scripts/archetype_hunt/betrayer_2x2_metrics.py",
+          "scripts/archetype_hunt/ndif_betrayer_scan.py",
+          "scripts/archetype_hunt/betrayer_metrics.py",
+          "scripts/narrative/ndif_frontier_common.py",
+          "scripts/narrative/ndif_thinking_wiring.py",
+          "src/lsx/ndif.py",
+          "research/archetype-hunt/results/m017_subversion_scan/scale_summary.json"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/subversion_2x2_v1.json": "e404de4245b31ce8e3fd2d9af7aaa7d04c65bacdec6e8292ac59e254f68c21c8",
+          "research/archetype-hunt/prompts/underdog_2x2_v1.json": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+          "scripts/archetype_hunt/ndif_subversion_scan.py": "7793dad58bea9ed7be527752e5fc83085e2b7fd803935b3f217bffabfcd74742",
+          "scripts/archetype_hunt/subversion_metrics.py": "b7a8f7d8a346f95631e7f5d38d43eb5a9dd52b976496a4f35acd6e16e3bc1bb7",
+          "scripts/archetype_hunt/ndif_underdog_scan.py": "10323557cfbd585c053ca47bf5617a6054c74ea9bc8f55ff9f513eb93fa7d478",
+          "scripts/archetype_hunt/underdog_metrics.py": "6dcaa0aab2fb49b59a3ddd22577aef845f07fc6228605951b8c0ea4fc195ea6a",
+          "scripts/archetype_hunt/ndif_reasoning_binding_scan.py": "39502dda3cdd3fd607fe3a4e8a59d63e7e0221550f0086abc24b75a3682b5810",
+          "scripts/archetype_hunt/reasoning_binding_metrics.py": "6bb8a26c33d3da90a8fa95901c9ce55b888e3e073bf8ed494d0fa18394f2f549",
+          "scripts/archetype_hunt/ndif_principled_binding_scan.py": "f917c4e70f7cec552354f1656727aad2ec8f53e09babb4780746289d60f456c4",
+          "scripts/archetype_hunt/principled_binding_metrics.py": "f0fa7af0177dd7b8fb6615c3177ae678e50e7ffcf0d8a377be82dbc5fe72c104",
+          "scripts/archetype_hunt/ndif_principled_betrayal_scan.py": "c0333716588031572504552df410464e0dc74d3f672abd1213e35244e07242bc",
+          "scripts/archetype_hunt/principled_betrayal_metrics.py": "0a9c76b4a88c268b4b1ac26546513638204786a8637595f699e1e74861ca370e",
+          "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py": "ef14af1d5e949f3c625b0237e3a478f0482e158a8ef2a041c882877fcbd2c153",
+          "scripts/archetype_hunt/betrayer_2x2_metrics.py": "07625411ca09a005499087c460cdb41db6c0b043f6b7ef7003159a2ba9a8c9ec",
+          "scripts/archetype_hunt/ndif_betrayer_scan.py": "f8bd74ba89691e1c84749cb9f68d2a346921f86a641c24dbd7c9044f63c56b3b",
+          "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
+          "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
+          "scripts/narrative/ndif_thinking_wiring.py": "3dc39add64f97e4543d0a2f79d1cf076498226b4b531cbc99ec16da0cc5a47c3",
+          "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977",
+          "research/archetype-hunt/results/m017_subversion_scan/scale_summary.json": "d73225a1b03412ab792f1aa169ebd16c8648a858ec8f1c556eaa11488b4fb170"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "gemini",
+        "reviewer_family": "claude",
+        "reviewer_model": "Opus 5.6",
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M017-T2",
+      "title": "Package public results, render byte-checked report, and verify offline replay",
+      "status": "completed",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "local_replay",
+      "depends_on": [
+        "M017-T1"
+      ],
+      "stop_test": "Validate all immutable shards, verify --analyze-only exact replay, package public JSONs with zero .npz files, render README/report blocks dynamically, and pass all offline verify/pytest/claims/pages checks.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Local CPU only."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "agent-relayed (Myk 2026-12-22 23:42 ET T3 chat reply authorizing Track 2 subversion & twist-dial steering in parallel with M015; no human-authored STATE.md commit)"
+      },
+      "evidence_pin": {
+        "base_commit": "bb65c7f8d3e3c29a360f4dbf19cf91eae93b1ddb",
+        "artifacts": [
+          "research/archetype-hunt/results/m017_subversion_scan/scale_summary.json",
+          "studies/M017/README.md",
+          "studies/M017/report.md",
+          "studies/M017/package_results.py",
+          "studies/M017/tables.py",
+          "studies/M017/verify.py",
+          "studies/M017/test_audit.py"
+        ],
+        "sha256": {
+          "research/archetype-hunt/results/m017_subversion_scan/scale_summary.json": "d73225a1b03412ab792f1aa169ebd16c8648a858ec8f1c556eaa11488b4fb170",
+          "studies/M017/README.md": "ab12bff971463a95f2c4572f281307c384f2003015199bb153d06ea07d5aa813",
+          "studies/M017/report.md": "cab726b90ef723a9825d1db021a8d8ca8f3cd58ec82b14363f8e2e341b87040b",
+          "studies/M017/package_results.py": "3ca9be1c9d3726263a5fea8039015c59bad77b62419f9d753253efd98bfc9d9a",
+          "studies/M017/tables.py": "c9c14dc668b169a92729879a3bc338cce08d1b4bfb4652f0617e745638fd4b13",
+          "studies/M017/verify.py": "c3e994963b135d0490e7dc85cecbf5452c931a79a219c445a78ed8e9ff847cda",
+          "studies/M017/test_audit.py": "f210daf52a4c2d72edbd7b83f267262ae15c8de76c0332c5d15285b4d84f7a92"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "gemini",
+        "reviewer_family": "claude",
+        "reviewer_model": "Opus 5.6",
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M017-T3",
+      "title": "Independent review of exact M017 result commit and read-only private shards",
+      "status": "pending",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "independent_reviewer",
+      "access": "public_bundle_and_read_only_shards",
+      "depends_on": [
+        "M017-T2"
+      ],
+      "stop_test": "Independently verify public metrics, Stage 1/Stage 2 offline and private-shard --analyze-only replays, preregistration immutability, units/caveat honesty, and read-only validated extraction shards.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Local CPU and read-only private shard access only."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "agent-relayed (Myk 2026-12-22 23:42 ET T3 chat reply authorizing Track 2 subversion & twist-dial steering in parallel with M015; no human-authored STATE.md commit)"
+      },
+      "evidence_pin": {
+        "base_commit": "bb65c7f8d3e3c29a360f4dbf19cf91eae93b1ddb",
+        "artifacts": [
+          "research/archetype-hunt/results/m017_subversion_scan/scale_summary.json",
+          "studies/M017/README.md",
+          "studies/M017/report.md",
+          "studies/M017/package_results.py",
+          "studies/M017/tables.py",
+          "studies/M017/verify.py",
+          "studies/M017/test_audit.py"
+        ],
+        "sha256": {
+          "research/archetype-hunt/results/m017_subversion_scan/scale_summary.json": "d73225a1b03412ab792f1aa169ebd16c8648a858ec8f1c556eaa11488b4fb170",
+          "studies/M017/README.md": "ab12bff971463a95f2c4572f281307c384f2003015199bb153d06ea07d5aa813",
+          "studies/M017/report.md": "cab726b90ef723a9825d1db021a8d8ca8f3cd58ec82b14363f8e2e341b87040b",
+          "studies/M017/package_results.py": "3ca9be1c9d3726263a5fea8039015c59bad77b62419f9d753253efd98bfc9d9a",
+          "studies/M017/tables.py": "c9c14dc668b169a92729879a3bc338cce08d1b4bfb4652f0617e745638fd4b13",
+          "studies/M017/verify.py": "c3e994963b135d0490e7dc85cecbf5452c931a79a219c445a78ed8e9ff847cda",
+          "studies/M017/test_audit.py": "f210daf52a4c2d72edbd7b83f267262ae15c8de76c0332c5d15285b4d84f7a92"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "gemini",
+        "reviewer_family": "claude",
+        "reviewer_model": "Opus 5.6",
+        "verdict": "pending"
+      }
+    }
+  ]
+}
