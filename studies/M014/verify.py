@@ -41,7 +41,7 @@ def finite(values, shape):
 def verify_manifest(index, summary_path):
     manifest = pack.read(pack.HERE / "tasks.json")
     assert manifest["study_id"] == "M014"
-    assert manifest["status"] == "in_review" and manifest["verdict"] == "pending"
+    assert manifest["status"] == "completed" and manifest["verdict"] == "verified"
     assert manifest["base_commit"] == pack.BASE
     assert manifest["battery_sha256"] == index["battery_sha256"]
     c = manifest["constraints"]
@@ -52,12 +52,13 @@ def verify_manifest(index, summary_path):
 
     tasks = manifest["tasks"]
     assert [t["id"] for t in tasks] == ["M014-T1", "M014-T2", "M014-T3"]
-    assert [t["status"] for t in tasks] == ["completed", "completed", "pending"]
+    assert [t["status"] for t in tasks] == ["completed", "completed", "completed"]
     assert [t["depends_on"] for t in tasks] == [[], ["M014-T1"], ["M014-T2"]]
     rounds = manifest.get("review_rounds", [])
     expected_rounds = [
         (1, "M014-T3", "claude", "Opus 5.6", "4153dc6475e85c28594d35ca50e425f02f62e1dd", "revise"),
         (2, "M014-T3", "claude", "Opus 5.6", "c8c12a84d2135a64de29e93f6e6bdfe874f7acb0", "revise"),
+        (3, "M014-T3", "claude", "Opus 5.6", "c9c482b30ec60e5f062780c2bc71e358819f6d4e", "verified"),
     ]
     assert len(rounds) == len(expected_rounds)
     for row, expected in zip(rounds, expected_rounds, strict=True):
@@ -69,7 +70,9 @@ def verify_manifest(index, summary_path):
         assert "no human-authored STATE.md commit" in task["authorization"]["authorized_by"]
         rev = task["independent_review"]
         assert rev == dict(required=True, author_family="gemini", reviewer_family="claude",
-                           reviewer_model="Opus 5.6", verdict="pending")
+                           reviewer_model="Opus 5.6",
+                           reviewed_commit="c9c482b30ec60e5f062780c2bc71e358819f6d4e",
+                           verdict="verified")
         pin = task["evidence_pin"]
         assert pin["base_commit"] == pack.BASE
         expected = [*index["sha256"], public] if i == 0 else [public, *study]

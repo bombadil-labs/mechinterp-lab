@@ -4,8 +4,8 @@
   "title": "Catching the Underdog Conjunction in the Act: Question-Prompt Probing & Gate G4 Causal Patching",
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause, free NDIF only",
-  "status": "in_review",
-  "verdict": "pending",
+  "status": "completed",
+  "verdict": "verified",
   "base_commit": "78bb632cf9c5dcb597651a378c8bfb62a3969156",
   "battery_sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
   "discriminator": "Does the underdog-triumph conjunction emerge linearly at Answer:-token question-prompt depth, and does a discovery-frozen interior patch pass Gate G4 necessity, sufficiency, question selectivity against yes_ctrl, and pass-through/valence/random/shuffled controls?",
@@ -51,6 +51,16 @@
         "Show actual per-cell FL selectivity (+2.406, 133/1001 for status_t; +4.328, 1/1001 for outcome_t) on the FL rows of the exploratory ingredient table instead of repeating FW/UL selectivity.",
         "Update PR #109 GitHub description to remove 'unlocks', include the yes_ctrl saturation caveat and local-file-timestamp pre-registration caveat, and reflect Round 3 head/checks."
       ]
+    },
+    {
+      "round": 3,
+      "task_id": "M014-T3",
+      "reviewer_family": "claude",
+      "reviewer_model": "Opus 5.6",
+      "reviewed_commit": "c9c482b30ec60e5f062780c2bc71e358819f6d4e",
+      "verdict": "verified",
+      "confirmed": "All four Round 2 fixes and three polish items verified cleanly, results directory and preregistration block remain byte-identical to 4153dc64, 13/13 verify.py checks and 56/56 pytest tests pass.",
+      "requested_changes": []
     }
   ],
   "tasks": [
@@ -125,7 +135,8 @@
         "author_family": "gemini",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "reviewed_commit": "c9c482b30ec60e5f062780c2bc71e358819f6d4e",
+        "verdict": "verified"
       }
     },
     {
@@ -165,10 +176,10 @@
         "sha256": {
           "research/archetype-hunt/results/m014_underdog_circuit/scale_summary.json": "90af52f50c0d1d6abeb79df6764a626ad48a5944f96edc52108eae871b8f8124",
           "studies/M014/README.md": "5659be3aeced54807d3107454663936c0b89c6c42024bd1179cd5e31d6a31d80",
-          "studies/M014/report.md": "12a65b562dba41ce481c5bf0a606fab3c308c6db38ca89534d756dc1608ebcf5",
+          "studies/M014/report.md": "7716b2f16d68bfff5d4e36bd5421693c985e72a0c8ea7a3845224b414b774f7b",
           "studies/M014/package_results.py": "1a5454324956e5346478b4eb6b32fe17fc77a5a6af7ebce49a1b0f4101970deb",
           "studies/M014/tables.py": "41ff7f7df5b38830487b71e938b7afc836a8047923c884e46d17069a8112906a",
-          "studies/M014/verify.py": "82c0b82954d25cc37b78c0e097af7d7ece3636bfe5764cfbbb9c6ed0e85f9496",
+          "studies/M014/verify.py": "462275c1ac2cb8c957fab3da82effe74ddf775db491e76f74c97dcb9291ed9f0",
           "studies/M014/test_audit.py": "a8a072b75ccc52b057038609a591ef24816a1d1c95bf30ef299e7edfd6ba8342"
         }
       },
@@ -177,13 +188,14 @@
         "author_family": "gemini",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "reviewed_commit": "c9c482b30ec60e5f062780c2bc71e358819f6d4e",
+        "verdict": "verified"
       }
     },
     {
       "id": "M014-T3",
       "title": "Independent review of exact M014 result commit and read-only private shards",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "execution_channel": "t3_only",
       "role": "independent_reviewer",
@@ -217,10 +229,10 @@
         "sha256": {
           "research/archetype-hunt/results/m014_underdog_circuit/scale_summary.json": "90af52f50c0d1d6abeb79df6764a626ad48a5944f96edc52108eae871b8f8124",
           "studies/M014/README.md": "5659be3aeced54807d3107454663936c0b89c6c42024bd1179cd5e31d6a31d80",
-          "studies/M014/report.md": "12a65b562dba41ce481c5bf0a606fab3c308c6db38ca89534d756dc1608ebcf5",
+          "studies/M014/report.md": "7716b2f16d68bfff5d4e36bd5421693c985e72a0c8ea7a3845224b414b774f7b",
           "studies/M014/package_results.py": "1a5454324956e5346478b4eb6b32fe17fc77a5a6af7ebce49a1b0f4101970deb",
           "studies/M014/tables.py": "41ff7f7df5b38830487b71e938b7afc836a8047923c884e46d17069a8112906a",
-          "studies/M014/verify.py": "82c0b82954d25cc37b78c0e097af7d7ece3636bfe5764cfbbb9c6ed0e85f9496",
+          "studies/M014/verify.py": "462275c1ac2cb8c957fab3da82effe74ddf775db491e76f74c97dcb9291ed9f0",
           "studies/M014/test_audit.py": "a8a072b75ccc52b057038609a591ef24816a1d1c95bf30ef299e7edfd6ba8342"
         }
       },
@@ -229,7 +241,8 @@
         "author_family": "gemini",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "reviewed_commit": "c9c482b30ec60e5f062780c2bc71e358819f6d4e",
+        "verdict": "verified"
       }
     }
   ]
