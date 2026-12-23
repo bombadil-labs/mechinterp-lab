@@ -41,7 +41,8 @@ def finite(values, shape: tuple[int, ...]) -> np.ndarray:
 def verify_manifest(index: dict, summary_path: Path):
     manifest = pack.read(pack.HERE / "tasks.json")
     assert manifest["study_id"] == "M017"
-    assert manifest["status"] == "in_review" and manifest["verdict"] == "pending"
+    verified = manifest["verdict"] == "verified"
+    assert (manifest["status"], manifest["verdict"]) in {("in_review", "pending"), ("completed", "verified")}
     assert manifest["base_commit"] == pack.BASE
     assert manifest["subversion_battery_sha256"] == index["subversion_battery_sha256"]
     assert manifest["underdog_battery_sha256"] == index["underdog_battery_sha256"]
@@ -53,13 +54,17 @@ def verify_manifest(index: dict, summary_path: Path):
 
     tasks = manifest["tasks"]
     assert [t["id"] for t in tasks] == ["M017-T1", "M017-T2", "M017-T3"]
-    assert [t["status"] for t in tasks] == ["completed", "completed", "pending"]
+    assert [t["status"] for t in tasks] == ["completed", "completed", "completed" if verified else "pending"]
     assert [t["depends_on"] for t in tasks] == [[], ["M017-T1"], ["M017-T2"]]
     rounds = manifest.get("review_rounds", [])
     expected_rounds = [
         (1, "M017-T3", "claude", "Opus 5.6", "0bc0306f27aea941e5beb948cb472247cfe47131", "revise"),
         (2, "M017-T3", "claude", "Opus 5.6", "b7bcb1d5d1ab0204e3d372be17007c469ea04adc", "revise"),
     ]
+    if verified:
+        expected_rounds.append(
+            (3, "M017-T3", "claude", "Opus 5.6", "2544364533c27d598c07e09a310841299ec47fda", "verified")
+        )
     assert len(rounds) == len(expected_rounds)
     for row, expected in zip(rounds, expected_rounds, strict=True):
         assert (row["round"], row["task_id"], row["reviewer_family"],
@@ -75,7 +80,9 @@ def verify_manifest(index: dict, summary_path: Path):
         assert rev["author_family"] == "gemini"
         assert rev["reviewer_family"] == "claude"
         assert rev["reviewer_model"] == "Opus 5.6"
-        assert rev["verdict"] == "pending"
+        assert rev["verdict"] == ("verified" if verified else "pending")
+        if verified:
+            assert rev["reviewed_commit"] == "2544364533c27d598c07e09a310841299ec47fda"
         pin = task["evidence_pin"]
         assert pin["base_commit"] == pack.BASE
         expected = [*index["sha256"], public] if i == 0 else [public, *study]

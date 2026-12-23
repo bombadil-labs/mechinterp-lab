@@ -637,3 +637,82 @@ claims:
     where: studies/M014/report.md
     pre_registered: false
     superseded_by: null
+
+  - id: subversion-zero-shot-underdog-transfer-le14b
+    claim: >-
+      Discovery-frozen M012 competitive underdog parity directions (v_parity_underdog and
+      v_parity_underdog_orth) transfer zero-shot to M016 sealed non-competitive 2x2 subversion
+      stories without lexical-surprisal leakage in 7B-14B Instruct models.
+    status: narrowed
+    evidence: >-
+      M017 (verified on 2544364, $0 NDIF, 3/3 complete: Qwen2.5-7B-IT, Llama-3.1-8B-IT, Qwen3-14B):
+      zero-shot XOR transfer passed in 3/3 on both story_last_token and open_last_token (flip and
+      random p=1/1001, positive in all 4 sealed domains), and Qwen3-14B open_last_token
+      v_parity_underdog_orth (L25) cleared full symmetric_transfer_pass (SP-EN +0.603 p=37/1001;
+      mean_diff fails). However, 11/12 ridge cells exceeded the 0.5x lexical-surprisal cutoff
+      (0.38x-2.58x, incl. Qwen3-14B open orth at 0.58x), Llama story_last_token had a reversed
+      SN-EN cell (-0.026 p=1/1001, -0.016 p=2/1001), and Section 1 carries M016's tone-clash
+      confound. On Section 5 anchors, v_parity_underdog cleared both L1 and L2-all only at
+      open_last_token last_token in Llama (0.993 / 0.854) and Qwen3-14B, while v_subversion_s1
+      cleared 0/12.
+    where: studies/M017/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: subversion-surprisal-clean-symmetric-le14b
+    claim: >-
+      Within M016 Section 1 non-competitive stories, discovery-frozen v_subversion_orth_surprisal
+      clears both symmetric_subversion_pass (all four cell contrasts) and sealed lexical-surprisal
+      selectivity (abs(Surp)/XOR <= 0.5x) in 7B-14B Instruct models.
+    status: falsified
+    evidence: >-
+      M017 (verified on 2544364, $0 NDIF): 0/3 models passed symmetric_subversion_pass or
+      surprisal_clean_subversion_pass on either span. Although ridge subversion_xor cleared in 3/3
+      on both spans (Llama open orth mean_diff missed at 52/1001) and story_last_token sealed
+      abs(Surp)/XOR was <=0.5x in 3/3 (0.49x fragile vs 0.52x mean_diff / 0.70x fixed-layer in
+      Qwen2.5-7B; 0.00x Llama; 0.12x Qwen3-14B; open_last_token only 1/3 clean at 0.63x/1.13x/0.21x),
+      setup and payoff valence loaded onto the XOR so SP-EN failed in 6/6 model-span pairs (even in
+      Qwen3-14B story orth where SP-EP 10/1001 and SN-EN 23/1001 both passed). Section 3 supported
+      v_subversion_s1 in only 1/6 pairs (null in 5/6, incl. 3/3 on story_last_token).
+    where: studies/M017/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: subversion-rocky-diegetic-vs-genre-le14b
+    claim: >-
+      On M016 Section 3 (Rocky 2x2x2 crossing dry_ledger vs underdog_fable with odds and winner),
+      7B-14B Instruct models encode either pure within-world diegetic upset invariant to genre or
+      a sign-reversing extradiegetic genre-subversion axis.
+    status: narrowed
+    evidence: >-
+      M017 (verified on 2544364, $0 NDIF): discovery-fitted v_diegetic_s3 consistently tracked
+      diegetic_upset in 3/3 models on both spans (exact p<=4/256 in both genres; zero-shot
+      v_parity_underdog 4/6 pairs) with 0/3 sign reversals to genre_subversion. However, genre
+      consistently modulated upset magnitude: underdog_fable/dry_ledger ratios were <1 in 6/6
+      v_diegetic_s3 pairs (0.81/0.81 Qwen2.5-7B, 0.92/0.52 Llama-3.1-8B, 0.69/0.72 Qwen3-14B;
+      significant shrinkage in Llama open +0.031 p=4/256), sealed v_genre_subversion_s3 cleared in
+      Qwen2.5-7B (+0.177 p=8/256 story, +0.485 p=4/256 open), and genre_frame loading exceeded the
+      upset signal in 5/6 pairs.
+    where: studies/M017/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: subversion-creative-twist-dial-g4-le14b
+    claim: >-
+      Single-layer interior additive steering along discovery-frozen story-end subversion or parity
+      directions passes Gate G4 as a bidirectional creative-writing twist dial on M016 Section 4
+      sealed setups in 7B-14B Instruct models.
+    status: falsified
+    evidence: >-
+      M017 (verified on 2544364, $0 NDIF): 0/3 models passed g4_twist_dial_pass across
+      subversion_s1, subversion_orth_surprisal, and parity_underdog, even though H36 reachability,
+      per-arm movement (12/12), fluency, zero_hook, and closing no_patch_s2_end drift guards (0
+      flips) all passed in 3/3. Discovery calibration failed in 3/3 (0/15 model-dose points had both
+      positive delta_M_twist and positive delta_lp_subverted(+alpha); no discovery delta_M_twist
+      p<=0.16; Qwen2.5-7B and Qwen3-14B wrong-signed on 5/5 doses; Llama negative on delta_lp_sub at
+      5/5). On sealed setups, random_ctrl beat all 3 treatment arms in Llama (+0.0217 nats/tok) and
+      2/3 in Qwen2.5-7B (+0.0058). Retrospective story-end reading vectors do not act as a
+      single-layer prospective twist dial.
+    where: studies/M017/report.md
+    pre_registered: true
+    superseded_by: null

@@ -4,8 +4,8 @@
   "title": "General Subversion, Diegetic-vs-Genre (Rocky) & Gate G4 Twist Dial Live Free-NDIF Study",
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause, free NDIF only",
-  "status": "in_review",
-  "verdict": "pending",
+  "status": "completed",
+  "verdict": "verified",
   "base_commit": "bb65c7f8d3e3c29a360f4dbf19cf91eae93b1ddb",
   "subversion_battery_sha256": "e404de4245b31ce8e3fd2d9af7aaa7d04c65bacdec6e8292ac59e254f68c21c8",
   "underdog_battery_sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
@@ -56,6 +56,15 @@
         "R2-2: Fix inverted wording 'Strict symmetric_subversion_pass failed in 0/3' to 'passed in 0/3' in tables.py and PR #113 body.",
         "Optional polish: Change 'cleanly tracked' to 'consistently tracked' in the closing findings sentence."
       ]
+    },
+    {
+      "round": 3,
+      "task_id": "M017-T3",
+      "reviewer_family": "claude",
+      "reviewer_model": "Opus 5.6",
+      "reviewed_commit": "2544364533c27d598c07e09a310841299ec47fda",
+      "verdict": "verified",
+      "summary": "All Round 1 (B1-B8, N1-N7) and Round 2 (R2-1 GFM table pipes + verify_gfm_tables across all 21 tables, R2-2 'passed in 0/3', polish 'consistently tracked') items verified at 2544364. All four public result JSONs and preregistration block byte-identical to 0bc0306; 16/16 private-shard and 13/13 public checks, 77 pytest, claims, and site build passed."
     }
   ],
   "tasks": [
@@ -132,7 +141,8 @@
         "author_family": "gemini",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "2544364533c27d598c07e09a310841299ec47fda"
       }
     },
     {
@@ -175,7 +185,7 @@
           "studies/M017/report.md": "c0d1a435e5041aee2ab453853b85139131a8ba665732202238b2d6277e8bfa82",
           "studies/M017/package_results.py": "3ca9be1c9d3726263a5fea8039015c59bad77b62419f9d753253efd98bfc9d9a",
           "studies/M017/tables.py": "7f47f41c67c9defbbb9ea0a3566b22d5bbb759d9624e834a57aeddb1b2c9f890",
-          "studies/M017/verify.py": "a641675a63c6ca65680ceca50450dd55209e202b1997e68fecc7b6aaddd06f8a",
+          "studies/M017/verify.py": "bf2485553ba5b9c1a087077518b1a3bc485fefd511bf3d210eca195e7003304e",
           "studies/M017/test_audit.py": "f210daf52a4c2d72edbd7b83f267262ae15c8de76c0332c5d15285b4d84f7a92"
         }
       },
@@ -184,13 +194,14 @@
         "author_family": "gemini",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "2544364533c27d598c07e09a310841299ec47fda"
       }
     },
     {
       "id": "M017-T3",
       "title": "Independent review of exact M017 result commit and read-only private shards",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "execution_channel": "t3_only",
       "role": "independent_reviewer",
@@ -227,7 +238,7 @@
           "studies/M017/report.md": "c0d1a435e5041aee2ab453853b85139131a8ba665732202238b2d6277e8bfa82",
           "studies/M017/package_results.py": "3ca9be1c9d3726263a5fea8039015c59bad77b62419f9d753253efd98bfc9d9a",
           "studies/M017/tables.py": "7f47f41c67c9defbbb9ea0a3566b22d5bbb759d9624e834a57aeddb1b2c9f890",
-          "studies/M017/verify.py": "a641675a63c6ca65680ceca50450dd55209e202b1997e68fecc7b6aaddd06f8a",
+          "studies/M017/verify.py": "bf2485553ba5b9c1a087077518b1a3bc485fefd511bf3d210eca195e7003304e",
           "studies/M017/test_audit.py": "f210daf52a4c2d72edbd7b83f267262ae15c8de76c0332c5d15285b4d84f7a92"
         }
       },
@@ -236,7 +247,8 @@
         "author_family": "gemini",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "2544364533c27d598c07e09a310841299ec47fda"
       }
     }
   ]
