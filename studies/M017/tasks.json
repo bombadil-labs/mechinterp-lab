@@ -42,6 +42,20 @@
         "B8: Report Section 5 anchor results in findings & PR body (v_subversion_s1 0/12; v_parity_underdog clears both only on open last_token in Llama & Qwen3-14B; Qwen2.5-7B story valence imbalance 0.083 vs 0.861).",
         "N1-N7: Note Llama orth SP-EP 50/1001 boundary, GitHub push timing (08:04:31Z), explicit '0 vs -alpha' label, per-sign generation counts, winner_order_check & genre_frame diagnostics, M016 B4 + 0.650 spelling cue in findings, and Llama L12 residual norm context."
       ]
+    },
+    {
+      "round": 2,
+      "task_id": "M017-T3",
+      "reviewer_family": "claude",
+      "reviewer_model": "Opus 5.6",
+      "reviewed_commit": "b7bcb1d5d1ab0204e3d372be17007c469ea04adc",
+      "verdict": "revise",
+      "confirmed": "All B1-B8 and N1-N7 science fixes and numbers verified clean; all four results JSONs and preregistration block remain 100% byte-identical to 0bc0306.",
+      "requested_changes": [
+        "R2-1: Remove all unescaped pipe characters inside Markdown table cells/headers across tables.py and add an automated GFM table pipe-count check in verify.py.",
+        "R2-2: Fix inverted wording 'Strict symmetric_subversion_pass failed in 0/3' to 'passed in 0/3' in tables.py and PR #113 body.",
+        "Optional polish: Change 'cleanly tracked' to 'consistently tracked' in the closing findings sentence."
+      ]
     }
   ],
   "tasks": [
@@ -157,11 +171,11 @@
         ],
         "sha256": {
           "research/archetype-hunt/results/m017_subversion_scan/scale_summary.json": "d73225a1b03412ab792f1aa169ebd16c8648a858ec8f1c556eaa11488b4fb170",
-          "studies/M017/README.md": "1d6f8dc160ce1a41ce61b73f90597a02d9af3567270afe3b787b7ee228cdf75f",
-          "studies/M017/report.md": "55fea292fd6c9e9b72bf2c03186010aeed09928dd24f09f6cb75b18aacba887a",
+          "studies/M017/README.md": "3a0b59d7a506f809e215134b107baac0859bc62d01ad3966e911fd4420a83e3a",
+          "studies/M017/report.md": "c0d1a435e5041aee2ab453853b85139131a8ba665732202238b2d6277e8bfa82",
           "studies/M017/package_results.py": "3ca9be1c9d3726263a5fea8039015c59bad77b62419f9d753253efd98bfc9d9a",
-          "studies/M017/tables.py": "082a00566106227135774d60802632318b096285a5a82ed51b4cbce41f29959d",
-          "studies/M017/verify.py": "060d784f4f8df29c10a8523bdd4a27cbadb76c0d48de1146d3616d097f73095e",
+          "studies/M017/tables.py": "7f47f41c67c9defbbb9ea0a3566b22d5bbb759d9624e834a57aeddb1b2c9f890",
+          "studies/M017/verify.py": "a641675a63c6ca65680ceca50450dd55209e202b1997e68fecc7b6aaddd06f8a",
           "studies/M017/test_audit.py": "f210daf52a4c2d72edbd7b83f267262ae15c8de76c0332c5d15285b4d84f7a92"
         }
       },
@@ -209,11 +223,11 @@
         ],
         "sha256": {
           "research/archetype-hunt/results/m017_subversion_scan/scale_summary.json": "d73225a1b03412ab792f1aa169ebd16c8648a858ec8f1c556eaa11488b4fb170",
-          "studies/M017/README.md": "1d6f8dc160ce1a41ce61b73f90597a02d9af3567270afe3b787b7ee228cdf75f",
-          "studies/M017/report.md": "55fea292fd6c9e9b72bf2c03186010aeed09928dd24f09f6cb75b18aacba887a",
+          "studies/M017/README.md": "3a0b59d7a506f809e215134b107baac0859bc62d01ad3966e911fd4420a83e3a",
+          "studies/M017/report.md": "c0d1a435e5041aee2ab453853b85139131a8ba665732202238b2d6277e8bfa82",
           "studies/M017/package_results.py": "3ca9be1c9d3726263a5fea8039015c59bad77b62419f9d753253efd98bfc9d9a",
-          "studies/M017/tables.py": "082a00566106227135774d60802632318b096285a5a82ed51b4cbce41f29959d",
-          "studies/M017/verify.py": "060d784f4f8df29c10a8523bdd4a27cbadb76c0d48de1146d3616d097f73095e",
+          "studies/M017/tables.py": "7f47f41c67c9defbbb9ea0a3566b22d5bbb759d9624e834a57aeddb1b2c9f890",
+          "studies/M017/verify.py": "a641675a63c6ca65680ceca50450dd55209e202b1997e68fecc7b6aaddd06f8a",
           "studies/M017/test_audit.py": "f210daf52a4c2d72edbd7b83f267262ae15c8de76c0332c5d15285b4d84f7a92"
         }
       },

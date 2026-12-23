@@ -58,6 +58,7 @@ def verify_manifest(index: dict, summary_path: Path):
     rounds = manifest.get("review_rounds", [])
     expected_rounds = [
         (1, "M017-T3", "claude", "Opus 5.6", "0bc0306f27aea941e5beb948cb472247cfe47131", "revise"),
+        (2, "M017-T3", "claude", "Opus 5.6", "b7bcb1d5d1ab0204e3d372be17007c469ea04adc", "revise"),
     ]
     assert len(rounds) == len(expected_rounds)
     for row, expected in zip(rounds, expected_rounds, strict=True):
@@ -262,6 +263,36 @@ def verify_private_cache(cache: Path, models: list[dict], sub_battery: dict, sub
     return checks
 
 
+def verify_gfm_tables(text: str, label: str) -> int:
+    """Verify every Markdown table has identical unescaped pipe counts across header, delimiter, and rows."""
+    lines = text.splitlines()
+    n_tables = 0
+    i = 0
+    while i < len(lines):
+        if lines[i].startswith("|"):
+            block_lines = []
+            while i < len(lines) and lines[i].startswith("|"):
+                block_lines.append((i + 1, lines[i]))
+                i += 1
+            assert len(block_lines) >= 2, f"{label}: malformed table at line {block_lines[0][0]}"
+            expected_pipes = len(re.findall(r"(?<!\\)\|", block_lines[0][1]))
+            assert expected_pipes >= 3, f"{label}: table header too narrow at line {block_lines[0][0]}"
+            delim_cells = [c.strip() for c in block_lines[1][1].strip().strip("|").split("|")]
+            assert len(delim_cells) == expected_pipes - 1 and all(c == "---" for c in delim_cells), (
+                f"{label}: invalid delimiter row at line {block_lines[1][0]}"
+            )
+            for lineno, row in block_lines[1:]:
+                pipes = len(re.findall(r"(?<!\\)\|", row))
+                assert pipes == expected_pipes, (
+                    f"{label}: line {lineno} has {pipes} unescaped pipes, expected {expected_pipes}: {row[:120]}"
+                )
+            n_tables += 1
+        else:
+            i += 1
+    assert n_tables >= 1, f"{label}: expected at least one GFM table"
+    return n_tables
+
+
 def verify(cache: Path | None = None):
     sub_battery, sub_sha, ud_battery, ud_sha = pack.scan.load_batteries()
     index, models = tables.load()
@@ -327,6 +358,10 @@ def verify(cache: Path | None = None):
         checks.append(f"report {label} exact byte match")
     assert tables.block(readme, "findings") == tables.block(report, "findings")
     checks.append("README findings exact byte match")
+
+    n_readme_tables = verify_gfm_tables(readme, "README.md")
+    n_report_tables = verify_gfm_tables(report, "report.md")
+    checks.append(f"GFM table pipe integrity ({n_readme_tables} README, {n_report_tables} report)")
 
     if cache is not None:
         checks.extend(verify_private_cache(cache, models, sub_battery, sub_sha, ud_battery, ud_sha))

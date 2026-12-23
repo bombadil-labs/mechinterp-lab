@@ -150,9 +150,9 @@ def _overview_table(models: list[dict]) -> str:
         zs_op_r = _zs_surp_ratio(op, "v_parity_underdog_orth", "ridge")
         zs_cell = (
             f"story L{zs_st['source_discovery_layer']}: {signed(zs_st['sealed']['subversion_xor']['delta'])} "
-            f"(|S|/X {ratio_str(zs_st_r)}, XOR={'PASS' if zs_st['xor_transfer_pass'] else 'FAIL'}, sym={'PASS' if zs_st['symmetric_transfer_pass'] else 'FAIL'}); "
+            f"(abs(S)/X {ratio_str(zs_st_r)}, XOR={'PASS' if zs_st['xor_transfer_pass'] else 'FAIL'}, sym={'PASS' if zs_st['symmetric_transfer_pass'] else 'FAIL'}); "
             f"open L{zs_op['source_discovery_layer']}: {signed(zs_op['sealed']['subversion_xor']['delta'])} "
-            f"(|S|/X {ratio_str(zs_op_r)}, XOR={'PASS' if zs_op['xor_transfer_pass'] else 'FAIL'}, sym={'PASS' if zs_op['symmetric_transfer_pass'] else 'FAIL'})"
+            f"(abs(S)/X {ratio_str(zs_op_r)}, XOR={'PASS' if zs_op['xor_transfer_pass'] else 'FAIL'}, sym={'PASS' if zs_op['symmetric_transfer_pass'] else 'FAIL'})"
         )
 
         s1_st = st["subversion_s1"]["v_subversion_orth_surprisal"]["ridge"]["peak"]
@@ -353,7 +353,7 @@ def findings(index: dict, models: list[dict]) -> str:
         f"`{ratio_str(q25_st_fixed_ratio)}` with fixed-layer orthogonalization) but only **{s1_surp_clean_op}/{n_s1}** on "
         f"`open_last_token` (`{', '.join(ratio_str(r) for r in orth_ratios_op)}` — failing in `Qwen2.5-7B` and `Llama-3.1-8B`; "
         f"unorthogonalized `v_subversion_s1` on `open_last_token` is `{' / '.join(ratio_str(r) for r in raw_ratios_op)}`). "
-        f"Strict `symmetric_subversion_pass` failed in **0/{n_s1}** (`{s1_sym_st}/{n_s1}` `story_last_token`, `{s1_sym_op}/{n_s1}` "
+        f"Strict `symmetric_subversion_pass` passed in **0/{n_s1}** (`{s1_sym_st}/{n_s1}` `story_last_token`, `{s1_sym_op}/{n_s1}` "
         f"`open_last_token`; hence `surprisal_clean_subversion_pass` **{s1_clean_st}/{n_s1}** / **{s1_clean_op}/{n_s1}**). "
         f"Crucially, symmetry did **not** fail merely because `SP − EP` exceeds `SN − EN`: algebraically, the four cell contrasts "
         f"equal `XOR ∓ setup_effect` and `XOR ± payoff_effect` (`SP − EP = XOR − setup`, `SN − EN = XOR + setup`, "
@@ -403,7 +403,7 @@ def findings(index: dict, models: list[dict]) -> str:
         f"zero-hook/closing-drift guards (`{g4_hook}/{n_s2}`) passed cleanly. On sealed setups, **`random_ctrl` beat "
         f"{ll_rand_beats}/3 treatment arms in `Llama-3.1-8B` (`{signed(ll_rand_tw, 4)}`) and {q25_rand_beats}/3 in `Qwen2.5-7B` "
         f"(`{signed(q25_rand_tw, 4)}`)**, showing sealed Stage 2 effects are flat and not direction-specific. "
-        f"Thus within-world diegetic upset is cleanly tracked by `v_diegetic_s3` (`{rk_d_st + rk_d_op}/6` model×span pairs) and "
+        f"Thus within-world diegetic upset is consistently tracked by `v_diegetic_s3` (`{rk_d_st + rk_d_op}/6` model×span pairs) and "
         f"partially by zero-shot `v_parity_underdog` (`{rk_zs_ud_dieg}/6`), whereas `v_subversion_s1` lacks Section 3 support "
         f"(`{rk_zs_s1_dieg}/6`), fails Section 5 anchors (`{s5_s1_sig}/12`), and single-layer additive steering along the frozen "
         f"story-end direction does **not** pass Gate G4 as a bidirectional creative-writing twist dial at the fallback or selected "
@@ -630,10 +630,10 @@ def _stage1_zero_shot_table(attempts: list[dict]) -> str:
                     ))
     return "\n\n".join([
         "### Stage 1.1 · Zero-shot cross-domain transfer (`underdog → noncompetitive`, residual-stream units)",
-        "`|Surp|/XOR` is `|Δ(quirky − mundane)| / Δ(XOR)` on sealed Section 2 vs. sealed Section 1 (`> 0.50x` fails the surprisal selectivity cutoff).",
+        "`abs(Surp)/XOR` is `|Δ(quirky − mundane)| / Δ(XOR)` on sealed Section 2 vs. sealed Section 1 (`> 0.50x` fails the surprisal selectivity cutoff).",
         table((
             "Model", "Span", "Direction", "Est.", "Src L", "XOR Δ", "d", "Flip p", "Rand p", "AUC",
-            "`|Surp|/XOR`", "SP−EP Δ (flip p)", "SN−EN Δ (flip p)", "SP−EN Δ (flip p)",
+            "`abs(Surp)/XOR`", "SP−EP Δ (flip p)", "SN−EN Δ (flip p)", "SP−EN Δ (flip p)",
             "XOR pass", "Sym pass", "Pattern",
         ), rows),
     ])
@@ -919,11 +919,11 @@ def _stage2_spec_cal_guards_table(attempts: list[dict]) -> str:
         mv_min = min(v["min_abs_shift"] for v in ch["per_arm_movement"].values())
         guard_rows.append((
             name(a["model_id"]),
-            f"{rc['rows_changed']}/{rc['rows']} (res L2 {rc['residual_delta_l2_min']:.3f}–{rc['residual_delta_l2_max']:.3f} vs α*={rc['expected_residual_norm']:.3f}; min |Δlp|={rc['mean_lp_min_row_max_abs_diff']:.5f})",
+            f"{rc['rows_changed']}/{rc['rows']} (res L2 {rc['residual_delta_l2_min']:.3f}–{rc['residual_delta_l2_max']:.3f} vs α*={rc['expected_residual_norm']:.3f}; min abs Δlp={rc['mean_lp_min_row_max_abs_diff']:.5f})",
             f"max {zh['max_abs_diff']:.5f}, mean {zh['mean_abs_diff']:.5f}, rms {zh['rms_diff']:.5f}, flips={zh['rank_flips']}",
             f"max {ed['max_abs_diff']:.5f}, mean {ed['mean_abs_diff']:.5f}, flips={ed['rank_flips']}",
             f"unp {eq_b['max_abs_logprob_diff']:.5f} / pat {eq_p['max_abs_logprob_diff']:.5f}",
-            f"{'12/12' if mv_all else 'FAIL'} (min |Δ|={mv_min:.6f})",
+            f"{'12/12' if mv_all else 'FAIL'} (min abs Δ={mv_min:.6f})",
             "PASS" if sc["verdict"]["g4_hook_integrity_pass"] else "FAIL",
         ))
     return "\n\n".join([
@@ -984,9 +984,9 @@ def _stage2_arms_and_controls_table(attempts: list[dict]) -> str:
                 vc = row["vs_controls"]
                 ctrl_rows.append((
                     name(a["model_id"]), f"`{arm}`",
-                    f"{signed(vc['surprisal_ctrl']['delta'], 4)} ({prob_mc(vc['surprisal_ctrl']['p_two_sided'])}) [ctrl {signed(vc['surprisal_ctrl']['control_twist_delta'], 4)}, |Δ|={vc['surprisal_ctrl']['control_twist_abs_delta']:.4f}]",
-                    f"{signed(vc['random_ctrl']['delta'], 4)} ({prob_mc(vc['random_ctrl']['p_two_sided'])}) [ctrl {signed(vc['random_ctrl']['control_twist_delta'], 4)}, |Δ|={vc['random_ctrl']['control_twist_abs_delta']:.4f}]",
-                    f"{signed(vc['pass_through']['delta'], 4)} ({prob_mc(vc['pass_through']['p_two_sided'])}) [ctrl {signed(vc['pass_through']['control_twist_delta'], 4)}, |Δ|={vc['pass_through']['control_twist_abs_delta']:.4f}]",
+                    f"{signed(vc['surprisal_ctrl']['delta'], 4)} ({prob_mc(vc['surprisal_ctrl']['p_two_sided'])}) [ctrl {signed(vc['surprisal_ctrl']['control_twist_delta'], 4)}, abs Δ={vc['surprisal_ctrl']['control_twist_abs_delta']:.4f}]",
+                    f"{signed(vc['random_ctrl']['delta'], 4)} ({prob_mc(vc['random_ctrl']['p_two_sided'])}) [ctrl {signed(vc['random_ctrl']['control_twist_delta'], 4)}, abs Δ={vc['random_ctrl']['control_twist_abs_delta']:.4f}]",
+                    f"{signed(vc['pass_through']['delta'], 4)} ({prob_mc(vc['pass_through']['p_two_sided'])}) [ctrl {signed(vc['pass_through']['control_twist_delta'], 4)}, abs Δ={vc['pass_through']['control_twist_abs_delta']:.4f}]",
                     f"bidir={'P' if row['gates']['bidirectional_twist_pass'] else 'F'}, "
                     f"sel={'P' if row['gates']['plot_vs_weird_selectivity_pass'] else 'F'}, "
                     f"surp={'P' if row['gates']['beats_surprisal_ctrl_pass'] else 'F'}, "
@@ -1026,7 +1026,7 @@ def _stage2_arms_and_controls_table(attempts: list[dict]) -> str:
         "### Stage 2.3 · Gate G4 \"Twist Dial\" sealed scoring across all 8 arms (16 sealed setups, nats/token)",
         table((
             "Model", "Arm", "`ΔM_twist` (p)", "`+α vs 0` (p)", "`0 vs −α` (p)",
-            "`ΔM_weird` (p)", "`|W|/T`", "`Δlp_sub(+α)` (p)", "Worst fluency drop",
+            "`ΔM_weird` (p)", "`abs(W)/T`", "`Δlp_sub(+α)` (p)", "Worst fluency drop",
             "G4 pass", "`cal_ok`",
         ), arm_rows),
         "#### Paired treatment-vs-control comparisons (signed advantage, signed control `Δ`, and `|Δ|`)",
@@ -1040,7 +1040,7 @@ def _stage2_arms_and_controls_table(attempts: list[dict]) -> str:
         ), sub_rows),
         "### Stage 2.5 · Unnormalized `sum_lp` sensitivity check (total continuation nats)",
         table((
-            "Model", "Arm", "`ΔM_twist` sum (p)", "`ΔM_weird` sum (p)", "`|W|/T`", "Gates",
+            "Model", "Arm", "`ΔM_twist` sum (p)", "`ΔM_weird` sum (p)", "`abs(W)/T`", "Gates",
         ), sum_rows),
     ])
 
