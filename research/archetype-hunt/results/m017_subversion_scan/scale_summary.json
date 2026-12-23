@@ -1,0 +1,160 @@
+{
+  "study_id": "M017",
+  "base_commit": "bb65c7f8d3e3c29a360f4dbf19cf91eae93b1ddb",
+  "subversion_battery_sha256": "e404de4245b31ce8e3fd2d9af7aaa7d04c65bacdec6e8292ac59e254f68c21c8",
+  "underdog_battery_sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+  "options": {
+    "models": [
+      "Qwen/Qwen2.5-7B-Instruct",
+      "meta-llama/Llama-3.1-8B-Instruct",
+      "Qwen/Qwen3-14B"
+    ],
+    "steering_span": "story_last_token",
+    "seed": 42,
+    "timeout": 2400,
+    "skip_cold": true,
+    "with_generations": true,
+    "batch_size": 16,
+    "gen_batch_size": 4
+  },
+  "cost": {
+    "ndif_usd": 0,
+    "colab_cu": 0,
+    "local_weight_downloads": 0,
+    "outreach": 0,
+    "max_concurrent_ndif_clients": 1
+  },
+  "preregistration_commit": "eb20231e069656633e56f5acd5ab04ca4faf522b",
+  "preregistration_sha256": "eb8fd1d8a00c8201500783807e941c3453947023256132168f0090d91496ee46",
+  "preregistration_recorded_at": "2026-12-23T07:22:44.251316000Z",
+  "dry_run": {
+    "subversion_battery_sha256": "e404de4245b31ce8e3fd2d9af7aaa7d04c65bacdec6e8292ac59e254f68c21c8",
+    "underdog_battery_sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+    "models": [
+      "Qwen/Qwen2.5-7B-Instruct",
+      "meta-llama/Llama-3.1-8B-Instruct",
+      "Qwen/Qwen3-14B"
+    ],
+    "steering_span": "story_last_token",
+    "stage1_only": false,
+    "with_generations": true,
+    "stages": {
+      "stage1_representations": {
+        "passes": {
+          "underdog_disc": {
+            "prompts": 96,
+            "batches": 6,
+            "equivalence_singletons": 1
+          },
+          "subversion_s1": {
+            "prompts": 192,
+            "batches": 12,
+            "equivalence_singletons": 1
+          },
+          "surprisal_s2": {
+            "prompts": 48,
+            "batches": 3,
+            "equivalence_singletons": 1
+          },
+          "rocky_s3": {
+            "prompts": 128,
+            "batches": 8,
+            "equivalence_singletons": 1
+          },
+          "anchors_s5": {
+            "prompts": 48,
+            "batches": 3,
+            "equivalence_singletons": 1
+          }
+        },
+        "total_prompts": 512,
+        "total_batches": 37
+      },
+      "stage2_twist_dial": {
+        "discovery_prompts": 48,
+        "sealed_prompts": 48,
+        "alpha_calibration_sweeps": 11,
+        "alpha_calibration_batches": 33,
+        "sealed_arm_sweeps": 15,
+        "sealed_arm_batches": 45,
+        "h36_reachability_batches": 2,
+        "equivalence_singletons": 2,
+        "total_batches": 82
+      },
+      "stage2_generations": {
+        "setups": 8,
+        "conditions": 5,
+        "max_new_tokens": 48,
+        "gen_batch_size": 4,
+        "total_batches": 10
+      }
+    },
+    "forward_batches_per_model": 129,
+    "started_at": "2026-12-23T07:22:53.269187963Z",
+    "finished_at": "2026-12-23T07:22:54.072587945Z",
+    "exit_code": 0,
+    "log_sha256": "9368169d07ac0dc3e5def51fb33376483ee7b15b7314637180b63bf8cba075a5"
+  },
+  "sha256": {
+    "research/archetype-hunt/prompts/subversion_2x2_v1.json": "e404de4245b31ce8e3fd2d9af7aaa7d04c65bacdec6e8292ac59e254f68c21c8",
+    "research/archetype-hunt/prompts/underdog_2x2_v1.json": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+    "scripts/archetype_hunt/ndif_subversion_scan.py": "7793dad58bea9ed7be527752e5fc83085e2b7fd803935b3f217bffabfcd74742",
+    "scripts/archetype_hunt/subversion_metrics.py": "b7a8f7d8a346f95631e7f5d38d43eb5a9dd52b976496a4f35acd6e16e3bc1bb7",
+    "scripts/archetype_hunt/ndif_underdog_scan.py": "10323557cfbd585c053ca47bf5617a6054c74ea9bc8f55ff9f513eb93fa7d478",
+    "scripts/archetype_hunt/underdog_metrics.py": "6dcaa0aab2fb49b59a3ddd22577aef845f07fc6228605951b8c0ea4fc195ea6a",
+    "scripts/archetype_hunt/ndif_reasoning_binding_scan.py": "39502dda3cdd3fd607fe3a4e8a59d63e7e0221550f0086abc24b75a3682b5810",
+    "scripts/archetype_hunt/reasoning_binding_metrics.py": "6bb8a26c33d3da90a8fa95901c9ce55b888e3e073bf8ed494d0fa18394f2f549",
+    "scripts/archetype_hunt/ndif_principled_binding_scan.py": "f917c4e70f7cec552354f1656727aad2ec8f53e09babb4780746289d60f456c4",
+    "scripts/archetype_hunt/principled_binding_metrics.py": "f0fa7af0177dd7b8fb6615c3177ae678e50e7ffcf0d8a377be82dbc5fe72c104",
+    "scripts/archetype_hunt/ndif_principled_betrayal_scan.py": "c0333716588031572504552df410464e0dc74d3f672abd1213e35244e07242bc",
+    "scripts/archetype_hunt/principled_betrayal_metrics.py": "0a9c76b4a88c268b4b1ac26546513638204786a8637595f699e1e74861ca370e",
+    "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py": "ef14af1d5e949f3c625b0237e3a478f0482e158a8ef2a041c882877fcbd2c153",
+    "scripts/archetype_hunt/betrayer_2x2_metrics.py": "07625411ca09a005499087c460cdb41db6c0b043f6b7ef7003159a2ba9a8c9ec",
+    "scripts/archetype_hunt/ndif_betrayer_scan.py": "f8bd74ba89691e1c84749cb9f68d2a346921f86a641c24dbd7c9044f63c56b3b",
+    "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
+    "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
+    "scripts/narrative/ndif_thinking_wiring.py": "3dc39add64f97e4543d0a2f79d1cf076498226b4b531cbc99ec16da0cc5a47c3",
+    "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977"
+  },
+  "invocations": [
+    {
+      "round": 1,
+      "started_at": "2026-12-23T07:23:02.723748408Z",
+      "finished_at": "2026-12-23T07:52:03.181717120Z",
+      "scanner_exit_code": 0,
+      "scanner_summary_sha256": "06f45e020f2db411f722a9eaee7a4e3788c5b056a27cb5597fcd5fc98d14b6ed",
+      "scanner_log_sha256": "6fd2811abcf09630ea6098acd7ccb108c6973d11edb9893096734a3949feb8ea",
+      "roster": [
+        "Qwen/Qwen2.5-7B-Instruct",
+        "meta-llama/Llama-3.1-8B-Instruct",
+        "Qwen/Qwen3-14B"
+      ]
+    }
+  ],
+  "models": [
+    {
+      "model_id": "Qwen/Qwen2.5-7B-Instruct",
+      "filename": "Qwen__Qwen2.5-7B-Instruct.json",
+      "sha256": "89db836d18037e4abfc01ee720bb394a2cb249180319bf3ba0b9cf8551127f05",
+      "statuses": [
+        "complete"
+      ]
+    },
+    {
+      "model_id": "meta-llama/Llama-3.1-8B-Instruct",
+      "filename": "meta-llama__Llama-3.1-8B-Instruct.json",
+      "sha256": "8841f45b575bc588edce8239264d6f292a9a334c769496d5bb2e9fdea212fdce",
+      "statuses": [
+        "complete"
+      ]
+    },
+    {
+      "model_id": "Qwen/Qwen3-14B",
+      "filename": "Qwen__Qwen3-14B.json",
+      "sha256": "b13ef5733232b4aad2b900dc64f3115519bec04027669ecdab3c7a63baf3bd8e",
+      "statuses": [
+        "complete"
+      ]
+    }
+  ]
+}
