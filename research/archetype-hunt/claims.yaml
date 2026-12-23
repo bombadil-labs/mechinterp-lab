@@ -540,11 +540,49 @@ claims:
       triumph-specific linear conjunction.
     status: open
     evidence: >-
-      M013 (verified on 05a8ac9): Qwen2.5-72B-Instruct timed out at the 1,500s per-model NDIF
-      deadline after 4/24 behavioral shards in Round 1 and 6/24 (4 pre-existing) in Round 2;
-      Llama-3.3-70B-Instruct timed out in the NDIF queue at 0/24 shards. Both remain untested.
-    where: studies/M013/report.md
+      M013 (verified on 05a8ac9) & M015 (verified on a52145d, $0 NDIF): Qwen2.5-72B-Instruct
+      completed all 36/36 shards in M015 (clearing 6/6 sealed behavioral gates, failing primary
+      ridge @ open_last_token 0/6 across linear spans/methods, and replicating the <=14B
+      status-outcome parity interaction with Layer 70 linear parity AUROC 1.000, UW vs FL 0.424,
+      mean-removed Layer 30 AUROC 0.460 p=534/1001). Llama-3.3-70B-Instruct timed out at 3,600s
+      with 0/36 shards and remains untested.
+    where: studies/M015/report.md
     pre_registered: false
+    superseded_by: null
+
+  - id: underdog-2x2-behavioral-conjunction-qwen72b
+    claim: >-
+      Qwen2.5-72B-Instruct clears all 6 sealed M012 behavioral gates (underdog_behavior_unlocked)
+      on direct Yes/No prompting.
+    status: holds
+    evidence: >-
+      M015 (verified on a52145d, $0 NDIF, 36/36 shards): Qwen2.5-72B-Instruct passed 6/6 sealed
+      behavioral gates (status +42.396, outcome +53.672, UW-FW +53.042, UW-UL +56.440, UW-FL
+      +56.336, interaction +53.146 nats = +425.17 median ULPs, all p=1/1001; is_underdog_triumph
+      Yes 95.8% UW / 0% FW / 0% UL / 0% FL; 0% ties; act-vocab interaction +2.602 nats p=1/1001).
+      Post hoc, was_underdog win-minus-loss averaged -5.000 nats (1/1001) across status, splitting
+      into UW-UL -2.792 (97/1001; 3/24 UW misses, discovery +0.401) and FW-FL -7.208 (1/1001).
+    where: studies/M015/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: underdog-2x2-linear-triumph-conjunction-qwen72b
+    claim: >-
+      On unprompted M012 stories, Qwen2.5-72B-Instruct passes the registered ridge @
+      open_last_token underdog_triumph_conjunctive gate above Layer 0.
+    status: falsified
+    evidence: >-
+      M015 (verified on a52145d, $0 NDIF, 36/36 shards): Qwen2.5-72B-Instruct failed the primary
+      ridge @ open_last_token gate (Layer 50, pattern_label=null, joint p=74/1001, paired
+      interaction +11.423 residual-stream units p=1/1001, UW-FL=-1.651 residual-stream units;
+      0/6 across all linear spans and methods). Post hoc, depth-scaled ridge refit classified
+      generic_upset_or_collapse (p=5/1001; mean_diff null p=113/1001), Layer 70 linear parity on
+      6 RBF coordinates hit AUROC 1.000 (UW vs FL 0.424; spread-equalized 1.000; mean-removed
+      reselected to Layer 30 at AUROC 0.460 p=534/1001), and primary ridge near-orthogonal to
+      v_status/v_outcome (cos +0.063/-0.010) scored 0.516 unprojected / 0.500 projected on L2
+      collapse vs 0.917/0.859/0.875 unprojected on L1 fav / L2 dom / L2 defeat.
+    where: studies/M015/report.md
+    pre_registered: true
     superseded_by: null
 
   - id: underdog-question-prompt-conjunction-le8b
