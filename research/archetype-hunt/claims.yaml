@@ -546,3 +546,56 @@ claims:
     where: studies/M013/report.md
     pre_registered: false
     superseded_by: null
+
+  - id: underdog-question-prompt-conjunction-le8b
+    claim: >-
+      At the Answer: token, the registered ridge v_triumph_q probe passes the refit-calibrated
+      underdog_triumph_conjunctive gate above Layer 0 in 7B-8B Instruct models.
+    status: falsified
+    evidence: >-
+      M014 (verified on c9c482b, $0 NDIF): 0/2 Stage 1-complete models passed (Qwen2.5-7B-Instruct
+      L21 joint p=55/1001, cos with v_yes_ctrl=+0.814; Llama-3.1-8B-Instruct L32 p=45/1001 with
+      UW-UL p=54/1001, cos=+0.626). Secondary diagnostic v_triumph_q_orth passed in 2/2 with ridge
+      (Qwen L18 only, p=16/1001; Llama L12-L32, peak L20 p=1/1001) and 0/2 at mean_diff
+      discovery-selected peaks (Llama mean_diff clears fixed L32 only, p=14/1001). Post hoc,
+      v_triumph_q_orth keeps residual control-question signal (opposite-signed in Qwen), survives
+      separate 2D control-axis removal (Qwen L18 p=29/1001, Llama L20 p=1/1001), tracks the
+      model's triumph answer within cells (r=0.738 Qwen, 0.721 Llama), and was never causally
+      patched. Qwen3-14B untested (COLD).
+    where: studies/M014/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: underdog-triumph-direction-causal-g4-qwen7b
+    claim: >-
+      Patching discovery-frozen v_triumph_q at an interior layer of Qwen2.5-7B-Instruct passes Gate
+      G4 necessity, sufficiency and question selectivity on sealed stories.
+    status: falsified
+    evidence: >-
+      M014 (verified on c9c482b, $0 NDIF): L21/L28 patches moved triumph margins by -30.53 (UW) and
+      +27.55 nats (pooled non-UW) and beat L28 pass-through (92% advantage fraction, though
+      shift/resid ratio is 0.433 at L21 vs 0.157 at L28), but failed question selectivity in every
+      readout (shifting did_win more than triumph on UL +36.97 vs +33.41 and FL +35.23 vs +32.55)
+      and lost to valence_control on UW (-34.98). cos with v_yes_ctrl = +0.814. The exploratory
+      ingredient PASS is non-diagnostic: generic yes_ctrl passes the same rule (+23.64 FW, +32.86
+      UL) due to control-question saturation, and status_t is non-selective on unsaturated FL
+      (+2.41, p=133/1001). One model only.
+    where: studies/M014/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: underdog-triumph-direction-causal-g4-replication
+    claim: >-
+      The Gate G4 outcome for v_triumph_q replicates in Llama-3.1-8B-Instruct and Qwen3-14B, and
+      v_triumph_q_orth has a question-selective causal effect.
+    status: open
+    evidence: >-
+      M014 (verified on c9c482b): Llama-3.1-8B-Instruct aborted Stage 2 at the zero-hook integrity
+      guard (max |diff|=0.500 nats, 1 flip on ud_sailing_regatta_00/favorite_loss/did_win from
+      -0.125 to +0.375, 1 and 3 bf16 steps from zero) after apparent NDIF backend/replica drift
+      between Stage 1 batches 22 and 23 (batches 0-22 bit-identical to M013; unhooked batch 23
+      drifted 17 s before zero_hook). Qwen3-14B was COLD. v_triumph_q_orth was never causally
+      patched.
+    where: studies/M014/report.md
+    pre_registered: false
+    superseded_by: null
