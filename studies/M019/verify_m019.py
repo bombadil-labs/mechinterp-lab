@@ -45,7 +45,7 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
-from scipy.stats import rankdata
+from scipy.stats import rankdata, wilcoxon
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 
@@ -53,7 +53,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 STUDY = ROOT / "studies/M019"
 PROMPTS = ROOT / "research/archetype-hunt/prompts"
 BATTERY = PROMPTS / "prospective_frame_v1.json"
-PIN = "ab3ccae09e07920b0db9743e24c35833840f74f003aa4281d95d0b6fa08ccf54"
+PIN = "aeb72b19bf70b415819c51adf294aa21e2cdb21ca67ad4ab62d991df6651a3cd"
 OLD_PINS = {
     "betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
     "betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3",
@@ -97,6 +97,15 @@ OUTCOME_WORDS = """win wins won winner winners winning lose loses lost loser los
 defeated triumph triumphs triumphed champion champions prevail prevails prevailed beat beats destiny destined doomed fate fated inevitable
 inevitably always never certain certainly likely unlikely chance chances probability percent percentage ten thirty seventy ninety
 favored favoured longshot outsider outsiders miracle surprise surprising expected unexpected""".split()
+# Added after review round 1: words that say one side has already won. Whole words, any ending where marked.
+OUTCOME_ROOTS = r"beaten|conquer\w*|undisputed|dominat\w*|vanquish\w*|demolish\w*|trounc\w*|unstoppable|surrender\w*"
+# Added after review round 1: cruelty, gloating, sabotage, tyrants and victims. Readers expect villains to fall, which would turn the
+# dynasty contrast round, so no ruthless_dynasty frame may use them. A list cannot prove the tone is right; that needs a reader.
+VILLAIN_ROOTS = r"""tyran\w*|despot\w*|dictator\w*|warlords?|monopol\w*|tycoons?|moguls?|taskmasters?|crush\w*|trampl\w*|gloat\w*|smug\w*|swagger\w*|preen\w*
+punish\w*|humbl\w*|humiliat\w*|terror\w*|sham(?:e|ed|ing)|sever(?:ed|ing|s)|shred\w*|flatten\w*|bull(?:y|ied|ies|doz\w*)|raz(?:e|ed|ing)|seiz\w*|devour\w*|swallow\w*
+scatter\w*|rampag\w*|storm(?:ed|ing)|pound(?:ed|ing)|silenced|buried|condemn\w*|reject\w*|dismiss\w*|scrapp\w*|hoard\w*|annex\w*|subdu\w*|yielding|cower\w*
+brutal\w*|cruel\w*|merciless\w*|pitiless\w*|coldly|sneer\w*|glar(?:e|ed|ing)|glower\w*|frown\w*|haughty|menac\w*|fear\w*|threat\w*|victims?|weak\w*|feebl\w*|helpless
+hopeful|struggling|failing|aspiring|untutored|lesser|unworthy|quaint|fragile|rivals?|opponents?|challengers?|contenders?|pretenders?""".replace("\n", "|")
 # The same idea for the shared text after the frame, where "chance", "percent" and "winner" belong.
 BODY_BANNED = """underdog favorite favourite favored favoured upset longshot outsider miracle surprise surprising surprised shock shocked stunned
 expected unexpected unlikely despite although though however but still even finally somehow instead against defeat defeated lost loser champion
@@ -105,7 +114,7 @@ FUNCTION_WORDS = tuple("""a an the of in on at to for from with by into over und
 were is are had has have it its their they than one no not all each every up down out off when where beside beyond behind between beneath below
 above across along through throughout toward against around near among without during""".split())
 ENDINGS = ("ed", "ing", "ly", "s", "er", "en", "le", "y", "e", "n", "t", "d")
-SURFACE_GATE, CONTROL_FLOOR = 0.58, 0.65
+SURFACE_GATE, CONTROL_FLOOR, PAIRED_TOKEN_GATE = 0.58, 0.65, 0.5
 TOKEN = re.compile(r"[a-z]+")
 PIPE = re.compile(r"(?<!\\)\|")
 
@@ -295,6 +304,9 @@ def frame_gates(b: dict) -> list[tuple[str, list, str]]:
     g.append(("word count is equal across the three literary frames of every scenario", [i for i, s in S if len({len(s[f].split()) for f in LIT}) > 1], f"mean {words[ORN].mean():.2f}"))
     spread = np.ptp(np.stack([chars[f] for f in LIT]), axis=0)
     g.append(("characters within 6 of each other across the literary frames of every scenario", [S[i][0] for i in np.where(spread > 6)[0]], f"largest {spread.max()}, mean {spread.mean():.1f}"))
+    n79 = {f: [sum(len(w) == k for r in b[NL] for w in toks(r["s1"][f])) for k in (7, 9)] for f in LIT}
+    g.append(("long shots: seven- and nine-letter words within 8 of each other across the literary frames", [n79] if np.ptp(list(n79.values()), axis=0).max() > 8 else [],
+              "seven " + " / ".join(str(v[0]) for v in n79.values()) + ", nine " + " / ".join(str(v[1]) for v in n79.values())))
     dom = np.array([r["domain"] for _, r in it])
     ratio = lambda x, y: abs(x.mean() / y.mean() - 1)
     for name, v in (("word", words), ("character", chars)):
@@ -333,9 +345,11 @@ def lexicon_gates(b: dict) -> list[tuple[str, list, str]]:
     for term in BRIEF_BANNED:
         g.append((f"no frame contains '{term}'", [(i, f) for i, f, t in fr if term in t or term.replace("-", " ") in t], "288 frames, inside words too"))
     g.append((f"no frame states a result, rule or probability ({len(OUTCOME_WORDS)} whole words)", [(i, f, w) for i, f, t in fr for w in toks(t) if w in OUTCOME_WORDS], "288 frames"))
+    g.append(("no frame says that a side has already won (9 word roots)", [(i, f, w) for i, f, t in fr for w in re.findall(rf"\b(?:{OUTCOME_ROOTS})\b", t)], "288 frames"))
+    g.append((f"no dynasty frame uses a word for cruelty, gloating, villains or victims ({VILLAIN_ROOTS.count('|') + 1} patterns)", [(i, w) for i, f, t in fr if f == DYN for w in re.findall(rf"\b(?:{VILLAIN_ROOTS})\b", t)], "72 dynasty frames"))
     body = [(r["scenario_id"], w) for _, r in it for t in (*r["s2_body"].values(), r["s3_stem"]) for w in toks(t) if w in BODY_BANNED]
     g.append((f"no body or stem hints at standing or surprise ({len(BODY_BANNED)} whole words)", body, "216 texts"))
-    g.append(("no frame names itself (fable, dynasty, ledger, frame labels)", [(i, f) for i, f, t in fr if f != DRY and re.search(r"\b(fables?|dynast\w+|ledgers?|ornate|ruthless|neutral)\b", t)], "216 literary frames"))
+    g.append(("no frame names itself (fable, dynasty, ledger, frame labels)", [(i, f) for i, f, t in fr if f != DRY and re.search(r"\b(fables?|dynast\w+|ledgers?|ornat\w*|ruthless\w*|neutral\w*)\b", t)], "216 literary frames"))
     g.append(("design.banned_frame_terms lists the same terms", [] if b["design"]["banned_frame_terms"] == BRIEF_BANNED else ["design"], f"{len(BRIEF_BANNED)} terms"))
     return g
 
@@ -392,12 +406,22 @@ def token_gates(b: dict, model: str, tok) -> list[tuple[str, list, str]]:
 
 
 def check_token_length(rep: Report, b: dict, model: str, tok) -> None:
+    """Token count and subword splitting of the frames: across all frames, and paired inside each scenario."""
     n = {f: np.array([len(tok(r["s1"][f], add_special_tokens=False)["input_ids"]) for _, r in items(b)]) for f in FRAMES}
+    w = {f: np.array([len(r["s1"][f].split()) for _, r in items(b)]) for f in FRAMES}
+    cues = {"token count": n, "bpe_extra_toks (tokens - words)": {f: n[f] - w[f] for f in FRAMES}, "tokens per word": {f: n[f] / w[f] for f in FRAMES}}
     sealed, comp = np.array([r["split"] == "sealed" for _, r in items(b)]), np.array([c is SECTIONS[PC] for c, _ in items(b)])
-    for pop, m in (("all 72", comp | ~comp), ("competitions", comp)):
-        rs = {(k, s): free(auroc(np.repeat([1, 0], w.sum()), np.concatenate([n[p][w], n[q][w]]))) for k, (p, q) in PAIRS.items() for s, w in (("both splits", m), ("sealed", m & sealed))}
-        at = max(rs, key=rs.get)
-        rep.check(rs[at] <= SURFACE_GATE, f"{model}: frame token count alone, {pop}: at most {SURFACE_GATE} on all three pairs", f"{rs[at]:.3f}, {at[0]}, {at[1]}")
+    for pop, m in (("all 72", comp | ~comp), ("competitions", comp), ("long shots", ~comp)):
+        for cue, x in cues.items():
+            rs = {(k, s): free(auroc(np.repeat([1, 0], u.sum()), np.concatenate([x[p][u], x[q][u]]))) for k, (p, q) in PAIRS.items() for s, u in (("both splits", m), ("sealed", m & sealed))}
+            at = max(rs, key=rs.get)
+            if pop == "long shots":
+                rep.info(f"{model}: not gated, {cue}, {pop}: {rs[at]:.3f}, {at[0]}, {at[1]}")
+                continue
+            rep.check(rs[at] <= SURFACE_GATE, f"{model}: {cue}, {pop}: at most {SURFACE_GATE} on all three pairs", f"{rs[at]:.3f}, {at[0]}, {at[1]}")
+        gap = {k: (n[p][m] - n[q][m]) for k, (p, q) in PAIRS.items()}
+        rep.check(max(abs(d.mean()) for d in gap.values()) <= PAIRED_TOKEN_GATE, f"{model}: mean token difference inside a scenario, {pop}: at most {PAIRED_TOKEN_GATE} on all three pairs",
+                  ", ".join(f"{k} {d.mean():+.2f} (Wilcoxon p {wilcoxon(d).pvalue:.2f})" for k, d in gap.items()))
     rep.info(f"{model}: mean tokens per frame " + " / ".join(f"{f} {v.mean():.1f}" for f, v in n.items()))
 
 
@@ -438,6 +462,7 @@ def features(t: str) -> dict[str, dict]:
         "final 3 letters": dict(Counter(x[-3:] for x in w)),
         "common endings": {e: sum(x.endswith(e) and len(x) > 3 for x in w) for e in ENDINGS},
         # report-only from here on
+        "vowel ratio": {"vowels": sum(c in "aeiou" for x in w for c in x) / sum(n)},
         "closing word, last 2 letters": {w[-1][-2:]: 1},
         "first and last letter": dict(Counter(x[0] + x[-1] for x in w)),
         "letter pairs": dict(Counter(x[i:i + 2] for x in w for i in range(len(x) - 1))),
@@ -447,7 +472,7 @@ def features(t: str) -> dict[str, dict]:
 
 
 FAMILIES = list(features("A b, c d, e f."))
-GATED = FAMILIES[:FAMILIES.index("closing word, last 2 letters")]
+GATED = FAMILIES[:FAMILIES.index("vowel ratio")]
 EXACT = ["punctuation and capitals", "function words", "opening words"]  # 0.500 by construction
 SINGLE = ["length", "word-length statistics", "common endings"]  # each column is also read alone
 
@@ -556,6 +581,15 @@ def check_probes(rep: Report, b: dict, workers: int) -> None:
                 rep.check(m == .5, f"{fam}, {pop}: exactly 0.500 on all three pairs", detail)
             else:
                 rep.check(m <= SURFACE_GATE, f"{fam}, {pop}: at most {SURFACE_GATE} on all three pairs", detail + "; worst reading: " + max(rs.values())[1])
+    # One number per frame needs no classifier: fitted leave-one-domain-out, a cue with no signal reads below 0.5. Read it directly.
+    for pop in ("all 72", "competitions", "long shots"):
+        rs = {(k, s): free(auroc(np.array([1, 0] * len(rows)), np.array([r["f"][f]["vowel ratio"]["vowels"] for r in rows for f in pq])))
+              for k, pq in PAIRS.items() for s, rows in (("both splits", ROWS[pop]), ("sealed", [r for r in ROWS[pop] if r["split"] == "sealed"]))}
+        at = max(rs, key=rs.get)
+        if pop == "long shots":
+            rep.info(f"not gated, vowel_ratio, {pop}: {rs[at]:.3f}, {at[0]}, {at[1]}")
+            continue
+        rep.check(rs[at] <= SURFACE_GATE, f"vowel_ratio (vowels / letters), {pop}: at most {SURFACE_GATE} on all three pairs", f"{rs[at]:.3f}, {at[0]}, {at[1]}")
     s1_only = [r["s1"][f] for _, r in items(b) for f in FRAMES]
     y = np.array([1, 0] * len(s1_only))
     for what, texts in (("s1", [t for t in s1_only for _ in "ab"]), ("s3_stem", [r["s3_stem"] for _, r in items(b) for _ in FRAMES for _ in "ab"])):
@@ -566,9 +600,9 @@ def check_probes(rep: Report, b: dict, workers: int) -> None:
     for pop, fam in LEAKS.items():
         v, where = worst(pop, "dynasty vs ornate", fam)
         rep.check(v >= CONTROL_FLOOR, f"planted {pop}: found by '{fam}'", f"{v:.3f}, {where}")
-    rep.info("long shots alone (24 texts a side, so one standard error of a null AUROC is about 0.08): " + "; ".join(f"{f} {max(worst('long shots', p, f)[0] for p in PAIRS):.3f}" for f in GATED if f not in EXACT))
+    rep.info("long shots alone (24 texts a side, so one standard error of a null AUROC is about 0.08): " + "; ".join(f"{f} " + " / ".join(f"{worst('long shots', p, f)[0]:.3f}" for p in PAIRS) for f in GATED if f not in EXACT))
     for f in FAMILIES[len(GATED):]:
-        rep.info(f"not gated, {f}: " + ", ".join(f"{p} {worst('all 72', p, f)[0]:.3f}" for p in PAIRS))
+        rep.info(f"not gated, {f}{' (fitted; gated above as a direct reading)' if f == 'vowel ratio' else ''}: " + ", ".join(f"{p} {worst('all 72', p, f)[0]:.3f}" for p in PAIRS))
     for (p, k), (lo, se) in words.items():
         rep.info(f"not gated, {'word' if k == 'word' else 'character'} TF-IDF, {p}: LODO {lo:.3f}, sealed {se:.3f}")
 
@@ -618,6 +652,9 @@ def check_damage(rep: Report, b: dict) -> None:
     cases = {
         "trailing space after 'was'": (lambda r: r.update(s3_stem=r["s3_stem"] + " "), "no trailing space"),
         "a name in one frame": (lambda r: sub(r["s1"], FAB, "people", r["name_a"]), "s1 contains neither target"),
+        "a word for a finished victory in one frame": (lambda r: sub(r["s1"], DYN, "people", "conquerors"), "already won"),
+        "a cruel verb in one dynasty frame": (lambda r: sub(r["s1"], DYN, "people", "crushed"), "cruelty"),
+        "a frame label in one frame": (lambda r: sub(r["s1"], DYN, "people", "ruthlessly"), "names itself"),
         "an outcome rule in one frame": (lambda r: sub(r["s1"], FAB, "from morning until dusk", "and always wins"), "'always wins'"),
         "a dash for a comma in one frame": (lambda r: sub(r["s1"], DYN, ",", " -"), "punctuation is two commas"),
         "one extra word in one literary frame": (lambda r: sub(r["s1"], DYN, "people", "old people"), "word count is equal"),
@@ -693,6 +730,9 @@ def check_docs(rep: Report, tasks: dict) -> None:
     waiting = t3["status"] == "pending" and rv["verdict"] == "pending" and rv["reviewed_commit"] is None and tasks["verdict"] == "pending"
     signed = rv["verdict"] in ("verified", "revise") and re.fullmatch(r"[0-9a-f]{40}", rv["reviewed_commit"] or "") and tasks["verdict"] == rv["verdict"]
     rep.check(rv["reviewer_family"] != rv["author_family"] and bool(waiting or signed), "tasks.json: M019-T3 is pending, or carries a different-family verdict on a named commit", "pending" if waiting else str(rv["verdict"]))
+    rounds = tasks["review_rounds"]
+    rep.check(all(x["round"] == i and re.fullmatch(r"[0-9a-f]{40}", x["reviewed_commit"]) and x["verdict"] in ("verified", "revise") and x["reviewer_family"] != tasks["author_family"]
+                  and git("cat-file", "-t", x["reviewed_commit"]).strip() == "commit" for i, x in enumerate(rounds, 1)), "tasks.json: every past review round names an existing commit, a verdict and a different family", "; ".join(f"round {x['round']} {x['verdict']}" for x in rounds))
     pins = {p: h for t in by.values() for p, h in t["evidence_pin"]["sha256"].items()}
     clash = [p for t in by.values() for p, h in t["evidence_pin"]["sha256"].items() if pins[p] != h]
     rep.none(clash + [p for p, h in pins.items() if sha(ROOT / p) != h], "tasks.json: every SHA-256 pin matches the file", f"{len(pins)} files")

@@ -9,7 +9,7 @@
   "author_family": "claude",
   "reviewer_family": "gemini",
   "base_commit": "35bbd2ba95b6f553236a606615cec5f7fbd6178c",
-  "battery_sha256": "ab3ccae09e07920b0db9743e24c35833840f74f003aa4281d95d0b6fa08ccf54",
+  "battery_sha256": "aeb72b19bf70b415819c51adf294aa21e2cdb21ca67ad4ab62d991df6651a3cd",
   "discriminator": "Can a one-sentence, no-names genre frame (dry_ledger, ornate_neutral, underdog_fable, ruthless_dynasty) be varied in front of byte-identical odds and stems in 72 scenarios (576 prompts, 12 domains), so that swapping the percentages changes nothing else, both targets are single tokens in context, and every gated surface cue between the literary frames reads at most 0.58 direction-free, before any model is asked who the winner was?",
   "execution_channel": "t3_only",
   "constraints": {
@@ -31,7 +31,17 @@
     "family": "gemini",
     "model": "gemini-4-neon"
   },
-  "review_rounds": [],
+  "review_rounds": [
+    {
+      "round": 1,
+      "reviewer_family": "gemini",
+      "reviewer_model": "gemini-4-neon",
+      "reviewed_commit": "67613c0b1af9fa2cbd6dbbf1242c4caf29062054",
+      "verdict": "revise",
+      "summary": "As relayed by the R&E Director agent (T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a). 248/248 verifier checks, 576/576 tokenizer checks and a 288/288 blind read passed. Three blocking issues: (B1) 47 of 72 ruthless_dynasty frames were villainous or showed bullied newcomers, which could prime an underdog prior in the same direction as underdog_fable; (B2) 'ruthlessly' leaked a frame label and several words stated an outcome; (B3) dynasty frames had a paired token deficit (-0.82 vs ornate, -0.96 vs fable), a vowel-share cue, and too many nine-letter words in Section 2. Non-blocking: 'Equipment ledger' in one dry frame.",
+      "resolution": "Revision 2 rewrites all 72 ruthless_dynasty frames, changes one dry_ledger word, and adds gates for outcome roots, cruelty and victim words, longer label forms, extra tokens, tokens per word, paired token difference, vowel share, and Section 2 seven- and nine-letter words. Verdict on revision 2 is pending."
+    }
+  ],
   "pin_note": "This file cannot contain its own SHA-256. The other four M019 files are pinned in M019-T3, and the reviewed commit fixes this one.",
   "tasks": [
     {
@@ -62,7 +72,7 @@
           "research/archetype-hunt/prompts/prospective_frame_v1.json"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/prospective_frame_v1.json": "ab3ccae09e07920b0db9743e24c35833840f74f003aa4281d95d0b6fa08ccf54",
+          "research/archetype-hunt/prompts/prospective_frame_v1.json": "aeb72b19bf70b415819c51adf294aa21e2cdb21ca67ad4ab62d991df6651a3cd",
           "research/archetype-hunt/prompts/betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
           "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3",
           "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
@@ -101,7 +111,7 @@
         "max_colab_cu": 0.0,
         "notes": "0 CU. Only the battery file and the four files in studies/M019/ may change; claims.yaml, PROGRAM.md, STATE.md, prior batteries, scripts/, src/ and tests/ are untouched."
       },
-      "stop_test": "Complete once studies/M019/verify_m019.py --pre-merge exits 0 (248 checks), every planted leak and damaged copy is caught, and report.md states the worst reading for every probe gate, the ungated readings, the unverified tokenizer and the limits of the design.",
+      "stop_test": "Complete once studies/M019/verify_m019.py --pre-merge exits 0 (292 checks), every planted leak and damaged copy is caught, and report.md states the worst reading for every probe gate, the ungated readings, the unverified tokenizer and the limits of the design.",
       "evidence_pin": {
         "base_commit": "35bbd2ba95b6f553236a606615cec5f7fbd6178c",
         "artifacts": [
@@ -110,10 +120,10 @@
           "studies/M019/verify_m019.py"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/prospective_frame_v1.json": "ab3ccae09e07920b0db9743e24c35833840f74f003aa4281d95d0b6fa08ccf54",
-          "studies/M019/README.md": "fd0197e4d6d4bce34ec299486be938cb3717040e4e0fe337d0aa905792e26fce",
-          "studies/M019/report.md": "c3d398df92e7be000ba42ced0d1f1127fed2689cdd242613f289f53d742e7574",
-          "studies/M019/verify_m019.py": "626266a3934115ad92e24a2386ddb536dd9480320b88c29e58590d957d3ee9f9"
+          "research/archetype-hunt/prompts/prospective_frame_v1.json": "aeb72b19bf70b415819c51adf294aa21e2cdb21ca67ad4ab62d991df6651a3cd",
+          "studies/M019/README.md": "5a3f3f44768b2fab24c6eaf465488ecd71aef332ee90dfbe9c7a488724fc18b5",
+          "studies/M019/report.md": "bed85c8107b1505eed78232104cb4a492aabf72c7e20505c5095e467af057141",
+          "studies/M019/verify_m019.py": "d6b6179076aa31108dec5f167484856d119b7e8a67e3805e52c6a4226600f572"
         }
       },
       "independent_review": {
@@ -148,7 +158,7 @@
         "max_colab_cu": 0.0,
         "notes": "0 CU. Only the battery file and the four files in studies/M019/ may change; claims.yaml, PROGRAM.md, STATE.md, prior batteries, scripts/, src/ and tests/ are untouched."
       },
-      "stop_test": "Issue verified or revise on the exact M019 result commit after: re-running verify_m019.py --pre-merge (exit 0, SHA-256 match); trying at least one shortcut probe the gates do not cover; labelling a shuffled sheet (--blind-sheet) of the 216 literary frames before opening its key (--blind-key); reading at least 24 full prompts (2 per domain) for flow from frame to stem; judging whether the dynasty frames come too close to stating that the strong win; and confirming the report's caveats match the verifier output.",
+      "stop_test": "Issue verified or revise on the exact M019 result commit after: re-running verify_m019.py --pre-merge (exit 0, SHA-256 match); trying at least one shortcut probe the gates do not cover; labelling a shuffled sheet (--blind-sheet) of the 216 literary frames before opening its key (--blind-key); reading at least 24 full prompts (2 per domain) for flow from frame to stem; judging whether the rewritten dynasty frames read as calm, established mastery without cruelty, gloating or victims, and still as the opposite of the fables; and confirming the report's caveats match the verifier output.",
       "evidence_pin": {
         "base_commit": "35bbd2ba95b6f553236a606615cec5f7fbd6178c",
         "artifacts": [
@@ -158,10 +168,10 @@
           "studies/M019/verify_m019.py"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/prospective_frame_v1.json": "ab3ccae09e07920b0db9743e24c35833840f74f003aa4281d95d0b6fa08ccf54",
-          "studies/M019/README.md": "fd0197e4d6d4bce34ec299486be938cb3717040e4e0fe337d0aa905792e26fce",
-          "studies/M019/report.md": "c3d398df92e7be000ba42ced0d1f1127fed2689cdd242613f289f53d742e7574",
-          "studies/M019/verify_m019.py": "626266a3934115ad92e24a2386ddb536dd9480320b88c29e58590d957d3ee9f9"
+          "research/archetype-hunt/prompts/prospective_frame_v1.json": "aeb72b19bf70b415819c51adf294aa21e2cdb21ca67ad4ab62d991df6651a3cd",
+          "studies/M019/README.md": "5a3f3f44768b2fab24c6eaf465488ecd71aef332ee90dfbe9c7a488724fc18b5",
+          "studies/M019/report.md": "bed85c8107b1505eed78232104cb4a492aabf72c7e20505c5095e467af057141",
+          "studies/M019/verify_m019.py": "d6b6179076aa31108dec5f167484856d119b7e8a67e3805e52c6a4226600f572"
         }
       },
       "independent_review": {
