@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "study_id": "M020",
+  "title": "Move 1: Live Free-NDIF Prospective Frame-Prior Behavioral Kill Test & Downstream Causal Patching Study",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause, Move 1 free NDIF prospective study",
+  "status": "in_review",
+  "verdict": "pending",
+  "base_commit": "ae39433c190a54c8f20e0f66aed8d48e4f3df398",
+  "preregistration_commit": "83b34ecbef4fc626bcf5f5691ac041bd9d6a0be5",
+  "preregistration_sha256": "c3eab0053e2bbd670e17bd9aedbc31e48556f42c735efd8b3852b133d68013d3",
+  "battery_sha256": "aeb72b19bf70b415819c51adf294aa21e2cdb21ca67ad4ab62d991df6651a3cd",
+  "discriminator": "On M019 prospective_frame_v1, does underdog_fable induce a genuine additive prospective underdog prior relative to matched ornate_neutral (Stage 1 behavioral kill test + two-tier anti-flattening estimator), and if so does downstream stem_last causal patching pass all 7 Gate G4 criteria?",
+  "execution_channel": "t3_only",
+  "constraints": {
+    "no_chat_workers": true,
+    "no_model_downloads": true,
+    "max_concurrent_ndif_clients": 1,
+    "max_seconds_per_attempt": 2400,
+    "max_colab_cu": 0,
+    "ndif_usd": 0,
+    "no_claim_changes": true,
+    "no_outreach": true
+  },
+  "tasks": [
+    {
+      "id": "M020-T1",
+      "title": "Push frozen preregistration, verify 38+61 dry-run budget, and execute serial Free-NDIF M020 scan",
+      "status": "completed",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "free_ndif_and_local_shards",
+      "depends_on": [],
+      "stop_test": "Push frozen studies/M020/preregistration.json to origin before --dry-run and any live NDIF call, confirm 38+61=99 batches/model in --dry-run, and complete strictly serial Free-NDIF execution across the 6-model lineup with --skip-cold (no --force-stage2, zero silent retries or guard loosening).",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 124,
+        "notes": "124 actual live Free-NDIF calls across 6 preregistered models: 38 Qwen3-14B, 38 Llama-3.1-8B Base, 2 Qwen2.5-72B-Instruct (aborted pre-write on resid_s1_last 0.998848 < 0.999), 8 Llama-3.1-70B-Instruct (CANT_ACCOMMODATE), 0 Qwen2.5-7B-Instruct (COLD skipped), 38 Llama-3.1-8B-Instruct (2 before T3 server restart + 36 single-model serial resume). Stage 2 auto-skipped on 3/3 completed models (183 batches saved)."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "User Myk approved executing Move 0 -> Move 1 -> Move 2 in MechInterp Director thread; Director-initiated M020 live Free-NDIF launch (agent-relayed)"
+      },
+      "evidence_pin": {
+        "base_commit": "ae39433c190a54c8f20e0f66aed8d48e4f3df398",
+        "artifacts": [
+          "research/archetype-hunt/prompts/prospective_frame_v1.json",
+          "scripts/archetype_hunt/ndif_m020_prospective_scan.py",
+          "scripts/archetype_hunt/m020_prospective_metrics.py",
+          "scripts/archetype_hunt/m018_surprisal_metrics.py",
+          "scripts/archetype_hunt/ndif_subversion_scan.py",
+          "scripts/archetype_hunt/subversion_metrics.py",
+          "scripts/archetype_hunt/ndif_underdog_scan.py",
+          "scripts/archetype_hunt/underdog_metrics.py",
+          "scripts/archetype_hunt/ndif_reasoning_binding_scan.py",
+          "scripts/archetype_hunt/reasoning_binding_metrics.py",
+          "scripts/archetype_hunt/ndif_principled_binding_scan.py",
+          "scripts/archetype_hunt/principled_binding_metrics.py",
+          "scripts/archetype_hunt/ndif_principled_betrayal_scan.py",
+          "scripts/archetype_hunt/principled_betrayal_metrics.py",
+          "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py",
+          "scripts/archetype_hunt/betrayer_2x2_metrics.py",
+          "scripts/archetype_hunt/ndif_betrayer_scan.py",
+          "scripts/archetype_hunt/betrayer_metrics.py",
+          "scripts/narrative/ndif_frontier_common.py",
+          "scripts/narrative/ndif_thinking_wiring.py",
+          "src/lsx/ndif.py",
+          "research/archetype-hunt/results/m020_prospective_scan/scale_summary.json",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen3-14B.json",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B.json",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-72B-Instruct.json",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-70B-Instruct.json",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-7B-Instruct.json",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B-Instruct.json"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/prospective_frame_v1.json": "aeb72b19bf70b415819c51adf294aa21e2cdb21ca67ad4ab62d991df6651a3cd",
+          "scripts/archetype_hunt/ndif_m020_prospective_scan.py": "5173a5f37a4f9f97eb7febe71e2a814f87e59c47de388a29f0fd15e5ec72825b",
+          "scripts/archetype_hunt/m020_prospective_metrics.py": "6dc943073a062179adf915eea011e22f276a88226b85ab8b750a9dd6c0e70567",
+          "scripts/archetype_hunt/m018_surprisal_metrics.py": "ee235bb1e75b980244c7148cc514a4e575c84a7e62af3c8e73649413aaf59111",
+          "scripts/archetype_hunt/ndif_subversion_scan.py": "7793dad58bea9ed7be527752e5fc83085e2b7fd803935b3f217bffabfcd74742",
+          "scripts/archetype_hunt/subversion_metrics.py": "b7a8f7d8a346f95631e7f5d38d43eb5a9dd52b976496a4f35acd6e16e3bc1bb7",
+          "scripts/archetype_hunt/ndif_underdog_scan.py": "10323557cfbd585c053ca47bf5617a6054c74ea9bc8f55ff9f513eb93fa7d478",
+          "scripts/archetype_hunt/underdog_metrics.py": "6dcaa0aab2fb49b59a3ddd22577aef845f07fc6228605951b8c0ea4fc195ea6a",
+          "scripts/archetype_hunt/ndif_reasoning_binding_scan.py": "39502dda3cdd3fd607fe3a4e8a59d63e7e0221550f0086abc24b75a3682b5810",
+          "scripts/archetype_hunt/reasoning_binding_metrics.py": "6bb8a26c33d3da90a8fa95901c9ce55b888e3e073bf8ed494d0fa18394f2f549",
+          "scripts/archetype_hunt/ndif_principled_binding_scan.py": "f917c4e70f7cec552354f1656727aad2ec8f53e09babb4780746289d60f456c4",
+          "scripts/archetype_hunt/principled_binding_metrics.py": "f0fa7af0177dd7b8fb6615c3177ae678e50e7ffcf0d8a377be82dbc5fe72c104",
+          "scripts/archetype_hunt/ndif_principled_betrayal_scan.py": "c0333716588031572504552df410464e0dc74d3f672abd1213e35244e07242bc",
+          "scripts/archetype_hunt/principled_betrayal_metrics.py": "0a9c76b4a88c268b4b1ac26546513638204786a8637595f699e1e74861ca370e",
+          "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py": "ef14af1d5e949f3c625b0237e3a478f0482e158a8ef2a041c882877fcbd2c153",
+          "scripts/archetype_hunt/betrayer_2x2_metrics.py": "07625411ca09a005499087c460cdb41db6c0b043f6b7ef7003159a2ba9a8c9ec",
+          "scripts/archetype_hunt/ndif_betrayer_scan.py": "f8bd74ba89691e1c84749cb9f68d2a346921f86a641c24dbd7c9044f63c56b3b",
+          "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
+          "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
+          "scripts/narrative/ndif_thinking_wiring.py": "3dc39add64f97e4543d0a2f79d1cf076498226b4b531cbc99ec16da0cc5a47c3",
+          "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977",
+          "research/archetype-hunt/results/m020_prospective_scan/scale_summary.json": "a68f43dab734133ee909ed1a7d7c6aafd9a8fa950b4f20b1230557bb5818c59b",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen3-14B.json": "af63c311fb41927f8410dbdbbe10059262c84fbc4330c04c1eb0bac24023716b",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B.json": "af321d19848af444c43123824d87c89e68361849bd48fe5166bc986862a3c688",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-72B-Instruct.json": "3df7b3bd6c6df7a871a9107bef046c5d5726f43e1dda71f8778005142d8a8138",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-70B-Instruct.json": "1bc5e2269351946d6ce1aa57348be5c7cc59427c9e0bc9a5695c0f237dd18646",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-7B-Instruct.json": "0cc28aca4e09176281fa245d1fc624b980ec6b824a9500270c3cf68e56efe11e",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B-Instruct.json": "098ef061af48c44b9bc9b3c8d6eba0e03c2befafa12716dd5d801a083d06fe08"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "gemini",
+        "reviewer_family": "claude",
+        "reviewer_model": "Opus 5.6",
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M020-T2",
+      "title": "Verify --analyze-only shard replay, render deterministic report/README, and pass offline audit suite",
+      "status": "completed",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "local_replay",
+      "depends_on": [
+        "M020-T1"
+      ],
+      "stop_test": "Verify 1e-10 deterministic --analyze-only replay across all 3 completed models against private shards, generate byte-reproducible README.md and report.md via tables.py with zero unescaped pipes in GFM tables, and pass verify.py (public + --cache), pytest, check_claims.py, and build_pages.py.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Local CPU offline replay and verification only."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "User Myk approved executing Move 0 -> Move 1 -> Move 2 in MechInterp Director thread; Director-initiated M020 live Free-NDIF launch (agent-relayed)"
+      },
+      "evidence_pin": {
+        "base_commit": "ae39433c190a54c8f20e0f66aed8d48e4f3df398",
+        "artifacts": [
+          "research/archetype-hunt/results/m020_prospective_scan/scale_summary.json",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen3-14B.json",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B.json",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-72B-Instruct.json",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-70B-Instruct.json",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-7B-Instruct.json",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B-Instruct.json",
+          "studies/M020/preregistration.json",
+          "studies/M020/tables.py",
+          "studies/M020/verify.py",
+          "studies/M020/test_audit.py",
+          "studies/M020/README.md",
+          "studies/M020/report.md"
+        ],
+        "sha256": {
+          "research/archetype-hunt/results/m020_prospective_scan/scale_summary.json": "a68f43dab734133ee909ed1a7d7c6aafd9a8fa950b4f20b1230557bb5818c59b",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen3-14B.json": "af63c311fb41927f8410dbdbbe10059262c84fbc4330c04c1eb0bac24023716b",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B.json": "af321d19848af444c43123824d87c89e68361849bd48fe5166bc986862a3c688",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-72B-Instruct.json": "3df7b3bd6c6df7a871a9107bef046c5d5726f43e1dda71f8778005142d8a8138",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-70B-Instruct.json": "1bc5e2269351946d6ce1aa57348be5c7cc59427c9e0bc9a5695c0f237dd18646",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-7B-Instruct.json": "0cc28aca4e09176281fa245d1fc624b980ec6b824a9500270c3cf68e56efe11e",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B-Instruct.json": "098ef061af48c44b9bc9b3c8d6eba0e03c2befafa12716dd5d801a083d06fe08",
+          "studies/M020/preregistration.json": "c3eab0053e2bbd670e17bd9aedbc31e48556f42c735efd8b3852b133d68013d3",
+          "studies/M020/tables.py": "1d4fe497ea2ae71299becaa19c819c3679503406dab3d44fc0d7395a0aca4743",
+          "studies/M020/verify.py": "4f828ace7c0bd18f38b6ee6ffa15caaca8d102d8ec73ba84c90d1fb40044c8b2",
+          "studies/M020/test_audit.py": "31008403702e78e682750dc35542b3dbb6070f6b3d449c129115b199ef8569ab",
+          "studies/M020/README.md": "713c41f01ef1b512bbb252d60c8b139f25a639a401bb886193b337b59e081b73",
+          "studies/M020/report.md": "6c39622e528279a59e68863b583a498c2233001c86cc386102b77f9184ff3ec3"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "gemini",
+        "reviewer_family": "claude",
+        "reviewer_model": "Opus 5.6",
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M020-T3",
+      "title": "Independent cross-family audit of exact M020 result commit and read-only private shards",
+      "status": "pending",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "independent_reviewer",
+      "access": "public_bundle_and_read_only_shards",
+      "depends_on": [
+        "M020-T2"
+      ],
+      "stop_test": "Independent Claude Opus 5.6 verification of preregistration immutability, chronology, --analyze-only replay from read-only private shards, Stage 1 behavioral/additive/representation claims, caveat honesty, GFM tables, and governance constraints on the exact PR head commit.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Local CPU and read-only private shard access only."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "User Myk approved executing Move 0 -> Move 1 -> Move 2 in MechInterp Director thread; Director-initiated M020 live Free-NDIF launch (agent-relayed)"
+      },
+      "evidence_pin": {
+        "base_commit": "ae39433c190a54c8f20e0f66aed8d48e4f3df398",
+        "artifacts": [
+          "research/archetype-hunt/results/m020_prospective_scan/scale_summary.json",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen3-14B.json",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B.json",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-72B-Instruct.json",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-70B-Instruct.json",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-7B-Instruct.json",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B-Instruct.json",
+          "studies/M020/preregistration.json",
+          "studies/M020/tables.py",
+          "studies/M020/verify.py",
+          "studies/M020/test_audit.py",
+          "studies/M020/README.md",
+          "studies/M020/report.md"
+        ],
+        "sha256": {
+          "research/archetype-hunt/results/m020_prospective_scan/scale_summary.json": "a68f43dab734133ee909ed1a7d7c6aafd9a8fa950b4f20b1230557bb5818c59b",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen3-14B.json": "af63c311fb41927f8410dbdbbe10059262c84fbc4330c04c1eb0bac24023716b",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B.json": "af321d19848af444c43123824d87c89e68361849bd48fe5166bc986862a3c688",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-72B-Instruct.json": "3df7b3bd6c6df7a871a9107bef046c5d5726f43e1dda71f8778005142d8a8138",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-70B-Instruct.json": "1bc5e2269351946d6ce1aa57348be5c7cc59427c9e0bc9a5695c0f237dd18646",
+          "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-7B-Instruct.json": "0cc28aca4e09176281fa245d1fc624b980ec6b824a9500270c3cf68e56efe11e",
+          "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B-Instruct.json": "098ef061af48c44b9bc9b3c8d6eba0e03c2befafa12716dd5d801a083d06fe08",
+          "studies/M020/preregistration.json": "c3eab0053e2bbd670e17bd9aedbc31e48556f42c735efd8b3852b133d68013d3",
+          "studies/M020/tables.py": "1d4fe497ea2ae71299becaa19c819c3679503406dab3d44fc0d7395a0aca4743",
+          "studies/M020/verify.py": "4f828ace7c0bd18f38b6ee6ffa15caaca8d102d8ec73ba84c90d1fb40044c8b2",
+          "studies/M020/test_audit.py": "31008403702e78e682750dc35542b3dbb6070f6b3d449c129115b199ef8569ab",
+          "studies/M020/README.md": "713c41f01ef1b512bbb252d60c8b139f25a639a401bb886193b337b59e081b73",
+          "studies/M020/report.md": "6c39622e528279a59e68863b583a498c2233001c86cc386102b77f9184ff3ec3"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "gemini",
+        "reviewer_family": "claude",
+        "reviewer_model": "Opus 5.6",
+        "verdict": "pending"
+      }
+    }
+  ]
+}
