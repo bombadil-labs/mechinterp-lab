@@ -3,15 +3,19 @@
 Pure NumPy/SciPy scoring with zero network, torch, or nnsight dependencies.
 Implements three Move-0 diagnostic analyses on pinned M012 (underdog_2x2_v1) and
 M016 Section 3 (subversion_2x2_v1 Rocky 2x2x2) batteries:
-  - Analysis A: Prediction-Error Exhaust via strictly discovery-fitted within-cell
-    surprisal partialing on both M012 Underdog and M016 Rocky (story_last & s3_last).
+  - Analysis A: Prediction-Error Exhaust via strictly discovery-fitted two-way
+    (story + cell) demeaned OLS surprisal partialing, deterministic story-level
+    cluster bootstrap 95% CIs, and 5-state exhaust verdict on both M012 Underdog
+    and M016 Rocky (story_last & s3_last).
   - Analysis B: Signed Genre-Prior Shift vs. Generic Flattening on M016 Rocky
-    sequence log-probs and post-prefix next-token entropy, plus residual cell
-    decomposition at L_star.
+    sequence log-probs and post-prefix next-token entropy, requiring reliable
+    sign crossing (ledger < 0 AND fable > 0 AND delta > 0) for crossed_signed_prior,
+    plus residual cell decomposition at L_star.
   - Analysis C: Name-Invariant Status-Cue Strength Control (s2_last & story_last)
-    testing whether underdog_fable attenuates status encoding relative to dry_ledger.
+    with story-level bootstrap 95% CI on fable/ledger ratio and calibrated
+    status_cue_verdict.
 
-All layer selections (Layer 0 excluded), probe directions, and primary within-cell
+All layer selections (Layer 0 excluded), probe directions, and primary two-way
 surprisal slopes are fit strictly on discovery groups; sealed significance uses
 exact paired sign-flip p-values over sealed quadruplets/octuplets.
 """
@@ -29,7 +33,6 @@ from scripts.archetype_hunt.subversion_metrics import (
     _check_array,
     _check_layers,
     _fit_discovery_probe,
-    _paired_scale,
     _split_rows,
     _two_sided_mc,
     _unit,
@@ -42,6 +45,7 @@ from scripts.archetype_hunt.subversion_metrics import (
 _EPS = np.finfo(float).eps
 
 EXACT_SIGN_FLIP_MAX_N = 26
+DEFAULT_N_BOOT = 2000
 READOUTS_EXHAUST = ("story_last", "s3_last")
 READOUTS_STATUS = ("s2_last", "story_last")
 UNDERDOG_SURPRISAL_METRICS = ("s3_full_nll", "s3_diff_nll")
@@ -52,12 +56,6 @@ _UD_UPSET_COLS = (0, 3)
 _UD_EXPECTED_COLS = (1, 2)
 
 # M016 Section 3 cell index groups in ROCKY_CELLS order.
-_ROCKY_LEDGER_UPSET_COLS = (0, 3)
-_ROCKY_LEDGER_EXPECTED_COLS = (1, 2)
-_ROCKY_FABLE_UPSET_COLS = (4, 7)
-_ROCKY_FABLE_EXPECTED_COLS = (5, 6)
-_ROCKY_UPSET_COLS = (0, 3, 4, 7)
-_ROCKY_EXPECTED_COLS = (1, 2, 5, 6)
 _ROCKY_LEDGER_COLS = (0, 1, 2, 3)
 _ROCKY_FABLE_COLS = (4, 5, 6, 7)
 
@@ -87,33 +85,39 @@ def exact_sign_flip_test(
 
     Uses direct enumeration for n <= 10 and exact meet-in-the-middle binary search
     for 10 < n <= 26 (e.g., n = 16 -> 65,536; n = 24 -> 16,777,216 in < 1 ms).
+    Tie tolerance is anchored to max(1e-12, 1e-12 * sum(|delta|)) so near-zero
+    floating-point cancellation ties yield exact p = 1.0.
     """
     arr = np.asarray(delta, dtype=np.float64).reshape(-1)
     n = len(arr)
     if n < 2 or not np.isfinite(arr).all():
         raise ValueError(f"Sign-flip test requires at least 2 finite values; got shape {arr.shape}")
     observed = float(arr.mean())
+    obs_sum = abs(float(arr.sum()))
+    tol = max(1e-12, 1e-12 * float(np.sum(np.abs(arr))))
+
     if n <= 10:
         all_signs = np.array(list(itertools.product((-1.0, 1.0), repeat=n)), dtype=np.float64)
-        null_means = (all_signs @ arr) / n
-        threshold = abs(observed)
-        null_abs = np.abs(null_means)
-        tail = (null_abs >= threshold) | np.isclose(null_abs, threshold, rtol=1e-12, atol=0.0)
+        null_sums = all_signs @ arr
+        if obs_sum <= tol:
+            p_val = 1.0
+        else:
+            tail = np.abs(null_sums) >= (obs_sum - tol)
+            p_val = float(int(tail.sum()) / len(null_sums))
+        null_means = null_sums / n
         return dict(
-            p_two_sided=float(int(tail.sum()) / len(null_means)),
+            p_two_sided=p_val,
             null_mean=float(null_means.mean()),
             null_sd=float(null_means.std(ddof=0)),
-            draws=int(len(null_means)),
+            draws=int(len(null_sums)),
             exact=True,
         )
     if n <= EXACT_SIGN_FLIP_MAX_N:
         total_draws = 1 << n
-        obs_sum = abs(float(arr.sum()))
         null_sd = float(np.sqrt(np.sum(arr * arr)) / n)
-        if obs_sum == 0.0:
+        if obs_sum <= tol:
             p_val = 1.0
         else:
-            tol = 1e-12 * obs_sum
             mid = n // 2
             left = np.sort(_all_signed_sums(arr[:mid]))
             right = _all_signed_sums(arr[mid:])
@@ -133,8 +137,12 @@ def exact_sign_flip_test(
         rng = np.random.default_rng(42)
     signs = rng.choice((-1.0, 1.0), size=(n, draws))
     null_means = (arr @ signs) / n
+    if obs_sum <= tol:
+        p_val = 1.0
+    else:
+        p_val = _two_sided_mc(null_means, observed)
     return dict(
-        p_two_sided=_two_sided_mc(null_means, observed),
+        p_two_sided=p_val,
         null_mean=float(null_means.mean()),
         null_sd=float(null_means.std(ddof=1)) if len(null_means) > 1 else 0.0,
         draws=int(draws),
@@ -168,7 +176,7 @@ def paired_group_summary(
 
 
 # ---------------------------------------------------------------------------
-# Dataset contrast helpers & within-cell OLS partialing
+# Dataset contrast helpers, two-way (story + cell) OLS & cluster bootstrap
 # ---------------------------------------------------------------------------
 
 def _dataset_contrast_and_auroc(dataset: str):
@@ -191,30 +199,30 @@ def _dataset_contrast_and_auroc(dataset: str):
     raise ValueError(f"Unknown M018 dataset: {dataset!r}")
 
 
-def within_cell_ols(y: np.ndarray, s: np.ndarray) -> dict[str, float]:
-    """Fit OLS slope and correlation of y on s strictly AFTER subtracting each cell mean.
+def two_way_ols(y: np.ndarray, s: np.ndarray) -> dict[str, Any]:
+    """Fit OLS slope and partial correlation of y on s using exact two-way demeaning.
 
-    Args:
-        y: [N_groups, N_cells] scalar projection matrix.
-        s: [N_groups, N_cells] scalar surprisal matrix.
+    Removes BOTH story intercepts (row means) AND cell means (column means):
+        x_tw = x - story_mean(x) - cell_mean(x) + grand_mean(x)
 
-    Between-cell mean differences (e.g., upset vs expected) are identically zero in
-    the demeaned arrays, so between-cell effects cannot drive the estimated slope.
+    For balanced 2x2 and 2x2x2 designs, this is exact two-way fixed effects:
+    neither between-cell parity contrasts nor shared story-level factors can bias beta.
     """
     y_arr = np.asarray(y, dtype=np.float64)
     s_arr = np.asarray(s, dtype=np.float64)
-    if y_arr.ndim != 2 or y_arr.shape != s_arr.shape or y_arr.shape[0] < 2:
-        raise ValueError(f"within_cell_ols expects matching 2D arrays with N>=2; got {y_arr.shape} vs {s_arr.shape}")
+    if y_arr.ndim != 2 or y_arr.shape != s_arr.shape or y_arr.shape[0] < 2 or y_arr.shape[1] < 2:
+        raise ValueError(
+            f"two_way_ols expects matching 2D arrays with N>=2, C>=2; got {y_arr.shape} vs {s_arr.shape}"
+        )
     if not np.isfinite(y_arr).all() or not np.isfinite(s_arr).all():
-        raise ValueError("within_cell_ols received nonfinite values")
-    y_dm = y_arr - y_arr.mean(axis=0, keepdims=True)
-    s_dm = s_arr - s_arr.mean(axis=0, keepdims=True)
-    ss_s = float(np.sum(s_dm * s_dm))
-    ss_y = float(np.sum(y_dm * y_dm))
-    cov_ys = float(np.sum(y_dm * s_dm))
+        raise ValueError("two_way_ols received nonfinite values")
+    y_tw = y_arr - y_arr.mean(axis=1, keepdims=True) - y_arr.mean(axis=0, keepdims=True) + float(y_arr.mean())
+    s_tw = s_arr - s_arr.mean(axis=1, keepdims=True) - s_arr.mean(axis=0, keepdims=True) + float(s_arr.mean())
+    ss_s = float(np.sum(s_tw * s_tw))
+    ss_y = float(np.sum(y_tw * y_tw))
+    cov_ys = float(np.sum(y_tw * s_tw))
     beta = cov_ys / ss_s if ss_s > 1e-18 else 0.0
     r_within = cov_ys / float(np.sqrt(ss_y * ss_s)) if (ss_s > 1e-18 and ss_y > 1e-18) else 0.0
-    # Clamp tiny floating-point overshoot outside [-1, 1].
     r_within = float(np.clip(r_within, -1.0, 1.0))
     return dict(
         beta=float(beta),
@@ -222,7 +230,77 @@ def within_cell_ols(y: np.ndarray, s: np.ndarray) -> dict[str, float]:
         ss_s=ss_s,
         ss_y=ss_y,
         n_obs=int(y_arr.size),
+        n_stories=int(y_arr.shape[0]),
         n_cells=int(y_arr.shape[1]),
+        demeaning="two_way_story_and_cell",
+    )
+
+
+# Backwards-compatible alias referencing the two-way fixed-effects estimator.
+within_cell_ols = two_way_ols
+
+
+def _cluster_bootstrap_exhaust(
+    *,
+    y_disc: np.ndarray,
+    s_disc: np.ndarray,
+    raw_delta_seal: np.ndarray,
+    surp_delta_seal: np.ndarray,
+    delta_raw: float,
+    rng: np.random.Generator,
+    n_boot: int = DEFAULT_N_BOOT,
+) -> dict[str, Any]:
+    """Deterministic story-level cluster bootstrap (joint discovery + sealed stories) for 95% CIs."""
+    n_disc = y_disc.shape[0]
+    n_seal = len(raw_delta_seal)
+    idx_d = rng.integers(0, n_disc, size=(n_boot, n_disc))
+    idx_s = rng.integers(0, n_seal, size=(n_boot, n_seal))
+
+    yd_b = y_disc[idx_d]  # [n_boot, n_disc, C]
+    sd_b = s_disc[idx_d]
+    yd_tw = (
+        yd_b
+        - yd_b.mean(axis=2, keepdims=True)
+        - yd_b.mean(axis=1, keepdims=True)
+        + yd_b.mean(axis=(1, 2), keepdims=True)
+    )
+    sd_tw = (
+        sd_b
+        - sd_b.mean(axis=2, keepdims=True)
+        - sd_b.mean(axis=1, keepdims=True)
+        + sd_b.mean(axis=(1, 2), keepdims=True)
+    )
+    ss_s_b = np.sum(sd_tw * sd_tw, axis=(1, 2))
+    cov_b = np.sum(yd_tw * sd_tw, axis=(1, 2))
+    beta_b = np.divide(cov_b, ss_s_b, out=np.zeros(n_boot, dtype=np.float64), where=ss_s_b > 1e-18)
+
+    delta_raw_b = raw_delta_seal[idx_s].mean(axis=1)
+    delta_surp_b = surp_delta_seal[idx_s].mean(axis=1)
+    delta_resid_b = delta_raw_b - beta_b * delta_surp_b
+
+    beta_lo, beta_hi = np.percentile(beta_b, (2.5, 97.5))
+    resid_lo, resid_hi = np.percentile(delta_resid_b, (2.5, 97.5))
+
+    atten_lo: float | None = None
+    atten_hi: float | None = None
+    valid_atten_draws = 0
+    if delta_raw > 0.0:
+        valid_mask = delta_raw_b > 1e-12
+        valid_atten_draws = int(valid_mask.sum())
+        if valid_atten_draws >= max(20, int(0.5 * n_boot)):
+            atten_b = 1.0 - (delta_resid_b[valid_mask] / delta_raw_b[valid_mask])
+            lo_a, hi_a = np.percentile(atten_b, (2.5, 97.5))
+            atten_lo, atten_hi = float(lo_a), float(hi_a)
+
+    return dict(
+        n_boot=int(n_boot),
+        beta_disc_ci_low=float(beta_lo),
+        beta_disc_ci_high=float(beta_hi),
+        delta_resid_ci_low=float(resid_lo),
+        delta_resid_ci_high=float(resid_hi),
+        attenuation_ci_low=atten_lo,
+        attenuation_ci_high=atten_hi,
+        valid_attenuation_draws=valid_atten_draws,
     )
 
 
@@ -233,14 +311,40 @@ def classify_exhaust_verdict(
     delta_resid: float,
     p_resid: float,
     attenuation_frac: float | None,
+    attenuation_ci_low: float | None = None,
+    attenuation_ci_high: float | None = None,
 ) -> str:
-    """Classify Move-0 Analysis A prediction-error exhaust verdict."""
-    raw_passes = bool(delta_raw > 0.0 and p_raw <= 0.05)
-    if not raw_passes:
+    """Classify Move-0 Analysis A prediction-error exhaust into 5 mutually exclusive states.
+
+    States:
+      - 'no_raw_parity': raw parity fails (delta_raw <= 0 or p_raw > 0.05).
+      - 'overcorrected_or_reversed': raw parity passes, and residualization overshoots
+        strongly past zero (attenuation_frac > 1.25) or significantly reverses parity
+        (delta_resid < 0 and p_resid <= 0.05).
+      - 'predominantly_surprisal_exhaust': raw parity passes, 0.50 <= attenuation_frac <= 1.25,
+        and bootstrap CI confirms substantial positive attenuation (attenuation_ci_low >= 0.25).
+        Never inferred from p_resid > 0.05 alone when attenuation_frac < 0.50.
+      - 'survives_surprisal_control': raw parity passes, delta_resid > 0, p_resid <= 0.05,
+        attenuation_frac < 0.50, and bootstrap upper bound attenuation_ci_high < 0.75.
+      - 'inconclusive': raw parity passes, but residualized evidence or CI is ambiguous.
+    """
+    if not (delta_raw > 0.0 and p_raw <= 0.05):
         return "no_raw_parity"
-    if attenuation_frac is None or attenuation_frac >= 0.50 or p_resid > 0.05 or delta_resid <= 0.0:
+    if (attenuation_frac is None
+            or attenuation_frac > 1.25
+            or (delta_resid < 0.0 and p_resid <= 0.05)):
+        return "overcorrected_or_reversed"
+    if (0.50 <= attenuation_frac <= 1.25
+            and attenuation_ci_low is not None
+            and attenuation_ci_low >= 0.25):
         return "predominantly_surprisal_exhaust"
-    return "survives_surprisal_control"
+    if (delta_resid > 0.0
+            and p_resid <= 0.05
+            and attenuation_frac < 0.50
+            and attenuation_ci_high is not None
+            and attenuation_ci_high < 0.75):
+        return "survives_surprisal_control"
+    return "inconclusive"
 
 
 def _evaluate_exhaust_at_layer(
@@ -253,8 +357,9 @@ def _evaluate_exhaust_at_layer(
     auroc_fn,
     rng: np.random.Generator,
     draws: int,
+    n_boot: int,
 ) -> dict[str, Any]:
-    """Compute raw parity, surprisal contrast, and within-cell residualized parity at one layer."""
+    """Compute raw parity, surprisal contrast, and two-way residualized parity + bootstrap CIs."""
     raw_delta_vec = contrast_fn(y_seal)
     raw_stats = paired_group_summary(raw_delta_vec, auroc_val=auroc_fn(y_seal), rng=rng, draws=draws)
     delta_raw = raw_stats["delta"]
@@ -266,20 +371,30 @@ def _evaluate_exhaust_at_layer(
         surp_delta_vec = contrast_fn(s_seal)
         surp_stats = paired_group_summary(surp_delta_vec, auroc_val=auroc_fn(s_seal), rng=rng, draws=draws)
 
-        ols_disc = within_cell_ols(y_disc, s_disc)
-        ols_seal = within_cell_ols(y_seal, s_seal)
+        ols_disc = two_way_ols(y_disc, s_disc)
+        ols_seal = two_way_ols(y_seal, s_seal)
         beta_disc = ols_disc["beta"]
         beta_seal = ols_seal["beta"]
 
-        # Primary (strictly leakage-free): subtract discovery within-cell slope * sealed surprisal.
+        # Primary (strictly leakage-free): subtract discovery two-way slope * sealed surprisal.
         y_resid_disc = y_seal - beta_disc * s_seal
         resid_disc_stats = paired_group_summary(
             contrast_fn(y_resid_disc), auroc_val=auroc_fn(y_resid_disc), rng=rng, draws=draws,
         )
-        # Exploratory upper bound: subtract sealed within-cell slope * sealed surprisal.
+        # Exploratory upper bound: subtract sealed two-way slope * sealed surprisal.
         y_resid_seal = y_seal - beta_seal * s_seal
         resid_seal_stats = paired_group_summary(
             contrast_fn(y_resid_seal), auroc_val=auroc_fn(y_resid_seal), rng=rng, draws=draws,
+        )
+
+        boot = _cluster_bootstrap_exhaust(
+            y_disc=y_disc,
+            s_disc=s_disc,
+            raw_delta_seal=raw_delta_vec,
+            surp_delta_seal=surp_delta_vec,
+            delta_raw=delta_raw,
+            rng=rng,
+            n_boot=n_boot,
         )
 
         if delta_raw > 0.0:
@@ -297,6 +412,18 @@ def _evaluate_exhaust_at_layer(
             delta_resid=resid_disc_stats["delta"],
             p_resid=resid_disc_stats["p_two_sided"],
             attenuation_frac=atten_disc,
+            attenuation_ci_low=boot["attenuation_ci_low"],
+            attenuation_ci_high=boot["attenuation_ci_high"],
+        )
+        # Exploratory sealed-slope verdict uses the same bootstrap width heuristic around atten_seal.
+        boot_seal = _cluster_bootstrap_exhaust(
+            y_disc=y_seal,
+            s_disc=s_seal,
+            raw_delta_seal=raw_delta_vec,
+            surp_delta_seal=surp_delta_vec,
+            delta_raw=delta_raw,
+            rng=rng,
+            n_boot=n_boot,
         )
         verdict_seal = classify_exhaust_verdict(
             delta_raw=delta_raw,
@@ -304,27 +431,43 @@ def _evaluate_exhaust_at_layer(
             delta_resid=resid_seal_stats["delta"],
             p_resid=resid_seal_stats["p_two_sided"],
             attenuation_frac=atten_seal,
+            attenuation_ci_low=boot_seal["attenuation_ci_low"],
+            attenuation_ci_high=boot_seal["attenuation_ci_high"],
         )
 
         by_surprisal[metric_name] = dict(
+            demeaning="two_way_story_and_cell",
             surprisal_contrast=surp_stats,
             beta_disc=beta_disc,
+            beta_disc_ci_low=boot["beta_disc_ci_low"],
+            beta_disc_ci_high=boot["beta_disc_ci_high"],
             r_within_disc=ols_disc["r_within"],
             beta_seal_exploratory=beta_seal,
             r_within_seal_exploratory=ols_seal["r_within"],
+            bootstrap=boot,
             residualized_disc_beta=dict(
                 **resid_disc_stats,
+                delta_resid_ci_low=boot["delta_resid_ci_low"],
+                delta_resid_ci_high=boot["delta_resid_ci_high"],
                 attenuation_frac=atten_disc,
+                attenuation_ci_low=boot["attenuation_ci_low"],
+                attenuation_ci_high=boot["attenuation_ci_high"],
                 attenuation_valid=atten_valid,
                 exhaust_verdict=verdict_disc,
             ),
             residualized_seal_beta_exploratory=dict(
                 **resid_seal_stats,
+                delta_resid_ci_low=boot_seal["delta_resid_ci_low"],
+                delta_resid_ci_high=boot_seal["delta_resid_ci_high"],
                 attenuation_frac=atten_seal,
+                attenuation_ci_low=boot_seal["attenuation_ci_low"],
+                attenuation_ci_high=boot_seal["attenuation_ci_high"],
                 attenuation_valid=atten_valid,
                 exhaust_verdict=verdict_seal,
             ),
             attenuation_frac=atten_disc,
+            attenuation_ci_low=boot["attenuation_ci_low"],
+            attenuation_ci_high=boot["attenuation_ci_high"],
             attenuation_valid=atten_valid,
             exhaust_verdict=verdict_disc,
         )
@@ -351,22 +494,9 @@ def analyze_prediction_error_exhaust(
     ridge: bool = True,
     seed: int = 42,
     draws: int = DRAWS,
+    n_boot: int = DEFAULT_N_BOOT,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Run Move-0 Analysis A on one dataset and one readout span.
-
-    Args:
-        dataset: 'underdog_all' (C=4) or 'rocky_s3' (C=8).
-        disc_states: [N_disc, C, n_layers, d_model] discovery residual states.
-        seal_states: [N_seal, C, n_layers, d_model] sealed residual states.
-        disc_domains: [N_disc] domain labels for discovery LODO selection.
-        layers: strictly increasing depth grid starting at Layer 0.
-        disc_surprisals: dict mapping surprisal metric name -> [N_disc, C] array.
-        seal_surprisals: dict mapping surprisal metric name -> [N_seal, C] array.
-
-    Returns:
-        (report_dict, fitted_bundle) where fitted_bundle holds L_star and unit v_parity
-        vectors for downstream cell-decomposition reuse (zero recomputation).
-    """
+    """Run Move-0 Analysis A on one dataset and one readout span."""
     layers = _check_layers(layers)
     n_cells = 4 if dataset == "underdog_all" else (8 if dataset == "rocky_s3" else 0)
     if n_cells == 0:
@@ -414,6 +544,7 @@ def analyze_prediction_error_exhaust(
             auroc_fn=auroc_fn,
             rng=rng,
             draws=draws,
+            n_boot=n_boot,
         )
         entry = dict(
             layer=int(layer),
@@ -433,6 +564,8 @@ def analyze_prediction_error_exhaust(
     primary_metric = next(iter(disc_surp.keys()))
     report = dict(
         dataset=dataset,
+        demeaning="two_way_story_and_cell",
+        n_boot=int(n_boot),
         n_discovery_groups=int(disc.shape[0]),
         n_sealed_groups=int(seal.shape[0]),
         L_star=l_star,
@@ -458,23 +591,39 @@ def analyze_prediction_error_exhaust(
 
 def classify_rocky_prior_regime(
     *,
+    m_prosp_ledger_mean: float,
+    p_ledger: float,
+    m_prosp_fable_mean: float,
+    p_fable: float,
     delta_m_prosp: float,
     p_delta_m_prosp: float,
-    m_prosp_fable: np.ndarray,
     delta_nll_upset: float,
     delta_nll_expected: float,
 ) -> str:
-    """Classify Rocky genre-prior behavior into one of four mutually exclusive regimes."""
+    """Classify Rocky genre-prior behavior into 5 mutually exclusive regimes.
+
+    States:
+      - 'ledger_already_underdog_favoring': M_prosp(ledger) >= 0 (baseline does not favor
+        the favorite, so a positive ledger can NEVER trigger 'crossed_signed_prior').
+      - 'null_or_reversed': M_prosp(ledger) < 0, but delta_M_prosp <= 0 or p_delta > 0.05.
+      - 'crossed_signed_prior': M_prosp(ledger) < 0 (p <= 0.05) AND M_prosp(fable) > 0
+        (p <= 0.05) AND delta_M_prosp > 0 (p <= 0.05).
+      - 'ambiguous_subthreshold_shift_or_flattening': delta_M_prosp > 0 (p <= 0.05),
+        delta_nll_upset < 0, delta_nll_expected > 0, without reliable sign crossing
+        (algebraically indistinguishable from temperature flattening on a single odds tier).
+      - 'one_sided_or_non_prior': delta_M_prosp > 0 (p <= 0.05), but NLL shifts are not
+        opposing (same direction or delta_nll_expected <= 0 or delta_nll_upset >= 0).
+    """
+    if m_prosp_ledger_mean >= 0.0:
+        return "ledger_already_underdog_favoring"
     if not (delta_m_prosp > 0.0 and p_delta_m_prosp <= 0.05):
         return "null_or_reversed"
-    fable_arr = np.asarray(m_prosp_fable, dtype=np.float64).reshape(-1)
-    mean_crosses = float(fable_arr.mean()) > 0.0
-    majority_crosses = int(np.sum(fable_arr > 0.0)) > (len(fable_arr) / 2.0)
-    if mean_crosses or majority_crosses:
+    if (m_prosp_ledger_mean < 0.0 and p_ledger <= 0.05
+            and m_prosp_fable_mean > 0.0 and p_fable <= 0.05):
         return "crossed_signed_prior"
     if delta_nll_upset < 0.0 and delta_nll_expected > 0.0:
-        return "subthreshold_signed_shift"
-    return "one_sided_or_flattening"
+        return "ambiguous_subthreshold_shift_or_flattening"
+    return "one_sided_or_non_prior"
 
 
 def _analyze_rocky_prior_subset(
@@ -504,9 +653,6 @@ def _analyze_rocky_prior_subset(
     ent_fab = entropy[:, _ROCKY_FABLE_COLS].mean(axis=1)
     delta_ent = ent_fab - ent_led
 
-    # Per-(octuplet, odds) pairs (2 per octuplet):
-    #   a_underdog: M = nll(b_wins) - nll(a_wins)
-    #   a_favorite: M = nll(a_wins) - nll(b_wins)
     pair_led = np.concatenate((nll[:, 1] - nll[:, 0], nll[:, 2] - nll[:, 3]))
     pair_fab = np.concatenate((nll[:, 5] - nll[:, 4], nll[:, 6] - nll[:, 7]))
 
@@ -521,9 +667,12 @@ def _analyze_rocky_prior_subset(
     delta_ent_sum = paired_group_summary(delta_ent, rng=rng, draws=draws)
 
     regime = classify_rocky_prior_regime(
+        m_prosp_ledger_mean=m_led_sum["delta"],
+        p_ledger=m_led_sum["p_two_sided"],
+        m_prosp_fable_mean=m_fab_sum["delta"],
+        p_fable=m_fab_sum["p_two_sided"],
         delta_m_prosp=delta_m_sum["delta"],
         p_delta_m_prosp=delta_m_sum["p_two_sided"],
-        m_prosp_fable=m_prosp_fab,
         delta_nll_upset=delta_upset_sum["delta"],
         delta_nll_expected=delta_exp_sum["delta"],
     )
@@ -547,6 +696,26 @@ def _analyze_rocky_prior_subset(
         delta_nll_upset=delta_upset_sum,
         delta_nll_expected=delta_exp_sum,
         delta_entropy=delta_ent_sum,
+        crossing_gates=dict(
+            ledger_reliably_negative=bool(m_led_sum["delta"] < 0.0 and m_led_sum["p_two_sided"] <= 0.05),
+            fable_reliably_positive=bool(m_fab_sum["delta"] > 0.0 and m_fab_sum["p_two_sided"] <= 0.05),
+            delta_reliably_positive=bool(delta_m_sum["delta"] > 0.0 and delta_m_sum["p_two_sided"] <= 0.05),
+            p_ledger_neg=m_led_sum["p_two_sided"],
+            p_fable_pos=m_fab_sum["p_two_sided"],
+            p_delta=delta_m_sum["p_two_sided"],
+        ),
+        entropy_flattening_diagnostic=dict(
+            delta_entropy=delta_ent_sum["delta"],
+            p_delta_entropy=delta_ent_sum["p_two_sided"],
+            entropy_increased_significantly=bool(
+                delta_ent_sum["delta"] > 0.0 and delta_ent_sum["p_two_sided"] <= 0.05
+            ),
+            note=(
+                "On a single odds tier without a reliable sign crossing, temperature flattening "
+                "and subthreshold signed genre prior are algebraically indistinguishable; only "
+                "crossed_signed_prior cleanly separates them."
+            ),
+        ),
         crossing_50_50=dict(
             octuplet_count=int(oct_crossed.sum()),
             octuplet_rate=float(oct_crossed.mean()),
@@ -679,13 +848,7 @@ def analyze_rocky_genre_prior(
 # ---------------------------------------------------------------------------
 
 def rocky_first_named_is_underdog(rocky_rows: list[dict[str, Any]]) -> np.ndarray:
-    """Verify s2 text directly and return [N_oct, 8] boolean array for first_named_is_underdog.
-
-    Checks on every octuplet and both odds variants that:
-      1. The character mentioned first in s2 matches `first_named` ('a' or 'b').
-      2. The lower standing (`standing_low`) precedes `standing_high` iff the
-         first-mentioned character is assigned the underdog standing.
-    """
+    """Verify s2 text directly and return [N_oct, 8] boolean array for first_named_is_underdog."""
     if not rocky_rows:
         raise ValueError("rocky_rows must be nonempty")
     labels = np.zeros((len(rocky_rows), 8), dtype=bool)
@@ -719,15 +882,7 @@ def rocky_first_named_is_underdog(rocky_rows: list[dict[str, Any]]) -> np.ndarra
 
 
 def _status_contrasts(x: np.ndarray, first_is_ud: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Compute name-invariant status contrasts (first_named_is_underdog=True minus False).
-
-    Args:
-        x: [N, 8, ...] tensor (residuals or scalar projections).
-        first_is_ud: [N, 8] boolean array where each octuplet has 2 True + 2 False per genre.
-
-    Returns:
-        (pooled_contrast, ledger_contrast, fable_contrast) each of shape [N, ...].
-    """
+    """Compute name-invariant status contrasts (first_named_is_underdog=True minus False)."""
     n = x.shape[0]
     tail = x.shape[2:]
     led = np.empty((n, *tail), dtype=np.float64)
@@ -752,6 +907,27 @@ def _status_auroc_by_genre(scores: np.ndarray, first_is_ud: np.ndarray) -> tuple
     return float(auroc(led_pos, led_neg)), float(auroc(fab_pos, fab_neg))
 
 
+def _bootstrap_ratio_ci(
+    led: np.ndarray,
+    fab: np.ndarray,
+    *,
+    rng: np.random.Generator,
+    n_boot: int = DEFAULT_N_BOOT,
+) -> tuple[float | None, float | None, int]:
+    """Deterministic paired story-level bootstrap 95% CI on mean(fab) / mean(led)."""
+    n = len(led)
+    idx = rng.integers(0, n, size=(n_boot, n))
+    led_b = led[idx].mean(axis=1)
+    fab_b = fab[idx].mean(axis=1)
+    valid = led_b > 1e-12
+    n_valid = int(valid.sum())
+    if float(led.mean()) <= _EPS or n_valid < max(20, int(0.5 * n_boot)):
+        return None, None, n_valid
+    ratios = fab_b[valid] / led_b[valid]
+    lo, hi = np.percentile(ratios, (2.5, 97.5))
+    return float(lo), float(hi), n_valid
+
+
 def _eval_status_direction(
     seal_states_layer: np.ndarray,
     seal_first_is_ud: np.ndarray,
@@ -760,6 +936,7 @@ def _eval_status_direction(
     layer: int,
     rng: np.random.Generator,
     draws: int,
+    n_boot: int = DEFAULT_N_BOOT,
 ) -> dict[str, Any]:
     u = _unit(direction)
     y = seal_states_layer @ u  # [N_seal, 8]
@@ -774,24 +951,22 @@ def _eval_status_direction(
     delta_led = led_stats["delta"]
     delta_fab = fab_stats["delta"]
     ratio = float(delta_fab / delta_led) if delta_led > _EPS else None
-    equally_strong = bool(
-        delta_led > 0.0
-        and led_stats["p_two_sided"] <= 0.05
-        and delta_fab > 0.0
-        and fab_stats["p_two_sided"] <= 0.05
-        and ratio is not None
-        and ratio >= 0.85
-        and diff_stats["p_two_sided"] > 0.05
+    ratio_ci_low, ratio_ci_high, valid_ratio_draws = _bootstrap_ratio_ci(
+        led, fab, rng=rng, n_boot=n_boot,
     )
-    weaker_ruled_out = bool(
-        delta_led > 0.0
-        and led_stats["p_two_sided"] <= 0.05
-        and delta_fab > 0.0
-        and fab_stats["p_two_sided"] <= 0.05
-        and ratio is not None
-        and ratio >= 0.85
-        and (diff_stats["p_two_sided"] > 0.05 or delta_fab >= delta_led)
-    )
+
+    ledger_ok = bool(delta_led > 0.0 and led_stats["p_two_sided"] <= 0.05)
+    fable_ok = bool(delta_fab > 0.0 and fab_stats["p_two_sided"] <= 0.05)
+
+    if ledger_ok and delta_fab < delta_led and diff_stats["p_two_sided"] <= 0.05:
+        verdict = "weaker_cue_detected"
+    elif ledger_ok and fable_ok and ratio_ci_low is not None and ratio_ci_low >= 0.85:
+        verdict = "parity_supported"
+    else:
+        verdict = "inconclusive_or_not_detected"
+
+    weaker_not_detected = bool(ledger_ok and verdict != "weaker_cue_detected")
+
     return dict(
         layer=int(layer),
         vector_meta=_vector_record(u),
@@ -800,8 +975,11 @@ def _eval_status_direction(
         underdog_fable=fab_stats,
         fable_minus_ledger=diff_stats,
         fable_to_ledger_ratio=ratio,
-        equally_strong_check=equally_strong,
-        weaker_status_cue_ruled_out=weaker_ruled_out,
+        ratio_ci_low=ratio_ci_low,
+        ratio_ci_high=ratio_ci_high,
+        ratio_bootstrap_valid_draws=valid_ratio_draws,
+        status_cue_verdict=verdict,
+        weaker_status_cue_not_detected=weaker_not_detected,
     )
 
 
@@ -816,6 +994,7 @@ def analyze_status_cue_control(
     ridge: bool = True,
     seed: int = 42,
     draws: int = DRAWS,
+    n_boot: int = DEFAULT_N_BOOT,
 ) -> dict[str, Any]:
     """Run Move-0 Analysis C at s2_last (primary, pre-s3) and story_last."""
     layers = _check_layers(layers)
@@ -848,7 +1027,10 @@ def analyze_status_cue_control(
         peak = None
         for j, layer in enumerate(layers):
             vec = _unit(fit["by_layer"][layer]["vector"])
-            ev = _eval_status_direction(seal_x[:, :, j, :], seal_labels, vec, layer=layer, rng=rng, draws=draws)
+            ev = _eval_status_direction(
+                seal_x[:, :, j, :], seal_labels, vec,
+                layer=layer, rng=rng, draws=draws, n_boot=n_boot,
+            )
             ev["C"] = fit["by_layer"][layer]["C"]
             ev["discovery_lodo_d"] = float(fit["by_layer"][layer]["discovery_lodo_d"])
             if layer == 0:
@@ -871,18 +1053,20 @@ def analyze_status_cue_control(
     s2_rep, s2_fit = _run_readout(s2)
     story_rep, _ = _run_readout(st)
 
-    # Also evaluate discovery v_status_s2 transferred directly onto sealed story_last at L_status.
     l_s2 = int(s2_rep["L_status"])
     j_s2 = layers.index(l_s2)
     v_s2_peak = _unit(s2_fit["peak_vector"])
     s2_on_story = _eval_status_direction(
-        st[~mask, :, j_s2, :], seal_labels, v_s2_peak, layer=l_s2, rng=rng, draws=draws,
+        st[~mask, :, j_s2, :], seal_labels, v_s2_peak,
+        layer=l_s2, rng=rng, draws=draws, n_boot=n_boot,
     )
 
     return dict(
         primary_readout="s2_last",
-        weaker_status_cue_ruled_out=s2_rep["peak"]["weaker_status_cue_ruled_out"],
-        equally_strong_check=s2_rep["peak"]["equally_strong_check"],
+        status_cue_verdict=s2_rep["peak"]["status_cue_verdict"],
+        weaker_status_cue_not_detected=s2_rep["peak"]["weaker_status_cue_not_detected"],
+        ratio_ci_low=s2_rep["peak"]["ratio_ci_low"],
+        ratio_ci_high=s2_rep["peak"]["ratio_ci_high"],
         s2_last=s2_rep,
         story_last=story_rep,
         v_status_s2_on_story_last=s2_on_story,
@@ -903,17 +1087,9 @@ def analyze_m018(
     ridge: bool = True,
     seed: int = 42,
     draws: int = DRAWS,
+    n_boot: int = DEFAULT_N_BOOT,
 ) -> dict[str, Any]:
-    """Run all three M018 Move-0 analyses from reshaped pass payloads.
-
-    Expected shapes:
-      underdog_payload:
-        resid_story_last, resid_s3_last, resid_s2_last: [48, 4, n_layers, d_model]
-        s3_full_nll, s3_full_mean_nll, s3_diff_nll: [48, 4]
-      rocky_payload:
-        resid_story_last, resid_s3_last, resid_s2_last: [16, 8, n_layers, d_model]
-        s3_full_nll, s3_full_mean_nll, s3_post_prefix_nll, s3_diff_nll, s3_mean_entropy: [16, 8]
-    """
+    """Run all three M018 Move-0 analyses from reshaped pass payloads."""
     layers = _check_layers(layers)
     ud_rows = ud_battery["level3_quadruplets"]
     rk_rows = sub_battery["diegetic_vs_genre_2x2x2"]
@@ -938,6 +1114,7 @@ def analyze_m018(
             ridge=ridge,
             seed=seed + 10 + idx,
             draws=draws,
+            n_boot=n_boot,
         )
         ud_exhaust[span] = rep
 
@@ -956,6 +1133,7 @@ def analyze_m018(
             ridge=ridge,
             seed=seed + 20 + idx,
             draws=draws,
+            n_boot=n_boot,
         )
         rk_exhaust[span] = rep
         rk_cell_decomps[span] = residual_rocky_cell_decomposition(
@@ -995,6 +1173,7 @@ def analyze_m018(
         ridge=ridge,
         seed=seed + 50,
         draws=draws,
+        n_boot=n_boot,
     )
 
     # ---- Compact Top-Level Diagnostic Summary ----
@@ -1006,8 +1185,8 @@ def analyze_m018(
         rocky_story_last_post_nll_verdict=rk_exhaust["story_last"]["peak"]["by_surprisal"]["s3_post_prefix_nll"]["exhaust_verdict"],
         rocky_s3_last_post_nll_verdict=rk_exhaust["s3_last"]["peak"]["by_surprisal"]["s3_post_prefix_nll"]["exhaust_verdict"],
         rocky_prior_regime=analysis_b["rocky_prior_regime"],
-        weaker_status_cue_ruled_out=analysis_c["weaker_status_cue_ruled_out"],
-        equally_strong_status_cue=analysis_c["equally_strong_check"],
+        status_cue_verdict=analysis_c["status_cue_verdict"],
+        weaker_status_cue_not_detected=analysis_c["weaker_status_cue_not_detected"],
     )
     return dict(
         analysis_a_prediction_error_exhaust=analysis_a,

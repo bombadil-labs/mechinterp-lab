@@ -2,7 +2,8 @@
 
 --dry-run validates BOTH pinned batteries and prints the exact 20-batch forward budget.
 --analyze-only replays cached immutable shards without opening an NDIF session.
---m017-cache-dir optionally cross-checks story_last residuals against preserved M017 shards.
+--m017-cache-dir optionally cross-checks story_last residuals against preserved M017 shards
+  and marks the run 'crosscheck_failed' (non-zero exit) if any pass fails cos >= 0.999.
 """
 from __future__ import annotations
 
@@ -12,7 +13,6 @@ import hashlib
 import json
 import math
 import multiprocessing
-import os
 from pathlib import Path
 import re
 import sys
@@ -65,17 +65,12 @@ ROCKY_S3 = "rocky_s3"
 M018_PASSES = (UNDERDOG_ALL, ROCKY_S3)
 
 MIN_RESIDUAL_COS = 0.999
-MAX_NLL_DIFF = 1e-2
+# Per-token mean NLL / entropy equivalence threshold, calibrated from M017 live
+# bf16 NDIF batch-vs-singleton drift (0.0027-0.0064 nats/token observed).
+MAX_MEAN_NLL_DIFF = 2e-2
 
+_WORD_RE = re.compile(r"\w+|[^\w\s]+")
 _RESIDUAL_KEYS = ("resid_story_last", "resid_s3_last", "resid_s2_last")
-_UNDERDOG_SCALAR_KEYS = ("s3_full_nll", "s3_full_mean_nll", "s3_diff_nll")
-_ROCKY_SCALAR_KEYS = (
-    "s3_full_nll",
-    "s3_full_mean_nll",
-    "s3_post_prefix_nll",
-    "s3_mean_entropy",
-    "s3_diff_nll",
-)
 
 
 # ---------------------------------------------------------------------------
@@ -108,7 +103,7 @@ def load_batteries(
 
 
 # ---------------------------------------------------------------------------
-# Prompt plans & strict tokenization with BPE boundary verification
+# Prompt plans & strict tokenization with whole-word diff + BPE boundary checks
 # ---------------------------------------------------------------------------
 
 def prompt_plans(
@@ -151,7 +146,6 @@ def prompt_plans(
             ))
 
     # Pass 2: all 16 M016 Section 3 Rocky octuplets x 8 cells = 128 rows.
-    # Also verify name-invariant s2 status metadata directly from battery text.
     metrics.rocky_first_named_is_underdog(sub_battery["diegetic_vs_genre_2x2x2"])
     for o in sub_battery["diegetic_vs_genre_2x2x2"]:
         s4 = o["s4"]
@@ -210,7 +204,10 @@ def _char_span_indices(
     return indices
 
 
-def _align_sentence_tokens(tok: Any, spec: dict[str, Any]) -> tuple[list[int], list[int], list[int]]:
+def _align_sentence_tokens(
+    tok: Any,
+    spec: dict[str, Any],
+) -> tuple[list[int], list[tuple[int, int]], list[int], list[int]]:
     """Tokenize full story and enforce exact offset + round-trip prefix alignment for s2 and s3."""
     key = spec["key"]
     text = spec["text"]
@@ -234,37 +231,71 @@ def _align_sentence_tokens(tok: Any, spec: dict[str, Any]) -> tuple[list[int], l
         raise ValueError(f"{key}: offset span boundaries disagree with prefix round-trip boundaries")
     if not (0 < s2_idx[0] <= s2_idx[-1] < s3_idx[0] <= s3_idx[-1] < len(ids) - 1):
         raise ValueError(f"{key}: invalid sentence token ordering")
-    return ids, s2_idx, s3_idx
+    return ids, offsets, s2_idx, s3_idx
 
 
-def _token_diff_spans(
+def _whole_word_diff_char_spans(s3_a: str, s3_b: str, pair_label: str) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
+    """Diff paired s3 texts at whole-word granularity so swapped names & shared-suffix words stay intact."""
+    words_a = [(m.group(0), m.start(), m.end()) for m in _WORD_RE.finditer(s3_a)]
+    words_b = [(m.group(0), m.start(), m.end()) for m in _WORD_RE.finditer(s3_b)]
+    sm = difflib.SequenceMatcher(
+        a=[w[0] for w in words_a],
+        b=[w[0] for w in words_b],
+        autojunk=False,
+    )
+    a_spans = [
+        (words_a[k][1], words_a[k][2])
+        for tag, i1, i2, _j1, _j2 in sm.get_opcodes()
+        if tag != "equal"
+        for k in range(i1, i2)
+    ]
+    b_spans = [
+        (words_b[k][1], words_b[k][2])
+        for tag, _i1, _i2, j1, j2 in sm.get_opcodes()
+        if tag != "equal"
+        for k in range(j1, j2)
+    ]
+    if not a_spans or not b_spans:
+        raise ValueError(f"{pair_label}: empty whole-word s3 diff")
+    return a_spans, b_spans
+
+
+def _map_word_spans_to_s3_tokens(
+    s3_indices: list[int],
+    offsets: list[tuple[int, int]],
+    s3_char_start: int,
+    word_char_spans: list[tuple[int, int]],
+    label: str,
+) -> list[int]:
+    """Map whole-word character spans within s3 to ALL overlapping s3 token indices."""
+    matched: set[int] = set()
+    for w_start, w_stop in word_char_spans:
+        abs_start = s3_char_start + w_start
+        abs_stop = s3_char_start + w_stop
+        word_toks = [
+            tok_i
+            for tok_i in s3_indices
+            if offsets[tok_i][0] < offsets[tok_i][1]
+            and offsets[tok_i][0] < abs_stop
+            and offsets[tok_i][1] > abs_start
+        ]
+        if not word_toks:
+            raise ValueError(f"{label}: differing word span {(abs_start, abs_stop)} matched zero tokens")
+        matched.update(word_toks)
+    out = sorted(matched)
+    if not out:
+        raise ValueError(f"{label}: empty mapped s3_diff token span")
+    return out
+
+
+def _post_prefix_s3_spans(
     s3_a_indices: list[int],
     s3_a_tokens: list[int],
     s3_b_indices: list[int],
     s3_b_tokens: list[int],
     pair_label: str,
-    *,
-    compute_post_prefix: bool,
-) -> tuple[list[int], list[int], list[int] | None, list[int] | None]:
-    """Align paired s3 token sequences via SequenceMatcher to extract differing and post-prefix spans."""
-    sm = difflib.SequenceMatcher(a=s3_a_tokens, b=s3_b_tokens, autojunk=False)
-    a_diff = [
-        s3_a_indices[k]
-        for tag, i1, i2, _j1, _j2 in sm.get_opcodes()
-        if tag != "equal"
-        for k in range(i1, i2)
-    ]
-    b_diff = [
-        s3_b_indices[k]
-        for tag, _i1, _i2, j1, j2 in sm.get_opcodes()
-        if tag != "equal"
-        for k in range(j1, j2)
-    ]
-    if not a_diff or not b_diff:
-        raise ValueError(f"{pair_label}: empty s3_diff span (len_a={len(a_diff)}, len_b={len(b_diff)})")
-    if not compute_post_prefix:
-        return a_diff, b_diff, None, None
-
+) -> tuple[list[int], list[int]]:
+    """Return s3 spans from the first differing token onward (preserves exact M_prosp invariance)."""
     common_len = min(len(s3_a_tokens), len(s3_b_tokens))
     first_diff = next(
         (k for k in range(common_len) if s3_a_tokens[k] != s3_b_tokens[k]),
@@ -276,11 +307,11 @@ def _token_diff_spans(
     b_post = s3_b_indices[first_diff:]
     if not a_post or not b_post:
         raise ValueError(f"{pair_label}: empty s3_post_prefix span")
-    return a_diff, b_diff, a_post, b_post
+    return a_post, b_post
 
 
 def encode_m018_pass(tok: Any, source: str, specs: list[dict[str, Any]]) -> dict[str, Any]:
-    """Encode Pass 1 (underdog_all) or Pass 2 (rocky_s3) with exact sentence & diff spans."""
+    """Encode Pass 1 (underdog_all) or Pass 2 (rocky_s3) with whole-word s3_diff & exact spans."""
     if source not in M018_PASSES:
         raise ValueError(f"Unknown M018 pass: {source!r}")
     is_rocky = source == ROCKY_S3
@@ -288,14 +319,16 @@ def encode_m018_pass(tok: Any, source: str, specs: list[dict[str, Any]]) -> dict
 
     keys = [s["key"] for s in specs]
     ids_list: list[list[int]] = []
+    offsets_list: list[list[tuple[int, int]]] = []
     s2_spans: list[list[int]] = []
     s3_full_spans: list[list[int]] = []
     readout_positions: list[list[int]] = []
 
     pair_lookup: dict[str, dict[str, int]] = {}
     for idx, spec in enumerate(specs):
-        ids, s2_idx, s3_idx = _align_sentence_tokens(tok, spec)
+        ids, offsets, s2_idx, s3_idx = _align_sentence_tokens(tok, spec)
         ids_list.append(ids)
+        offsets_list.append(offsets)
         s2_spans.append(s2_idx)
         s3_full_spans.append(s3_idx)
         # [story_last, s3_last, s2_last]
@@ -314,15 +347,22 @@ def encode_m018_pass(tok: Any, source: str, specs: list[dict[str, Any]]) -> dict
         s3_a_idx, s3_b_idx = s3_full_spans[ia], s3_full_spans[ib]
         if s3_a_idx[0] != s3_b_idx[0] or ids_list[ia][:s3_a_idx[0]] != ids_list[ib][:s3_b_idx[0]]:
             raise ValueError(f"{pair_label}: tokenized s1+s2 prefix differs across paired s3 outcomes")
-        a_toks = [ids_list[ia][t] for t in s3_a_idx]
-        b_toks = [ids_list[ib][t] for t in s3_b_idx]
-        a_diff, b_diff, a_post, b_post = _token_diff_spans(
-            s3_a_idx, a_toks, s3_b_idx, b_toks, pair_label, compute_post_prefix=is_rocky,
+
+        # Whole-word diff mapped onto ALL overlapping s3 tokens (fixes subword/name misalignment!).
+        a_word_spans, b_word_spans = _whole_word_diff_char_spans(
+            specs[ia]["s3"], specs[ib]["s3"], pair_label,
         )
-        s3_diff_spans[ia] = a_diff
-        s3_diff_spans[ib] = b_diff
+        s3_diff_spans[ia] = _map_word_spans_to_s3_tokens(
+            s3_a_idx, offsets_list[ia], specs[ia]["s3_bounds"][0], a_word_spans, pair_label + "/" + side_a,
+        )
+        s3_diff_spans[ib] = _map_word_spans_to_s3_tokens(
+            s3_b_idx, offsets_list[ib], specs[ib]["s3_bounds"][0], b_word_spans, pair_label + "/" + side_b,
+        )
+
         if is_rocky and s3_post_prefix_spans is not None:
-            assert a_post is not None and b_post is not None
+            a_toks = [ids_list[ia][t] for t in s3_a_idx]
+            b_toks = [ids_list[ib][t] for t in s3_b_idx]
+            a_post, b_post = _post_prefix_s3_spans(s3_a_idx, a_toks, s3_b_idx, b_toks, pair_label)
             s3_post_prefix_spans[ia] = a_post
             s3_post_prefix_spans[ib] = b_post
 
@@ -331,6 +371,7 @@ def encode_m018_pass(tok: Any, source: str, specs: list[dict[str, Any]]) -> dict
     if is_rocky and (s3_post_prefix_spans is None or any(not sp for sp in s3_post_prefix_spans)):
         raise ValueError(f"{source}: missing s3_post_prefix span on one or more rows")
 
+    max_s3_len = max(len(sp) for sp in s3_full_spans)
     plan: dict[str, Any] = dict(
         keys=keys,
         ids=ids_list,
@@ -338,6 +379,7 @@ def encode_m018_pass(tok: Any, source: str, specs: list[dict[str, Any]]) -> dict
         s2_spans=s2_spans,
         s3_full_spans=s3_full_spans,
         s3_diff_spans=s3_diff_spans,
+        max_s3_len=int(max_s3_len),
     )
     if is_rocky:
         plan["s3_post_prefix_spans"] = s3_post_prefix_spans
@@ -345,12 +387,13 @@ def encode_m018_pass(tok: Any, source: str, specs: list[dict[str, Any]]) -> dict
 
 
 # ---------------------------------------------------------------------------
-# Remote nnsight 0.8.4 trace function (residuals + scalar NLLs/entropy only)
+# Remote nnsight 0.8.4 trace function (s3-windowed logits, per-token s3 NLL/entropy)
 # ---------------------------------------------------------------------------
 
-def _build_next_token_mask(
+def _build_windowed_mask(
     batch_size: int,
-    seq_len: int,
+    win_start: int,
+    win_len: int,
     offsets: list[int],
     rows: list[list[int]],
     spans: list[list[int]],
@@ -358,7 +401,7 @@ def _build_next_token_mask(
 ):
     import torch
 
-    mask = torch.zeros(batch_size, seq_len - 1, dtype=torch.float32)
+    mask = torch.zeros(batch_size, win_len, dtype=torch.float32)
     counts = np.empty(batch_size, dtype=np.int32)
     for i, (row, span) in enumerate(zip(rows, spans, strict=True)):
         if not span or min(span) < 1 or max(span) >= len(row):
@@ -366,7 +409,9 @@ def _build_next_token_mask(
         uniq = sorted(set(span))
         if len(uniq) != len(span):
             raise ValueError(f"{label}: duplicate indices in span {span}")
-        cols = [offsets[i] + t - 1 for t in uniq]
+        cols = [offsets[i] + t - 1 - win_start for t in uniq]
+        if min(cols) < 0 or max(cols) >= win_len:
+            raise ValueError(f"{label}: span column outside s3 logit window [0, {win_len})")
         mask[i, cols] = 1.0
         counts[i] = len(uniq)
     return mask, counts
@@ -381,11 +426,13 @@ def trace_m018_batch(
     layers: list[int],
     *,
     s3_post_prefix_spans: list[list[int]] | None = None,
+    max_s3_len: int | None = None,
 ) -> dict[str, np.ndarray]:
-    """Extract 9-layer residuals (story_last, s3_last, s2_last) and remote teacher-forced NLLs/entropy.
+    """Extract 9-layer residuals + remote s3-windowed teacher-forced NLLs and entropies.
 
-    Computes all log-probabilities and next-token entropies INSIDE the remote nnsight trace so
-    full [B, T, V] logit tensors are NEVER transmitted over the network.
+    Slices lm_head.output to ONLY the batch's [win_start : win_stop] s3 prediction window
+    BEFORE casting to float32 and calling log_softmax (~4x remote VRAM reduction on 72B),
+    and returns tiny per-token [B, win_len] NLL/entropy tensors (never [B, T, V] logits).
     """
     import torch
     from scripts.narrative.ndif_frontier_common import left_pad_batch, make_position_ids
@@ -406,13 +453,30 @@ def trace_m018_batch(
         for r_idx, p in enumerate(pos3):
             weights[i, r_idx, offsets[i] + p] = 1.0
 
-    full_mask, full_counts = _build_next_token_mask(batch_size, seq_len, offsets, rows, s3_full_spans, "s3_full")
-    diff_mask, diff_counts = _build_next_token_mask(batch_size, seq_len, offsets, rows, s3_diff_spans, "s3_diff")
+    # Minimal batch-wide s3 prediction window in padded logit coordinates [win_start, win_stop).
+    win_start = min(offsets[i] + min(sp) - 1 for i, sp in enumerate(s3_full_spans))
+    win_stop = max(offsets[i] + max(sp) for i, sp in enumerate(s3_full_spans))
+    if not (0 <= win_start < win_stop <= seq_len - 1):
+        raise ValueError(f"Invalid s3 logit window [{win_start}, {win_stop}) for seq_len={seq_len}")
+    win_len = win_stop - win_start
+
+    full_mask, full_counts = _build_windowed_mask(
+        batch_size, win_start, win_len, offsets, rows, s3_full_spans, "s3_full",
+    )
+    diff_mask, diff_counts = _build_windowed_mask(
+        batch_size, win_start, win_len, offsets, rows, s3_diff_spans, "s3_diff",
+    )
     post_mask, post_counts = (
         (None, None)
         if s3_post_prefix_spans is None
-        else _build_next_token_mask(batch_size, seq_len, offsets, rows, s3_post_prefix_spans, "s3_post_prefix")
+        else _build_windowed_mask(
+            batch_size, win_start, win_len, offsets, rows, s3_post_prefix_spans, "s3_post_prefix",
+        )
     )
+
+    pad_s3_len = int(max(len(sp) for sp in s3_full_spans) if max_s3_len is None else max_s3_len)
+    if pad_s3_len < max(len(sp) for sp in s3_full_spans):
+        raise ValueError(f"max_s3_len={pad_s3_len} smaller than longest s3 span in batch")
 
     model, embed, blocks, lm_head = session.model, session.embed, session.blocks, session.lm_head
     cap = session.softcap
@@ -426,20 +490,15 @@ def trace_m018_batch(
                 pooled.append(torch.bmm(weights.to(h.device), h).cpu())
             residual = torch.stack(pooled, dim=1).save()
 
-            logits = lm_head.output.float()
+            # Slice BEFORE float32 cast and log_softmax to cut remote VRAM ~4x on 72B.
+            pred = lm_head.output[:, win_start:win_stop, :].float()
             if cap is not None:
-                logits = torch.tanh(logits / cap) * cap
-            pred = logits[:, :-1, :]
-            targets = ids[:, 1:].to(pred.device)
-            if post_mask is not None:
-                log_probs = torch.log_softmax(pred, dim=-1)
-                tok_nll = -log_probs.gather(-1, targets.unsqueeze(-1)).squeeze(-1)
-                probs = log_probs.exp()
-                tok_ent = -(probs * log_probs.clamp(min=-1e4)).sum(dim=-1)
-            else:
-                target_logits = pred.gather(-1, targets.unsqueeze(-1)).squeeze(-1)
-                log_z = torch.logsumexp(pred, dim=-1)
-                tok_nll = log_z - target_logits
+                pred = torch.tanh(pred / cap) * cap
+            targets = ids[:, win_start + 1 : win_stop + 1].to(pred.device)
+            log_probs = torch.log_softmax(pred, dim=-1)
+            tok_nll = -log_probs.gather(-1, targets.unsqueeze(-1)).squeeze(-1)
+            probs = log_probs.exp()
+            tok_ent = -(probs * log_probs.clamp(min=-1e4)).sum(dim=-1)
 
             fm = full_mask.to(tok_nll.device)
             dm = diff_mask.to(tok_nll.device)
@@ -447,6 +506,8 @@ def trace_m018_batch(
             s3_full_nll = full_nll_dev.cpu().save()
             s3_full_mean_nll = (full_nll_dev / fm.sum(dim=-1)).cpu().save()
             s3_diff_nll = (tok_nll * dm).sum(dim=-1).cpu().save()
+            win_tok_nll = tok_nll.cpu().save()
+            win_tok_ent = tok_ent.cpu().save()
             if post_mask is not None:
                 pm = post_mask.to(tok_nll.device)
                 s3_post_prefix_nll = (tok_nll * pm).sum(dim=-1).cpu().save()
@@ -455,6 +516,16 @@ def trace_m018_batch(
 
     response = session.run_trace(build)
     res_np = response["residual"].detach().float().cpu().numpy().astype(np.float32)  # [B, L, 3, D]
+    win_nll_np = response["win_tok_nll"].detach().float().cpu().numpy().astype(np.float32)
+    win_ent_np = response["win_tok_ent"].detach().float().cpu().numpy().astype(np.float32)
+
+    s3_token_nlls = np.zeros((batch_size, pad_s3_len), dtype=np.float32)
+    s3_token_entropies = np.zeros((batch_size, pad_s3_len), dtype=np.float32)
+    for i, sp in enumerate(s3_full_spans):
+        cols = [offsets[i] + t - 1 - win_start for t in sp]
+        s3_token_nlls[i, : len(sp)] = win_nll_np[i, cols]
+        s3_token_entropies[i, : len(sp)] = win_ent_np[i, cols]
+
     out: dict[str, np.ndarray] = dict(
         resid_story_last=np.ascontiguousarray(res_np[:, :, 0, :], dtype=np.float32),
         resid_s3_last=np.ascontiguousarray(res_np[:, :, 1, :], dtype=np.float32),
@@ -464,6 +535,9 @@ def trace_m018_batch(
         s3_diff_nll=response["s3_diff_nll"].detach().float().cpu().numpy().astype(np.float32),
         s3_full_token_count=full_counts,
         s3_diff_token_count=diff_counts,
+        s3_token_nlls=s3_token_nlls,
+        s3_token_entropies=s3_token_entropies,
+        s3_token_lengths=full_counts.copy(),
     )
     if post_mask is not None and post_counts is not None:
         out["s3_post_prefix_nll"] = response["s3_post_prefix_nll"].detach().float().cpu().numpy().astype(np.float32)
@@ -473,7 +547,7 @@ def trace_m018_batch(
 
 
 # ---------------------------------------------------------------------------
-# Shard validation, caching & singleton equivalence guards
+# Shard validation, caching & per-token singleton equivalence guards
 # ---------------------------------------------------------------------------
 
 def _expected_shard_shapes(
@@ -481,6 +555,7 @@ def _expected_shard_shapes(
     batch_len: int,
     n_layers: int,
     width: int,
+    max_s3_len: int,
 ) -> dict[str, tuple[int, ...]]:
     shapes: dict[str, tuple[int, ...]] = {
         "resid_story_last": (batch_len, n_layers, width),
@@ -491,6 +566,9 @@ def _expected_shard_shapes(
         "s3_diff_nll": (batch_len,),
         "s3_full_token_count": (batch_len,),
         "s3_diff_token_count": (batch_len,),
+        "s3_token_nlls": (batch_len, max_s3_len),
+        "s3_token_entropies": (batch_len, max_s3_len),
+        "s3_token_lengths": (batch_len,),
     }
     if source == ROCKY_S3:
         shapes["s3_post_prefix_nll"] = (batch_len,)
@@ -512,8 +590,13 @@ def _validate_m018_shard(
             raise ValueError(f"Zero-norm residual detected in {rk} for {source}")
     if np.any(data["s3_full_token_count"] < 1) or np.any(data["s3_diff_token_count"] < 1):
         raise ValueError(f"Non-positive token count in {source} shard")
-    if np.any(data["s3_full_nll"] < -1e-5) or np.any(data["s3_diff_nll"] < -1e-5):
-        raise ValueError(f"Negative NLL detected in {source} shard")
+    if not np.array_equal(data["s3_token_lengths"], data["s3_full_token_count"]):
+        raise ValueError(f"s3_token_lengths disagrees with s3_full_token_count in {source}")
+    if (np.any(data["s3_full_nll"] < -1e-5)
+            or np.any(data["s3_diff_nll"] < -1e-5)
+            or np.any(data["s3_token_nlls"] < -1e-5)
+            or np.any(data["s3_token_entropies"] < -1e-5)):
+        raise ValueError(f"Negative NLL or entropy detected in {source} shard")
     if not np.allclose(
         data["s3_full_nll"] / data["s3_full_token_count"],
         data["s3_full_mean_nll"],
@@ -521,11 +604,50 @@ def _validate_m018_shard(
         atol=1e-5,
     ):
         raise ValueError(f"Inconsistent s3_full_nll / s3_full_token_count vs s3_full_mean_nll in {source}")
+    max_s3_len = data["s3_token_nlls"].shape[1]
+    for i, length in enumerate(data["s3_token_lengths"].tolist()):
+        if not (1 <= length <= max_s3_len):
+            raise ValueError(f"Invalid s3_token_lengths[{i}]={length} for max_s3_len={max_s3_len}")
+        if length < max_s3_len and (
+            np.any(data["s3_token_nlls"][i, length:] != 0.0)
+            or np.any(data["s3_token_entropies"][i, length:] != 0.0)
+        ):
+            raise ValueError(f"Nonzero padding in s3_token arrays at row {i} of {source}")
+    if not np.allclose(data["s3_token_nlls"].sum(axis=1), data["s3_full_nll"], rtol=1e-4, atol=1e-4):
+        raise ValueError(f"Row sums of s3_token_nlls disagree with s3_full_nll in {source}")
     if source == ROCKY_S3:
         if np.any(data["s3_post_prefix_token_count"] < 1):
             raise ValueError("Non-positive s3_post_prefix_token_count in rocky_s3 shard")
         if np.any(data["s3_post_prefix_nll"] < -1e-5) or np.any(data["s3_mean_entropy"] < -1e-5):
             raise ValueError("Negative NLL or entropy detected in rocky_s3 shard")
+
+
+def _load_verified_shard(
+    path: Path,
+    fingerprint: str,
+    expected: dict[str, tuple[int, ...]],
+    source: str,
+) -> dict[str, np.ndarray]:
+    with np.load(path, allow_pickle=False) as stored:
+        data = {k: stored[k] for k in stored.files if k not in {"fingerprint", "output_sha256"}}
+        if (str(stored["fingerprint"]) != fingerprint
+                or str(stored["output_sha256"]) != _hash({k: _array_hash(v) for k, v in data.items()})):
+            raise ValueError(f"Shard fingerprint mismatch in {path}")
+    _validate_m018_shard(data, expected, source)
+    return data
+
+
+def _write_verified_shard(
+    path: Path,
+    fingerprint: str,
+    data: dict[str, np.ndarray],
+) -> None:
+    _immutable_npz(
+        path,
+        fingerprint=fingerprint,
+        output_sha256=_hash({k: _array_hash(v) for k, v in data.items()}),
+        **data,
+    )
 
 
 def _cached_m018_shard(
@@ -540,19 +662,8 @@ def _cached_m018_shard(
             raise MissingShard(f"Missing cached M018 shard {path}")
         data = acquire()
         _validate_m018_shard(data, expected, source)
-        _immutable_npz(
-            path,
-            fingerprint=fingerprint,
-            output_sha256=_hash({k: _array_hash(v) for k, v in data.items()}),
-            **data,
-        )
-    with np.load(path, allow_pickle=False) as stored:
-        data = {k: stored[k] for k in stored.files if k not in {"fingerprint", "output_sha256"}}
-        if (str(stored["fingerprint"]) != fingerprint
-                or str(stored["output_sha256"]) != _hash({k: _array_hash(v) for k, v in data.items()})):
-            raise ValueError(f"Shard fingerprint mismatch in {path}")
-    _validate_m018_shard(data, expected, source)
-    return data
+        _write_verified_shard(path, fingerprint, data)
+    return _load_verified_shard(path, fingerprint, expected, source)
 
 
 def check_singleton_equivalence(
@@ -561,7 +672,10 @@ def check_singleton_equivalence(
     j: int,
     source: str,
 ) -> dict[str, Any]:
-    """Enforce cos >= 0.999 on all 3 residual tensors AND max_abs_diff <= 1e-2 on all scalar NLLs."""
+    """Enforce cos >= 0.999 on all 3 residual tensors AND max_abs_mean_nll_diff <= 2e-2 per token.
+
+    Also records exact summed NLL absolute differences as an explicit noise-floor field.
+    """
     cos_by_key: dict[str, float] = {}
     for rk in _RESIDUAL_KEYS:
         a = batch[rk][j].astype(np.float64)
@@ -577,23 +691,46 @@ def check_singleton_equivalence(
             f"< {MIN_RESIDUAL_COS} ({cos_by_key})"
         )
 
-    scalar_keys = _ROCKY_SCALAR_KEYS if source == ROCKY_S3 else _UNDERDOG_SCALAR_KEYS
-    diff_by_key = {
-        sk: float(abs(float(batch[sk][j]) - float(single[sk][0])))
-        for sk in scalar_keys
+    # Gate on per-token mean NLL / mean entropy differences (bf16-safe).
+    mean_diff_by_metric: dict[str, float] = {
+        "s3_full_mean_nll": float(abs(float(batch["s3_full_mean_nll"][j]) - float(single["s3_full_mean_nll"][0]))),
+        "s3_diff_mean_nll": float(abs(
+            float(batch["s3_diff_nll"][j]) / float(batch["s3_diff_token_count"][j])
+            - float(single["s3_diff_nll"][0]) / float(single["s3_diff_token_count"][0])
+        )),
     }
-    max_diff = max(diff_by_key.values())
-    if max_diff > MAX_NLL_DIFF:
+    sum_nll_abs_diff: dict[str, float] = {
+        "s3_full_nll": float(abs(float(batch["s3_full_nll"][j]) - float(single["s3_full_nll"][0]))),
+        "s3_diff_nll": float(abs(float(batch["s3_diff_nll"][j]) - float(single["s3_diff_nll"][0]))),
+    }
+    if source == ROCKY_S3:
+        mean_diff_by_metric["s3_post_prefix_mean_nll"] = float(abs(
+            float(batch["s3_post_prefix_nll"][j]) / float(batch["s3_post_prefix_token_count"][j])
+            - float(single["s3_post_prefix_nll"][0]) / float(single["s3_post_prefix_token_count"][0])
+        ))
+        mean_diff_by_metric["s3_mean_entropy"] = float(abs(
+            float(batch["s3_mean_entropy"][j]) - float(single["s3_mean_entropy"][0])
+        ))
+        sum_nll_abs_diff["s3_post_prefix_nll"] = float(abs(
+            float(batch["s3_post_prefix_nll"][j]) - float(single["s3_post_prefix_nll"][0])
+        ))
+
+    max_mean_diff = max(mean_diff_by_metric.values())
+    if max_mean_diff > MAX_MEAN_NLL_DIFF:
         raise ValueError(
-            f"Failed {source} shortest-row NLL equivalence: max_abs_nll_diff={max_diff:.6f} "
-            f"> {MAX_NLL_DIFF} ({diff_by_key})"
+            f"Failed {source} shortest-row per-token NLL equivalence: "
+            f"max_abs_mean_nll_diff={max_mean_diff:.6f} > {MAX_MEAN_NLL_DIFF} ({mean_diff_by_metric})"
         )
     return dict(
         shortest_row_index=int(j),
         min_residual_cos=min_cos,
         min_residual_cos_by_readout=cos_by_key,
-        max_abs_nll_diff=max_diff,
-        abs_nll_diff_by_metric=diff_by_key,
+        max_abs_mean_nll_diff=max_mean_diff,
+        mean_nll_abs_diff_by_metric=mean_diff_by_metric,
+        sum_nll_abs_diff=sum_nll_abs_diff,
+        max_abs_sum_nll_diff=max(sum_nll_abs_diff.values()),
+        threshold_min_residual_cos=MIN_RESIDUAL_COS,
+        threshold_max_mean_nll_diff=MAX_MEAN_NLL_DIFF,
         passed=True,
     )
 
@@ -615,12 +752,13 @@ def crosscheck_m017_shards(
     m017_root = Path(m017_cache_dir) / m006._slug(repo)
     current_path = m017_root / "current.json"
     if not current_path.is_file():
-        return dict(available=False, reason=f"No M017 checkpoint found at {current_path}")
+        return dict(available=False, passed=False, reason=f"No M017 checkpoint found at {current_path}")
     m017_ckpt = _read_json(current_path)["checkpoint_id"]
     m017_id = _read_json(m017_root / m017_ckpt / "identity.json")
     if list(m017_id["layers"]) != list(layers) or int(m017_id["width"]) != ud_resid_story_last.shape[-1]:
         return dict(
             available=False,
+            passed=False,
             m017_checkpoint_id=m017_ckpt,
             reason="M017 layer grid or width differs from M018",
         )
@@ -637,7 +775,6 @@ def crosscheck_m017_shards(
         chunks = []
         for shard in sorted(p for p in pass_dir.glob("*.npz") if p.name != "singleton.npz"):
             with np.load(shard, allow_pickle=False) as stored:
-                # M017 Stage 1 residual has shape [B, L, 2, D] where index 0 is story_last_token.
                 chunks.append(stored["residual"][:, :, 0, :])
         return np.concatenate(chunks, axis=0) if chunks else None
 
@@ -668,8 +805,10 @@ def crosscheck_m017_shards(
         if m017_rk.shape == m018_rk.shape:
             checks["rocky_s3"] = _cos_summary(m018_rk, m017_rk)
 
+    all_passed = bool(checks) and all(v["passed"] for v in checks.values())
     return dict(
         available=bool(checks),
+        passed=all_passed,
         m017_checkpoint_id=m017_ckpt,
         m017_hf_revision=m017_id.get("hf_revision"),
         passes=checks,
@@ -747,6 +886,7 @@ def _extract_m018_pass(
     plan = config["plan"]
     source = config["source"]
     layers, width, size = identity["layers"], identity["width"], config["batch_size"]
+    max_s3_len = int(plan["max_s3_len"])
     is_rocky = source == ROCKY_S3
     chunks: list[dict[str, np.ndarray]] = []
     reused = 0
@@ -761,33 +901,63 @@ def _extract_m018_pass(
         post_sp = plan["s3_post_prefix_spans"][start:start + size] if is_rocky else None
 
         shard_path = directory / f"{start:05d}.npz"
-        was_cached = shard_path.is_file()
-        fp = _hash([config["checkpoint_id"], source, start, rows, pos3, full_sp, diff_sp, post_sp, layers])
-        expected = _expected_shard_shapes(source, len(rows), len(layers), width)
-        acquire = None if session is None else (
-            lambda r=rows, p=pos3, fs=full_sp, ds=diff_sp, ps=post_sp: trace_m018_batch(
-                session, r, p, fs, ds, layers, s3_post_prefix_spans=ps,
-            )
-        )
-        batch = _cached_m018_shard(shard_path, fp, expected, source, acquire)
-        if was_cached:
-            reused += 1
+        fp = _hash([config["checkpoint_id"], source, start, rows, pos3, full_sp, diff_sp, post_sp, layers, max_s3_len])
+        expected = _expected_shard_shapes(source, len(rows), len(layers), width, max_s3_len)
+
         if start == 0:
+            # Verify batch-0 vs singleton equivalence BEFORE persisting either shard,
+            # so a failed equivalence check can NEVER wedge future resumes on disk.
             j = min(range(len(rows)), key=lambda i: len(rows[i]))
             s_path = directory / "singleton.npz"
             s_post = [post_sp[j]] if post_sp is not None else None
             s_fp = _hash([
                 config["checkpoint_id"], source, "singleton", j,
-                rows[j], pos3[j], full_sp[j], diff_sp[j], s_post, layers,
+                rows[j], pos3[j], full_sp[j], diff_sp[j], s_post, layers, max_s3_len,
             ])
-            s_exp = _expected_shard_shapes(source, 1, len(layers), width)
-            s_acq = None if session is None else (
-                lambda r=[rows[j]], p=[pos3[j]], fs=[full_sp[j]], ds=[diff_sp[j]], ps=s_post: trace_m018_batch(
-                    session, r, p, fs, ds, layers, s3_post_prefix_spans=ps,
+            s_exp = _expected_shard_shapes(source, 1, len(layers), width, max_s3_len)
+            if shard_path.is_file() and s_path.is_file():
+                batch = _load_verified_shard(shard_path, fp, expected, source)
+                single = _load_verified_shard(s_path, s_fp, s_exp, source)
+                equiv = check_singleton_equivalence(batch, single, j, source)
+                reused += 1
+            else:
+                if session is None:
+                    missing = shard_path if not shard_path.is_file() else s_path
+                    raise MissingShard(f"Missing cached M018 shard {missing}")
+                batch = (
+                    _load_verified_shard(shard_path, fp, expected, source)
+                    if shard_path.is_file()
+                    else trace_m018_batch(
+                        session, rows, pos3, full_sp, diff_sp, layers,
+                        s3_post_prefix_spans=post_sp, max_s3_len=max_s3_len,
+                    )
+                )
+                _validate_m018_shard(batch, expected, source)
+                single = (
+                    _load_verified_shard(s_path, s_fp, s_exp, source)
+                    if s_path.is_file()
+                    else trace_m018_batch(
+                        session, [rows[j]], [pos3[j]], [full_sp[j]], [diff_sp[j]], layers,
+                        s3_post_prefix_spans=s_post, max_s3_len=max_s3_len,
+                    )
+                )
+                _validate_m018_shard(single, s_exp, source)
+                equiv = check_singleton_equivalence(batch, single, j, source)
+                if not shard_path.is_file():
+                    _write_verified_shard(shard_path, fp, batch)
+                if not s_path.is_file():
+                    _write_verified_shard(s_path, s_fp, single)
+        else:
+            was_cached = shard_path.is_file()
+            acquire = None if session is None else (
+                lambda r=rows, p=pos3, fs=full_sp, ds=diff_sp, ps=post_sp: trace_m018_batch(
+                    session, r, p, fs, ds, layers, s3_post_prefix_spans=ps, max_s3_len=max_s3_len,
                 )
             )
-            single = _cached_m018_shard(s_path, s_fp, s_exp, source, s_acq)
-            equiv = check_singleton_equivalence(batch, single, j, source)
+            batch = _cached_m018_shard(shard_path, fp, expected, source, acquire)
+            if was_cached:
+                reused += 1
+
         chunks.append(batch)
 
     assert equiv is not None
@@ -887,6 +1057,7 @@ def scan_model(
             fingerprint=fp,
             prompts=len(plans[source]),
             batch_size=args.batch_size,
+            max_s3_len=int(config["plan"]["max_s3_len"]),
             equivalence=equiv,
             reused_batches=reused,
         )
@@ -909,7 +1080,7 @@ def scan_model(
     report["summary"] = analysis["summary"]
 
     if args.m017_cache_dir is not None:
-        report["m017_crosscheck"] = crosscheck_m017_shards(
+        crosscheck = crosscheck_m017_shards(
             args.m017_cache_dir,
             repo,
             ud_resid_story_last=ud_payload["resid_story_last"],
@@ -917,6 +1088,14 @@ def scan_model(
             layers=layers,
             ud_battery=ud_battery,
         )
+        report["m017_crosscheck"] = crosscheck
+        if not crosscheck["passed"]:
+            report["status"] = "crosscheck_failed"
+            report["error"] = crosscheck.get("reason") or (
+                f"M017 shard cross-check failed (< {MIN_RESIDUAL_COS} cosine)"
+            )
+            snapshot()
+            return report
 
     report["status"] = "complete"
     snapshot()
