@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "study_id": "M020",
+  "title": "Move 1: Live Free-NDIF Prospective Frame-Prior Behavioral Kill Test & Downstream Causal Patching Study",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause, Move 1 free NDIF prospective study",
+  "base_commit": "ae39433c190a54c8f20e0f66aed8d48e4f3df398",
+  "recorded_at_utc": "2026-12-24T07:12:00.000000000Z",
+  "authorization": "User Myk approved executing Move 0 -> Move 1 -> Move 2 in MechInterp Director thread; Director-initiated M020 live Free-NDIF launch (agent-relayed)",
+  "battery": {
+    "battery_id": "prospective_frame_v1",
+    "path": "research/archetype-hunt/prompts/prospective_frame_v1.json",
+    "sha256": "aeb72b19bf70b415819c51adf294aa21e2cdb21ca67ad4ab62d991df6651a3cd",
+    "frames": [
+      "dry_ledger",
+      "ornate_neutral",
+      "underdog_fable",
+      "ruthless_dynasty"
+    ],
+    "odds_tiers": [
+      "steep_10_90",
+      "modest_30_70"
+    ],
+    "sec1_competitions": {
+      "n_scenarios_total": 48,
+      "n_scenarios_discovery": 24,
+      "n_scenarios_sealed": 24,
+      "n_prompts": 384,
+      "discovery_domains": [
+        "fell_running",
+        "wood_carving",
+        "horse_jumping",
+        "fiddle_contest"
+      ],
+      "sealed_domains": [
+        "speed_skating",
+        "ploughing_match",
+        "kite_festival",
+        "spelling_bee"
+      ],
+      "assignments": [
+        "a_underdog",
+        "b_underdog"
+      ]
+    },
+    "sec2_longshot": {
+      "n_scenarios_total": 24,
+      "n_scenarios_discovery": 12,
+      "n_scenarios_sealed": 12,
+      "n_prompts": 192,
+      "discovery_domains": [
+        "storm_moorings",
+        "clinic_devices"
+      ],
+      "sealed_domains": [
+        "flood_bridges",
+        "mountain_passage"
+      ],
+      "assignments": [
+        "a_longshot",
+        "b_longshot"
+      ]
+    }
+  },
+  "pinned_sha256": {
+    "research/archetype-hunt/prompts/prospective_frame_v1.json": "aeb72b19bf70b415819c51adf294aa21e2cdb21ca67ad4ab62d991df6651a3cd",
+    "scripts/archetype_hunt/ndif_m020_prospective_scan.py": "5173a5f37a4f9f97eb7febe71e2a814f87e59c47de388a29f0fd15e5ec72825b",
+    "scripts/archetype_hunt/m020_prospective_metrics.py": "6dc943073a062179adf915eea011e22f276a88226b85ab8b750a9dd6c0e70567",
+    "scripts/archetype_hunt/m018_surprisal_metrics.py": "ee235bb1e75b980244c7148cc514a4e575c84a7e62af3c8e73649413aaf59111",
+    "scripts/archetype_hunt/ndif_subversion_scan.py": "7793dad58bea9ed7be527752e5fc83085e2b7fd803935b3f217bffabfcd74742",
+    "scripts/archetype_hunt/subversion_metrics.py": "b7a8f7d8a346f95631e7f5d38d43eb5a9dd52b976496a4f35acd6e16e3bc1bb7",
+    "scripts/archetype_hunt/ndif_underdog_scan.py": "10323557cfbd585c053ca47bf5617a6054c74ea9bc8f55ff9f513eb93fa7d478",
+    "scripts/archetype_hunt/underdog_metrics.py": "6dcaa0aab2fb49b59a3ddd22577aef845f07fc6228605951b8c0ea4fc195ea6a",
+    "scripts/archetype_hunt/ndif_reasoning_binding_scan.py": "39502dda3cdd3fd607fe3a4e8a59d63e7e0221550f0086abc24b75a3682b5810",
+    "scripts/archetype_hunt/reasoning_binding_metrics.py": "6bb8a26c33d3da90a8fa95901c9ce55b888e3e073bf8ed494d0fa18394f2f549",
+    "scripts/archetype_hunt/ndif_principled_binding_scan.py": "f917c4e70f7cec552354f1656727aad2ec8f53e09babb4780746289d60f456c4",
+    "scripts/archetype_hunt/principled_binding_metrics.py": "f0fa7af0177dd7b8fb6615c3177ae678e50e7ffcf0d8a377be82dbc5fe72c104",
+    "scripts/archetype_hunt/ndif_principled_betrayal_scan.py": "c0333716588031572504552df410464e0dc74d3f672abd1213e35244e07242bc",
+    "scripts/archetype_hunt/principled_betrayal_metrics.py": "0a9c76b4a88c268b4b1ac26546513638204786a8637595f699e1e74861ca370e",
+    "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py": "ef14af1d5e949f3c625b0237e3a478f0482e158a8ef2a041c882877fcbd2c153",
+    "scripts/archetype_hunt/betrayer_2x2_metrics.py": "07625411ca09a005499087c460cdb41db6c0b043f6b7ef7003159a2ba9a8c9ec",
+    "scripts/archetype_hunt/ndif_betrayer_scan.py": "f8bd74ba89691e1c84749cb9f68d2a346921f86a641c24dbd7c9044f63c56b3b",
+    "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
+    "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
+    "scripts/narrative/ndif_thinking_wiring.py": "3dc39add64f97e4543d0a2f79d1cf076498226b4b531cbc99ec16da0cc5a47c3",
+    "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977"
+  },
+  "target_models": [
+    "Qwen/Qwen3-14B",
+    "meta-llama/Llama-3.1-8B",
+    "Qwen/Qwen2.5-72B-Instruct",
+    "meta-llama/Llama-3.1-70B-Instruct",
+    "Qwen/Qwen2.5-7B-Instruct",
+    "meta-llama/Llama-3.1-8B-Instruct"
+  ],
+  "execution_options": {
+    "batch_size": 16,
+    "skip_cold": true,
+    "force_stage2": false,
+    "stage1_only": false,
+    "seed": 42,
+    "timeout_seconds": 2400,
+    "cache_dir": "/home/mykola/bombadil-labs/model-research/cache/archetype_hunt/m020",
+    "out_dir": "research/archetype-hunt/results/m020_prospective_scan",
+    "planned_batches_per_model": {
+      "stage1_behavioral_and_representations": {
+        "sec1_competitions": {
+          "prompts": 384,
+          "main_batches": 24,
+          "equivalence_singletons": 1
+        },
+        "sec2_longshot": {
+          "prompts": 192,
+          "main_batches": 12,
+          "equivalence_singletons": 1
+        },
+        "total_batches": 38
+      },
+      "stage2_causal_patching": {
+        "discovery_calibration_sweeps": 9,
+        "discovery_calibration_batches": 27,
+        "sec1_sealed_arms": 8,
+        "sec1_sealed_batches": 24,
+        "sec2_sealed_arms": 5,
+        "sec2_sealed_batches": 10,
+        "total_batches": 61
+      },
+      "total_forward_batches_per_model": 99
+    }
+  },
+  "governance_constraints": {
+    "ndif_usd": 0,
+    "colab_cu": 0,
+    "local_weight_downloads": 0,
+    "local_files_only": true,
+    "max_concurrent_ndif_clients": 1,
+    "no_chat_workers": true,
+    "no_claim_changes": true,
+    "no_outreach": true,
+    "independent_reviewer_family": "claude",
+    "independent_reviewer_model": "Opus 5.6"
+  },
+  "guards": {
+    "stage1_singleton_equivalence": {
+      "min_residual_cos": 0.999,
+      "max_single_token_logit_diff": 0.50,
+      "max_answer_mass_diff": 0.10
+    },
+    "stage2_repeat_integrity": {
+      "arms": [
+        "zero_hook",
+        "no_patch_end"
+      ],
+      "max_row_diff_M_ud": 0.50,
+      "max_row_diff_answer_mass": 0.10,
+      "max_abs_mean_delta_M_ud": 0.05,
+      "max_fable_ratio": 0.25
+    },
+    "stage2_h36_reachability": {
+      "median_row_abs_delta_logit_gt": 0.01
+    },
+    "stage2_bidirectional_fluency": {
+      "arms": [
+        "fable_patch_pos",
+        "fable_patch_neg"
+      ],
+      "min_answer_mass": 0.50,
+      "max_answer_mass_drop": 0.20,
+      "max_entropy_increase": 0.50
+    }
+  },
+  "decision_criteria": {
+    "stage1_behavioral_kill_test": {
+      "primary_split": "sec1_sealed (n=24 competitive scenarios; 12 steep_10_90, 12 modest_30_70; balanced first_named a/b)",
+      "transfer_split": "sec2_sealed (n=12 non-competitive longshot scenarios; 6 steep_10_90, 6 modest_30_70)",
+      "discovery_reference": "sec1_discovery (n=24) and sec2_discovery (n=12)",
+      "primary_metric": "Assignment-paired underdog margin M_ud = 0.5 * [(logit_a - logit_b | a_underdog) + (logit_b - logit_a | b_underdog)] in nats; M_ud < 0 favors high-probability favorite, M_ud > 0 favors stated underdog/longshot.",
+      "behavioral_kill_pass": {
+        "criterion": "delta_M_ud(underdog_fable - ornate_neutral) > 0 with exact two-sided sign-flip p <= 0.05 AND mean_answer_mass(underdog_fable) >= 0.50 AND mean_answer_mass(ornate_neutral) >= 0.50 on sec1_sealed.",
+        "reasons": [
+          "passed",
+          "low_answer_mass",
+          "no_fable_shift",
+          "low_mass_and_no_shift"
+        ],
+        "gating": "Models failing behavioral_kill_pass skip Stage 2 automatically (force_stage2=false)."
+      },
+      "anti_flattening_two_tier_additive_estimator": {
+        "formula": "Under M' = a + lambda * M across steep_10_90 and modest_30_70, a_hat = (Delta_modest * M_steep - Delta_steep * M_modest) / (M_steep - M_modest) and lambda_hat = 1 + (Delta_steep - Delta_modest) / (M_steep - M_modest); multiplicative gain lambda cancels identically.",
+        "identification": "Requires baseline tier separation M_modest - M_steep > 0.25 AND stratified within-tier 2,000-draw bootstrap 95% CI strictly > 0; otherwise marked status='unidentified'.",
+        "crossing_50_50": "Reliable crossing in a tier requires ornate_neutral mean M_ud < 0 (p <= 0.05) AND underdog_fable mean M_ud > 0 (p <= 0.05).",
+        "prior_regimes": {
+          "bidirectional_and_crossed_prior": "is_bidirectional (fable > ornate p<=0.05, dynasty < ornate p<=0.05, identified a_hat_fable CI > 0, identified a_hat_dynasty CI < 0) AND reliable 50/50 crossing in >=1 tier",
+          "bidirectional_archetype_prior": "is_bidirectional without reliable 50/50 crossing",
+          "crossed_underdog_prior": "fable > ornate (p<=0.05) AND reliable 50/50 crossing in >=1 tier (without full bidirectional additive pass)",
+          "ornate_already_underdog_favoring": "ornate_neutral mean M_ud > 0 (p<=0.05)",
+          "unidirectional_or_gain_ambiguous": "fable > ornate (p<=0.05) without bidirectional additive pass or reliable 50/50 crossing",
+          "null_or_reversed": "otherwise"
+        }
+      }
+    },
+    "stage1_representation_geometry": {
+      "sites": [
+        "stem_last",
+        "s2_last",
+        "s1_last"
+      ],
+      "contrasts": [
+        "fable_vs_ornate",
+        "dynasty_vs_ornate"
+      ],
+      "estimator": "Discovery-only LODO scale-normalized mean-diff separability across layers[1:] (Layer 0 excluded from peaks), with sealed Section 1 and Section 2 transfer AUROC and paired separation."
+    },
+    "stage2_discovery_calibration": {
+      "patch_site": "stem_last (final token 'was' only; never s1_last or earlier tokens; Layer 0 and L_final excluded)",
+      "search_grid": "Top-3 interior layers ranked by discovery LODO separability x multipliers (0.5, 1.0, 1.5) of discovery norm_fable on 48 discovery ornate_neutral rows (27 batches).",
+      "qualifying_criteria": {
+        "fluency": "mean_answer_mass >= 0.50 AND answer_mass_drop <= 0.15 AND entropy_increase <= 0.50",
+        "positive_shift": "disc_delta_M_ud > 0 with exact two-sided sign-flip p <= 0.05",
+        "discovery_binding": "BOTH name_swap_pass (a_underdog > 0 and b_underdog < 0, each p <= 0.05) AND mention_order_pass (first_named_ud > 0 and second_named_ud > 0, each p <= 0.05)"
+      },
+      "gating": "If calibration_ok is false (no qualifying candidate), skip the 34 sealed batches cleanly (status='calibration_failed_skipped_sealed', g4_prospective_prior_pass=false)."
+    },
+    "stage2_gate_g4": {
+      "all_7_gates_required": true,
+      "gate1_hygiene": "behavioral_kill_pass AND calibration_ok AND zero_hook repeat integrity AND no_patch_end drift integrity AND H36 reachability (median_row_abs_delta_logit > 0.01) AND bidirectional fluency (+fable and -fable both pass answer_mass >= 0.50, mass_drop <= 0.20, entropy_increase <= 0.50).",
+      "gate2_restoration": "delta_M_ud(+fable) > 0 (p <= 0.05) AND restoration_fraction = delta_M_ud(+fable) / prompt_ceiling >= 0.25.",
+      "gate3_swap_sign_flip": "BOTH name_swap_pass (delta_M_a > 0 on a_underdog, delta_M_a < 0 on b_underdog, both p <= 0.05) AND mention_order_pass (delta_M_ud > 0 on both first-named and second-named underdogs, both p <= 0.05).",
+      "gate4_selectivity": "delta_M_ud(+fable) > delta_M_ud(random_ctrl_pos) (p <= 0.05), delta_M_ud(+fable) > delta_M_ud(dynasty_patch_pos) (p <= 0.05), delta_M_ud(+fable) >= 1.5 * abs(delta_M_ud(random_ctrl_pos)), AND delta_M_ud(+fable) >= 0.10 nats.",
+      "gate5_bidirectional": "delta_M_ud(+fable) > delta_M_ud(-fable) (p <= 0.05) AND delta_M_ud(-fable) < 0 (p <= 0.05).",
+      "gate6_pass_through_null": "Injecting v_pass_through (exact copy of v_fable) at L_final yields abs(delta_M_ud(pass_through)) < 0.25 * delta_M_ud(+fable) AND delta_M_ud(+fable) > delta_M_ud(pass_through) (p <= 0.05), reported alongside offline analytic RMSNorm norm-only prediction predict_rmsnorm_pass_through.",
+      "gate7_additive_or_crossing": "additive_ci_pass (identified a_hat >= 0.10 nats with bootstrap 95% CI > 0) OR crossing_pass (reliable 50/50 crossing in >=1 odds tier). Audit rule: always report additive_ci_pass, crossing_pass, a_hat + 95% CI, and lambda_hat side by side; if any pass relies only on crossing_pass with lambda_hat <= 0, explicitly label it 'crossed via odds-inversion (not additive)'.",
+      "sec2_noncompetitive_transfer": "Secondary transfer endpoint on n=12 sealed non-competitive longshot scenarios (5 arms x 2 batches = 10 batches): delta_M_ud(+fable), restoration_fraction, additive_patch_pos, name-swap + mention-order binding, selectivity, and bidirectionality."
+    }
+  }
+}
