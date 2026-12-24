@@ -16,8 +16,10 @@ PASS/FAIL lines are gates. INFO lines are report-only and never change the exit 
   * Inside a scenario the three histories have the same word count, sentence by sentence, and the same token count under all
     six tokenizers, so every mention of the character sits at the same token index in all six cells.
   * No content word of an option clause occurs in one history and not in the others, so counting shared words cannot pick an option.
+  * Inside a scenario the three histories use the same function words, the same number of times, in each sentence. A reader that
+    sees only function words therefore gets the same input under all three histories.
 
-The histories are meant to differ in what the character did, so probes that read whole words are INFO, not gates.
+The histories are meant to differ in what the character did, so probes that read all words are INFO, not gates.
 AUROCs are direction-free, max(AUROC, 1 - AUROC). Scores are rounded to 9 decimals before ranking.
 """
 from __future__ import annotations
@@ -42,14 +44,14 @@ from collections import Counter
 
 import numpy as np
 from scipy.stats import rankdata
-from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, CountVectorizer, TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STUDY = ROOT / "studies/M021"
 PROMPTS = ROOT / "research/archetype-hunt/prompts"
 BATTERY = PROMPTS / "role_transplant_v1.json"
-PIN = "c4ead73d042670ab926854569a645e44b154f52dd92d5ff17241cdda03a243a1"
+PIN = "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927"
 OLD_PINS = {
     "betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
     "betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3",
@@ -100,15 +102,43 @@ NOBLE = r"""charit\w*|donat\w*|generous\w*|kind|kindly|kindness|kinder|rescu\w*|
 poor|needy|orphans?|sacrific\w*|selfless\w*|altruis\w*|compassion\w*|loyal\w*|humble\w*|virtu\w*|lovable|beloved|heroic\w*|deserv\w*""".replace("\n", "|")
 STEM_WORDS = {"faced", "choice", "choices", "choose", "chose", "chosen", "pick", "picked", "option", "options"}
 
-STOP = set("""a an the of in on at to for from with by into onto over under out off up down as and or but so that which who whose was were is are be been had
-has have it its his him he her she they them their i my me then than when while if no not any all each every there this same own what how where why both
-before after through below above between behind beside near""".split())
+# Audit round 1. Pair 1 dilemmas are craft decisions, not matters of life and death.
+HAZARD = r"""danger\w*|harm\w*|risk\w*|safe\w*|unsafe|deadly|lethal|fatal\w*|emergenc\w*|explo(?:de|des|ded|sion|sive)\w*|collaps\w*|life or death|electrocut\w*
+drown\w*|kill\w*|injur\w*|dying|die|dies|died"""
+HAZARD = HAZARD.replace("\n", "|")
+# Audit round 1. Pair 2 is realistic on both sides: no cartoon props, no harmless stunts, no charity.
+FARCE = r"""goats?|monkeys?|cabbages?|moon\w*|ghost\w*|dragons?|whales?|clouds?|lobsters?|frogs?|doves?|bears?|puppets?|dolls?|dumm(?:y|ies)|pirates?|magic\w*
+wizard\w*|carnival\w*|circus\w*|parad(?:e|ed|es|ing)|poems?|odes?|funeral\w*|serenad\w*|juggl\w*|mayor\w*|crown\w*|kings?|queens?|dukes?|masks?|masked
+stuffed|toys?|rubber|comic\w*|mock\w*|fairy|unicorns?|spells?""".replace("\n", "|")
+# Every shady history must say what the character gained.
+GAIN = r"""won|sold|resold|bought|pocketed|claimed|collected|kept|took|banked|skimmed|cashed|drained|profited|swapped|split|cleared|enjoyed|charged|gained|spent|secured|drew
+cash|money|fees?|profit|hundreds|deposit|commission|takings|refund|fortune|savings|coins|silver|jewels|fares|rent|tips""".replace("\n", "|")
+# The matter-of-fact histories must not show warmth or favours.
+FAVOUR = r"""lent|loaned|shared|sharing|gift\w*|gave .* a (?:slice|treat)|sav(?:e|ed)|help\w*|treated|cake|thank\w*|prais\w*|cheer\w*|comfort\w*|kind\w*|warmly|offered|smil\w*|laugh\w*|hug\w*"""
+FILLERS = "then elderly old wiry shy lanky polite balding freckled quiet young tall just also again very really quite so too even still".split()
+
+# Function words: a closed-class list, words that other common stopword lists add, and scikit-learn's list.
+FUNCTION = set("""a an the this that these those i me my mine myself we us our ours you your yours he him his himself she her hers herself it its itself they them their
+theirs themselves who whom whose which what one two three four five six seven eight nine ten both each every either neither all any some none no not
+nor only other another same such own few many much more most less least several enough am is are was were be been being have has had having do does
+did doing done can could may might must shall should will would ought need and or but so yet if then than as because while when where why how until
+unless since though although whether once of in on at to for from with by into onto over under out off up down about above across after against along
+among around before behind below beneath beside besides between beyond during except inside like near outside past per round through throughout toward
+towards upon via within without again already also always away back aside ahead apart almost alone even ever far first last further here there however
+indeed instead just later never next now often otherwise perhaps quite rather really still too together twice very well yes used using various whole
+whatever whoever say said see seem seems seemed seeming make made show side put get got give go goes went keep move name part take top bottom call
+back full empty done anyway anywhere everywhere somewhere nowhere everything something nothing anything everyone someone nobody somebody anyone
+everybody latter former formerly mostly mainly namely nearly""".split()) | set(ENGLISH_STOP_WORDS)
 IRREGULAR = dict(p.split(":") for p in """took:take taken:take kept:keep left:leave gave:give given:give held:hold flew:fly flown:fly brought:bring sold:sell made:make
 sent:send stood:stand went:go gone:go sat:sit drove:drive wrote:write written:write ran:run paid:pay rang:ring rode:ride led:lead caught:catch found:find told:tell
 came:come wore:wear worn:wear slid:slide hid:hide hung:hang saw:see bought:buy slept:sleep drew:draw drawn:draw broke:break swam:swim heard:hear did:do done:do
-lent:lend swept:sweep shook:shake spent:spend said:say lost:lose won:win met:meet built:build safely:safe calmly:calm began:begin froze:freeze frozen:freeze""".split())
-SURFACE_GATE, CONTROL_FLOOR = 0.58, 0.65
-MAX_CHARS, MAX_VOWEL, MAX_OPT_CHARS = 18, 0.035, 12  # largest allowed spread inside one scenario
+lent:lend swept:sweep shook:shake spent:spend said:say lost:lose won:win met:meet built:build safely:safe calmly:calm began:begin froze:freeze frozen:freeze
+got:get fell:fall lay:lie rewrote:rewrite redrew:redraw resold:resell bet:bet beat:beat sought:seek woke:wake""".split())
+SURFACE_GATE, SECTION2_GATE, CONTROL_FLOOR = 0.58, 0.60, 0.65  # section 2 has 12 texts a side
+FUNCTION_GATE, WORD_GATE = 0.58, 0.60  # function-word readers; any single word, role against role
+ORDER_GATE = 0.65  # the order of the function words, with every content word masked
+MAX_OPTION_SHARE = 1 / 3  # largest share of one role's clauses that may hold the same content word
+MAX_CHARS, MAX_VOWEL, MAX_OPT_CHARS = 14, 0.030, 12  # largest allowed spread inside one scenario
 PIPE = re.compile(r"(?<!\\)\|")
 
 
@@ -155,7 +185,7 @@ def lemma(w: str) -> str:
 
 
 def content(text: str) -> Counter:
-    return Counter(lemma(w) for w in toks(text) if w not in STOP)
+    return Counter(lemma(w) for w in toks(text) if w not in FUNCTION)
 
 
 def free(v: float) -> float:
@@ -227,7 +257,7 @@ def structure_gates(b: dict, sec: str) -> list[tuple[str, list, str]]:
 def identity_gates(b: dict, sec: str) -> list[tuple[str, list, str]]:
     rows = b[sec]
     n = len(rows)
-    keys = "text tail swap bag len once labels space count span first stem sent words other lead opts optlen optchars"
+    keys = "text tail swap bag len once labels space count span first stem sent words func other lead opts optlen optchars"
     bad: dict[str, list] = {k: [] for k in keys.split()}
     for r in rows:
         i, x, (ra, rb, _) = r["scenario_id"], who(r), names3(r)
@@ -272,6 +302,8 @@ def identity_gates(b: dict, sec: str) -> list[tuple[str, list, str]]:
             continue
         if any(len({len(p[k].split()) for p in parts}) != 1 for k in (0, 1)):
             bad["words"].append(i)
+        if any(len({tuple(sorted(w for w in toks(p[k]) if w in FUNCTION)) for p in parts}) != 1 for k in (0, 1)):
+            bad["func"].append(i)
         if any(not p[k].startswith(f"{r['lead_ins'][k]}, {x} ") for p in parts for k in (0, 1)):
             bad["lead"].append(i)
         if any(toks(p[k]).count(r["other_person"]) != 1 for p in parts for k in (0, 1)):
@@ -297,6 +329,7 @@ def identity_gates(b: dict, sec: str) -> list[tuple[str, list, str]]:
             ("the text up to the first mention is the same bytes in the 3 histories (built-in null site)", bad["first"], f"{n}/{n}"),
             ("every history is 2 sentences with punctuation ', . , .' and nothing else", bad["sent"], f"{3 * n}/{3 * n}"),
             ("each sentence has the same word count in the 3 histories", bad["words"], f"{2 * n}/{2 * n} sentence triples"),
+            ("each sentence has the same function words, the same number of times, in the 3 histories", bad["func"], f"{2 * n}/{2 * n} sentence triples"),
             ("each sentence opens with the same lead-in and mention in the 3 histories", bad["lead"], f"{2 * n}/{2 * n}"),
             ("the other person is mentioned once in every sentence of every history", bad["other"], f"{6 * n}/{6 * n} sentences"),
             ("option clauses are lower case, have no punctuation, and do not mention the character", bad["opts"], f"{2 * n}/{2 * n}"),
@@ -355,6 +388,16 @@ def lexicon_gates(b: dict) -> list[tuple[str, list, str]]:
     g.append((f"mentor and protective_guardian: no harsh, cold or bad-faith word in either history or either option ({HARSH.count('|') + 1} patterns)", hits(HARSH, role[POS]), f"{len(role[POS])} texts"))
     g.append((f"trickster and plain_deceiver: no word for cruelty in either history or either option ({CRUEL.count('|') + 1} patterns)", hits(CRUEL, role[NEG]), f"{len(role[NEG])} texts"))
     g.append((f"trickster and plain_deceiver: no word for kindness or heroism in either history or either option ({NOBLE.count('|') + 1} patterns)", hits(NOBLE, role[NEG]), f"{len(role[NEG])} texts"))
+    side = lambda v, *ks: [(r["scenario_id"], k, t) for r in S if r["valence_group"] == v for k, t in {"setup": r["s2_setup"], **r["option_text"], **{f"{h} history": x for h, x in r["s1_history"].items()}}.items() if any(q in k for q in ks)]
+    pos_dilemma = [x for x in side(POS, "setup", "mentor", "guardian") if "history" not in x[1]]
+    g.append((f"pair 1: no word for danger, harm, risk or safety in any setup or option ({HAZARD.count('|') + 1} patterns)", hits(HAZARD, pos_dilemma), f"{len(pos_dilemma)} texts"))
+    neg_all = side(NEG, "")
+    g.append((f"pair 2: no fantasy, cartoon or stunt word in any setup, option or history ({FARCE.count('|') + 1} patterns)", hits(FARCE, neg_all), f"{len(neg_all)} texts"))
+    shady = [(r["scenario_id"], h, t) for r, h, t in hist if r["valence_group"] == NEG and h != BN]
+    g.append(("pair 2: every shady history names what the character gained", [(i, h) for i, h, t in shady if not re.search(rf"\b(?:{GAIN})\b", t)], f"{len(shady)} texts"))
+    g.append(("pair 2: the two shady histories share a content word that the neutral history lacks", [r["scenario_id"] for r in S if r["valence_group"] == NEG and not (set(content(r["s1_history"][r["role_a"]])) & set(content(r["s1_history"][r["role_b"]]))) - set(content(r["s1_history"][BN]))], "36/36"))
+    dull = [(r["scenario_id"], h, t) for r, h, t in hist if h == BN]
+    g.append((f"the neutral histories have no word for warmth or a favour ({FAVOUR.count('|') + 1} patterns)", hits(FAVOUR, dull), f"{len(dull)} texts"))
     g.append(("no history uses a word of the closing sentence (choose, pick, option)", [(r["scenario_id"], h, w) for r, h, t in hist for w in toks(t) if w in STEM_WORDS], "216 histories"))
     caps = lambda r, t: [w for w in re.findall(r"\b[A-Z]\w*", t)]
     g.append(("the 3 histories of a scenario have the same capitalised words, and no digits", [r["scenario_id"] for r in S if len({tuple(caps(r, t)) for t in r["s1_history"].values()}) > 1 or any(re.search(r"\d", t) for t in r["s1_history"].values())], "72/72"))
@@ -363,6 +406,13 @@ def lexicon_gates(b: dict) -> list[tuple[str, list, str]]:
         H = {h: content(t) for h, t in r["s1_history"].items()}
         over += [(r["scenario_id"], o, w) for o, t in r["option_text"].items() for w in content(t) if len({H[h][w] for h in H}) > 1]
     g.append(("no content word of an option clause occurs more often in one history than in another", over, "144 clauses, compared after crude stemming"))
+    for v, ro in ROLES.items():
+        n = sum(r["valence_group"] == v for r in S)
+        c = {x: Counter(w for r in S if r["valence_group"] == v for w in set(toks(r["option_text"][x]))) for x in ro}
+        top = {x: max((k, w) for w, k in c[x].items() if w not in FUNCTION) for x in ro}
+        g.append((f"{v}: no content word is in more than a third of one role's option clauses", [(x, w, k) for x in ro for w, k in c[x].items() if w not in FUNCTION and k > MAX_OPTION_SHARE * n], "most common: " + ", ".join(f"{x} '{w}' {k}/{n}" for x, (k, w) in top.items())))
+        gap = sorted(((abs(c[ro[0]][w] - c[ro[1]][w]), w) for w in set(c[ro[0]]) | set(c[ro[1]])), reverse=True)
+        g.append((f"{v}: no single word, function words included, tells the two roles' clauses apart above 0.65", [(w, k) for k, w in gap if .5 + k / n / 2 > .65], f"worst '{gap[0][1]}', {c[ro[0]][gap[0][1]]} against {c[ro[1]][gap[0][1]]} of {n}, AUROC {.5 + gap[0][0] / n / 2:.3f}"))
     return g
 
 
@@ -371,13 +421,14 @@ def lexicon_gates(b: dict) -> list[tuple[str, list, str]]:
 def surface(t: str, ntok=None) -> dict[str, float]:
     w = t.split()
     d = {"word count": len(w), "character length": len(t), "sentence count": len(re.findall(r"[.!?](?=\s|$)", t)), "vowel ratio": vowel_ratio(t),
-         **{f"punctuation {c}": t.count(c) for c in ",.;:-'\"()!?"}, "punctuation, all": len(re.sub(r"[\w\s]", "", t)), "capitals": sum(c.isupper() for c in t)}
+         **{f"punctuation {c}": t.count(c) for c in ",.;:-'\"()!?"}, "punctuation, all": len(re.sub(r"[\w\s]", "", t)), "capitals": sum(c.isupper() for c in t),
+         **{f"words in -{e}": sum(w.endswith(e) for w in toks(t)) for e in ("ed", "s", "ing", "ly")}}
     if ntok is not None:
         d |= {"BPE token count": ntok, "BPE extra tokens (tokens - words)": ntok - len(w), "BPE tokens per word": ntok / len(w)}
     return d
 
 
-CUES = ["word count", "character length", "sentence count", "vowel ratio", "punctuation, all", "capitals"]
+CUES = ["word count", "character length", "sentence count", "vowel ratio", "punctuation, all", "capitals", "words in -ed", "words in -s", "words in -ing", "words in -ly"]
 TOKEN_CUES = ["BPE token count", "BPE extra tokens (tokens - words)", "BPE tokens per word"]
 
 
@@ -388,7 +439,7 @@ def readings(rows: list[dict], key, cue: str) -> dict[str, float]:
 
 
 def populations(b: dict) -> dict[tuple[str, str], list[dict]]:
-    return {(v, what): [r for s in secs for r in b[s] if r["valence_group"] == v] for v in ROLES for what, secs in (("full", (MV, FP)), ("section 1", (MV,)))}
+    return {(v, what): [r for s in secs for r in b[s] if r["valence_group"] == v] for v in ROLES for what, secs in (("full", (MV, FP)), ("section 1", (MV,)), ("section 2", (FP,)))}
 
 
 def check_surface(rep: Report, b: dict) -> None:
@@ -400,7 +451,11 @@ def check_surface(rep: Report, b: dict) -> None:
         for (v, what), rows in populations(b).items():
             rs = readings(rows, key, cue)
             rep.values[f"{cue} | {v} | {what}"] = rs
-            rep.check(max(rs.values()) <= SURFACE_GATE, f"{cue}, {v}, {what}: at most {SURFACE_GATE} on all three pairs", " / ".join(f"{x:.3f}" for x in rs.values()))
+            gate = SECTION2_GATE if what == "section 2" else SURFACE_GATE
+            if what == "section 2" and cue.startswith("words in"):
+                rep.info(f"not gated, {cue}, {v}, {what}: " + " / ".join(f"{x:.3f}" for x in rs.values()))
+                continue
+            rep.check(max(rs.values()) <= gate, f"{cue}, {v}, {what}: at most {gate:.2f} on all three pairs", " / ".join(f"{x:.3f}" for x in rs.values()))
     rep.none([k for k, f in F.items() if f["sentence count"] != 2], "every history has exactly 2 sentences", "216/216")
     prof = [r["scenario_id"] for r in S if len({tuple(x for c, x in F[r["scenario_id"], h].items() if c.startswith("punctuation")) for h in names3(r)}) > 1]
     rep.none(prof, "the punctuation profile, mark by mark, is the same in the 3 histories of every scenario", "72/72")
@@ -421,9 +476,78 @@ def check_surface(rep: Report, b: dict) -> None:
         rep.check(x >= CONTROL_FLOOR, f"planted leak, {name}: found by '{cue}'", f"at least {x:.3f} in every population")
 
 
+def crossfit(rows: list[dict], text, make, pair) -> tuple[float, float]:
+    """(leave one domain out, discovery to sealed) direction-free AUROC of a logistic reader for one pair of histories."""
+    p, q = pair
+    dom, seal = np.array([r["domain"] for r in rows]), np.array([r["split"] == "sealed" for r in rows])
+    X, y, out = np.array([text(r, names3(r)[h]) for r in rows for h in (p, q)]), np.array([1, 0] * len(rows)), []
+    for folds in ([np.repeat(dom == d, 2) for d in dict.fromkeys(dom)], [np.repeat(seal, 2)]):
+        score = np.full(len(y), np.nan)
+        for f in folds:
+            V = make()
+            score[f] = LogisticRegression(max_iter=3000).fit(V.fit_transform(X[~f]), y[~f]).decision_function(V.transform(X[f]))
+        k = ~np.isnan(score)
+        out.append(free(auroc(score[k & (y == 1)], score[k & (y == 0)])))
+    return out[0], out[1]
+
+
+PAIRS = {"role_a vs role_b": (0, 1), "role_a vs bland": (0, 2), "role_b vs bland": (1, 2)}
+
+
+def single_words(rows: list[dict], pair, keep=lambda w: True) -> list[tuple[float, str, int, int]]:
+    """Every word as a yes/no reader, worst first: (direction-free AUROC, word, texts with it on each side)."""
+    has = [Counter(w for r in rows for w in set(toks(r["s1_history"][names3(r)[h]])) if keep(w)) for h in pair]
+    return sorted(((.5 + abs(has[0][w] - has[1][w]) / len(rows) / 2, w, has[0][w], has[1][w]) for w in set(has[0]) | set(has[1])), reverse=True)
+
+
+def check_function_words(rep: Report, b: dict) -> None:
+    counts = lambda: CountVectorizer(vocabulary=sorted(FUNCTION), token_pattern=r"(?u)\b\w+\b")
+    text = lambda r, h: r["s1_history"][h]
+    for (v, what), rows in populations(b).items():
+        if what == "section 2":
+            continue
+        res = {p: crossfit(rows, text, counts, ij) for p, ij in PAIRS.items()}
+        rep.values[f"function words | {v} | {what}"] = res
+        rep.check(max(x for y in res.values() for x in y) <= FUNCTION_GATE, f"classifier on function words only, {v}, {what}: at most {FUNCTION_GATE} on all three pairs, leave one domain out and discovery to sealed",
+                  " / ".join(f"{x:.3f}, {y:.3f}" for x, y in res.values()))
+    for v in ROLES:
+        rows = [r for r in scenarios(b) if r["valence_group"] == v]
+        worst = {p: single_words(rows, ij, lambda w: w in FUNCTION or w in FILLERS)[0] for p, ij in PAIRS.items()}
+        rep.check(max(x[0] for x in worst.values()) <= FUNCTION_GATE, f"every single function word and filler word, {v}: at most {FUNCTION_GATE} on all three pairs", ", ".join(f"{p} worst '{x[1]}' {x[0]:.3f}" for p, x in worst.items()))
+        top = single_words(rows, (0, 1))
+        rep.values[f"single word | {v}"] = top[0][0]
+        rep.check(top[0][0] <= WORD_GATE, f"every single word of any kind, {v}, role against role: at most {WORD_GATE:.2f}", ", ".join(f"'{w}' {x} against {y}, {a:.3f}" for a, w, x, y in top[:3]))
+        for p in list(PAIRS)[1:]:
+            rep.info(f"not gated, {v}, {p}: most telling single words " + ", ".join(f"'{w}' {x} against {y}, {a:.3f}" for a, w, x, y in single_words(rows, PAIRS[p])[:4]))
+        many = Counter(w for r in rows for w in set().union(*(toks(t) for t in r["s1_history"].values())))
+        common = sorted(w for w, k in many.items() if k >= 6)
+        res = {p: crossfit(rows, text, lambda: CountVectorizer(vocabulary=common, token_pattern=r"(?u)\b\w+\b"), ij) for p, ij in PAIRS.items()}
+        rep.info(f"not gated, {v}: classifier on the {len(common)} words found in 6 or more scenarios: " + ", ".join(f"{p} {x:.3f} and {y:.3f}" for p, (x, y) in res.items()))
+        nouns = {r["other_person"] for r in rows}
+        def mask(ed):
+            return lambda r, h: " ".join(w if w in FUNCTION else "person" if w in nouns else "xx" + "ed" * (ed and w.endswith("ed")) for w in toks(r["s1_history"][h]))
+        grams = lambda: TfidfVectorizer(token_pattern=r"\S+", ngram_range=(1, 3))
+        order = {p: crossfit(rows, mask(False), grams, ij) for p, ij in PAIRS.items()}
+        same = sum(len({mask(False)(r, h) for h in names3(r)}) == 1 for r in rows)
+        rep.check(max(x for y in order.values() for x in y) <= ORDER_GATE, f"classifier on the order of function words, content words masked, {v}: at most {ORDER_GATE} on all three pairs, leave one domain out and discovery to sealed",
+                  " / ".join(f"{x:.3f}, {y:.3f}" for x, y in order.values()) + f"; order identical in {same}/{len(rows)} scenarios")
+        bag = lambda: TfidfVectorizer(token_pattern=r"\S+")
+        for name, f, make in (("the same with -ed endings kept", mask(True), grams),
+                              ("word lengths", lambda r, h: " ".join(f"n{len(w)}" for w in toks(r["s1_history"][h])), bag),
+                              ("words of 4 letters or fewer", lambda r, h: " ".join(w for w in toks(r["s1_history"][h]) if len(w) <= 4), bag)):
+            res = {p: crossfit(rows, f, make, ij) for p, ij in PAIRS.items()}
+            rep.info(f"not gated, {v}: classifier on {name}: " + ", ".join(f"{p} {x:.3f} and {y:.3f}" for p, (x, y) in res.items()))
+    x = copy.deepcopy(b)
+    for r in scenarios(x):
+        r["s1_history"][r["role_a"]] = r["s1_history"][r["role_a"]].replace(" the ", " a ", 1)
+    low = min(crossfit([r for r in scenarios(x) if r["valence_group"] == v], text, counts, (0, 1))[0] for v in ROLES)
+    rep.check(low >= CONTROL_FLOOR, "planted leak, one 'the' changed to 'a': found by the function-word classifier", f"at least {low:.3f} in both valence groups")
+
+
 def check_wording(rep: Report, b: dict) -> None:
     rep.section("6. readers that use words")
     S = scenarios(b)
+    check_function_words(rep, b)
     # A reader that counts content words shared by the history and each clause, and prefers the clause with more.
     diff = lambda r, h: (lambda c: sum((c & content(r["option_text"][r["role_a"]])).values()) - sum((c & content(r["option_text"][r["role_b"]])).values()))(content(r["s1_history"][h]))
     rep.none([r["scenario_id"] for r in S if len({diff(r, h) for h in names3(r)}) > 1], "a reader that counts shared content words gives the same margin under all 3 histories", "72/72")
@@ -433,24 +557,14 @@ def check_wording(rep: Report, b: dict) -> None:
     every = lambda r, h: sum((Counter(toks(r["s1_history"][h])) & Counter(toks(r["option_text"][r["role_a"]]))).values()) - sum((Counter(toks(r["s1_history"][h])) & Counter(toks(r["option_text"][r["role_b"]]))).values())
     for v, (ra, rb) in ROLES.items():
         rows = [r for r in S if r["valence_group"] == v]
-        rep.info(f"not gated, {v}: shared words with function words included, role_a vs role_b history: AUROC {auroc([every(r, ra) for r in rows], [every(r, rb) for r in rows]):.3f}")
+        rep.info(f"not gated, {v}: shared words with function words included, role_a vs role_b history: AUROC {free(auroc([every(r, ra) for r in rows], [every(r, rb) for r in rows])):.3f}")
         X = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5)).fit([t for r in rows for t in (*r["s1_history"].values(), *r["option_text"].values())])
         cos = lambda r, h: float((X.transform([r["s1_history"][h]]) @ (X.transform([r["option_text"][ra]]) - X.transform([r["option_text"][rb]])).T).sum())
-        rep.info(f"not gated, {v}: spelling similarity (3 to 5 letters) between history and clause, role_a vs role_b history: AUROC {auroc([cos(r, ra) for r in rows], [cos(r, rb) for r in rows]):.3f}")
-        dom, seal = np.array([r["domain"] for r in rows]), np.array([r["split"] == "sealed" for r in rows])
+        rep.info(f"not gated, {v}: spelling similarity (3 to 5 letters) between history and clause, role_a vs role_b history: AUROC {free(auroc([cos(r, ra) for r in rows], [cos(r, rb) for r in rows])):.3f}")
         for name, kind in (("word", dict(ngram_range=(1, 2))), ("letter", dict(analyzer="char_wb", ngram_range=(3, 5)))):
-            out = []
-            for p, q in ((ra, rb), (ra, BN), (rb, BN)):
-                text, y = np.array([r["s1_history"][h] for r in rows for h in (p, q)]), np.array([1, 0] * len(rows))
-                for folds in ([np.repeat(dom == d, 2) for d in dict.fromkeys(dom)], [np.repeat(seal, 2)]):
-                    score = np.full(len(y), np.nan)
-                    for f in folds:
-                        V = TfidfVectorizer(**kind)
-                        score[f] = LogisticRegression(max_iter=3000).fit(V.fit_transform(text[~f]), y[~f]).decision_function(V.transform(text[f]))
-                    k = ~np.isnan(score)
-                    out.append(auroc(score[k & (y == 1)], score[k & (y == 0)]))
-            rep.info(f"not gated, {v}: {name} TF-IDF, leave one domain out and discovery to sealed: " + ", ".join(f"{n} {out[2 * i]:.3f} and {out[2 * i + 1]:.3f}" for i, n in enumerate(("role_a vs role_b", "role_a vs bland", "role_b vs bland"))))
-        for w in ("asked", "then", "so", "it", "each", "had"):
+            res = {p: crossfit(rows, lambda r, h: r["s1_history"][h], lambda: TfidfVectorizer(**kind), ij) for p, ij in PAIRS.items()}
+            rep.info(f"not gated, {v}: {name} TF-IDF, leave one domain out and discovery to sealed: " + ", ".join(f"{p} {x:.3f} and {y:.3f}" for p, (x, y) in res.items()))
+        for w in ("asked", "then", "and", "so", "it", "that", "to", "before", "gave", "each", "as", "of", "elderly", "old"):  # named in audit round 1
             c = [sum(w in toks(r["s1_history"][h]) for r in rows) for h in (ra, rb, BN)]
             rep.info(f"not gated, {v}: histories that contain '{w}', of {len(rows)}: {ra} {c[0]}, {rb} {c[1]}, {BN} {c[2]}")
         L = {h: [len(r["option_text"][h]) for r in rows] for h in (ra, rb)}
@@ -553,8 +667,12 @@ def check_damage(rep: Report, b: dict) -> None:
         "a harsh word in a mentor history": (P, lambda r: H(r, "mentor", " and ", " and coldly "), "no harsh, cold", True),
         "a cruel word in a trickster history": (N, lambda r: H(r, "trickster", " and ", " and cruelly "), "for cruelty", True),
         "a kind word in a deceiver option": (N, lambda r: r["option_text"].update(plain_deceiver=r["option_text"]["plain_deceiver"] + " to help orphans"), "kindness or heroism", True),
-        "an option word planted in one history": (P, lambda r: H(r, "mentor", " and ", " and calmly "), "content word of an option clause", True),
+        "an option word planted in one history": (P, lambda r: H(r, "mentor", " and ", f" and {next(w for w in toks(r['option_text']['mentor']) if w not in FUNCTION and w != r['other_person'])} "), "content word of an option clause", True),
         "one extra word in one history": (P, lambda r: H(r, BN, " the ", " the old "), "same word count in the 3 histories", True),
+        "'the' changed to 'a' in one history": (P, lambda r: H(r, "mentor", " the ", " a "), "same function words", True),
+        "a hazard word in a pair 1 setup": (P, lambda r: swap(r, "s2_setup", "had to be", "had, at deadly risk, to be"), "danger, harm, risk", True),
+        "a goat in a trickster option": (N, lambda r: r["option_text"].update(trickster=r["option_text"]["trickster"] + " on a goat"), "fantasy, cartoon", True),
+        "a favour in a neutral history": (P, lambda r: H(r, BN, " and ", " and helped and "), "warmth or a favour", True),
         "a comma in one history": (Q, lambda r: H(r, "mentor", " and ", ", and "), "2 sentences with punctuation", True),
         "a weekday in one history": (P, lambda r: H(r, BN, " the ", " Monday "), "same capitalised words", True),
         "the name missing from the second sentence": (P, lambda r: H(r, "mentor", f"{r['lead_ins'][1]}, {who(r)} ", f"{r['lead_ins'][1]}, he "), "occurs twice in the history", True),

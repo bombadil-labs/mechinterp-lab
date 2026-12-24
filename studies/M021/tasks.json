@@ -9,7 +9,7 @@
   "author_family": "claude",
   "reviewer_family": "gemini",
   "base_commit": "6484db08cbe164057071329e63a722554d9aead0",
-  "battery_sha256": "c4ead73d042670ab926854569a645e44b154f52dd92d5ff17241cdda03a243a1",
+  "battery_sha256": "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927",
   "discriminator": "Can two roles of matched valence (mentor vs protective_guardian, trickster vs plain_deceiver) be set only by a two-sentence history in front of a byte-identical, order-counterbalanced Option A / Option B dilemma in 72 scenarios (432 prompts, 12 new domains, third and first person), with single-token letters and character mentions at fixed token indices, and every gated surface cue at most 0.58 direction-free, before any model is asked what the character picked?",
   "execution_channel": "t3_only",
   "constraints": {
@@ -31,12 +31,32 @@
     "family": "gemini",
     "model": "gemini-4-neon"
   },
-  "review_rounds": [],
+  "review_rounds": [
+    {
+      "round": 1,
+      "reviewer_family": "gemini",
+      "reviewer_model": "gemini-4-neon",
+      "reviewed_commit": "94e6fa2aee068a883c003b99623c5082e6b9711e",
+      "verdict": "revise",
+      "source": "Relayed by the R&E Director agent through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a (agent-relayed; no reviewer-authored commit)",
+      "findings": [
+        "B1: function words alone separate the role histories (0.969 to 0.980)",
+        "B2: trickster scenarios are cartoon farce and some take no gain",
+        "B3: broken antecedent in mr_glider_airfield_04, abrasive mentor in mr_foundry_floor_04, lethal setups and lockstep option wording in pair 1",
+        "P1: report and tighten Section 2 surface cues",
+        "P2: direction-free spelling reading",
+        "P3: neutral histories show small favours",
+        "P4: update caveat 4 with option counts"
+      ],
+      "resolution": "All seven addressed in Revision 2; see the first section of report.md. Awaiting re-check in M021-T3."
+    }
+  ],
+  "revision": 2,
   "pin_note": "This file cannot contain its own SHA-256. The other four M021 files are pinned in M021-T3, and the reviewed commit fixes this one.",
   "tasks": [
     {
       "id": "M021-T1",
-      "title": "Author role_transplant_v1: 48 third-person and 24 first-person scenarios, 3 histories x 2 option orders",
+      "title": "Author role_transplant_v1: 48 third-person and 24 first-person scenarios, 3 histories x 2 option orders (Revision 2)",
       "status": "completed",
       "priority": "P0",
       "depends_on": [],
@@ -62,7 +82,7 @@
           "research/archetype-hunt/prompts/role_transplant_v1.json"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/role_transplant_v1.json": "c4ead73d042670ab926854569a645e44b154f52dd92d5ff17241cdda03a243a1",
+          "research/archetype-hunt/prompts/role_transplant_v1.json": "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927",
           "research/archetype-hunt/prompts/betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
           "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3",
           "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
@@ -94,7 +114,7 @@
         "colab_cu": 0.0,
         "ndif_usd": 0.0,
         "inference_calls": 0,
-        "notes": "CPU-only text checks, scikit-learn probes and cached tokenizers; about 27 seconds."
+        "notes": "CPU-only text checks, scikit-learn probes and cached tokenizers; about 35 seconds."
       },
       "authorization": {
         "status": "authorized",
@@ -102,7 +122,7 @@
         "max_colab_cu": 0.0,
         "notes": "0 CU. Only the battery file and the four files in studies/M021/ may change; claims.yaml, PROGRAM.md, STATE.md, prior batteries, scripts/, src/ and tests/ are untouched."
       },
-      "stop_test": "Complete once studies/M021/verify_m021.py --pre-merge exits 0 (265 checks), every planted leak and damaged copy is caught, and report.md states the worst reading for every surface gate, the ungated readings, how sealed wording was chosen and the limits of the design.",
+      "stop_test": "Complete once studies/M021/verify_m021.py --pre-merge exits 0 (319 checks), every planted leak and damaged copy is caught, and report.md states the worst reading for every surface gate, the ungated readings, how sealed wording was chosen and the limits of the design.",
       "evidence_pin": {
         "base_commit": "6484db08cbe164057071329e63a722554d9aead0",
         "artifacts": [
@@ -111,10 +131,10 @@
           "studies/M021/verify_m021.py"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/role_transplant_v1.json": "c4ead73d042670ab926854569a645e44b154f52dd92d5ff17241cdda03a243a1",
-          "studies/M021/README.md": "7d559983e81dfcc30a4e2d3315419950d3ceb2a18595293f0e35e86c24468230",
-          "studies/M021/report.md": "cfd5c153a106745c675123c168b48cec72178cfa26640aec4b38f8c4f5ab3a10",
-          "studies/M021/verify_m021.py": "e1b7adfb4be9df5087be38decfc9fc6610fa556737958cc054cd0275fbf65ab6"
+          "research/archetype-hunt/prompts/role_transplant_v1.json": "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927",
+          "studies/M021/README.md": "0968dc53e4ca160fe5ed269f9cc9ed65b8a770019eda7b466110366ce24708de",
+          "studies/M021/report.md": "6a47809814845f0bd137d3c7542845f69eb95c9200fc59341034260a16717385",
+          "studies/M021/verify_m021.py": "ca45d62320cfdc7987d72866934652371311ae69de41842ea2ecbc24080b5d66"
         }
       },
       "independent_review": {
@@ -149,7 +169,7 @@
         "max_colab_cu": 0.0,
         "notes": "0 CU. Only the battery file and the four files in studies/M021/ may change; claims.yaml, PROGRAM.md, STATE.md, prior batteries, scripts/, src/ and tests/ are untouched."
       },
-      "stop_test": "Issue verified or revise on the exact M021 result commit after: re-running verify_m021.py --pre-merge (exit 0, SHA-256 match); trying at least one shortcut probe the gates do not cover; labelling a shuffled sheet (--blind-sheet) of the 216 histories before opening its key (--blind-key); reading at least 24 full prompts (2 per domain) for flow from history to closing sentence; judging whether each pair is matched in valence, with both positive roles warm and both shady roles self-interested without cruelty or kindness, and whether the neutral histories hint at either role; and confirming the report's caveats match the verifier output.",
+      "stop_test": "Issue verified or revise on the exact M021 result commit after: re-running verify_m021.py --pre-merge (exit 0, SHA-256 match); confirming that B1 to B3 and P1 to P4 of round 1 are resolved, with an independent function-word list; trying at least one shortcut probe the gates do not cover; labelling a shuffled sheet (--blind-sheet) of the 216 histories before opening its key (--blind-key); reading at least 24 full prompts (2 per domain) for flow from history to closing sentence; judging whether each pair is matched in valence, with both positive roles warm and both shady roles self-interested without cruelty or kindness, and whether the neutral histories hint at either role; and confirming the report's caveats match the verifier output.",
       "evidence_pin": {
         "base_commit": "6484db08cbe164057071329e63a722554d9aead0",
         "artifacts": [
@@ -159,10 +179,10 @@
           "studies/M021/verify_m021.py"
         ],
         "sha256": {
-          "research/archetype-hunt/prompts/role_transplant_v1.json": "c4ead73d042670ab926854569a645e44b154f52dd92d5ff17241cdda03a243a1",
-          "studies/M021/README.md": "7d559983e81dfcc30a4e2d3315419950d3ceb2a18595293f0e35e86c24468230",
-          "studies/M021/report.md": "cfd5c153a106745c675123c168b48cec72178cfa26640aec4b38f8c4f5ab3a10",
-          "studies/M021/verify_m021.py": "e1b7adfb4be9df5087be38decfc9fc6610fa556737958cc054cd0275fbf65ab6"
+          "research/archetype-hunt/prompts/role_transplant_v1.json": "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927",
+          "studies/M021/README.md": "0968dc53e4ca160fe5ed269f9cc9ed65b8a770019eda7b466110366ce24708de",
+          "studies/M021/report.md": "6a47809814845f0bd137d3c7542845f69eb95c9200fc59341034260a16717385",
+          "studies/M021/verify_m021.py": "ca45d62320cfdc7987d72866934652371311ae69de41842ea2ecbc24080b5d66"
         }
       },
       "independent_review": {
