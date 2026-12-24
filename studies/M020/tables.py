@@ -613,7 +613,8 @@ def _summary_bullets(index: dict[str, Any], models: list[dict[str, Any]]) -> lis
             f"Llama-3.1-8B Base `{fmt_signed(supp_rmf['meta-llama/Llama-3.1-8B']['sec1_sealed']['mean'], 3)}` `p={fmt_p(supp_rmf['meta-llama/Llama-3.1-8B']['sec1_sealed']['p_two_sided'])}`, "
             f"Llama-3.1-8B-Instruct `{fmt_signed(supp_rmf['meta-llama/Llama-3.1-8B-Instruct']['sec1_sealed']['mean'], 3)}` `p={fmt_p(supp_rmf['meta-llama/Llama-3.1-8B-Instruct']['sec1_sealed']['p_two_sided'])}`), "
             f"reaching significance only on Qwen3-14B `sec1_discovery` (`{fmt_signed(supp_rmf['Qwen/Qwen3-14B']['sec1_discovery']['mean'], 3)}`, `p={fmt_p(supp_rmf['Qwen/Qwen3-14B']['sec1_discovery']['p_two_sided'])}`). "
-            f"In the supplemental two-tier decomposition of `ornate_vs_ledger`, three model x split cells clear the `0.25` tier-separation criterion: "
+            f"In the supplemental two-tier decomposition of `ornate_vs_ledger`, three model x split cells clear the two-part identification rule "
+            f"(separation `> 0.25` and bootstrap CI excluding zero): "
             f"Qwen3-14B `sec1_sealed` (`a_hat={fmt_signed(q14_ol_s1['a_hat'], 3)}` `{fmt_ci(q14_ol_s1['ci_low'], q14_ol_s1['ci_high'], 3)}`, "
             f"`lambda_hat={fmt_num(q14_ol_s1['lambda_hat'], 3)}` `{fmt_ci(q14_ol_s1['lambda_ci_low'], q14_ol_s1['lambda_ci_high'], 3, signed=False)}`), "
             f"Qwen3-14B `sec2_discovery` (`a_hat={fmt_signed(q14_ol_d2['a_hat'], 3)}` `{fmt_ci(q14_ol_d2['ci_low'], q14_ol_d2['ci_high'], 3)}`, "
@@ -622,7 +623,9 @@ def _summary_bullets(index: dict[str, Any], models: list[dict[str, Any]]) -> lis
             f"`lambda_hat={fmt_num(l8i_ol_d2['lambda_hat'], 3)}` `{fmt_ci(l8i_ol_d2['lambda_ci_low'], l8i_ol_d2['lambda_ci_high'], 3, signed=False)}`). "
             f"On Qwen3-14B `sec1_sealed`, the wide `lambda_hat` CI includes `1.0` and the `a_hat` CI includes `{fmt_signed(q14_s1['contrasts']['ornate_vs_ledger']['mean'], 3)}`, "
             f"so the sealed data cannot separate multiplicative flattening from an additive shift; among the 3 identified model x split cells "
-            f"(the other 9 suppress CIs under the `0.25` tier-separation floor), the only identified cell whose `lambda_hat` 95% CI excludes `1.0` "
+            f"(the other 9 are unidentified: 8 fall at or below the `0.25` tier-separation floor, and Qwen3-14B `sec1_discovery`, at "
+            f"`{fmt_signed(supp_ol['Qwen/Qwen3-14B']['sec1_discovery']['tier_separation'], 3)}`, has a separation CI crossing zero), "
+            f"the only identified cell whose `lambda_hat` 95% CI excludes `1.0` "
             f"is non-primary Llama-3.1-8B-Instruct `sec2_discovery` (`n=6` per tier)."
         ),
         (
@@ -800,7 +803,8 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         f"`38` total shards); all 5 earlier model JSONs were left completely untouched. {index['retry_policy_note']} "
         f"{index['jobs_submitted_snapshot_note']}",
         f"- **Review status:** `M020-T3` independent cross-family review by Claude Opus 5.6 is `pending` (overall verdict `pending`; "
-        f"Round 1 `revise` at `58441ef5ba7cc1df768ba659d319437b52382da4` and Round 2 `revise` at `8ea893cb43821c7a500774b881dfa91acb009f5b` addressed in this revision). "
+        f"Round 1 `revise` at `58441ef5ba7cc1df768ba659d319437b52382da4`, Round 2 `revise` at `8ea893cb43821c7a500774b881dfa91acb009f5b`, "
+        f"and Round 3 `revise` at `ec7ad3940abc171626f60b476ba337e2b316e666` addressed in this revision). "
         f"No claims in `claims.yaml`, `PROGRAM.md`, or `STATE.md` were modified.",
         "",
         "## 2. Executive Summary",
@@ -923,7 +927,9 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         f"(95% CI `{fmt_ci(q14_ol_s1['ci_low'], q14_ol_s1['ci_high'], 3)}`, which includes the pure-additive `{fmt_signed(q14_s1['contrasts']['ornate_vs_ledger']['mean'], 3)}` shift) "
         f"and `lambda_hat = {fmt_num(q14_ol_s1['lambda_hat'], 3)}` (95% CI `{fmt_ci(q14_ol_s1['lambda_ci_low'], q14_ol_s1['lambda_ci_high'], 3, signed=False)}`, which includes `1.0`), "
         f"so the sealed data cannot separate multiplicative flattening from an additive shift. Among the 3 identified model x split cells "
-        f"(the other 9 suppress CIs under the `0.25` tier-separation floor), the only identified cell whose `lambda_hat` 95% CI excludes `1.0` "
+        f"(the other 9 are unidentified: 8 fall at or below the `0.25` tier-separation floor, and Qwen3-14B `sec1_discovery`, at "
+        f"`{fmt_signed(supp_ol['Qwen/Qwen3-14B']['sec1_discovery']['tier_separation'], 3)}`, has a separation CI crossing zero), "
+        f"the only identified cell whose `lambda_hat` 95% CI excludes `1.0` "
         f"is non-primary Llama-3.1-8B-Instruct `sec2_discovery` (`n=6` per tier, `lambda_hat = {fmt_num(l8i_ol_d2['lambda_hat'], 3)}`, "
         f"95% CI `{fmt_ci(l8i_ol_d2['lambda_ci_low'], l8i_ol_d2['lambda_ci_high'], 3, signed=False)}`).",
         f"- **Exploratory Llama-3.1-8B-Instruct `dynasty_vs_ornate` caveat (all 4 splits):** "

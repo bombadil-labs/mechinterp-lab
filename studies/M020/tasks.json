@@ -164,11 +164,11 @@
           "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-7B-Instruct.json": "0cc28aca4e09176281fa245d1fc624b980ec6b824a9500270c3cf68e56efe11e",
           "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B-Instruct.json": "098ef061af48c44b9bc9b3c8d6eba0e03c2befafa12716dd5d801a083d06fe08",
           "studies/M020/preregistration.json": "c3eab0053e2bbd670e17bd9aedbc31e48556f42c735efd8b3852b133d68013d3",
-          "studies/M020/tables.py": "afadaa1c322a2a52587a6e4349cc3ca40fc3bee0423bf568a890b24de8a35d64",
-          "studies/M020/verify.py": "0e9d8b3dc238061f16910f311795e71569b674b1e894a0f6bec6e75cfe98059a",
-          "studies/M020/test_audit.py": "a665bc91fac15e5c3874074af1ad49fed48cdc02f9286b297f4e460929268f48",
-          "studies/M020/README.md": "75978e96ce70938490d912142669640c46c5fafb512d85b72bbfe170fc1a7547",
-          "studies/M020/report.md": "cd56b1246def2f705fec5dba47f642477e323e5ad2f42d87c175698ec9ff4494"
+          "studies/M020/tables.py": "1171baabb819aab2a07d19e97da4147b4cf24f9424a3f53159e72aaeb22fb756",
+          "studies/M020/verify.py": "dead398cdbf2f8c92ff64cd180620e45d48f797ef4f6577b5f59c0aa834745f1",
+          "studies/M020/test_audit.py": "541e76cdff654d3a77c9af25e5b0e891a149a060dea701e0739f91ed63c09154",
+          "studies/M020/README.md": "61ddb57f72eceec261dc8b4b1c36c905dd8535dbb8ba4bf42afa12bb1d58d03e",
+          "studies/M020/report.md": "22e0c1cf215454d37b9a497390c3ac4dcfaf2b9ff7041d6797cb5501e99464b7"
         }
       },
       "independent_review": {
@@ -228,11 +228,11 @@
           "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-7B-Instruct.json": "0cc28aca4e09176281fa245d1fc624b980ec6b824a9500270c3cf68e56efe11e",
           "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B-Instruct.json": "098ef061af48c44b9bc9b3c8d6eba0e03c2befafa12716dd5d801a083d06fe08",
           "studies/M020/preregistration.json": "c3eab0053e2bbd670e17bd9aedbc31e48556f42c735efd8b3852b133d68013d3",
-          "studies/M020/tables.py": "afadaa1c322a2a52587a6e4349cc3ca40fc3bee0423bf568a890b24de8a35d64",
-          "studies/M020/verify.py": "0e9d8b3dc238061f16910f311795e71569b674b1e894a0f6bec6e75cfe98059a",
-          "studies/M020/test_audit.py": "a665bc91fac15e5c3874074af1ad49fed48cdc02f9286b297f4e460929268f48",
-          "studies/M020/README.md": "75978e96ce70938490d912142669640c46c5fafb512d85b72bbfe170fc1a7547",
-          "studies/M020/report.md": "cd56b1246def2f705fec5dba47f642477e323e5ad2f42d87c175698ec9ff4494"
+          "studies/M020/tables.py": "1171baabb819aab2a07d19e97da4147b4cf24f9424a3f53159e72aaeb22fb756",
+          "studies/M020/verify.py": "dead398cdbf2f8c92ff64cd180620e45d48f797ef4f6577b5f59c0aa834745f1",
+          "studies/M020/test_audit.py": "541e76cdff654d3a77c9af25e5b0e891a149a060dea701e0739f91ed63c09154",
+          "studies/M020/README.md": "61ddb57f72eceec261dc8b4b1c36c905dd8535dbb8ba4bf42afa12bb1d58d03e",
+          "studies/M020/report.md": "22e0c1cf215454d37b9a497390c3ac4dcfaf2b9ff7041d6797cb5501e99464b7"
         }
       },
       "independent_review": {
@@ -277,6 +277,18 @@
         "R2-2: Do not group Qwen3-14B sec2_sealed (1.20x) as 'at or below 1x'; state cleanly that 1.20x is modest while 0.70x, 0.62x, and -10.69x (negative denominator) sit at or below 1x.",
         "R2-3: Fix Llama-3.1-8B Base sec1_discovery ratio in PR #119 body Finding 3 from 3.29x to 3.31x (matching 3.3143 in raw shards, README, and report).",
         "Polish: Clarify tables.py docstring that all M020 scan metrics are dynamically generated while the 0.959/0.973 s1 bag-of-words benchmark cites Opus 5.6's Round 1 audit of prospective_frame_v1.json."
+      ]
+    },
+    {
+      "round": 3,
+      "task_id": "M020-T3",
+      "reviewer_family": "claude",
+      "reviewer_model": "Opus 5.6",
+      "reviewed_commit": "ec7ad3940abc171626f60b476ba337e2b316e666",
+      "verdict": "revise",
+      "confirmed": "All Round 2 fixes (R2-1..R2-3, docstring polish), every number, raw-shard replay, and provenance verified cleanly; all 7 result JSONs and studies/M020/preregistration.json remain byte-identical.",
+      "requested_changes": [
+        "R3-1: Replace 'clear the 0.25 tier-separation criterion' with 'clear the two-part identification rule (separation > 0.25 and bootstrap CI excluding zero)' and replace '(the other 9 suppress CIs under the 0.25 tier-separation floor)' with '(the other 9 are unidentified: 8 fall at or below the 0.25 tier-separation floor, and Qwen3-14B sec1_discovery, at +0.289, has a separation CI crossing zero)' across README.md, report.md, and PR #119 Finding 3."
       ]
     }
   ]

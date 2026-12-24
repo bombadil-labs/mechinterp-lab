@@ -108,6 +108,8 @@ def test_governance_pending_review_and_rev2_audit_fixes():
     assert manifest["review_rounds"][0]["reviewed_commit"] == "58441ef5ba7cc1df768ba659d319437b52382da4"
     assert manifest["review_rounds"][1]["verdict"] == "revise"
     assert manifest["review_rounds"][1]["reviewed_commit"] == "8ea893cb43821c7a500774b881dfa91acb009f5b"
+    assert manifest["review_rounds"][2]["verdict"] == "revise"
+    assert manifest["review_rounds"][2]["reviewed_commit"] == "ec7ad3940abc171626f60b476ba337e2b316e666"
     t3 = next(t for t in manifest["tasks"] if t["id"] == "M020-T3")
     assert t3["status"] == "pending"
     assert t3["independent_review"]["verdict"] == "pending"
@@ -132,7 +134,9 @@ def test_governance_pending_review_and_rev2_audit_fixes():
         # B1-B7 & polish required disclosures present
         assert "across all 12 model x split cells, the only cell" not in text.lower()
         assert "fall at or below `1x` in other cells" not in text.lower()
-        assert "among the 3 identified model x split cells (the other 9 suppress cis under the `0.25` tier-separation floor), the only identified cell whose `lambda_hat` 95% ci excludes `1.0`" in text.lower()
+        assert "suppress cis under the `0.25` tier-separation floor" not in text.lower()
+        assert "clear the two-part identification rule (separation `> 0.25` and bootstrap ci excluding zero)" in text.lower()
+        assert "among the 3 identified model x split cells (the other 9 are unidentified: 8 fall at or below the `0.25` tier-separation floor, and qwen3-14b `sec1_discovery`, at `+0.289`, has a separation ci crossing zero), the only identified cell whose `lambda_hat` 95% ci excludes `1.0`" in text.lower()
         assert "negative denominator" in text.lower()
         assert "9.02x" in text
         assert "cannot separate multiplicative flattening from an additive shift" in text

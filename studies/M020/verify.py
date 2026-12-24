@@ -346,6 +346,7 @@ def verify_manifest(index: dict[str, Any]) -> None:
     expected_rounds = [
         (1, "M020-T3", "claude", "Opus 5.6", "58441ef5ba7cc1df768ba659d319437b52382da4", "revise"),
         (2, "M020-T3", "claude", "Opus 5.6", "8ea893cb43821c7a500774b881dfa91acb009f5b", "revise"),
+        (3, "M020-T3", "claude", "Opus 5.6", "ec7ad3940abc171626f60b476ba337e2b316e666", "revise"),
     ]
     assert len(rounds) == len(expected_rounds)
     for row, exp in zip(rounds, expected_rounds, strict=True):
@@ -556,7 +557,7 @@ def verify(cache: Path | None = None) -> list[str]:
     checks.append(f"GFM table pipe integrity ({n_readme} README, {n_report} report tables; zero unescaped pipes)")
 
     verify_manifest(index)
-    checks.append("tasks.json manifest (M020-T3 pending, verdict pending, Rounds 1-2 revise recorded, exact SHA-256 pins)")
+    checks.append("tasks.json manifest (M020-T3 pending, verdict pending, Rounds 1-3 revise recorded, exact SHA-256 pins)")
 
     if cache is not None:
         checks.extend(verify_private_cache(cache, index, models))
