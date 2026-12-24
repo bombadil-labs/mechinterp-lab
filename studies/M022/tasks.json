@@ -160,11 +160,11 @@
           "research/archetype-hunt/results/m022_role_transplant_scan/Qwen__Qwen2.5-72B-Instruct.json": "d087c6d5d2a8fb5f677cfa19b42aa39c85278ee0528cd5276d115e12030296ce",
           "research/archetype-hunt/results/m022_role_transplant_scan/Qwen__Qwen2.5-7B-Instruct.json": "59db262314e946b4f52b0d3a5620cf8f09260c0954cb5cf35314dd224082eda4",
           "studies/M022/preregistration.json": "3e9b29404b909826f35dda15daa3ccb9fb69d342be3b915b70c943e0a22f28a4",
-          "studies/M022/tables.py": "22a7ba106e841b105ca65ed50572967ea8d1ea8e34583e7cba9b17c1b04f681b",
-          "studies/M022/verify.py": "ed7871621d229603b03d7da3a1f90204a0ddd59848932c6c259f08518ccf04c5",
-          "studies/M022/test_audit.py": "fa686c52ffd97afe7ad5ac22bff6647e482346d90e6369074757d99480a8e929",
-          "studies/M022/README.md": "f9ebeb158196e22cf394404bbf86d2959136941cbfc6780884d17dcd6d317c63",
-          "studies/M022/report.md": "e761a7154c5887d4d0ff33a36c1244b664e8132025917c7d11cf707132656887"
+          "studies/M022/tables.py": "c792030924f72cba0f63f830f490a20c676f5e608ca56614e738c320a5c6d7e2",
+          "studies/M022/verify.py": "5bda5b6144a472dbdc4a2b06866e829999d24f4c7ee32e5df7c7135bb3314e84",
+          "studies/M022/test_audit.py": "01fe382b12b4b52b13032f212fb35c5222e1670f6daf800addaccc819d32ced7",
+          "studies/M022/README.md": "7379ce2b0a65ca2de5e8f0048f52e9a359322cf81c6e9c2bd57ab431c8cfd7dd",
+          "studies/M022/report.md": "c1f848eebcab88382448cdc3f6aa223920937d90fb15aaa23673968bc69363b9"
         }
       },
       "independent_review": {
@@ -222,11 +222,11 @@
           "research/archetype-hunt/results/m022_role_transplant_scan/Qwen__Qwen2.5-72B-Instruct.json": "d087c6d5d2a8fb5f677cfa19b42aa39c85278ee0528cd5276d115e12030296ce",
           "research/archetype-hunt/results/m022_role_transplant_scan/Qwen__Qwen2.5-7B-Instruct.json": "59db262314e946b4f52b0d3a5620cf8f09260c0954cb5cf35314dd224082eda4",
           "studies/M022/preregistration.json": "3e9b29404b909826f35dda15daa3ccb9fb69d342be3b915b70c943e0a22f28a4",
-          "studies/M022/tables.py": "22a7ba106e841b105ca65ed50572967ea8d1ea8e34583e7cba9b17c1b04f681b",
-          "studies/M022/verify.py": "ed7871621d229603b03d7da3a1f90204a0ddd59848932c6c259f08518ccf04c5",
-          "studies/M022/test_audit.py": "fa686c52ffd97afe7ad5ac22bff6647e482346d90e6369074757d99480a8e929",
-          "studies/M022/README.md": "f9ebeb158196e22cf394404bbf86d2959136941cbfc6780884d17dcd6d317c63",
-          "studies/M022/report.md": "e761a7154c5887d4d0ff33a36c1244b664e8132025917c7d11cf707132656887"
+          "studies/M022/tables.py": "c792030924f72cba0f63f830f490a20c676f5e608ca56614e738c320a5c6d7e2",
+          "studies/M022/verify.py": "5bda5b6144a472dbdc4a2b06866e829999d24f4c7ee32e5df7c7135bb3314e84",
+          "studies/M022/test_audit.py": "01fe382b12b4b52b13032f212fb35c5222e1670f6daf800addaccc819d32ced7",
+          "studies/M022/README.md": "7379ce2b0a65ca2de5e8f0048f52e9a359322cf81c6e9c2bd57ab431c8cfd7dd",
+          "studies/M022/report.md": "c1f848eebcab88382448cdc3f6aa223920937d90fb15aaa23673968bc69363b9"
         }
       },
       "independent_review": {
@@ -236,6 +236,23 @@
         "reviewer_model": "Opus 5.6",
         "verdict": "pending"
       }
+    }
+  ],
+  "review_rounds": [
+    {
+      "round": 1,
+      "task_id": "M022-T3",
+      "reviewer_family": "claude",
+      "reviewer_model": "Opus 5.6",
+      "reviewed_commit": "d0fb18de3314ef847386581b64da90c3389d89b6",
+      "verdict": "revise",
+      "confirmed": "All 5,722 raw-shard comparisons matched with 0 mismatches (max abs diff 2.8e-14), all 3,002 parsed table cells matched with 0 errors, all 168 shards and pre-run preregistration chronology verified cleanly; all 6 result JSONs and studies/M022/preregistration.json preserved byte-identical.",
+      "requested_changes": [
+        "B1: Frame 72B calibration swing p=0.0078 as uncorrected (Bonferroni 0.0625/8, 0.125/16), state +0.0625 sits at bf16 resolution inside 72B's 0.125/0.250 single-row singleton drift, drop 'driven (entirely) by d_neg' (16-row vs 18-row batching without zero_hook/no_patch_end; cite L20 m=1.50 both signs -0.0417, swing 0.000), and reword 'empirically bound' to 'single-row estimate of batching jitter'.",
+        "B2: Disclose that Qwen3-14B's own full-prompt sec1_discovery contrast (+0.4375, p=0.0645, order_ab p=0.2104, order_ba p=0.0332) fails the calibration qualification gate (leaving Qwen2.5-72B-Instruct as the only informative calibration cell) and add a 4-point Stage 2 scope block noting Exp 2 (1P->3P bridge) and Exp 3 (necessity) are UNTESTED, not refuted.",
+        "B3: Report the 0/8 first-person (sec2_sealed & sec2_discovery) behavioral null alongside 1P->3P transfer AUROCs with key point shifts and the exact n=6 single-domain power limit (min attainable p = 2/64 = 0.03125).",
+        "Polish 1-8: Render 'not run (cal fail)' / 'not run (kill skip)' in G4 tables, clarify 72B sec1_discovery gain_ambiguous=True, add 3.0x norm-span dose note, clarify s1_name_first bit-identical plumbing check, cite matched_negative s1_end lexical evidence, fix rounded mass_drop/entropy_increase bounds to <= +0.0011 / <= +0.0081 (exact maxima +0.00103 / +0.00802), fix Provenance table Base commit column, and add 2-domain exchangeability caveat."
+      ]
     }
   ]
 }

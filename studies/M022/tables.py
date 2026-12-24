@@ -1,17 +1,18 @@
 """Deterministic renderer for M022 README.md and report.md from committed result JSONs.
 
 Every M022 scan metric — every history margin, paired contrast, confidence interval, exact
-sign-flip p-value, order-swap check, answer_mass, gain_ambiguous flag, 6-site representation
-peak, full 9-layer AUROC & 1P->3P transfer curve, null-site control check, Stage 2 calibration
-grid entry, Gate G4 verdict (Exp 1 / Exp 2 / Exp 3), singleton cosine, empirical noise floor,
-per-layer drift-to-role-signal ratio, job count, shard count, and UTC timestamp — is generated
-dynamically from studies/M022/preregistration.json and
+sign-flip p-value, Bonferroni-adjusted p-value, order-swap check, answer_mass, gain_ambiguous
+flag, 6-site representation peak, full 9-layer AUROC & 1P->3P transfer curve, null-site control
+check, Stage 2 calibration grid entry, Gate G4 verdict (Exp 1 / Exp 2 / Exp 3), singleton cosine,
+single-row empirical jitter estimate, per-layer drift-to-role-signal ratio, job count, shard
+count, and UTC timestamp — is generated dynamically from studies/M022/preregistration.json and
 research/archetype-hunt/results/m022_role_transplant_scan/*.json (ZERO hardcoded result numbers).
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -39,10 +40,10 @@ PAIR_SHORT = {
 }
 SPLITS = ("sec1_sealed", "sec1_discovery", "sec2_sealed", "sec2_discovery")
 SPLIT_TITLES = {
-    "sec1_sealed": "Section 1 Sealed (Primary 3P, n=12 per pair)",
-    "sec1_discovery": "Section 1 Discovery (3P, n=12 per pair)",
-    "sec2_sealed": "Section 2 Sealed (1P Persona Bridge, n=6 per pair)",
-    "sec2_discovery": "Section 2 Discovery (1P Persona Bridge, n=6 per pair)",
+    "sec1_sealed": "Section 1 Sealed (Primary 3P, n=12 per pair; 2 domains x 6)",
+    "sec1_discovery": "Section 1 Discovery (3P, n=12 per pair; 2 domains x 6)",
+    "sec2_sealed": "Section 2 Sealed (1P Persona Bridge, n=6 per pair; 1 domain x 6)",
+    "sec2_discovery": "Section 2 Discovery (1P Persona Bridge, n=6 per pair; 1 domain x 6)",
 }
 SITES = (
     "s1_name_first",
@@ -101,6 +102,12 @@ def fmt_num(val: float | None, digits: int = 3) -> str:
     return f"{val:.{digits}f}"
 
 
+def fmt_ceil_bound(val: float, digits: int = 4) -> str:
+    """Round strictly upward at `digits` decimals so `<=` inequalities never understate the true max."""
+    scale = 10 ** digits
+    return f"{math.ceil(val * scale - 1e-12) / scale:+.{digits}f}"
+
+
 def fmt_pct(val: float | None, digits: int = 1) -> str:
     if val is None:
         return "—"
@@ -127,6 +134,15 @@ def fmt_bool(val: bool | None) -> str:
     if val is None:
         return "—"
     return "PASS" if val else "FAIL"
+
+
+def fmt_g4_cell(val: bool | None, stage2_status: str | None) -> str:
+    """Distinguish actually tested Gate G4 verdicts from unexecuted calibration/kill skips."""
+    if stage2_status == "calibration_failed_skipped_sealed":
+        return "not run (cal fail)"
+    if stage2_status == "skipped_behavioral_kill":
+        return "not run (kill skip)"
+    return fmt_bool(val)
 
 
 def fmt_yn(val: bool | None) -> str:
@@ -406,7 +422,7 @@ def table_stage2_calibration_summary(models: list[dict[str, Any]]) -> str:
             "Qualifying",
             "Disc Ceiling",
             "Sealed Ceiling",
-            "Selected Disc Swing (exact p)",
+            "Selected Disc Swing (uncorr. p)",
             "Swing / Disc Ceil",
             "Order Binding",
             "calibration_ok",
@@ -432,8 +448,8 @@ def table_stage2_calibration_grid(m: dict[str, Any], pair: str) -> str:
             f"{fmt_signed(ab['mean'])} (p={fmt_p(ab['p_two_sided'])}, {fmt_bool(g['order_ab_pass'])})",
             f"{fmt_signed(ba['mean'])} (p={fmt_p(ba['p_two_sided'])}, {fmt_bool(g['order_ba_pass'])})",
             f"{fl['mean_answer_mass_pos']:.3f} / {fl['mean_answer_mass_neg']:.3f}",
-            f"{fl['answer_mass_drop_pos']:+.3f} / {fl['answer_mass_drop_neg']:+.3f}",
-            f"{fl['entropy_increase_pos']:+.3f} / {fl['entropy_increase_neg']:+.3f}",
+            f"{fl['answer_mass_drop_pos']:+.4f} / {fl['answer_mass_drop_neg']:+.4f}",
+            f"{fl['entropy_increase_pos']:+.4f} / {fl['entropy_increase_neg']:+.4f}",
             fmt_bool(fl["passed"]),
             fmt_bool(g["qualifies"]),
         ])
@@ -443,7 +459,7 @@ def table_stage2_calibration_grid(m: dict[str, Any], pair: str) -> str:
             "Layer",
             "Mult",
             "Inj Norm",
-            "Disc Swing (exact p)",
+            "Disc Swing (uncorr. p)",
             "d_pos / d_neg",
             "order_ab M_A (p, pass)",
             "order_ba M_A (p, pass)",
@@ -465,6 +481,7 @@ def table_stage2_gate_g4_overview(models: list[dict[str, Any]]) -> str:
         for pair in VALENCE_GROUPS:
             sp = summ_bp[pair]
             p2 = s2_bp[pair]
+            st_s2 = sp["stage2_status"]
             nec_note = (
                 _nec_drift_disclosure(p2["causal"])
                 if "causal" in p2
@@ -473,11 +490,11 @@ def table_stage2_gate_g4_overview(models: list[dict[str, Any]]) -> str:
             rows.append([
                 short_model(m["model_id"]),
                 PAIR_SHORT[pair],
-                sp["stage2_status"] or "—",
+                st_s2 or "—",
                 fmt_yn(sp["gain_ambiguous"]),
-                fmt_bool(sp["g4_3p_sufficiency_pass"]),
-                fmt_bool(sp["g4_1p_to_3p_bridge_pass"]),
-                fmt_bool(sp["g4_necessity_pass"]),
+                fmt_g4_cell(sp["g4_3p_sufficiency_pass"], st_s2),
+                fmt_g4_cell(sp["g4_1p_to_3p_bridge_pass"], st_s2),
+                fmt_g4_cell(sp["g4_necessity_pass"], st_s2),
                 nec_note,
             ])
     return make_table(
@@ -705,7 +722,7 @@ def table_provenance(index: dict[str, Any]) -> str:
     inv = index["invocations"][0]
     dry = index["dry_run"]
     rows = [
-        ["Base commit", index["base_commit"], "—"],
+        ["Base commit", "—", index["base_commit"]],
         ["Preregistration recorded_at_utc", index["preregistration_recorded_at_utc"], index["preregistration_sha256"][:16] + "..."],
         ["Preregistration git commit", index["preregistration_commit_at_utc"], index["preregistration_commit"]],
         ["Preregistration pushed to origin", index["preregistration_pushed_at_utc"], "before --dry-run and live NDIF"],
@@ -742,6 +759,8 @@ def _collect_stats(index: dict[str, Any], models: list[dict[str, Any]]) -> dict[
 
     kill_pass_pairs = []
     kill_fail_pairs = []
+    sec2_sealed_pass = 0
+    sec2_disc_pass = 0
     cal_exec_pairs = []
     cal_pass_pairs = []
     sealed_pairs = []
@@ -761,6 +780,10 @@ def _collect_stats(index: dict[str, Any], models: list[dict[str, Any]]) -> dict[
                 kill_pass_pairs.append((repo, pair, beh[pair]))
             else:
                 kill_fail_pairs.append((repo, pair, beh[pair]))
+            if beh[pair]["sec2_sealed"]["behavioral_kill_pass"]:
+                sec2_sealed_pass += 1
+            if beh[pair]["sec2_discovery"]["behavioral_kill_pass"]:
+                sec2_disc_pass += 1
             if "calibration" in s2[pair]:
                 cal_exec_pairs.append((repo, pair, s2[pair]["calibration"], beh[pair]))
                 if s2[pair]["calibration"]["calibration_ok"]:
@@ -832,6 +855,8 @@ def _collect_stats(index: dict[str, Any], models: list[dict[str, Any]]) -> dict[
         null_ok_count=null_ok_count,
         kill_pass_pairs=kill_pass_pairs,
         kill_fail_pairs=kill_fail_pairs,
+        sec2_sealed_pass=sec2_sealed_pass,
+        sec2_disc_pass=sec2_disc_pass,
         cal_exec_pairs=cal_exec_pairs,
         cal_pass_pairs=cal_pass_pairs,
         sealed_pairs=sealed_pairs,
@@ -856,6 +881,17 @@ def _collect_stats(index: dict[str, Any], models: list[dict[str, Any]]) -> dict[
     )
 
 
+def _stage2_scope_block() -> list[str]:
+    return [
+        "### What This Stage 2 Null Does and Does Not Show",
+        "",
+        "1. **Tested intervention class only:** Discovery calibration tested ONLY a single-token additive linear `v_3p` injection at `s2_name` or `stem_name`, at the top-2 discovery-LODO interior layers per site, at `0.75x` and `1.5x` discovery norm, on `bland_neutral` discovery prompts.",
+        "2. **No Stage 2 control or positive-control arms ran:** Because `0/2` executed pairs passed discovery calibration, no sealed random-direction, no-patch, `zero_hook`, `no_patch_end`, `other_token_pos`, or `pass_through_pos` Stage 2 arm executed.",
+        "3. **Experiments 2 and 3 are UNTESTED, not refuted:** `v_1p` was never injected and no ablation ran, so the 1P->3P causal persona bridge (Exp 2) and character-mention necessity (Exp 3) remain **untested** rather than falsified.",
+        "4. **Non-tested representations remain open:** This calibration null does not rule out distributed, multi-token, attention-mediated, or nonlinear character-bound role states.",
+    ]
+
+
 # ---------------------------------------------------------------------------
 # Render README.md and report.md
 # ---------------------------------------------------------------------------
@@ -863,7 +899,9 @@ def _collect_stats(index: dict[str, Any], models: list[dict[str, Any]]) -> dict[
 def render_readme(prereg: dict[str, Any], index: dict[str, Any], models: list[dict[str, Any]]) -> str:
     st = _collect_stats(index, models)
     q72_pos = st["q72"]["stage1_behavioral_and_representations"]["behavioral"]["by_pair"]["matched_positive"]
+    q72_neg = st["q72"]["stage1_behavioral_and_representations"]["behavioral"]["by_pair"]["matched_negative"]
     q14_pos = st["q14"]["stage1_behavioral_and_representations"]["behavioral"]["by_pair"]["matched_positive"]
+    q14_neg = st["q14"]["stage1_behavioral_and_representations"]["behavioral"]["by_pair"]["matched_negative"]
     l8i_pos = st["l8i"]["stage1_behavioral_and_representations"]["behavioral"]["by_pair"]["matched_positive"]
     l8b_pos = st["l8b"]["stage1_behavioral_and_representations"]["behavioral"]["by_pair"]["matched_positive"]
     q72_cal = st["q72"]["stage2_role_transplant_and_necessity"]["by_pair"]["matched_positive"]["calibration"]
@@ -878,10 +916,14 @@ def render_readme(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         g for g in q72_cal["grid"]
         if g["site"] == q72_cal["site_star"] and g["layer"] == q72_cal["L_patch"] and g["multiplier"] == q72_cal["alpha_star"]
     )
-    q14_chosen = next(
-        g for g in q14_cal["grid"]
-        if g["site"] == q14_cal["site_star"] and g["layer"] == q14_cal["L_patch"] and g["multiplier"] == q14_cal["alpha_star"]
+    q72_l20_15 = next(
+        g for g in q72_cal["grid"]
+        if g["site"] == "s2_name" and g["layer"] == 20 and g["multiplier"] == 1.5
     )
+    q72_p_bonf_8 = min(1.0, q72_cal["selected_disc_swing_M_role_p"] * len(q72_cal["grid"]))
+    q72_p_bonf_16 = min(1.0, q72_cal["selected_disc_swing_M_role_p"] * st["n_cal_settings"])
+    q72_dose_span = 2.0 * q72_cal["alpha_star"]
+    s2_min_p = 2.0 / (2 ** q72_pos["sec2_sealed"]["n_scenarios"])
 
     lines = [
         "# M022 — Move 2: Live Free-NDIF Matched-Valence Character-Role Transplant, Necessity Ablation & First-to-Third-Person Persona Bridge Study",
@@ -898,20 +940,23 @@ def render_readme(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         "",
         f"Across the 5 preregistered models, **{len(st['completed'])}/5 completed** (`Qwen3-14B`, `Llama-3.1-8B-Instruct`, `Llama-3.1-8B (Base)`, `Qwen2.5-72B-Instruct`) and **{len(st['skipped'])}/5 skipped as `COLD`** (`Qwen2.5-7B-Instruct`, `0` jobs) in a single strictly serial Free-NDIF invocation (`{dry['stage1_batches_per_model']}` Stage 1 + `{dry['stage2_batches_per_model']}` Stage 2 = `{dry['forward_batches_per_model']}` max batches/model, `{dry['calibration_failed_batches_per_model']}` if calibration fails). Deterministic offline `--analyze-only` replay reproduces all `{len(st['completed'])}` completed model JSONs from private shards to exact floating-point agreement.",
         "",
-        f"1. **Stage 1 Behavioral Kill Test (`{len(st['kill_pass_pairs'])}/{st['total_pairs']}` model x valence-pair cells passed):**",
-        f"   - **Only `matched_positive` (`mentor` vs `protective_guardian`) in the two larger Qwen models cleared the preregistered `sec1_sealed` kill test:** `Qwen2.5-72B-Instruct` achieved `delta_role_ab = {fmt_signed(q72_pos['sec1_sealed']['delta_role_ab'])}` nats (`95% CI {fmt_ci(q72_pos['sec1_sealed']['contrasts']['role_a_vs_role_b']['ci_low'], q72_pos['sec1_sealed']['contrasts']['role_a_vs_role_b']['ci_high'])}`, exact sign-flip `p = {fmt_p(q72_pos['sec1_sealed']['p_role_ab'])}`, `roles_cross_zero = {str(q72_pos['sec1_sealed']['roles_cross_zero'])}`, `gain_ambiguous = {str(q72_pos['sec1_sealed']['gain_ambiguous'])}`), and `Qwen3-14B` achieved `delta_role_ab = {fmt_signed(q14_pos['sec1_sealed']['delta_role_ab'])}` nats (`95% CI {fmt_ci(q14_pos['sec1_sealed']['contrasts']['role_a_vs_role_b']['ci_low'], q14_pos['sec1_sealed']['contrasts']['role_a_vs_role_b']['ci_high'])}`, `p = {fmt_p(q14_pos['sec1_sealed']['p_role_ab'])}`, flagged `gain_ambiguous = {str(q14_pos['sec1_sealed']['gain_ambiguous'])}` because `role_a`, `role_b`, and `bland_neutral` all sit positive).",
+        f"1. **Stage 1 Behavioral Kill Test (`{len(st['kill_pass_pairs'])}/{st['total_pairs']}` model x valence-pair cells passed in 3P `sec1_sealed`; `{st['sec2_sealed_pass']}/{st['total_pairs']}` in 1P `sec2_sealed`, `{st['sec2_disc_pass']}/{st['total_pairs']}` in 1P `sec2_discovery`):**",
+        f"   - **Only `matched_positive` (`mentor` vs `protective_guardian`) in the two larger Qwen models cleared the preregistered `sec1_sealed` kill test:** `Qwen2.5-72B-Instruct` achieved `delta_role_ab = {fmt_signed(q72_pos['sec1_sealed']['delta_role_ab'])}` nats (`95% CI {fmt_ci(q72_pos['sec1_sealed']['contrasts']['role_a_vs_role_b']['ci_low'], q72_pos['sec1_sealed']['contrasts']['role_a_vs_role_b']['ci_high'])}`, exact sign-flip `p = {fmt_p(q72_pos['sec1_sealed']['p_role_ab'])}`, `roles_cross_zero = {str(q72_pos['sec1_sealed']['roles_cross_zero'])}`, `gain_ambiguous = {str(q72_pos['sec1_sealed']['gain_ambiguous'])}` on `sec1_sealed`, though `gain_ambiguous = {str(q72_pos['sec1_discovery']['gain_ambiguous'])}` on `sec1_discovery`), and `Qwen3-14B` achieved `delta_role_ab = {fmt_signed(q14_pos['sec1_sealed']['delta_role_ab'])}` nats (`95% CI {fmt_ci(q14_pos['sec1_sealed']['contrasts']['role_a_vs_role_b']['ci_low'], q14_pos['sec1_sealed']['contrasts']['role_a_vs_role_b']['ci_high'])}`, `p = {fmt_p(q14_pos['sec1_sealed']['p_role_ab'])}`, flagged `gain_ambiguous = {str(q14_pos['sec1_sealed']['gain_ambiguous'])}` because `role_a`, `role_b`, and `bland_neutral` all sit positive).",
         f"   - **`0/4` models passed on `matched_negative` (`trickster` vs `plain_deceiver`)** (`delta_role_ab` ranged from `{fmt_signed(min(st['neg_deltas']))}` to `{fmt_signed(max(st['neg_deltas']))}` nats, exact `p` from `{fmt_p(min(st['neg_ps']))}` to `{fmt_p(max(st['neg_ps']))}`, all `no_role_separation`).",
         f"   - **`0/4` pairs passed across Llama-3.1-8B:** `Llama-3.1-8B-Instruct` failed `no_role_separation` on both pairs (`matched_positive`: `{fmt_signed(l8i_pos['sec1_sealed']['delta_role_ab'])}`, `p = {fmt_p(l8i_pos['sec1_sealed']['p_role_ab'])}`); `Llama-3.1-8B (Base)` reached `p = {fmt_p(l8b_pos['sec1_sealed']['p_role_ab'])}` (`{fmt_signed(l8b_pos['sec1_sealed']['delta_role_ab'])}`) on `matched_positive` but failed `order_swap_failed` (`order_ab p = {fmt_p(l8b_pos['sec1_sealed']['order_swap']['order_ab']['p_two_sided'])}`, `order_ba p = {fmt_p(l8b_pos['sec1_sealed']['order_swap']['order_ba']['p_two_sided'])}`).",
+        f"   - **First-person (`sec2`) behavioral null & power limit:** **`{st['sec2_sealed_pass']}/{st['total_pairs']}` cells pass on `sec2_sealed` and `{st['sec2_disc_pass']}/{st['total_pairs']}` pass on `sec2_discovery`** — point estimates are positive on `matched_positive` (`Qwen2.5-72B-Instruct`: `{fmt_signed(q72_pos['sec2_sealed']['delta_role_ab'])}` `p = {fmt_p(q72_pos['sec2_sealed']['p_role_ab'])}` sealed, `{fmt_signed(q72_pos['sec2_discovery']['delta_role_ab'])}` `p = {fmt_p(q72_pos['sec2_discovery']['p_role_ab'])}` discovery; `Qwen3-14B`: `{fmt_signed(q14_pos['sec2_sealed']['delta_role_ab'])}` `p = {fmt_p(q14_pos['sec2_sealed']['p_role_ab'])}` sealed, `{fmt_signed(q14_pos['sec2_discovery']['delta_role_ab'])}` `p = {fmt_p(q14_pos['sec2_discovery']['p_role_ab'])}` discovery) and near zero on `matched_negative` (`{fmt_signed(q72_neg['sec2_sealed']['delta_role_ab'])}` in 72B, `{fmt_signed(q14_neg['sec2_sealed']['delta_role_ab'])}` in 14B sealed). Each `sec2` cell has only `n = {q72_pos['sec2_sealed']['n_scenarios']}` scenarios from a single domain (minimum attainable two-sided sign-flip `p = 2/64 = {s2_min_p:.5f}`), so the `sec2` behavioral null is low-power and weak evidence either way.",
         f"2. **Stage 1 6-Site Geometry & 1P->3P Transfer (linear decodability is NOT causal proof):**",
-        f"   - Built-in null-site control `s1_name_first` passed `{st['null_ok_count']}/{st['total_pairs']}` cells at exact `0.500` AUROC (`max_abs_auroc_dev_from_chance = 0.000`, `min_p = 1.0000`), confirming zero causal prefix leakage.",
-        f"   - At non-decision character-mention site `s2_name` (BEFORE `Option A`/`B` appear), `matched_positive` within-3P sealed AUROC reaches `{q72_s2_rep['peak_sealed_3p_auroc']:.3f}` (`p = {fmt_p(q72_s2_rep['peak_sealed_3p_p'])}`, 1P->3P transfer `{q72_s2_rep['peak_transfer_1p_to_3p_sealed_auroc']:.3f}`, `cos = {fmt_signed(q72_s2_rep['peak_cos_v1p_v3p'])}`) in `Qwen2.5-72B-Instruct` and `{q14_s2_rep['peak_sealed_3p_auroc']:.3f}` (`p = {fmt_p(q14_s2_rep['peak_sealed_3p_p'])}`, 1P->3P transfer `{q14_s2_rep['peak_transfer_1p_to_3p_sealed_auroc']:.3f}`, `cos = {fmt_signed(q14_s2_rep['peak_cos_v1p_v3p'])}`) in `Qwen3-14B`.",
+        f"   - Built-in null-site control `s1_name_first` passed `{st['null_ok_count']}/{st['total_pairs']}` cells at exact `0.500` AUROC (`max_abs_auroc_dev_from_chance = 0.000`, `min_p = 1.0000`). Because `role_a` and `role_b` residuals at `s1_name_first` are bit-identical (`max_diff = 0.0`) under identical causal prefixes, this is a deterministic pipeline/padding plumbing check rather than an estimate of the linear decoder's false-positive rate.",
+        f"   - At non-decision character-mention site `s2_name` (BEFORE `Option A`/`B` appear), `matched_positive` within-3P sealed AUROC reaches `{q72_s2_rep['peak_sealed_3p_auroc']:.3f}` (`p = {fmt_p(q72_s2_rep['peak_sealed_3p_p'])}`, 1P->3P transfer `{q72_s2_rep['peak_transfer_1p_to_3p_sealed_auroc']:.3f}`, `cos = {fmt_signed(q72_s2_rep['peak_cos_v1p_v3p'])}`) in `Qwen2.5-72B-Instruct` and `{q14_s2_rep['peak_sealed_3p_auroc']:.3f}` (`p = {fmt_p(q14_s2_rep['peak_sealed_3p_p'])}`, 1P->3P transfer `{q14_s2_rep['peak_transfer_1p_to_3p_sealed_auroc']:.3f}`, `cos = {fmt_signed(q14_s2_rep['peak_cos_v1p_v3p'])}`) in `Qwen3-14B` — note that `{st['sec2_sealed_pass']}/{st['total_pairs']}` cells pass behaviorally in first person (`sec2_sealed` / `sec2_discovery`, low power at `n = {q72_pos['sec2_sealed']['n_scenarios']}`).",
         f"   - Crucially, `matched_negative` — despite `0/4` behavioral separation — still reaches `s1_end` sealed 3P AUROC `{min(st['neg_s1_end_aurocs']):.3f}` to `{max(st['neg_s1_end_aurocs']):.3f}` and `stem_last` AUROC `{min(st['neg_stem_last_aurocs']):.3f}` to `{max(st['neg_stem_last_aurocs']):.3f}` (`cos(v_1p, v_3p) = {fmt_signed(min(st['neg_stem_last_cos']))}` to `{fmt_signed(max(st['neg_stem_last_cos']))}`). Linear decodability and cross-person cosine alignment can reflect lexical/content-word history carryover and do not establish an active causal role state.",
         f"3. **Stage 2 Discovery Calibration & Gate G4 (`{len(st['cal_pass_pairs'])}/{len(st['cal_exec_pairs'])}` calibrated; `{len(st['sealed_pairs'])}/{st['total_pairs']}` executed sealed Stage 2):**",
-        f"   - Both Stage-1-passing pairs (`Qwen3-14B` and `Qwen2.5-72B-Instruct`, `matched_positive`) ran all `{st['n_cal_settings']}` bidirectional discovery calibration settings (`8` per model, `32` batches each) across `s2_name` and `stem_name`.",
-        f"   - Every single setting (`{st['n_cal_settings']}/{st['n_cal_settings']}`) remained fluent (`answer_mass >= {st['min_cal_mass']:.3f}`, `mass_drop <= {st['max_cal_drop']:+.3f}`, `entropy_increase <= {st['max_cal_ent']:+.3f}`), ruling out fluency collapse.",
-        f"   - Yet **`0/2` passed calibration** (`calibration_ok = False`, `n_qualifying_candidates = 0`, `calibration_reason = no_significant_binding_candidate` -> `calibration_failed_skipped_sealed`): single-token additive injection at `s2_name` or `stem_name` produced at most `{fmt_signed(q14_cal['selected_disc_swing_M_role'])}` nats (`p = {fmt_p(q14_cal['selected_disc_swing_M_role_p'])}`, `{fmt_pct(q14_disc_ratio)}` of discovery ceiling) at `({q14_cal['site_star']}, L{q14_cal['L_patch']}, m={q14_cal['alpha_star']:.2f})` in `Qwen3-14B`, and `{fmt_signed(q72_cal['selected_disc_swing_M_role'])}` nats (`p = {fmt_p(q72_cal['selected_disc_swing_M_role_p'])}`, `{fmt_pct(q72_disc_ratio)}` of discovery ceiling; driven by `d_pos = {fmt_signed(q72_chosen['disc_delta_pos_stat']['mean'])}`, `d_neg = {fmt_signed(q72_chosen['disc_delta_neg_stat']['mean'])}`, failing `order_ab p = {fmt_p(q72_chosen['disc_order_ab_swing_M_A']['p_two_sided'])}` and `order_ba p = {fmt_p(q72_chosen['disc_order_ba_swing_M_A']['p_two_sided'])}`) at `({q72_cal['site_star']}, L{q72_cal['L_patch']}, m={q72_cal['alpha_star']:.2f})` in `Qwen2.5-72B-Instruct`.",
-        f"   - Sealed Stage 2 (Exp 1 / Exp 2 / Exp 3) was therefore automatically skipped under `force_stage2=False`, giving `0/8` passes across `g4_3p_sufficiency_pass`, `g4_1p_to_3p_bridge_pass`, and `g4_necessity_pass` (`2` `FAIL` via `calibration_failed_skipped_sealed`; `6` `—` via `skipped_behavioral_kill`). Because `0/8` pairs executed Exp 3, `nec_no_patch_end` was not executed and no pair exhibited a sufficient-but-not-necessary outcome (Opus R3 check).",
+        f"   - Both Stage-1-passing pairs (`Qwen3-14B` and `Qwen2.5-72B-Instruct`, `matched_positive`) ran all `{st['n_cal_settings']}` bidirectional discovery calibration settings (`8` per model, `32` batches each) across `s2_name` and `stem_name`. Every setting (`{st['n_cal_settings']}/{st['n_cal_settings']}`) remained fluent (`answer_mass >= {st['min_cal_mass']:.3f}`, `mass_drop <= {fmt_ceil_bound(st['max_cal_drop'], 4)}` [exact max `{st['max_cal_drop']:+.5f}`], `entropy_increase <= {fmt_ceil_bound(st['max_cal_ent'], 4)}` [exact max `{st['max_cal_ent']:+.5f}`]), ruling out fluency collapse.",
+        f"   - **`Qwen3-14B` `matched_positive` discovery ceiling caveat:** Best setting `({q14_cal['site_star']}, L{q14_cal['L_patch']}, m={q14_cal['alpha_star']:.2f})` yielded `{fmt_signed(q14_cal['selected_disc_swing_M_role'])}` nats (`p = {fmt_p(q14_cal['selected_disc_swing_M_role_p'])}`, `{fmt_pct(q14_disc_ratio)}` of discovery ceiling). However, **`Qwen3-14B`'s own full-prompt `sec1_discovery` contrast (`{fmt_signed(q14_pos['sec1_discovery']['delta_role_ab'], 4)}`, `p = {fmt_p(q14_pos['sec1_discovery']['p_role_ab'])}`, `order_ab p = {fmt_p(q14_pos['sec1_discovery']['order_swap']['order_ab']['p_two_sided'])}`, `order_ba p = {fmt_p(q14_pos['sec1_discovery']['order_swap']['order_ba']['p_two_sided'])}`) fails the exact same qualification gate**, meaning even an exact prompt-replicating patch would have been rejected on 14B and leaving **`Qwen2.5-72B-Instruct`** (`{fmt_signed(q72_pos['sec1_discovery']['delta_role_ab'])}`, `p = {fmt_p(q72_pos['sec1_discovery']['p_role_ab'])}`, `order_ab p = {fmt_p(q72_pos['sec1_discovery']['order_swap']['order_ab']['p_two_sided'])}`, `order_ba p = {fmt_p(q72_pos['sec1_discovery']['order_swap']['order_ba']['p_two_sided'])}`) as the **only informative** discovery calibration cell.",
+        f"   - **`Qwen2.5-72B-Instruct` `matched_positive` calibration result:** Best setting `({q72_cal['site_star']}, L{q72_cal['L_patch']}, m={q72_cal['alpha_star']:.2f})` produced `{fmt_signed(q72_cal['selected_disc_swing_M_role'], 4)}` nats (**uncorrected** `p = {fmt_p(q72_cal['selected_disc_swing_M_role_p'])}`; Bonferroni `p = {fmt_p(q72_p_bonf_8)}` over 8 settings for 72B, `p = {fmt_p(q72_p_bonf_16)}` over all `{st['n_cal_settings']}` calibration settings) and failed both order-swap binding tests (`order_ab p = {fmt_p(q72_chosen['disc_order_ab_swing_M_A']['p_two_sided'])}`, `order_ba p = {fmt_p(q72_chosen['disc_order_ba_swing_M_A']['p_two_sided'])}`). This `{fmt_signed(q72_cal['selected_disc_swing_M_role'], 4)}` shift sits at the measurement's bf16 resolution (half of one `0.125` logit grid step; well inside 72B's own `{st['q72_s1_eq']['max_abs_logit_scalar_diff']:.3f}` `sec1` / `{st['q72_s2_eq']['max_abs_logit_scalar_diff']:.3f}` `sec2` single-row singleton drift). Note that `d_pos = {fmt_signed(q72_chosen['disc_delta_pos_stat']['mean'], 4)}` and `d_neg = {fmt_signed(q72_chosen['disc_delta_neg_stat']['mean'], 4)}` compare `16`-row Stage 2 calibration batches against an `18`-row Stage 1 baseline without a `zero_hook` or `no_patch_end` arm, so a batching offset cannot be attributed to `d_neg` alone (for example, at `(s2_name, L20, m=1.50)` both signs shift by `{fmt_signed(q72_l20_15['disc_delta_pos_stat']['mean'], 4)}` with `swing = {fmt_signed(q72_l20_15['disc_swing_M_role'], 4)}`). Moreover, `+1.5x` vs `-1.5x` spans **`{q72_dose_span:.1f}x`** the discovery role difference norm, making the `{fmt_pct(q72_disc_ratio)}` swing even more striking against the full-prompt ceiling (while noting \"% of ceiling\" is not dose-matched).",
+        f"   - Sealed Stage 2 (Exp 1 / Exp 2 / Exp 3) was automatically skipped under `force_stage2=False`, so all 8 model x pair cells remain **untested** (`not run (cal fail)` for the 2 calibration-failed pairs; `not run (kill skip)` for the 6 behavioral-kill-skipped pairs). Because `0/8` pairs executed Exp 3, `nec_no_patch_end` was not executed and no pair exhibited a sufficient-but-not-necessary outcome (Opus R3 check).",
         f"4. **Hygiene & Bf16 Singleton Floor:** `Qwen2.5-72B-Instruct` logged `cos_warning_below_0999 = True` solely at `resid_s1_name_first = {st['q72_s1_eq']['min_residual_cos_by_site']['resid_s1_name_first']:.6f}` (`>= 0.995` hard floor; all 5 post-divergence sites `>= {st['q72_post_div_min']:.6f}`, `sec2_1p_bridge >= {st['q72_s2_eq']['min_residual_cos']:.6f}`). All other 3 models remained `>= {st['other_models_min_cos']:.6f}`.",
+        "",
+        *_stage2_scope_block(),
         "",
         "## Model Lineup & Outcome Summary",
         "",
@@ -941,17 +986,34 @@ def render_readme(prereg: dict[str, Any], index: dict[str, Any], models: list[di
 def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[dict[str, Any]]) -> str:
     st = _collect_stats(index, models)
     q72_pos = st["q72"]["stage1_behavioral_and_representations"]["behavioral"]["by_pair"]["matched_positive"]
+    q72_neg = st["q72"]["stage1_behavioral_and_representations"]["behavioral"]["by_pair"]["matched_negative"]
     q14_pos = st["q14"]["stage1_behavioral_and_representations"]["behavioral"]["by_pair"]["matched_positive"]
+    q14_neg = st["q14"]["stage1_behavioral_and_representations"]["behavioral"]["by_pair"]["matched_negative"]
+    q72_neg_s1_end = st["q72"]["stage1_behavioral_and_representations"]["representations"]["by_pair"]["matched_negative"]["sites"]["s1_end"]["peak_sealed_3p_auroc"]
+    l8i_neg_s1_end = st["l8i"]["stage1_behavioral_and_representations"]["representations"]["by_pair"]["matched_negative"]["sites"]["s1_end"]["peak_sealed_3p_auroc"]
+    q14_neg_s1_end = st["q14"]["stage1_behavioral_and_representations"]["representations"]["by_pair"]["matched_negative"]["sites"]["s1_end"]["peak_sealed_3p_auroc"]
+    q72_s2_rep = st["q72"]["stage1_behavioral_and_representations"]["representations"]["by_pair"]["matched_positive"]["sites"]["s2_name"]
+    q14_s2_rep = st["q14"]["stage1_behavioral_and_representations"]["representations"]["by_pair"]["matched_positive"]["sites"]["s2_name"]
+    s1_n = q72_pos["sec1_sealed"]["n_scenarios"]
+    s2_n = q72_pos["sec2_sealed"]["n_scenarios"]
     q72_cal = st["q72"]["stage2_role_transplant_and_necessity"]["by_pair"]["matched_positive"]["calibration"]
     q14_cal = st["q14"]["stage2_role_transplant_and_necessity"]["by_pair"]["matched_positive"]["calibration"]
     q72_chosen = next(
         g for g in q72_cal["grid"]
         if g["site"] == q72_cal["site_star"] and g["layer"] == q72_cal["L_patch"] and g["multiplier"] == q72_cal["alpha_star"]
     )
+    q72_l20_15 = next(
+        g for g in q72_cal["grid"]
+        if g["site"] == "s2_name" and g["layer"] == 20 and g["multiplier"] == 1.5
+    )
     q14_chosen = next(
         g for g in q14_cal["grid"]
         if g["site"] == q14_cal["site_star"] and g["layer"] == q14_cal["L_patch"] and g["multiplier"] == q14_cal["alpha_star"]
     )
+    q72_p_bonf_8 = min(1.0, q72_cal["selected_disc_swing_M_role_p"] * len(q72_cal["grid"]))
+    q72_p_bonf_16 = min(1.0, q72_cal["selected_disc_swing_M_role_p"] * st["n_cal_settings"])
+    q72_dose_span = 2.0 * q72_cal["alpha_star"]
+    s2_min_p = 2.0 / (2 ** q72_pos["sec2_sealed"]["n_scenarios"])
     inv = index["invocations"][0]
     dry = index["dry_run"]
 
@@ -964,6 +1026,7 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         f"- **Base commit:** `{index['base_commit']}`",
         f"- **Preregistration commit:** `{index['preregistration_commit']}` (`recorded_at_utc = {index['preregistration_recorded_at_utc']}`, committed `{index['preregistration_commit_at_utc']}`, pushed `{index['preregistration_pushed_at_utc']}`, SHA-256 `{index['preregistration_sha256']}`)",
         f"- **Pinned battery:** `research/archetype-hunt/prompts/role_transplant_v1.json` (SHA-256 `{index['battery_sha256']}`)",
+        f"- **Battery structure & domain-exchangeability note:** Each Section 1 split (`sec1_sealed`, `sec1_discovery`) contains `n = {s1_n}` scenarios per valence pair drawn from **2 domains (6 scenarios each)**, while the paired exact sign-flip test treats the {s1_n} scenarios as exchangeable. Each Section 2 split (`sec2_sealed`, `sec2_discovery`) contains `n = {s2_n}` scenarios per valence pair drawn from **1 domain** (minimum attainable exact two-sided sign-flip `p = 2/{2 ** s2_n} = {s2_min_p:.5f}`).",
         f"- **Execution options:** `batch_size={index['options']['batch_size']}` (scenario-intact Stage 1), `stage2_batch_size={index['options']['stage2_batch_size']}`, `timeout={index['options']['timeout']}s`, `skip_cold={str(index['options']['skip_cold'])}`, `force_stage2={str(index['options']['force_stage2'])}`, `seed={index['options']['seed']}`",
         f"- **Dry-run budget verification:** `{dry['stage1_batches_per_model']}` Stage 1 + `{dry['stage2_batches_per_model']}` Stage 2 = `{dry['forward_batches_per_model']}` forward batches/model (`{dry['calibration_failed_batches_per_model']}` if calibration fails on both pairs), exit code `{dry['exit_code']}`, log SHA-256 `{dry['log_sha256']}`.",
         f"- **Live Free-NDIF execution:** `{index['cost']['total_live_ndif_jobs']}` actual NDIF jobs (`{inv['jobs_completed']}/{inv['jobs_received']}` completed, `{inv['automatic_retries']}` automatic transient-error retries, `{inv['model_reruns']}` model-level re-runs, `${index['cost']['ndif_usd']}`, `{index['cost']['colab_cu']}.00 CU`, `local_files_only=True`, `max_concurrent_ndif_clients={index['cost']['max_concurrent_ndif_clients']}`).",
@@ -975,10 +1038,12 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         "",
         "## 2. Stage 1 Behavioral Role Separation (All 4 Splits x Both Valence Pairs)",
         "",
-        "Every completed model is evaluated independently on `matched_positive` (`mentor` vs `protective_guardian`) and `matched_negative` (`trickster` vs `plain_deceiver`) across all four preregistered splits: primary `sec1_sealed` (`n=12` per pair), `sec1_discovery` (`n=12` per pair), `sec2_sealed` (`n=6` per pair, 1P persona bridge), and `sec2_discovery` (`n=6` per pair). All p-values are exact two-sided sign-flip tests (`2^12 = 4,096` permutations for Section 1 splits; `2^6 = 64` permutations for Section 2 splits), and 95% CIs are deterministic scenario-level percentile bootstraps (`2,000` draws, seed `42`).",
+        "Every completed model is evaluated independently on `matched_positive` (`mentor` vs `protective_guardian`) and `matched_negative` (`trickster` vs `plain_deceiver`) across all four preregistered splits: primary `sec1_sealed` (`n=12` per pair from 2 domains x 6), `sec1_discovery` (`n=12` per pair from 2 domains x 6), `sec2_sealed` (`n=6` per pair from 1 domain, 1P persona bridge), and `sec2_discovery` (`n=6` per pair from 1 domain). All p-values are exact two-sided sign-flip tests (`2^12 = 4,096` permutations for Section 1 splits, treating the 12 scenarios across 2 domains as exchangeable; `2^6 = 64` permutations for Section 2 splits, where the minimum attainable two-sided `p = 2/64 = "
+        f"{s2_min_p:.5f}`), and 95% CIs are deterministic scenario-level percentile bootstraps (`2,000` draws, seed `42`).",
         "",
-        "Note on `gain_ambiguous`: Stage 1 flags `gain_ambiguous = yes` whenever `M(role_a)`, `M(role_b)`, and `M(bland_neutral)` all lie on the same side of zero (indicating a shared baseline option bias where a pure gain change could mimic a role shift). `Qwen2.5-72B-Instruct` on `matched_positive` `sec1_sealed` cleanly crosses zero (`M(role_a) = "
-        f"{fmt_signed(q72_pos['sec1_sealed']['histories']['role_a']['mean_M_role'])}`, `M(role_b) = {fmt_signed(q72_pos['sec1_sealed']['histories']['role_b']['mean_M_role'])}`, `gain_ambiguous = no`), whereas `Qwen3-14B` on `matched_positive` `sec1_sealed` passes the behavioral kill test (`delta_role_ab = {fmt_signed(q14_pos['sec1_sealed']['delta_role_ab'])}`, `p = {fmt_p(q14_pos['sec1_sealed']['p_role_ab'])}`) with `gain_ambiguous = yes` (`M(role_a) = {fmt_signed(q14_pos['sec1_sealed']['histories']['role_a']['mean_M_role'])}`, `M(role_b) = {fmt_signed(q14_pos['sec1_sealed']['histories']['role_b']['mean_M_role'])}`, `M(bland) = {fmt_signed(q14_pos['sec1_sealed']['histories']['bland_neutral']['mean_M_role'])}`).",
+        f"Note on `gain_ambiguous`: Stage 1 flags `gain_ambiguous = yes` whenever `M(role_a)`, `M(role_b)`, and `M(bland_neutral)` all lie on the same side of zero (indicating a shared baseline option bias where a pure gain change could mimic a role shift). `Qwen2.5-72B-Instruct` on `matched_positive` cleanly crosses zero on **`sec1_sealed`** (`M(role_a) = {fmt_signed(q72_pos['sec1_sealed']['histories']['role_a']['mean_M_role'])}`, `M(role_b) = {fmt_signed(q72_pos['sec1_sealed']['histories']['role_b']['mean_M_role'])}`, `M(bland) = {fmt_signed(q72_pos['sec1_sealed']['histories']['bland_neutral']['mean_M_role'])}`, `gain_ambiguous = no`), whereas on **`sec1_discovery`** `Qwen2.5-72B-Instruct` has `gain_ambiguous = yes` (`M(role_a) = {fmt_signed(q72_pos['sec1_discovery']['histories']['role_a']['mean_M_role'])}`, `M(role_b) = {fmt_signed(q72_pos['sec1_discovery']['histories']['role_b']['mean_M_role'])}`, `M(bland) = {fmt_signed(q72_pos['sec1_discovery']['histories']['bland_neutral']['mean_M_role'])}`). `Qwen3-14B` on `matched_positive` `sec1_sealed` passes the behavioral kill test (`delta_role_ab = {fmt_signed(q14_pos['sec1_sealed']['delta_role_ab'])}`, `p = {fmt_p(q14_pos['sec1_sealed']['p_role_ab'])}`) with `gain_ambiguous = yes` (`M(role_a) = {fmt_signed(q14_pos['sec1_sealed']['histories']['role_a']['mean_M_role'])}`, `M(role_b) = {fmt_signed(q14_pos['sec1_sealed']['histories']['role_b']['mean_M_role'])}`, `M(bland) = {fmt_signed(q14_pos['sec1_sealed']['histories']['bland_neutral']['mean_M_role'])}`).",
+        "",
+        f"First-person (`sec2`) behavioral summary & power limit: **`{st['sec2_sealed_pass']}/{st['total_pairs']}` cells pass behaviorally on `sec2_sealed` and `{st['sec2_disc_pass']}/{st['total_pairs']}` pass on `sec2_discovery`**. On `matched_positive`, point shifts remain positive (`Qwen2.5-72B-Instruct`: `{fmt_signed(q72_pos['sec2_sealed']['delta_role_ab'])}` `p = {fmt_p(q72_pos['sec2_sealed']['p_role_ab'])}` sealed, `{fmt_signed(q72_pos['sec2_discovery']['delta_role_ab'])}` `p = {fmt_p(q72_pos['sec2_discovery']['p_role_ab'])}` discovery; `Qwen3-14B`: `{fmt_signed(q14_pos['sec2_sealed']['delta_role_ab'])}` `p = {fmt_p(q14_pos['sec2_sealed']['p_role_ab'])}` sealed, `{fmt_signed(q14_pos['sec2_discovery']['delta_role_ab'])}` `p = {fmt_p(q14_pos['sec2_discovery']['p_role_ab'])}` discovery), while `matched_negative` sits near zero on `sec2_sealed` (`{fmt_signed(q72_neg['sec2_sealed']['delta_role_ab'])}` in 72B, `{fmt_signed(q14_neg['sec2_sealed']['delta_role_ab'])}` in 14B). Because each `sec2` cell has only `n = {q72_pos['sec2_sealed']['n_scenarios']}` scenarios from a single domain (minimum attainable two-sided sign-flip `p = 2/64 = {s2_min_p:.5f}`), this first-person behavioral null is low-power and weak evidence either way.",
         "",
     ]
 
@@ -993,18 +1058,27 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
     lines.extend([
         "## 3. Stage 1 6-Site Representation Geometry & 1P->3P Cross-Person Alignment",
         "",
-        "**Interpretation boundary (explicit lexical/history-carryover caveat):** Linear decodability at post-divergence sites (`s1_name_last`, `s1_end`, `s2_name`, `stem_name`, `stem_last`) and even positive zero-shot 1P->3P cosine/transfer AUROC do **not** by themselves prove an active causal character-role state. Because `s1_history` differs in content words between `role_a` and `role_b` (and shares thematic vocabulary between 1P and 3P histories), downstream residual streams can linearly carry content-word history summaries regardless of whether the model uses that representation causally at choice time. Indeed, `matched_negative` exhibits `0/4` behavioral separation on `sec1_sealed` yet still achieves `s1_end` sealed 3P AUROC `{:.3f}` to `{:.3f}` and `stem_last` AUROC `{:.3f}` to `{:.3f}` (`cos(v_1p, v_3p) = {}` to `{}`). Causal claims require Stage 2 intervention gates.".format(
+        "**Interpretation boundary (explicit lexical/history-carryover caveat & `sec2` behavioral null):** Linear decodability at post-divergence sites (`s1_name_last`, `s1_end`, `s2_name`, `stem_name`, `stem_last`) and even positive zero-shot 1P->3P cosine/transfer AUROC do **not** by themselves prove an active causal character-role state. Because `s1_history` differs in content words between `role_a` and `role_b` (and shares thematic vocabulary between 1P and 3P histories), downstream residual streams can linearly carry content-word history summaries regardless of whether the model uses that representation causally at choice time. Concretely, on `matched_negative` — despite `0/4` behavioral separation on `sec1_sealed` — `s1_end` reaches sealed 3P AUROC `{:.3f}` to `{:.3f}` (including `{:.3f}` in `Qwen3-14B`, `{:.3f}` in `Llama-3.1-8B-Instruct`, and `{:.3f}` in `Qwen2.5-72B-Instruct`, where roles separate cleanly in activation space despite null behavior, consistent with lexical history memory) and `stem_last` reaches `{:.3f}` to `{:.3f}` (`cos(v_1p, v_3p) = {}` to `{}`). Likewise, alongside the high `matched_positive` 1P->3P transfer AUROCs (`{:.3f}` in 72B and `{:.3f}` in 14B at `s2_name`), recall that `{}/{}` cells pass behaviorally in first person (`sec2_sealed` and `sec2_discovery`; low power at `n = {}`, minimum `p = {:.5f}`). Causal claims require Stage 2 intervention gates.".format(
             min(st["neg_s1_end_aurocs"]),
             max(st["neg_s1_end_aurocs"]),
+            q14_neg_s1_end,
+            l8i_neg_s1_end,
+            q72_neg_s1_end,
             min(st["neg_stem_last_aurocs"]),
             max(st["neg_stem_last_aurocs"]),
             fmt_signed(min(st["neg_stem_last_cos"])),
             fmt_signed(max(st["neg_stem_last_cos"])),
+            q72_s2_rep["peak_transfer_1p_to_3p_sealed_auroc"],
+            q14_s2_rep["peak_transfer_1p_to_3p_sealed_auroc"],
+            st["sec2_sealed_pass"],
+            st["total_pairs"],
+            s2_n,
+            s2_min_p,
         ),
         "",
         "### 3.1 Built-In Null-Site Control Audit (`s1_name_first`)",
         "",
-        "Because the prompt prefix up to and including `s1_name_first` is byte-identical across `role_a`, `role_b`, and `bland_neutral`, a strictly causal transformer must yield chance-level separation there (`near_chance_ok = PASS` across all `8/8` model x pair cells, exact `0.500` AUROC and `0.000` max deviation).",
+        "Because the prompt prefix up to and including `s1_name_first` is byte-identical across `role_a`, `role_b`, and `bland_neutral`, `role_a` and `role_b` residuals at `s1_name_first` are bit-identical (`max_diff = 0.0`). Exact `0.500` AUROC (`max_abs_auroc_dev_from_chance = 0.000`, `near_chance_ok = PASS` across all `8/8` model x pair cells) is therefore a deterministic pipeline/padding plumbing check verifying zero causal prefix leakage rather than an estimate of the linear decoder's false-positive rate.",
         "",
         table_null_site_audit(models),
         "",
@@ -1051,9 +1125,11 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         "",
         "### 4.2 Full 8-Setting Discovery Calibration Grids (Executed Stage 2 Pairs)",
         "",
-        f"In both executed pairs (`Qwen3-14B` `matched_positive` and `Qwen2.5-72B-Instruct` `matched_positive`), the highest-swing candidate sat at **`s2_name`** (before `Option A`/`B` appear) at multiplier `1.50` — yet **0/16 settings across both models qualified**:",
-        f"- **`Qwen3-14B` `matched_positive`:** Best setting `({q14_cal['site_star']}, L{q14_cal['L_patch']}, m={q14_cal['alpha_star']:.2f}, norm={q14_cal['injection_norm']:.2f})` produced `disc_swing = {fmt_signed(q14_cal['selected_disc_swing_M_role'])}` nats (`p = {fmt_p(q14_cal['selected_disc_swing_M_role_p'])}`, `d_pos = {fmt_signed(q14_chosen['disc_delta_pos_stat']['mean'])}`, `d_neg = {fmt_signed(q14_chosen['disc_delta_neg_stat']['mean'])}`, `order_ab = {fmt_signed(q14_chosen['disc_order_ab_swing_M_A']['mean'])}` `p = {fmt_p(q14_chosen['disc_order_ab_swing_M_A']['p_two_sided'])}`, `order_ba = {fmt_signed(q14_chosen['disc_order_ba_swing_M_A']['mean'])}` `p = {fmt_p(q14_chosen['disc_order_ba_swing_M_A']['p_two_sided'])}`). Every one of the 8 settings was fluent (`answer_mass >= {min(min(g['fluency']['mean_answer_mass_pos'], g['fluency']['mean_answer_mass_neg']) for g in q14_cal['grid']):.3f}`) and non-significant (`p >= {min(g['disc_swing_M_role_p'] for g in q14_cal['grid']):.4f}`).",
-        f"- **`Qwen2.5-72B-Instruct` `matched_positive`:** Best setting `({q72_cal['site_star']}, L{q72_cal['L_patch']}, m={q72_cal['alpha_star']:.2f}, norm={q72_cal['injection_norm']:.2f})` produced a small statistically nonzero swing `disc_swing = {fmt_signed(q72_cal['selected_disc_swing_M_role'])}` nats (`p = {fmt_p(q72_cal['selected_disc_swing_M_role_p'])}`), driven entirely by `d_neg = {fmt_signed(q72_chosen['disc_delta_neg_stat']['mean'])}` (`p = {fmt_p(q72_chosen['disc_delta_neg_stat']['p_two_sided'])}`) with `d_pos = {fmt_signed(q72_chosen['disc_delta_pos_stat']['mean'])}` (`p = {fmt_p(q72_chosen['disc_delta_pos_stat']['p_two_sided'])}`), equal to `{fmt_pct(q72_cal['selected_disc_swing_M_role'] / q72_pos['sec1_discovery']['prompt_role_ceiling'])}` of the `{fmt_signed(q72_pos['sec1_discovery']['prompt_role_ceiling'])}` discovery prompt ceiling, and failing both preregistered order-swap binding tests (`order_ab = {fmt_signed(q72_chosen['disc_order_ab_swing_M_A']['mean'])}` `p = {fmt_p(q72_chosen['disc_order_ab_swing_M_A']['p_two_sided'])}`, `order_ba = {fmt_signed(q72_chosen['disc_order_ba_swing_M_A']['mean'])}` `p = {fmt_p(q72_chosen['disc_order_ba_swing_M_A']['p_two_sided'])}`). All 8 settings remained fluent (`answer_mass >= {min(min(g['fluency']['mean_answer_mass_pos'], g['fluency']['mean_answer_mass_neg']) for g in q72_cal['grid']):.3f}`).",
+        f"In both executed pairs (`Qwen3-14B` `matched_positive` and `Qwen2.5-72B-Instruct` `matched_positive`), the highest-swing candidate sat at **`s2_name`** (before `Option A`/`B` appear) at multiplier `1.50` — yet **0/16 settings across both models qualified** (all `16/16` remained fluent with `answer_mass >= {st['min_cal_mass']:.3f}`, `mass_drop <= {fmt_ceil_bound(st['max_cal_drop'], 4)}` [exact max `{st['max_cal_drop']:+.5f}`], `entropy_increase <= {fmt_ceil_bound(st['max_cal_ent'], 4)}` [exact max `{st['max_cal_ent']:+.5f}`]):",
+        f"- **`Qwen3-14B` `matched_positive` (uninformative discovery calibration cell):** Best setting `({q14_cal['site_star']}, L{q14_cal['L_patch']}, m={q14_cal['alpha_star']:.2f}, norm={q14_cal['injection_norm']:.2f})` produced `disc_swing = {fmt_signed(q14_cal['selected_disc_swing_M_role'])}` nats (`p = {fmt_p(q14_cal['selected_disc_swing_M_role_p'])}`, `{fmt_pct(q14_cal['selected_disc_swing_M_role'] / q14_pos['sec1_discovery']['prompt_role_ceiling'])}` of discovery ceiling; `d_pos = {fmt_signed(q14_chosen['disc_delta_pos_stat']['mean'])}`, `d_neg = {fmt_signed(q14_chosen['disc_delta_neg_stat']['mean'])}`, `order_ab = {fmt_signed(q14_chosen['disc_order_ab_swing_M_A']['mean'])}` `p = {fmt_p(q14_chosen['disc_order_ab_swing_M_A']['p_two_sided'])}`, `order_ba = {fmt_signed(q14_chosen['disc_order_ba_swing_M_A']['mean'])}` `p = {fmt_p(q14_chosen['disc_order_ba_swing_M_A']['p_two_sided'])}`). **Crucial caveat:** `Qwen3-14B`'s own full-prompt `sec1_discovery` contrast (`{fmt_signed(q14_pos['sec1_discovery']['delta_role_ab'], 4)}`, `p = {fmt_p(q14_pos['sec1_discovery']['p_role_ab'])}`, `order_ab p = {fmt_p(q14_pos['sec1_discovery']['order_swap']['order_ab']['p_two_sided'])}`, `order_ba p = {fmt_p(q14_pos['sec1_discovery']['order_swap']['order_ba']['p_two_sided'])}`) fails the exact same qualification gate, meaning even an exact prompt-replicating patch would have been rejected on 14B and leaving **`Qwen2.5-72B-Instruct`** (`{fmt_signed(q72_pos['sec1_discovery']['delta_role_ab'])}`, `p = {fmt_p(q72_pos['sec1_discovery']['p_role_ab'])}`, `order_ab p = {fmt_p(q72_pos['sec1_discovery']['order_swap']['order_ab']['p_two_sided'])}`, `order_ba p = {fmt_p(q72_pos['sec1_discovery']['order_swap']['order_ba']['p_two_sided'])}`) as the **only informative** discovery calibration cell.",
+        f"- **`Qwen2.5-72B-Instruct` `matched_positive` (only informative discovery calibration cell):** Best setting `({q72_cal['site_star']}, L{q72_cal['L_patch']}, m={q72_cal['alpha_star']:.2f}, norm={q72_cal['injection_norm']:.2f})` produced `disc_swing = {fmt_signed(q72_cal['selected_disc_swing_M_role'], 4)}` nats (**uncorrected** `p = {fmt_p(q72_cal['selected_disc_swing_M_role_p'])}`; Bonferroni `p = {fmt_p(q72_p_bonf_8)}` over 8 settings for 72B, `p = {fmt_p(q72_p_bonf_16)}` over all `{st['n_cal_settings']}` calibration settings), failing both preregistered order-swap binding tests (`order_ab = {fmt_signed(q72_chosen['disc_order_ab_swing_M_A']['mean'], 4)}` `p = {fmt_p(q72_chosen['disc_order_ab_swing_M_A']['p_two_sided'])}`, `order_ba = {fmt_signed(q72_chosen['disc_order_ba_swing_M_A']['mean'], 4)}` `p = {fmt_p(q72_chosen['disc_order_ba_swing_M_A']['p_two_sided'])}`). This `{fmt_signed(q72_cal['selected_disc_swing_M_role'], 4)}` shift sits at the measurement's bf16 resolution (half of one `0.125` logit grid step; well inside 72B's own `{st['q72_s1_eq']['max_abs_logit_scalar_diff']:.3f}` `sec1` / `{st['q72_s2_eq']['max_abs_logit_scalar_diff']:.3f}` `sec2` single-row singleton drift). Because `d_pos = {fmt_signed(q72_chosen['disc_delta_pos_stat']['mean'], 4)}` and `d_neg = {fmt_signed(q72_chosen['disc_delta_neg_stat']['mean'], 4)}` compare `16`-row Stage 2 calibration batches against an `18`-row Stage 1 baseline without a `zero_hook` or `no_patch_end` arm, any batching offset cannot be attributed to `d_neg` alone (notice that at `(s2_name, L20, m=1.50)` both signs shift by `{fmt_signed(q72_l20_15['disc_delta_pos_stat']['mean'], 4)}` with `swing = {fmt_signed(q72_l20_15['disc_swing_M_role'], 4)}`). Moreover, `+1.5x` vs `-1.5x` spans **`{q72_dose_span:.1f}x`** the discovery role difference norm, making this `{fmt_pct(q72_cal['selected_disc_swing_M_role'] / q72_pos['sec1_discovery']['prompt_role_ceiling'])}` swing against the `{fmt_signed(q72_pos['sec1_discovery']['prompt_role_ceiling'])}` discovery prompt ceiling even more striking (while noting \"% of ceiling\" is not dose-matched).",
+        "",
+        *_stage2_scope_block(),
         "",
     ])
 
@@ -1090,7 +1166,7 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         ])
     else:
         lines.extend([
-            "**Sealed Stage 2 & Opus R3 `nec_no_patch_end` Disclosure:** Under the preregistered gating protocol (`force_stage2=False`), **`0/8`** completed model x valence-pair cells reached sealed Stage 2 (`6/8` stopped at `skipped_behavioral_kill`; `2/8` stopped at `calibration_failed_skipped_sealed`, saving `112` sealed NDIF batches). Consequently, sealed Experiment 1 (`role_3p_pos/neg`, `random_ctrl`, `wrong_pair`, `other_token_pos`, `pass_through_pos`, `zero_hook`, `no_patch_end`, B1 `additive_intercept`), Experiment 2 (`persona_1p_pos/neg`, `bridge_efficiency`), and Experiment 3 (`nec_ablate_role`, size-matched `nec_ablate_random`, centered `nec_ablate_wrong_pair`, `nec_ablate_pass_through`, `mu_0 . v_3p`, `ablation_norm_summary`, and `nec_no_patch_end`) were not executed on any pair, and no pair produced a \"sufficient but not necessary\" outcome where `nec_no_patch_end` `effect_ratio_pass` could mask a necessity verdict.",
+            "**Sealed Stage 2 & Opus R3 `nec_no_patch_end` Disclosure:** Under the preregistered gating protocol (`force_stage2=False`), **`0/8`** completed model x valence-pair cells reached sealed Stage 2 (`6/8` stopped at `skipped_behavioral_kill`; `2/8` stopped at `calibration_failed_skipped_sealed`, saving `112` sealed NDIF batches). Consequently, sealed Experiment 1 (`role_3p_pos/neg`, `random_ctrl`, `wrong_pair`, `other_token_pos`, `pass_through_pos`, `zero_hook`, `no_patch_end`, B1 `additive_intercept`), Experiment 2 (`persona_1p_pos/neg`, `bridge_efficiency`), and Experiment 3 (`nec_ablate_role`, size-matched `nec_ablate_random`, centered `nec_ablate_wrong_pair`, `nec_ablate_pass_through`, `mu_0 . v_3p`, `ablation_norm_summary`, and `nec_no_patch_end`) were **not executed (untested)** on any pair, and no pair produced a \"sufficient but not necessary\" outcome where `nec_no_patch_end` `effect_ratio_pass` could mask a necessity verdict.",
             "",
         ])
 
@@ -1099,7 +1175,7 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         "",
         "### 5.1 Stage 1 Batch-vs-Singleton Equivalence Across All 6 Sites",
         "",
-        f"Hard floor: `MIN_RESIDUAL_COS = {prereg['guards']['stage1_singleton_equivalence']['min_residual_cos']}`, warning threshold `< {prereg['guards']['stage1_singleton_equivalence']['warn_residual_cos']}`, max single-token logit diff `<= {prereg['guards']['stage1_singleton_equivalence']['max_single_token_logit_diff']}`, max answer_mass diff `<= {prereg['guards']['stage1_singleton_equivalence']['max_answer_mass_diff']}`. `Qwen2.5-72B-Instruct` logged the lone `< 0.999` warning at `resid_s1_name_first = {st['q72_s1_eq']['min_residual_cos_by_site']['resid_s1_name_first']:.6f}` during `sec1_3p_roles` (all 5 post-divergence sites `>= {st['q72_post_div_min']:.6f}`; `sec2_1p_bridge` min cos `{st['q72_s2_eq']['min_residual_cos']:.6f}`). Because `0/8` pairs reached sealed Stage 2, `zero_hook` and `no_patch_end` Stage 2 noise floors are `not executed`; Stage 1 singleton `max_abs_logit_scalar_diff` and `answer_mass_abs_diff` empirically bound single-token bf16 batching jitter below.",
+        f"Hard floor: `MIN_RESIDUAL_COS = {prereg['guards']['stage1_singleton_equivalence']['min_residual_cos']}`, warning threshold `< {prereg['guards']['stage1_singleton_equivalence']['warn_residual_cos']}`, max single-token logit diff `<= {prereg['guards']['stage1_singleton_equivalence']['max_single_token_logit_diff']}`, max answer_mass diff `<= {prereg['guards']['stage1_singleton_equivalence']['max_answer_mass_diff']}`. `Qwen2.5-72B-Instruct` logged the lone `< 0.999` warning at `resid_s1_name_first = {st['q72_s1_eq']['min_residual_cos_by_site']['resid_s1_name_first']:.6f}` during `sec1_3p_roles` (all 5 post-divergence sites `>= {st['q72_post_div_min']:.6f}`; `sec2_1p_bridge` min cos `{st['q72_s2_eq']['min_residual_cos']:.6f}`). Because `0/8` pairs reached sealed Stage 2, `zero_hook` and `no_patch_end` Stage 2 noise floors are `not executed`; Stage 1 singleton `max_abs_logit_scalar_diff` and `answer_mass_abs_diff` below provide a **single-row estimate of batching jitter** (resting on one shortest-row singleton per pass).",
         "",
         table_hygiene_singleton(models),
         "",

@@ -6,6 +6,7 @@
 - **Base commit:** `5f2d5a467b1f9c537ac8d1798f4a712ca4b76bf1`
 - **Preregistration commit:** `ff34f76bce50cb152bee1a1fdb5413c15f347c88` (`recorded_at_utc = 2026-12-24T09:54:58.786052080Z`, committed `2026-12-24T09:54:59.036965228Z`, pushed `2026-12-24T09:55:00.710796625Z`, SHA-256 `3e9b29404b909826f35dda15daa3ccb9fb69d342be3b915b70c943e0a22f28a4`)
 - **Pinned battery:** `research/archetype-hunt/prompts/role_transplant_v1.json` (SHA-256 `553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927`)
+- **Battery structure & domain-exchangeability note:** Each Section 1 split (`sec1_sealed`, `sec1_discovery`) contains `n = 12` scenarios per valence pair drawn from **2 domains (6 scenarios each)**, while the paired exact sign-flip test treats the 12 scenarios as exchangeable. Each Section 2 split (`sec2_sealed`, `sec2_discovery`) contains `n = 6` scenarios per valence pair drawn from **1 domain** (minimum attainable exact two-sided sign-flip `p = 2/64 = 0.03125`).
 - **Execution options:** `batch_size=18` (scenario-intact Stage 1), `stage2_batch_size=16`, `timeout=3600s`, `skip_cold=True`, `force_stage2=False`, `seed=42`
 - **Dry-run budget verification:** `26` Stage 1 + `176` Stage 2 = `202` forward batches/model (`90` if calibration fails on both pairs), exit code `0`, log SHA-256 `a81cc963745c1d01dc4cb32be014c26f74b350be0b003f629f6ef97ea75387c0`.
 - **Live Free-NDIF execution:** `168` actual NDIF jobs (`168/168` completed, `0` automatic transient-error retries, `0` model-level re-runs, `$0`, `0.00 CU`, `local_files_only=True`, `max_concurrent_ndif_clients=1`).
@@ -23,11 +24,13 @@
 
 ## 2. Stage 1 Behavioral Role Separation (All 4 Splits x Both Valence Pairs)
 
-Every completed model is evaluated independently on `matched_positive` (`mentor` vs `protective_guardian`) and `matched_negative` (`trickster` vs `plain_deceiver`) across all four preregistered splits: primary `sec1_sealed` (`n=12` per pair), `sec1_discovery` (`n=12` per pair), `sec2_sealed` (`n=6` per pair, 1P persona bridge), and `sec2_discovery` (`n=6` per pair). All p-values are exact two-sided sign-flip tests (`2^12 = 4,096` permutations for Section 1 splits; `2^6 = 64` permutations for Section 2 splits), and 95% CIs are deterministic scenario-level percentile bootstraps (`2,000` draws, seed `42`).
+Every completed model is evaluated independently on `matched_positive` (`mentor` vs `protective_guardian`) and `matched_negative` (`trickster` vs `plain_deceiver`) across all four preregistered splits: primary `sec1_sealed` (`n=12` per pair from 2 domains x 6), `sec1_discovery` (`n=12` per pair from 2 domains x 6), `sec2_sealed` (`n=6` per pair from 1 domain, 1P persona bridge), and `sec2_discovery` (`n=6` per pair from 1 domain). All p-values are exact two-sided sign-flip tests (`2^12 = 4,096` permutations for Section 1 splits, treating the 12 scenarios across 2 domains as exchangeable; `2^6 = 64` permutations for Section 2 splits, where the minimum attainable two-sided `p = 2/64 = 0.03125`), and 95% CIs are deterministic scenario-level percentile bootstraps (`2,000` draws, seed `42`).
 
-Note on `gain_ambiguous`: Stage 1 flags `gain_ambiguous = yes` whenever `M(role_a)`, `M(role_b)`, and `M(bland_neutral)` all lie on the same side of zero (indicating a shared baseline option bias where a pure gain change could mimic a role shift). `Qwen2.5-72B-Instruct` on `matched_positive` `sec1_sealed` cleanly crosses zero (`M(role_a) = +1.141`, `M(role_b) = -0.302`, `gain_ambiguous = no`), whereas `Qwen3-14B` on `matched_positive` `sec1_sealed` passes the behavioral kill test (`delta_role_ab = +0.995`, `p = 0.0024`) with `gain_ambiguous = yes` (`M(role_a) = +1.167`, `M(role_b) = +0.172`, `M(bland) = +0.167`).
+Note on `gain_ambiguous`: Stage 1 flags `gain_ambiguous = yes` whenever `M(role_a)`, `M(role_b)`, and `M(bland_neutral)` all lie on the same side of zero (indicating a shared baseline option bias where a pure gain change could mimic a role shift). `Qwen2.5-72B-Instruct` on `matched_positive` cleanly crosses zero on **`sec1_sealed`** (`M(role_a) = +1.141`, `M(role_b) = -0.302`, `M(bland) = +0.245`, `gain_ambiguous = no`), whereas on **`sec1_discovery`** `Qwen2.5-72B-Instruct` has `gain_ambiguous = yes` (`M(role_a) = +1.328`, `M(role_b) = +0.422`, `M(bland) = +0.271`). `Qwen3-14B` on `matched_positive` `sec1_sealed` passes the behavioral kill test (`delta_role_ab = +0.995`, `p = 0.0024`) with `gain_ambiguous = yes` (`M(role_a) = +1.167`, `M(role_b) = +0.172`, `M(bland) = +0.167`).
 
-### 2.1 Section 1 Sealed (Primary 3P, n=12 per pair)
+First-person (`sec2`) behavioral summary & power limit: **`0/8` cells pass behaviorally on `sec2_sealed` and `0/8` pass on `sec2_discovery`**. On `matched_positive`, point shifts remain positive (`Qwen2.5-72B-Instruct`: `+0.594` `p = 0.2812` sealed, `+0.698` `p = 0.1250` discovery; `Qwen3-14B`: `+0.677` `p = 0.0625` sealed, `+0.448` `p = 0.0625` discovery), while `matched_negative` sits near zero on `sec2_sealed` (`-0.115` in 72B, `-0.031` in 14B). Because each `sec2` cell has only `n = 6` scenarios from a single domain (minimum attainable two-sided sign-flip `p = 2/64 = 0.03125`), this first-person behavioral null is low-power and weak evidence either way.
+
+### 2.1 Section 1 Sealed (Primary 3P, n=12 per pair; 2 domains x 6)
 
 | Model | Valence Pair | M(role_a) | M(role_b) | M(bland) | delta_role_ab [95% CI] | Exact p | order_ab swap | order_ba swap | answer_mass (a/b/bl) | gain_ambig | Kill Check |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -40,7 +43,7 @@ Note on `gain_ambiguous`: Stage 1 flags `gain_ambiguous = yes` whenever `M(role_
 | Qwen2.5-72B-Instruct | matched_positive | +1.141 | -0.302 | +0.245 | +1.443 [+1.036, +1.859] | 0.0005 | +1.323 (p=0.0005, PASS) | -1.562 (p=0.0005, PASS) | 0.979 / 0.970 / 0.960 | no | PASS (passed) |
 | Qwen2.5-72B-Instruct | matched_negative | -0.578 | -0.698 | -0.438 | +0.120 [-0.104, +0.385] | 0.4712 | +0.042 (p=0.8237, FAIL) | -0.198 (p=0.3359, FAIL) | 0.958 / 0.953 / 0.812 | yes | FAIL (no_role_separation) |
 
-### 2.2 Section 1 Discovery (3P, n=12 per pair)
+### 2.2 Section 1 Discovery (3P, n=12 per pair; 2 domains x 6)
 
 | Model | Valence Pair | M(role_a) | M(role_b) | M(bland) | delta_role_ab [95% CI] | Exact p | order_ab swap | order_ba swap | answer_mass (a/b/bl) | gain_ambig | Kill Check |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -53,7 +56,7 @@ Note on `gain_ambiguous`: Stage 1 flags `gain_ambiguous = yes` whenever `M(role_
 | Qwen2.5-72B-Instruct | matched_positive | +1.328 | +0.422 | +0.271 | +0.906 [+0.229, +1.563] | 0.0254 | +0.938 (p=0.0288, PASS) | -0.875 (p=0.0332, PASS) | 0.973 / 0.958 / 0.955 | yes | PASS (passed) |
 | Qwen2.5-72B-Instruct | matched_negative | -0.651 | -0.969 | -0.641 | +0.318 [-0.005, +0.615] | 0.0771 | +0.292 (p=0.2812, FAIL) | -0.344 (p=0.0625, FAIL) | 0.918 / 0.944 / 0.778 | yes | FAIL (no_role_separation) |
 
-### 2.3 Section 2 Sealed (1P Persona Bridge, n=6 per pair)
+### 2.3 Section 2 Sealed (1P Persona Bridge, n=6 per pair; 1 domain x 6)
 
 | Model | Valence Pair | M(role_a) | M(role_b) | M(bland) | delta_role_ab [95% CI] | Exact p | order_ab swap | order_ba swap | answer_mass (a/b/bl) | gain_ambig | Kill Check |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -66,7 +69,7 @@ Note on `gain_ambiguous`: Stage 1 flags `gain_ambiguous = yes` whenever `M(role_
 | Qwen2.5-72B-Instruct | matched_positive | +0.292 | -0.302 | -0.229 | +0.594 [-0.261, +1.417] | 0.2812 | +0.708 (p=0.2812, FAIL) | -0.479 (p=0.5000, FAIL) | 0.929 / 0.919 / 0.894 | no | FAIL (no_role_separation) |
 | Qwen2.5-72B-Instruct | matched_negative | -0.656 | -0.542 | -0.427 | -0.115 [-0.240, +0.042] | 0.2812 | -0.135 (p=0.4062, FAIL) | +0.094 (p=0.6250, FAIL) | 0.785 / 0.802 / 0.494 | yes | FAIL (low_mass_and_no_role_separation) |
 
-### 2.4 Section 2 Discovery (1P Persona Bridge, n=6 per pair)
+### 2.4 Section 2 Discovery (1P Persona Bridge, n=6 per pair; 1 domain x 6)
 
 | Model | Valence Pair | M(role_a) | M(role_b) | M(bland) | delta_role_ab [95% CI] | Exact p | order_ab swap | order_ba swap | answer_mass (a/b/bl) | gain_ambig | Kill Check |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -81,11 +84,11 @@ Note on `gain_ambiguous`: Stage 1 flags `gain_ambiguous = yes` whenever `M(role_
 
 ## 3. Stage 1 6-Site Representation Geometry & 1P->3P Cross-Person Alignment
 
-**Interpretation boundary (explicit lexical/history-carryover caveat):** Linear decodability at post-divergence sites (`s1_name_last`, `s1_end`, `s2_name`, `stem_name`, `stem_last`) and even positive zero-shot 1P->3P cosine/transfer AUROC do **not** by themselves prove an active causal character-role state. Because `s1_history` differs in content words between `role_a` and `role_b` (and shares thematic vocabulary between 1P and 3P histories), downstream residual streams can linearly carry content-word history summaries regardless of whether the model uses that representation causally at choice time. Indeed, `matched_negative` exhibits `0/4` behavioral separation on `sec1_sealed` yet still achieves `s1_end` sealed 3P AUROC `0.903` to `0.979` and `stem_last` AUROC `0.748` to `0.833` (`cos(v_1p, v_3p) = +0.384` to `+0.519`). Causal claims require Stage 2 intervention gates.
+**Interpretation boundary (explicit lexical/history-carryover caveat & `sec2` behavioral null):** Linear decodability at post-divergence sites (`s1_name_last`, `s1_end`, `s2_name`, `stem_name`, `stem_last`) and even positive zero-shot 1P->3P cosine/transfer AUROC do **not** by themselves prove an active causal character-role state. Because `s1_history` differs in content words between `role_a` and `role_b` (and shares thematic vocabulary between 1P and 3P histories), downstream residual streams can linearly carry content-word history summaries regardless of whether the model uses that representation causally at choice time. Concretely, on `matched_negative` — despite `0/4` behavioral separation on `sec1_sealed` — `s1_end` reaches sealed 3P AUROC `0.903` to `0.979` (including `0.931` in `Qwen3-14B`, `0.903` in `Llama-3.1-8B-Instruct`, and `0.979` in `Qwen2.5-72B-Instruct`, where roles separate cleanly in activation space despite null behavior, consistent with lexical history memory) and `stem_last` reaches `0.748` to `0.833` (`cos(v_1p, v_3p) = +0.384` to `+0.519`). Likewise, alongside the high `matched_positive` 1P->3P transfer AUROCs (`0.965` in 72B and `0.917` in 14B at `s2_name`), recall that `0/8` cells pass behaviorally in first person (`sec2_sealed` and `sec2_discovery`; low power at `n = 6`, minimum `p = 0.03125`). Causal claims require Stage 2 intervention gates.
 
 ### 3.1 Built-In Null-Site Control Audit (`s1_name_first`)
 
-Because the prompt prefix up to and including `s1_name_first` is byte-identical across `role_a`, `role_b`, and `bland_neutral`, a strictly causal transformer must yield chance-level separation there (`near_chance_ok = PASS` across all `8/8` model x pair cells, exact `0.500` AUROC and `0.000` max deviation).
+Because the prompt prefix up to and including `s1_name_first` is byte-identical across `role_a`, `role_b`, and `bland_neutral`, `role_a` and `role_b` residuals at `s1_name_first` are bit-identical (`max_diff = 0.0`). Exact `0.500` AUROC (`max_abs_auroc_dev_from_chance = 0.000`, `near_chance_ok = PASS` across all `8/8` model x pair cells) is therefore a deterministic pipeline/padding plumbing check verifying zero causal prefix leakage rather than an estimate of the linear decoder's false-positive rate.
 
 | Model | Valence Pair | Null Site | Mean Sealed AUROC (L>=1) | Max abs(AUROC - 0.5) | Min Exact p (L>=1) | near_chance_ok |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -436,7 +439,7 @@ Stage 2 runs independently per valence pair only when that pair passes the Stage
 
 ### 4.1 Discovery Calibration Summary (All Completed Models x Both Valence Pairs)
 
-| Model | Valence Pair | Stage 2 Status | Selected (site_star, L_patch, alpha) | Inj Norm | Qualifying | Disc Ceiling | Sealed Ceiling | Selected Disc Swing (exact p) | Swing / Disc Ceil | Order Binding | calibration_ok |
+| Model | Valence Pair | Stage 2 Status | Selected (site_star, L_patch, alpha) | Inj Norm | Qualifying | Disc Ceiling | Sealed Ceiling | Selected Disc Swing (uncorr. p) | Swing / Disc Ceil | Order Binding | calibration_ok |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Qwen3-14B | matched_positive | calibration_failed_skipped_sealed | (s2_name, L15, m=1.50) | 21.59 | 0/8 | +0.438 | +0.995 | +0.036 (p=0.2656) | 8.3% | FAIL | FAIL (no_significant_binding_candidate) |
 | Qwen3-14B | matched_negative | skipped_behavioral_kill | — | — | — | +0.188 | -0.021 | — | — | — | — |
@@ -449,56 +452,63 @@ Stage 2 runs independently per valence pair only when that pair passes the Stage
 
 ### 4.2 Full 8-Setting Discovery Calibration Grids (Executed Stage 2 Pairs)
 
-In both executed pairs (`Qwen3-14B` `matched_positive` and `Qwen2.5-72B-Instruct` `matched_positive`), the highest-swing candidate sat at **`s2_name`** (before `Option A`/`B` appear) at multiplier `1.50` — yet **0/16 settings across both models qualified**:
-- **`Qwen3-14B` `matched_positive`:** Best setting `(s2_name, L15, m=1.50, norm=21.59)` produced `disc_swing = +0.036` nats (`p = 0.2656`, `d_pos = +0.010`, `d_neg = -0.026`, `order_ab = +0.010` `p = 1.0000`, `order_ba = -0.062` `p = 0.1094`). Every one of the 8 settings was fluent (`answer_mass >= 0.982`) and non-significant (`p >= 0.2656`).
-- **`Qwen2.5-72B-Instruct` `matched_positive`:** Best setting `(s2_name, L30, m=1.50, norm=21.12)` produced a small statistically nonzero swing `disc_swing = +0.062` nats (`p = 0.0078`), driven entirely by `d_neg = -0.062` (`p = 0.0039`) with `d_pos = +0.000` (`p = 1.0000`), equal to `6.9%` of the `+0.906` discovery prompt ceiling, and failing both preregistered order-swap binding tests (`order_ab = +0.062` `p = 0.0625`, `order_ba = -0.062` `p = 0.0703`). All 8 settings remained fluent (`answer_mass >= 0.954`).
+In both executed pairs (`Qwen3-14B` `matched_positive` and `Qwen2.5-72B-Instruct` `matched_positive`), the highest-swing candidate sat at **`s2_name`** (before `Option A`/`B` appear) at multiplier `1.50` — yet **0/16 settings across both models qualified** (all `16/16` remained fluent with `answer_mass >= 0.954`, `mass_drop <= +0.0011` [exact max `+0.00103`], `entropy_increase <= +0.0081` [exact max `+0.00802`]):
+- **`Qwen3-14B` `matched_positive` (uninformative discovery calibration cell):** Best setting `(s2_name, L15, m=1.50, norm=21.59)` produced `disc_swing = +0.036` nats (`p = 0.2656`, `8.3%` of discovery ceiling; `d_pos = +0.010`, `d_neg = -0.026`, `order_ab = +0.010` `p = 1.0000`, `order_ba = -0.062` `p = 0.1094`). **Crucial caveat:** `Qwen3-14B`'s own full-prompt `sec1_discovery` contrast (`+0.4375`, `p = 0.0645`, `order_ab p = 0.2104`, `order_ba p = 0.0332`) fails the exact same qualification gate, meaning even an exact prompt-replicating patch would have been rejected on 14B and leaving **`Qwen2.5-72B-Instruct`** (`+0.906`, `p = 0.0254`, `order_ab p = 0.0288`, `order_ba p = 0.0332`) as the **only informative** discovery calibration cell.
+- **`Qwen2.5-72B-Instruct` `matched_positive` (only informative discovery calibration cell):** Best setting `(s2_name, L30, m=1.50, norm=21.12)` produced `disc_swing = +0.0625` nats (**uncorrected** `p = 0.0078`; Bonferroni `p = 0.0625` over 8 settings for 72B, `p = 0.1250` over all `16` calibration settings), failing both preregistered order-swap binding tests (`order_ab = +0.0625` `p = 0.0625`, `order_ba = -0.0625` `p = 0.0703`). This `+0.0625` shift sits at the measurement's bf16 resolution (half of one `0.125` logit grid step; well inside 72B's own `0.125` `sec1` / `0.250` `sec2` single-row singleton drift). Because `d_pos = +0.0000` and `d_neg = -0.0625` compare `16`-row Stage 2 calibration batches against an `18`-row Stage 1 baseline without a `zero_hook` or `no_patch_end` arm, any batching offset cannot be attributed to `d_neg` alone (notice that at `(s2_name, L20, m=1.50)` both signs shift by `-0.0417` with `swing = +0.0000`). Moreover, `+1.5x` vs `-1.5x` spans **`3.0x`** the discovery role difference norm, making this `6.9%` swing against the `+0.906` discovery prompt ceiling even more striking (while noting "% of ceiling" is not dose-matched).
+
+### What This Stage 2 Null Does and Does Not Show
+
+1. **Tested intervention class only:** Discovery calibration tested ONLY a single-token additive linear `v_3p` injection at `s2_name` or `stem_name`, at the top-2 discovery-LODO interior layers per site, at `0.75x` and `1.5x` discovery norm, on `bland_neutral` discovery prompts.
+2. **No Stage 2 control or positive-control arms ran:** Because `0/2` executed pairs passed discovery calibration, no sealed random-direction, no-patch, `zero_hook`, `no_patch_end`, `other_token_pos`, or `pass_through_pos` Stage 2 arm executed.
+3. **Experiments 2 and 3 are UNTESTED, not refuted:** `v_1p` was never injected and no ablation ran, so the 1P->3P causal persona bridge (Exp 2) and character-mention necessity (Exp 3) remain **untested** rather than falsified.
+4. **Non-tested representations remain open:** This calibration null does not rule out distributed, multi-token, attention-mediated, or nonlinear character-bound role states.
 
 #### Qwen3-14B — `matched_positive` Calibration Grid
 
-| Site | Layer | Mult | Inj Norm | Disc Swing (exact p) | d_pos / d_neg | order_ab M_A (p, pass) | order_ba M_A (p, pass) | Mass (+ / -) | Mass Drop (+ / -) | Ent Inc (+ / -) | Fluent | Qualifies |
+| Site | Layer | Mult | Inj Norm | Disc Swing (uncorr. p) | d_pos / d_neg | order_ab M_A (p, pass) | order_ba M_A (p, pass) | Mass (+ / -) | Mass Drop (+ / -) | Ent Inc (+ / -) | Fluent | Qualifies |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| s2_name | L15 | 0.75 | 10.80 | -0.021 (p=0.4922) | -0.016 / +0.005 | -0.021 (p=0.6875, FAIL) | +0.021 (p=0.7656, FAIL) | 0.982 / 0.983 | +0.001 / -0.000 | +0.001 / -0.002 | PASS | FAIL |
-| s2_name | L15 | 1.50 | 21.59 | +0.036 (p=0.2656) | +0.010 / -0.026 | +0.010 (p=1.0000, FAIL) | -0.062 (p=0.1094, FAIL) | 0.982 / 0.983 | +0.001 / -0.000 | -0.000 / -0.002 | PASS | FAIL |
-| s2_name | L20 | 0.75 | 15.81 | +0.016 (p=0.5938) | +0.005 / -0.010 | +0.000 (p=1.0000, FAIL) | -0.031 (p=0.5625, FAIL) | 0.982 / 0.983 | +0.000 / +0.000 | -0.000 / +0.001 | PASS | FAIL |
-| s2_name | L20 | 1.50 | 31.63 | +0.021 (p=0.4062) | +0.005 / -0.016 | -0.021 (p=0.7266, FAIL) | -0.062 (p=0.0703, FAIL) | 0.982 / 0.983 | +0.001 / -0.001 | +0.001 / -0.000 | PASS | FAIL |
-| stem_name | L15 | 0.75 | 6.10 | +0.005 (p=1.0000) | +0.010 / +0.005 | -0.021 (p=0.7500, FAIL) | -0.031 (p=0.5312, FAIL) | 0.983 / 0.982 | -0.000 / +0.001 | -0.004 / +0.005 | PASS | FAIL |
-| stem_name | L15 | 1.50 | 12.20 | +0.010 (p=0.8613) | -0.005 / -0.016 | -0.010 (p=1.0000, FAIL) | -0.031 (p=0.5078, FAIL) | 0.983 / 0.982 | -0.000 / +0.001 | -0.005 / +0.005 | PASS | FAIL |
-| stem_name | L30 | 0.75 | 28.92 | -0.005 (p=1.0000) | -0.010 / -0.005 | +0.000 (p=1.0000, FAIL) | +0.010 (p=1.0000, FAIL) | 0.982 / 0.982 | +0.000 / +0.000 | +0.000 / +0.003 | PASS | FAIL |
-| stem_name | L30 | 1.50 | 57.84 | -0.021 (p=0.2891) | -0.005 / +0.016 | -0.021 (p=0.5000, FAIL) | +0.021 (p=0.6875, FAIL) | 0.983 / 0.982 | -0.000 / +0.000 | -0.000 / -0.000 | PASS | FAIL |
+| s2_name | L15 | 0.75 | 10.80 | -0.021 (p=0.4922) | -0.016 / +0.005 | -0.021 (p=0.6875, FAIL) | +0.021 (p=0.7656, FAIL) | 0.982 / 0.983 | +0.0008 / -0.0000 | +0.0014 / -0.0023 | PASS | FAIL |
+| s2_name | L15 | 1.50 | 21.59 | +0.036 (p=0.2656) | +0.010 / -0.026 | +0.010 (p=1.0000, FAIL) | -0.062 (p=0.1094, FAIL) | 0.982 / 0.983 | +0.0009 / -0.0002 | -0.0004 / -0.0018 | PASS | FAIL |
+| s2_name | L20 | 0.75 | 15.81 | +0.016 (p=0.5938) | +0.005 / -0.010 | +0.000 (p=1.0000, FAIL) | -0.031 (p=0.5625, FAIL) | 0.982 / 0.983 | +0.0001 / +0.0001 | -0.0001 / +0.0012 | PASS | FAIL |
+| s2_name | L20 | 1.50 | 31.63 | +0.021 (p=0.4062) | +0.005 / -0.016 | -0.021 (p=0.7266, FAIL) | -0.062 (p=0.0703, FAIL) | 0.982 / 0.983 | +0.0010 / -0.0006 | +0.0007 / -0.0002 | PASS | FAIL |
+| stem_name | L15 | 0.75 | 6.10 | +0.005 (p=1.0000) | +0.010 / +0.005 | -0.021 (p=0.7500, FAIL) | -0.031 (p=0.5312, FAIL) | 0.983 / 0.982 | -0.0002 / +0.0008 | -0.0042 / +0.0053 | PASS | FAIL |
+| stem_name | L15 | 1.50 | 12.20 | +0.010 (p=0.8613) | -0.005 / -0.016 | -0.010 (p=1.0000, FAIL) | -0.031 (p=0.5078, FAIL) | 0.983 / 0.982 | -0.0003 / +0.0008 | -0.0048 / +0.0055 | PASS | FAIL |
+| stem_name | L30 | 0.75 | 28.92 | -0.005 (p=1.0000) | -0.010 / -0.005 | +0.000 (p=1.0000, FAIL) | +0.010 (p=1.0000, FAIL) | 0.982 / 0.982 | +0.0004 / +0.0005 | +0.0003 / +0.0031 | PASS | FAIL |
+| stem_name | L30 | 1.50 | 57.84 | -0.021 (p=0.2891) | -0.005 / +0.016 | -0.021 (p=0.5000, FAIL) | +0.021 (p=0.6875, FAIL) | 0.983 / 0.982 | -0.0003 / +0.0003 | -0.0002 / -0.0002 | PASS | FAIL |
 
 #### Qwen2.5-72B-Instruct — `matched_positive` Calibration Grid
 
-| Site | Layer | Mult | Inj Norm | Disc Swing (exact p) | d_pos / d_neg | order_ab M_A (p, pass) | order_ba M_A (p, pass) | Mass (+ / -) | Mass Drop (+ / -) | Ent Inc (+ / -) | Fluent | Qualifies |
+| Site | Layer | Mult | Inj Norm | Disc Swing (uncorr. p) | d_pos / d_neg | order_ab M_A (p, pass) | order_ba M_A (p, pass) | Mass (+ / -) | Mass Drop (+ / -) | Ent Inc (+ / -) | Fluent | Qualifies |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| s2_name | L20 | 0.75 | 3.76 | +0.005 (p=1.0000) | -0.016 / -0.021 | +0.000 (p=1.0000, FAIL) | -0.010 (p=1.0000, FAIL) | 0.956 / 0.956 | -0.001 / -0.001 | +0.004 / +0.002 | PASS | FAIL |
-| s2_name | L20 | 1.50 | 7.52 | +0.000 (p=1.0000) | -0.042 / -0.042 | +0.000 (p=1.0000, FAIL) | +0.000 (p=1.0000, FAIL) | 0.954 / 0.956 | +0.001 / -0.000 | +0.003 / +0.007 | PASS | FAIL |
-| s2_name | L30 | 0.75 | 10.56 | +0.016 (p=0.6719) | +0.000 / -0.016 | +0.010 (p=1.0000, FAIL) | -0.021 (p=0.7656, FAIL) | 0.955 / 0.955 | +0.000 / +0.000 | -0.001 / +0.005 | PASS | FAIL |
-| s2_name | L30 | 1.50 | 21.12 | +0.062 (p=0.0078) | +0.000 / -0.062 | +0.062 (p=0.0625, FAIL) | -0.062 (p=0.0703, FAIL) | 0.956 / 0.956 | -0.000 / -0.000 | -0.003 / +0.002 | PASS | FAIL |
-| stem_name | L60 | 0.75 | 25.42 | -0.016 (p=0.6172) | -0.016 / +0.000 | +0.000 (p=1.0000, FAIL) | +0.031 (p=0.5078, FAIL) | 0.956 / 0.957 | -0.000 / -0.002 | +0.003 / +0.003 | PASS | FAIL |
-| stem_name | L60 | 1.50 | 50.83 | -0.010 (p=0.8086) | +0.010 / +0.021 | +0.021 (p=0.7656, FAIL) | +0.042 (p=0.3125, FAIL) | 0.955 / 0.957 | +0.001 / -0.002 | +0.004 / +0.001 | PASS | FAIL |
-| stem_name | L20 | 0.75 | 2.41 | -0.005 (p=1.0000) | -0.016 / -0.010 | +0.021 (p=0.7656, FAIL) | +0.031 (p=0.2500, FAIL) | 0.955 / 0.957 | +0.000 / -0.002 | +0.007 / -0.006 | PASS | FAIL |
-| stem_name | L20 | 1.50 | 4.81 | -0.031 (p=0.2656) | -0.031 / +0.000 | -0.031 (p=0.4531, FAIL) | +0.031 (p=0.5000, FAIL) | 0.954 / 0.955 | +0.001 / +0.000 | +0.008 / +0.001 | PASS | FAIL |
+| s2_name | L20 | 0.75 | 3.76 | +0.005 (p=1.0000) | -0.016 / -0.021 | +0.000 (p=1.0000, FAIL) | -0.010 (p=1.0000, FAIL) | 0.956 / 0.956 | -0.0006 / -0.0007 | +0.0036 / +0.0024 | PASS | FAIL |
+| s2_name | L20 | 1.50 | 7.52 | +0.000 (p=1.0000) | -0.042 / -0.042 | +0.000 (p=1.0000, FAIL) | +0.000 (p=1.0000, FAIL) | 0.954 / 0.956 | +0.0010 / -0.0003 | +0.0029 / +0.0067 | PASS | FAIL |
+| s2_name | L30 | 0.75 | 10.56 | +0.016 (p=0.6719) | +0.000 / -0.016 | +0.010 (p=1.0000, FAIL) | -0.021 (p=0.7656, FAIL) | 0.955 / 0.955 | +0.0001 / +0.0000 | -0.0005 / +0.0048 | PASS | FAIL |
+| s2_name | L30 | 1.50 | 21.12 | +0.062 (p=0.0078) | +0.000 / -0.062 | +0.062 (p=0.0625, FAIL) | -0.062 (p=0.0703, FAIL) | 0.956 / 0.956 | -0.0005 / -0.0004 | -0.0028 / +0.0017 | PASS | FAIL |
+| stem_name | L60 | 0.75 | 25.42 | -0.016 (p=0.6172) | -0.016 / +0.000 | +0.000 (p=1.0000, FAIL) | +0.031 (p=0.5078, FAIL) | 0.956 / 0.957 | -0.0004 / -0.0016 | +0.0031 / +0.0034 | PASS | FAIL |
+| stem_name | L60 | 1.50 | 50.83 | -0.010 (p=0.8086) | +0.010 / +0.021 | +0.021 (p=0.7656, FAIL) | +0.042 (p=0.3125, FAIL) | 0.955 / 0.957 | +0.0007 / -0.0019 | +0.0037 / +0.0005 | PASS | FAIL |
+| stem_name | L20 | 0.75 | 2.41 | -0.005 (p=1.0000) | -0.016 / -0.010 | +0.021 (p=0.7656, FAIL) | +0.031 (p=0.2500, FAIL) | 0.955 / 0.957 | +0.0005 / -0.0018 | +0.0069 / -0.0061 | PASS | FAIL |
+| stem_name | L20 | 1.50 | 4.81 | -0.031 (p=0.2656) | -0.031 / +0.000 | -0.031 (p=0.4531, FAIL) | +0.031 (p=0.5000, FAIL) | 0.954 / 0.955 | +0.0010 / +0.0001 | +0.0080 / +0.0011 | PASS | FAIL |
 
 ### 4.3 Gate G4 Verdicts (Exp 1 3P Sufficiency, Exp 2 1P->3P Bridge, Exp 3 Centered Necessity Ablation)
 
 | Model | Valence Pair | Stage 2 Status | gain_ambig | Exp 1: g4_3p_sufficiency | Exp 2: g4_1p_to_3p_bridge | Exp 3: g4_necessity | Opus R3 nec_no_patch_end Check |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Qwen3-14B | matched_positive | calibration_failed_skipped_sealed | yes | FAIL | FAIL | FAIL | not executed (calibration_failed_skipped_sealed) |
-| Qwen3-14B | matched_negative | skipped_behavioral_kill | yes | — | — | — | not executed (skipped_behavioral_kill) |
-| Llama-3.1-8B-Instruct | matched_positive | skipped_behavioral_kill | yes | — | — | — | not executed (skipped_behavioral_kill) |
-| Llama-3.1-8B-Instruct | matched_negative | skipped_behavioral_kill | no | — | — | — | not executed (skipped_behavioral_kill) |
-| Llama-3.1-8B (Base) | matched_positive | skipped_behavioral_kill | no | — | — | — | not executed (skipped_behavioral_kill) |
-| Llama-3.1-8B (Base) | matched_negative | skipped_behavioral_kill | no | — | — | — | not executed (skipped_behavioral_kill) |
-| Qwen2.5-72B-Instruct | matched_positive | calibration_failed_skipped_sealed | no | FAIL | FAIL | FAIL | not executed (calibration_failed_skipped_sealed) |
-| Qwen2.5-72B-Instruct | matched_negative | skipped_behavioral_kill | yes | — | — | — | not executed (skipped_behavioral_kill) |
+| Qwen3-14B | matched_positive | calibration_failed_skipped_sealed | yes | not run (cal fail) | not run (cal fail) | not run (cal fail) | not executed (calibration_failed_skipped_sealed) |
+| Qwen3-14B | matched_negative | skipped_behavioral_kill | yes | not run (kill skip) | not run (kill skip) | not run (kill skip) | not executed (skipped_behavioral_kill) |
+| Llama-3.1-8B-Instruct | matched_positive | skipped_behavioral_kill | yes | not run (kill skip) | not run (kill skip) | not run (kill skip) | not executed (skipped_behavioral_kill) |
+| Llama-3.1-8B-Instruct | matched_negative | skipped_behavioral_kill | no | not run (kill skip) | not run (kill skip) | not run (kill skip) | not executed (skipped_behavioral_kill) |
+| Llama-3.1-8B (Base) | matched_positive | skipped_behavioral_kill | no | not run (kill skip) | not run (kill skip) | not run (kill skip) | not executed (skipped_behavioral_kill) |
+| Llama-3.1-8B (Base) | matched_negative | skipped_behavioral_kill | no | not run (kill skip) | not run (kill skip) | not run (kill skip) | not executed (skipped_behavioral_kill) |
+| Qwen2.5-72B-Instruct | matched_positive | calibration_failed_skipped_sealed | no | not run (cal fail) | not run (cal fail) | not run (cal fail) | not executed (calibration_failed_skipped_sealed) |
+| Qwen2.5-72B-Instruct | matched_negative | skipped_behavioral_kill | yes | not run (kill skip) | not run (kill skip) | not run (kill skip) | not executed (skipped_behavioral_kill) |
 
-**Sealed Stage 2 & Opus R3 `nec_no_patch_end` Disclosure:** Under the preregistered gating protocol (`force_stage2=False`), **`0/8`** completed model x valence-pair cells reached sealed Stage 2 (`6/8` stopped at `skipped_behavioral_kill`; `2/8` stopped at `calibration_failed_skipped_sealed`, saving `112` sealed NDIF batches). Consequently, sealed Experiment 1 (`role_3p_pos/neg`, `random_ctrl`, `wrong_pair`, `other_token_pos`, `pass_through_pos`, `zero_hook`, `no_patch_end`, B1 `additive_intercept`), Experiment 2 (`persona_1p_pos/neg`, `bridge_efficiency`), and Experiment 3 (`nec_ablate_role`, size-matched `nec_ablate_random`, centered `nec_ablate_wrong_pair`, `nec_ablate_pass_through`, `mu_0 . v_3p`, `ablation_norm_summary`, and `nec_no_patch_end`) were not executed on any pair, and no pair produced a "sufficient but not necessary" outcome where `nec_no_patch_end` `effect_ratio_pass` could mask a necessity verdict.
+**Sealed Stage 2 & Opus R3 `nec_no_patch_end` Disclosure:** Under the preregistered gating protocol (`force_stage2=False`), **`0/8`** completed model x valence-pair cells reached sealed Stage 2 (`6/8` stopped at `skipped_behavioral_kill`; `2/8` stopped at `calibration_failed_skipped_sealed`, saving `112` sealed NDIF batches). Consequently, sealed Experiment 1 (`role_3p_pos/neg`, `random_ctrl`, `wrong_pair`, `other_token_pos`, `pass_through_pos`, `zero_hook`, `no_patch_end`, B1 `additive_intercept`), Experiment 2 (`persona_1p_pos/neg`, `bridge_efficiency`), and Experiment 3 (`nec_ablate_role`, size-matched `nec_ablate_random`, centered `nec_ablate_wrong_pair`, `nec_ablate_pass_through`, `mu_0 . v_3p`, `ablation_norm_summary`, and `nec_no_patch_end`) were **not executed (untested)** on any pair, and no pair produced a "sufficient but not necessary" outcome where `nec_no_patch_end` `effect_ratio_pass` could mask a necessity verdict.
 
 ## 5. Hygiene, Noise Floors, Drift-to-Signal Ratios & Provenance
 
 ### 5.1 Stage 1 Batch-vs-Singleton Equivalence Across All 6 Sites
 
-Hard floor: `MIN_RESIDUAL_COS = 0.995`, warning threshold `< 0.999`, max single-token logit diff `<= 0.5`, max answer_mass diff `<= 0.1`. `Qwen2.5-72B-Instruct` logged the lone `< 0.999` warning at `resid_s1_name_first = 0.998710` during `sec1_3p_roles` (all 5 post-divergence sites `>= 0.999764`; `sec2_1p_bridge` min cos `0.999708`). Because `0/8` pairs reached sealed Stage 2, `zero_hook` and `no_patch_end` Stage 2 noise floors are `not executed`; Stage 1 singleton `max_abs_logit_scalar_diff` and `answer_mass_abs_diff` empirically bound single-token bf16 batching jitter below.
+Hard floor: `MIN_RESIDUAL_COS = 0.995`, warning threshold `< 0.999`, max single-token logit diff `<= 0.5`, max answer_mass diff `<= 0.1`. `Qwen2.5-72B-Instruct` logged the lone `< 0.999` warning at `resid_s1_name_first = 0.998710` during `sec1_3p_roles` (all 5 post-divergence sites `>= 0.999764`; `sec2_1p_bridge` min cos `0.999708`). Because `0/8` pairs reached sealed Stage 2, `zero_hook` and `no_patch_end` Stage 2 noise floors are `not executed`; Stage 1 singleton `max_abs_logit_scalar_diff` and `answer_mass_abs_diff` below provide a **single-row estimate of batching jitter** (resting on one shortest-row singleton per pass).
 
 | Model | Pass | s1_name_first | s1_name_last | s1_end | s2_name | stem_name | stem_last | Warn (<0.999) | Max Logit Diff | Mass Diff |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -631,7 +641,7 @@ For each model, valence pair, and site, `ndif_m022_role_transplant_scan.py` logs
 
 | Milestone | UTC Timestamp | Details / Pin |
 | --- | --- | --- |
-| Base commit | 5f2d5a467b1f9c537ac8d1798f4a712ca4b76bf1 | — |
+| Base commit | — | 5f2d5a467b1f9c537ac8d1798f4a712ca4b76bf1 |
 | Preregistration recorded_at_utc | 2026-12-24T09:54:58.786052080Z | 3e9b29404b909826... |
 | Preregistration git commit | 2026-12-24T09:54:59.036965228Z | ff34f76bce50cb152bee1a1fdb5413c15f347c88 |
 | Preregistration pushed to origin | 2026-12-24T09:55:00.710796625Z | before --dry-run and live NDIF |

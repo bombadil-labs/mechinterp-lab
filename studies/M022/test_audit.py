@@ -107,6 +107,8 @@ def test_governance_pending_review_and_honesty_disclosures():
     manifest = json.loads((HERE / "tasks.json").read_text(encoding="utf-8"))
     assert manifest["verdict"] == "pending"
     assert manifest["status"] == "in_review"
+    assert manifest["review_rounds"][0]["verdict"] == "revise"
+    assert manifest["review_rounds"][0]["reviewed_commit"] == "d0fb18de3314ef847386581b64da90c3389d89b6"
     t3 = next(t for t in manifest["tasks"] if t["id"] == "M022-T3")
     assert t3["status"] == "pending"
     assert t3["independent_review"]["verdict"] == "pending"
@@ -117,13 +119,39 @@ def test_governance_pending_review_and_honesty_disclosures():
     readme = (HERE / "README.md").read_text(encoding="utf-8")
     report = (HERE / "report.md").read_text(encoding="utf-8")
     for text in (readme, report):
+        # B1-B3 prohibited overclaims absent
+        assert "driven by `d_pos" not in text.lower()
+        assert "driven entirely by" not in text.lower()
+        assert "empirically bound single-token bf16 batching jitter" not in text.lower()
+        assert "mass_drop <= +0.001`" not in text
+        assert "entropy_increase <= +0.008`" not in text
+        assert "| Base commit | 5f2d5a467b1f9c537ac8d1798f4a712ca4b76bf1 |" not in text
+
+        # B1-B3 & Polish 1-8 required disclosures present
         assert "calibration_failed_skipped_sealed" in text
         assert "skipped_behavioral_kill" in text
+        assert "not run (cal fail)" in text
+        assert "not run (kill skip)" in text
         assert "s1_name_first" in text
+        assert "bit-identical" in text
         assert "0.998710" in text
         assert "COLD" in text
         assert "nec_no_patch_end" in text
         assert "gain_ambiguous" in text
+        assert "uncorrected" in text.lower()
+        assert "Bonferroni" in text
+        assert "0.0625" in text and "0.1250" in text
+        assert "bf16 resolution" in text
+        assert "-0.0417" in text
+        assert "only informative" in text
+        assert "What This Stage 2 Null Does and Does Not Show" in text
+        assert "untested" in text.lower()
+        assert "0.03125" in text
+        assert "3.0x" in text
+        assert "0.0011" in text and "0.0081" in text
+    assert "single-row estimate of batching jitter" in report
+    assert "exchangeable" in report
+    assert "| Base commit | — | 5f2d5a467b1f9c537ac8d1798f4a712ca4b76bf1 |" in report
     assert "sec2_discovery" in report
     assert "sec1_discovery" in report
     assert "sec2_sealed" in report
