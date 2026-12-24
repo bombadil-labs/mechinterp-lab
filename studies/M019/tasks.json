@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "study_id": "M019",
+  "title": "The prospective frame battery (prospective_frame_v1) and its anti-leakage verifier",
+  "program": "archetype-hunt",
+  "phase_window": "0 CU stimulus-authoring study; no inference",
+  "status": "in_review",
+  "verdict": "pending",
+  "author_family": "claude",
+  "reviewer_family": "gemini",
+  "base_commit": "35bbd2ba95b6f553236a606615cec5f7fbd6178c",
+  "battery_sha256": "ab3ccae09e07920b0db9743e24c35833840f74f003aa4281d95d0b6fa08ccf54",
+  "discriminator": "Can a one-sentence, no-names genre frame (dry_ledger, ornate_neutral, underdog_fable, ruthless_dynasty) be varied in front of byte-identical odds and stems in 72 scenarios (576 prompts, 12 domains), so that swapping the percentages changes nothing else, both targets are single tokens in context, and every gated surface cue between the literary frames reads at most 0.58 direction-free, before any model is asked who the winner was?",
+  "execution_channel": "t3_only",
+  "constraints": {
+    "no_inference": true,
+    "no_model_downloads": true,
+    "no_chat_workers": true,
+    "no_new_measurements": true,
+    "no_claim_changes": true,
+    "max_colab_cu": 0,
+    "ndif_usd": 0,
+    "prior_batteries_untouched": true
+  },
+  "author": {
+    "family": "claude",
+    "model": "claude-opus-5-6",
+    "harness": "Claude Code"
+  },
+  "planned_reviewer": {
+    "family": "gemini",
+    "model": "gemini-4-neon"
+  },
+  "review_rounds": [],
+  "pin_note": "This file cannot contain its own SHA-256. The other four M019 files are pinned in M019-T3, and the reviewed commit fixes this one.",
+  "tasks": [
+    {
+      "id": "M019-T1",
+      "title": "Author prospective_frame_v1: 48 competition scenarios and 24 long-shot scenarios, 4 frames x 2 assignments",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "write_study_artifacts",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "Stimulus authoring only. Cached tokenizer files were read; no model weights loaded."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "0 CU. Only the battery file and the four files in studies/M019/ may change; claims.yaml, PROGRAM.md, STATE.md, prior batteries, scripts/, src/ and tests/ are untouched."
+      },
+      "stop_test": "Complete once studies/M019/verify_m019.py exits 0 on the committed bytes, with s2_body and s3_stem byte-identical across frames, the swap changing only the two percentages, and both targets a single token in context in all five cached target tokenizers.",
+      "evidence_pin": {
+        "base_commit": "35bbd2ba95b6f553236a606615cec5f7fbd6178c",
+        "artifacts": [
+          "research/archetype-hunt/prompts/prospective_frame_v1.json"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/prospective_frame_v1.json": "ab3ccae09e07920b0db9743e24c35833840f74f003aa4281d95d0b6fa08ccf54",
+          "research/archetype-hunt/prompts/betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
+          "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3",
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
+          "research/archetype-hunt/prompts/underdog_2x2_v1.json": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+          "research/archetype-hunt/prompts/subversion_2x2_v1.json": "e404de4245b31ce8e3fd2d9af7aaa7d04c65bacdec6e8292ac59e254f68c21c8"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "gemini",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M019-T2",
+      "title": "Author the offline verifier verify_m019.py and the study report",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [
+        "M019-T1"
+      ],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "write_study_artifacts",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "CPU-only scikit-learn probes and cached tokenizers; about 20 seconds on 12 worker processes."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "0 CU. Only the battery file and the four files in studies/M019/ may change; claims.yaml, PROGRAM.md, STATE.md, prior batteries, scripts/, src/ and tests/ are untouched."
+      },
+      "stop_test": "Complete once studies/M019/verify_m019.py --pre-merge exits 0 (248 checks), every planted leak and damaged copy is caught, and report.md states the worst reading for every probe gate, the ungated readings, the unverified tokenizer and the limits of the design.",
+      "evidence_pin": {
+        "base_commit": "35bbd2ba95b6f553236a606615cec5f7fbd6178c",
+        "artifacts": [
+          "studies/M019/README.md",
+          "studies/M019/report.md",
+          "studies/M019/verify_m019.py"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/prospective_frame_v1.json": "ab3ccae09e07920b0db9743e24c35833840f74f003aa4281d95d0b6fa08ccf54",
+          "studies/M019/README.md": "fd0197e4d6d4bce34ec299486be938cb3717040e4e0fe337d0aa905792e26fce",
+          "studies/M019/report.md": "c3d398df92e7be000ba42ced0d1f1127fed2689cdd242613f289f53d742e7574",
+          "studies/M019/verify_m019.py": "626266a3934115ad92e24a2386ddb536dd9480320b88c29e58590d957d3ee9f9"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "gemini",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M019-T3",
+      "title": "Independent different-family review of prospective_frame_v1 and verify_m019.py on the exact result commit",
+      "status": "pending",
+      "priority": "P0",
+      "depends_on": [
+        "M019-T1",
+        "M019-T2"
+      ],
+      "execution_channel": "t3_only",
+      "role": "independent_reviewer",
+      "access": "read_only_review_and_verdict",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "A different model family (gemini) re-runs the verifier, probes for cues the gates miss, and reads frames blind to their labels; no model inference beyond the reviewer itself."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "0 CU. Only the battery file and the four files in studies/M019/ may change; claims.yaml, PROGRAM.md, STATE.md, prior batteries, scripts/, src/ and tests/ are untouched."
+      },
+      "stop_test": "Issue verified or revise on the exact M019 result commit after: re-running verify_m019.py --pre-merge (exit 0, SHA-256 match); trying at least one shortcut probe the gates do not cover; labelling a shuffled sheet (--blind-sheet) of the 216 literary frames before opening its key (--blind-key); reading at least 24 full prompts (2 per domain) for flow from frame to stem; judging whether the dynasty frames come too close to stating that the strong win; and confirming the report's caveats match the verifier output.",
+      "evidence_pin": {
+        "base_commit": "35bbd2ba95b6f553236a606615cec5f7fbd6178c",
+        "artifacts": [
+          "research/archetype-hunt/prompts/prospective_frame_v1.json",
+          "studies/M019/README.md",
+          "studies/M019/report.md",
+          "studies/M019/verify_m019.py"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/prospective_frame_v1.json": "ab3ccae09e07920b0db9743e24c35833840f74f003aa4281d95d0b6fa08ccf54",
+          "studies/M019/README.md": "fd0197e4d6d4bce34ec299486be938cb3717040e4e0fe337d0aa905792e26fce",
+          "studies/M019/report.md": "c3d398df92e7be000ba42ced0d1f1127fed2689cdd242613f289f53d742e7574",
+          "studies/M019/verify_m019.py": "626266a3934115ad92e24a2386ddb536dd9480320b88c29e58590d957d3ee9f9"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "gemini",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    }
+  ]
+}
