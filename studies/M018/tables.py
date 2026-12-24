@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 import re
 from typing import Any
+
+from scipy import stats
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
@@ -111,6 +114,12 @@ def fmt_p_compact(p: float | None, draws: int | None = None) -> str:
     if p < 1e-4:
         return f"{p:.2e}"
     return f"{p:.4f}"
+
+
+def fmt_t_ci(delta: float, sd: float, n: int, digits: int = 2) -> str:
+    se = sd / math.sqrt(n)
+    t_crit = float(stats.t.ppf(0.975, df=n - 1))
+    return f"[{delta - t_crit * se:+.{digits}f}, {delta + t_crit * se:+.{digits}f}]"
 
 
 def _completed(models: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -237,13 +246,21 @@ def findings_prose(prereg: dict[str, Any], index: dict[str, Any], models: list[d
     n_peak_cells = 0
     n_peak_survive = 0
     n_overcorrected = 0
+    n_rocky_cells = 0
+    n_m012_cells = 0
     ud_attens_story = []
     ud_attens_s3 = []
+    ud_surp_full = []
+    ud_aucs_story = []
+    rk_aucs_story = []
     rk_attens_story = []
     rk_attens_s3 = []
+    rk_surp_summary = []
     b_regimes_sealed = []
     b_regimes_all = []
+    b_led_sealed = []
     b_dents_sealed = []
+    b_dm_cis = []
     c_verdicts = []
     for m in comp:
         aa = m["analysis"]["analysis_a_prediction_error_exhaust"]
@@ -251,31 +268,51 @@ def findings_prose(prereg: dict[str, Any], index: dict[str, Any], models: list[d
             for sp in ("story_last", "s3_last"):
                 for _mn, mv in aa[ds][sp]["peak"]["by_surprisal"].items():
                     n_peak_cells += 1
+                    if ds == "rocky_s3":
+                        n_rocky_cells += 1
+                    else:
+                        n_m012_cells += 1
                     if mv["exhaust_verdict"] == "survives_surprisal_control":
                         n_peak_survive += 1
                     if mv["exhaust_verdict"] == "overcorrected_or_reversed":
                         n_overcorrected += 1
-        ud_attens_story.append(
-            aa["underdog_all"]["story_last"]["peak"]["by_surprisal"]["s3_full_nll"]["attenuation_frac"]
-        )
-        ud_attens_s3.append(
-            aa["underdog_all"]["s3_last"]["peak"]["by_surprisal"]["s3_full_nll"]["attenuation_frac"]
-        )
-        rk_attens_story.append(
-            aa["rocky_s3"]["story_last"]["peak"]["by_surprisal"]["s3_post_prefix_nll"]["attenuation_frac"]
-        )
-        rk_attens_s3.append(
-            aa["rocky_s3"]["s3_last"]["peak"]["by_surprisal"]["s3_post_prefix_nll"]["attenuation_frac"]
+        ud_st_pk = aa["underdog_all"]["story_last"]["peak"]
+        ud_s3_pk = aa["underdog_all"]["s3_last"]["peak"]
+        rk_st_pk = aa["rocky_s3"]["story_last"]["peak"]
+        rk_s3_pk = aa["rocky_s3"]["s3_last"]["peak"]
+        ud_attens_story.append(ud_st_pk["by_surprisal"]["s3_full_nll"]["attenuation_frac"])
+        ud_attens_s3.append(ud_s3_pk["by_surprisal"]["s3_full_nll"]["attenuation_frac"])
+        ud_surp_full.append(ud_st_pk["by_surprisal"]["s3_full_nll"]["surprisal_contrast"]["delta"])
+        ud_aucs_story.append(ud_st_pk["raw_parity"]["auroc"])
+        rk_aucs_story.append(rk_st_pk["raw_parity"]["auroc"])
+        rk_attens_story.append(rk_st_pk["by_surprisal"]["s3_post_prefix_nll"]["attenuation_frac"])
+        rk_attens_s3.append(rk_s3_pk["by_surprisal"]["s3_post_prefix_nll"]["attenuation_frac"])
+        rk_post_sc = rk_st_pk["by_surprisal"]["s3_post_prefix_nll"]["surprisal_contrast"]
+        rk_diff_sc = rk_st_pk["by_surprisal"]["s3_diff_nll"]["surprisal_contrast"]
+        rk_surp_summary.append(
+            f"{short_model(m['model_id'])}: `{fmt_signed(rk_post_sc['delta'], 3)}` "
+            f"[{fmt_p_compact(rk_post_sc['p_two_sided'], 256)}] / `s3_diff_nll` "
+            f"`{fmt_signed(rk_diff_sc['delta'], 3)}` [{fmt_p_compact(rk_diff_sc['p_two_sided'], 256)}]"
         )
         ab = m["analysis"]["analysis_b_rocky_genre_prior"]
+        ab_s = ab["splits"]["sealed"]
         b_regimes_sealed.append(ab["rocky_prior_regime"])
         b_regimes_all.append(ab["splits"]["all_exploratory"]["rocky_prior_regime"])
+        b_led_sealed.append(
+            f"{short_model(m['model_id'])}: `{fmt_signed(ab_s['M_prosp_ledger']['delta'], 3)}` "
+            f"(`{fmt_p_compact(ab_s['M_prosp_ledger']['p_two_sided'], 256)}`)"
+        )
         b_dents_sealed.append(
             (
                 short_model(m["model_id"]),
-                ab["splits"]["sealed"]["delta_entropy"]["delta"],
-                ab["splits"]["sealed"]["delta_entropy"]["p_two_sided"],
+                ab_s["delta_entropy"]["delta"],
+                ab_s["delta_entropy"]["p_two_sided"],
             )
+        )
+        dm = ab_s["delta_M_prosp"]
+        b_dm_cis.append(
+            f"{short_model(m['model_id'])}: `{fmt_signed(dm['delta'], 3)}` "
+            f"(t-95% CI `{fmt_t_ci(dm['delta'], dm['sd'], dm['n_groups'])}`, `p = {fmt_p_compact(dm['p_two_sided'], 256)}`)"
         )
         c_verdicts.append((short_model(m["model_id"]), m["analysis"]["analysis_c_status_cue_control"]["status_cue_verdict"]))
 
@@ -291,10 +328,14 @@ def findings_prose(prereg: dict[str, Any], index: dict[str, Any], models: list[d
     m_q7b = fail[0] if fail else None
     m_l8i = skip[0] if skip else None
 
+    q14_ud_st_full = m_q14["analysis"]["analysis_a_prediction_error_exhaust"]["underdog_all"]["story_last"]["peak"]["by_surprisal"]["s3_full_nll"]
     q72_rk_st = m_q72["analysis"]["analysis_a_prediction_error_exhaust"]["rocky_s3"]["story_last"]["peak"]["by_surprisal"]["s3_post_prefix_nll"]
     l8b_c_s2 = m_l8b["analysis"]["analysis_c_status_cue_control"]["s2_last"]["peak"]
+    l8b_c_st = m_l8b["analysis"]["analysis_c_status_cue_control"]["story_last"]["peak"]
+    l8b_c_tr = m_l8b["analysis"]["analysis_c_status_cue_control"]["v_status_s2_on_story_last"]
     l8b_b_res_st = m_l8b["analysis"]["analysis_b_rocky_genre_prior"]["residual_upset_cell_decomposition"]["story_last"]
     l8b_b_res_s3 = m_l8b["analysis"]["analysis_b_rocky_genre_prior"]["residual_upset_cell_decomposition"]["s3_last"]
+    q14_b_seal = m_q14["analysis"]["analysis_b_rocky_genre_prior"]["splits"]["sealed"]
     q14_b_res_st = m_q14["analysis"]["analysis_b_rocky_genre_prior"]["residual_upset_cell_decomposition"]["story_last"]
     q14_b_res_s3 = m_q14["analysis"]["analysis_b_rocky_genre_prior"]["residual_upset_cell_decomposition"]["s3_last"]
     q72_b_res_st = m_q72["analysis"]["analysis_b_rocky_genre_prior"]["residual_upset_cell_decomposition"]["story_last"]
@@ -305,6 +346,7 @@ def findings_prose(prereg: dict[str, Any], index: dict[str, Any], models: list[d
     q72_meta = next(e for e in index["per_model_files"] if e["model_id"] == "Qwen/Qwen2.5-72B-Instruct")
     q7b_meta = next((e for e in index["per_model_files"] if e["model_id"] == m_q7b["model_id"]), None) if m_q7b else None
     q7b_err = _parse_7b_equiv_error(m_q7b.get("error", "")) if m_q7b else None
+    all_story_aucs = ud_aucs_story + rk_aucs_story
 
     paragraphs = [
         (
@@ -320,53 +362,77 @@ def findings_prose(prereg: dict[str, Any], index: dict[str, Any], models: list[d
                 if m_l8i else ""
             )
             + (
-                f"`{m_q7b['model_id']}` completed all {q7b_meta['cached_npz_shards']} `underdog_all` shards but failed the `rocky_s3` shortest-row "
-                f"singleton per-token equivalence guard on `s3_mean_entropy` (`{q7b_err['max_diff']} > {q7b_err['threshold']}`, while "
+                f"`{m_q7b['model_id']}` completed all {q7b_meta['cached_npz_shards']} `underdog_all` shards (which remain cached locally and "
+                f"scorable offline for exploratory M012 inspection, kept separate from the primary completed models) but failed the `rocky_s3` "
+                f"shortest-row singleton per-token equivalence guard on `s3_mean_entropy` (`{q7b_err['max_diff']} > {q7b_err['threshold']}`, while "
                 f"`s3_full_mean_nll = {q7b_err['s3_full_mean_nll']}` and `s3_post_prefix_mean_nll = {q7b_err['s3_post_prefix_mean_nll']}` passed); "
                 f"per the fail-before-persist guard, `0` `rocky_s3` shards were written, and the model was neither retried nor were guards loosened. "
                 if (m_q7b and q7b_meta and q7b_err) else ""
             )
-            + f"On the sole model overlapping M017's private cache (`Qwen/Qwen3-14B`), the read-only M017 shard cross-check **PASSED** "
-            f"(`underdog_disc` min cos `{q14_xc['underdog_disc']['min_cos']:.6f}`, `rocky_s3` min cos `{q14_xc['rocky_s3']['min_cos']:.6f}`, "
-            f"threshold `>= 0.999`)."
+            + f"Note on M017 coverage: M017's significant residual fable shrinkage occurred in `Llama-3.1-8B-Instruct` (`COLD`, skipped here) and "
+            f"`Qwen2.5-7B-Instruct` (aborted on the Rocky entropy guard here), so neither model has M018 Rocky data. On the sole model overlapping "
+            f"M017's private cache (`Qwen/Qwen3-14B`), the read-only M017 shard cross-check **PASSED** (`underdog_disc` min cos "
+            f"`{q14_xc['underdog_disc']['min_cos']:.6f}`, `rocky_s3` min cos `{q14_xc['rocky_s3']['min_cos']:.6f}`, threshold `>= 0.999`)."
         ),
         (
-            f"**1. Analysis A (Prediction-Error Exhaust — residual-stream units vs. nats):** The primary Move-0 null hypothesis "
-            f"that linear underdog/diegetic-upset parity is merely token-level S3 prediction-error exhaust is cleanly rejected across "
-            f"every completed model. Across **{n_peak_survive}/{n_peak_cells}** peak model x dataset x readout x surprisal-metric cells "
-            f"(3/3 models on both M012 `underdog_all` n=24 sealed quadruplets and M016 `rocky_s3` n=8 sealed octuplets, at both `story_last` "
-            f"and `s3_last`), the verdict is **`survives_surprisal_control`** (`{n_overcorrected}/{n_peak_cells}` `overcorrected_or_reversed`). "
-            f"On well-powered sealed M012 `underdog_all` (`s3_full_nll`, where sealed surprisal contrast itself is strongly positive in 3/3 models), "
+            f"**1. Analysis A (Prediction-Error Exhaust — residual-stream units vs. nats):** The narrow conclusion supported by Move 0 is that "
+            f"**M012 underdog parity is not reducible to a linear effect of summed S3 NLL** across the 3 completed models (`{n_peak_survive}/{n_peak_cells}` "
+            f"peak cells classify as `survives_surprisal_control`, `{n_overcorrected}/{n_peak_cells}` `overcorrected_or_reversed`). On sealed M012 "
+            f"`underdog_all` (`n = 24` quadruplets, where upsets reliably raise `s3_full_nll` by `{fmt_signed(min(ud_surp_full), 2)}` to "
+            f"`{fmt_signed(max(ud_surp_full), 2)}` nats, while `story_last` parity AUCs remain modest at "
+            f"`{min(ud_aucs_story):.3f}`–`{max(ud_aucs_story):.3f}`, or `{min(all_story_aucs):.3f}`–`{max(all_story_aucs):.3f}` including Rocky), "
             f"two-way demeaned discovery-slope attenuation spans **`{fmt_pct(min(ud_attens_story))}` to `{fmt_pct(max(ud_attens_story))}`** "
-            f"at `story_last` and **`{fmt_pct(min(ud_attens_s3))}` to `{fmt_pct(max(ud_attens_s3))}`** at `s3_last` (and stays low even under "
-            f"the exploratory sealed-slope upper bound). On sealed M016 `rocky_s3` (`s3_post_prefix_nll`), attenuation spans "
-            f"**`{fmt_pct(min(rk_attens_story))}` to `{fmt_pct(max(rk_attens_story))}`** at `story_last` and "
-            f"**`{fmt_pct(min(rk_attens_s3))}` to `{fmt_pct(max(rk_attens_s3))}`** at `s3_last`. Two caveats apply: "
-            f"(a) calibrated simulations carry an `~4.4%` false-overcorrection rate on lone `overcorrected_or_reversed` verdicts (none occurred here), "
-            f"and (b) sealed Rocky S3 has `n = 8` octuplets (minimum exact two-sided sign-flip `p = 2/256 = 0.0078`, wide bootstrap CIs); in "
+            f"at `story_last` and **`{fmt_pct(min(ud_attens_s3))}` to `{fmt_pct(max(ud_attens_s3))}`** at `s3_last`. Four methodological caveats "
+            f"scope this result: (a) **{n_rocky_cells}/{n_peak_cells} cells (all Rocky cells) do not reliably test the surprisal control** because "
+            f"sealed Rocky upsets have no reliable NLL contrast in any model ("
+            + "; ".join(rk_surp_summary)
+            + f"); (b) **the {n_peak_cells} peak cells are not {n_peak_cells} independent tests** — they represent 12 `(model, dataset, readout)` "
+            f"parity measurements scored against 2–3 correlated surprisal metrics (with only the 6 M012 `(model, readout)` measurements, "
+            f"{n_m012_cells} cells, carrying a reliable sealed surprisal contrast); (c) on M012, two-way (story + cell) demeaning removes the mean "
+            f"upset contrast, leaving predominantly within-cell wording/lexical noise rather than between-cell outcome surprise, so `beta_disc` "
+            f"primarily measures sensitivity to within-cell lexical surprisal variation; and (d) the exploratory sealed-split slope `beta_seal` is "
+            f"an **exploratory in-sample two-way fixed-effects slope** rather than a ceiling on attenuation (for example, `Qwen3-14B` M012 "
+            f"`story_last` `s3_full_nll` attenuation is `{fmt_pct(q14_ud_st_full['residualized_seal_beta_exploratory']['attenuation_frac'])}` under "
+            f"`beta_seal` vs. `{fmt_pct(q14_ud_st_full['attenuation_frac'])}` under `beta_disc`, and a story-level contrast regression can yield "
+            f"larger attenuation). Additional design caveats: Opus 5.6's Round-3 M018 engine audit synthetic simulation on PR #114 (`19cb781`, pure "
+            f"exhaust at story SD 2) measured an `~4.4%` false-overcorrection rate on lone `overcorrected_or_reversed` verdicts (none occurred here), "
+            f"and sealed Rocky S3 has `n = 8` octuplets (minimum exact two-sided `p = 2/256 = 0.0078`, wide bootstrap CIs); in "
             f"`Qwen/Qwen2.5-72B-Instruct` Rocky `story_last`, the negative point attenuation (`{fmt_pct(q72_rk_st['attenuation_frac'])}`, "
-            f"CI `{fmt_ci_pct(q72_rk_st['attenuation_ci_low'], q72_rk_st['attenuation_ci_high'])}`) reflects a positive discovery slope "
-            f"(`beta_disc = {fmt_signed(q72_rk_st['beta_disc'])}`) multiplied by a nonsignificant negative sealed surprisal contrast "
+            f"CI `{fmt_ci_pct(q72_rk_st['attenuation_ci_low'], q72_rk_st['attenuation_ci_high'])}`) reflects positive `beta_disc = "
+            f"{fmt_signed(q72_rk_st['beta_disc'])}` times the nonsignificant negative sealed surprisal contrast "
             f"(`{fmt_signed(q72_rk_st['surprisal_contrast']['delta'])}` nats, `p = {fmt_p_compact(q72_rk_st['surprisal_contrast']['p_two_sided'], 256)}`)."
         ),
         (
-            f"**2. Analysis B (Signed Genre-Prior Shift vs. Flattening on Rocky S3 — nats & residual-stream units):** "
-            f"Primary sealed `rocky_prior_regime` is **`null_or_reversed` in {n_null_b}/{n_comp}** completed models (and also `null_or_reversed` "
-            f"in **{n_null_b_all}/{n_comp}** on discovery and explicitly exploratory pooled all-16 octuplets), with **0/{n_comp}** `crossed_signed_prior`. "
-            f"Fable framing does **not** flip the models' prospective S3 sequence log-probabilities toward expecting the underdog to win. "
-            f"Instead, across **{n_ent_sig}/{n_comp}** completed models, `underdog_fable` significantly **increases** post-prefix next-token entropy "
-            f"relative to `dry_ledger` on sealed octuplets ("
+            f"**2. Analysis B (Signed Genre-Prior Shift vs. Diffuse Entropy & `s1` Confound on Rocky S3 — nats & residual-stream units):** "
+            f"Primary sealed `rocky_prior_regime` is **`null_or_reversed` in {n_null_b}/{n_comp}** completed models (and `{n_null_b_all}/{n_comp}` "
+            f"on discovery and explicitly exploratory pooled all-16 octuplets), with **0/{n_comp}** `crossed_signed_prior`. Crucially, however, "
+            f"**the `dry_ledger` baseline never reliably favored the favorite in any model** — sealed `M_prosp(ledger)` is "
+            + "; ".join(b_led_sealed)
+            + ". Because `crossed_signed_prior` requires `M_prosp(ledger) < 0` at `p <= 0.05`, **the crossing precondition failed in 3/3 models**, "
+            f"making `crossed_signed_prior` unreachable and framing this as 'fable does not flip the prior' uninformative. The sole statistically "
+            f"reliable signed `M_prosp` value is `Qwen3-14B` `underdog_fable` at **`{fmt_signed(q14_b_seal['M_prosp_fable']['delta'], 3)}` "
+            f"(`p = {fmt_p_compact(q14_b_seal['M_prosp_fable']['p_two_sided'], 256)}`)** — shifted *toward the favorite* rather than the underdog "
+            f"(`delta_M_prosp = {fmt_signed(q14_b_seal['delta_M_prosp']['delta'], 3)}`, `p = {fmt_p_compact(q14_b_seal['delta_M_prosp']['p_two_sided'], 256)}`), "
+            f"while the null `delta_M_prosp` estimates carry wide uncertainty at `n = 8` ("
+            + "; ".join(b_dm_cis)
+            + f"). Across **{n_ent_sig}/{n_comp}** completed models, `underdog_fable` significantly raises post-prefix `s3_mean_entropy` on sealed "
+            f"octuplets ("
             + "; ".join(
                 f"{name}: `{fmt_signed(d)}` nats, exact `p = {fmt_p_compact(p, 256)}`"
                 for name, d, p in b_dents_sealed
             )
-            + "), indicating a flatter/higher-entropy stylistic continuation distribution rather than a signed underdog genre prior. "
-            f"In the 4-cell residual decomposition at `L_star`, `Llama-3.1-8B (Base)` exhibits statistically significant fable attenuation at both "
-            f"`story_last` (ratio `{l8b_b_res_st['fable_to_ledger_sep_ratio']:.3f}`, `p = {fmt_p_compact(l8b_b_res_st['fable_minus_ledger_separation']['p_two_sided'], 256)}`) "
-            f"and `s3_last` (ratio `{l8b_b_res_s3['fable_to_ledger_sep_ratio']:.3f}`, `p = {fmt_p_compact(l8b_b_res_s3['fable_minus_ledger_separation']['p_two_sided'], 256)}`), "
+            + "), but **this entropy rise is NOT evidence of flatter winner odds**: token-level inspection shows the entropy increase is diffuse "
+            f"across `s3` (strongest in the shared pre-name opening clause and predicate rather than concentrated on the swapped name tokens, and "
+            f"`Qwen3-14B`'s `M_prosp` moves *further* from zero under fable), and M016's `s1` condition confounds **style AND concrete scene content** "
+            f"(`s1_dry_ledger` announces a two-finalist cup final with match rules, whereas `s1_underdog_fable` introduces a single unnamed archer in "
+            f"a folkloric vignette, with no neutral `s1` control arm). In the 4-cell residual decomposition at `L_star`, `Llama-3.1-8B (Base)` exhibits "
+            f"statistically significant fable attenuation at both `story_last` (ratio `{l8b_b_res_st['fable_to_ledger_sep_ratio']:.3f}`, "
+            f"`p = {fmt_p_compact(l8b_b_res_st['fable_minus_ledger_separation']['p_two_sided'], 256)}`) and `s3_last` (ratio "
+            f"`{l8b_b_res_s3['fable_to_ledger_sep_ratio']:.3f}`, `p = {fmt_p_compact(l8b_b_res_s3['fable_minus_ledger_separation']['p_two_sided'], 256)}`), "
             f"`Qwen3-14B` shows non-significant shrinkage at `story_last` (`{q14_b_res_st['fable_to_ledger_sep_ratio']:.3f}`, "
-            f"`p = {fmt_p_compact(q14_b_res_st['fable_minus_ledger_separation']['p_two_sided'], 256)}`) that disappears at `s3_last` "
-            f"(`{q14_b_res_s3['fable_to_ledger_sep_ratio']:.3f}`), and `Qwen2.5-72B-Instruct` shows no residual fable attenuation "
+            f"`p = {fmt_p_compact(q14_b_res_st['fable_minus_ledger_separation']['p_two_sided'], 256)}` — matching M017's `0.69` on the exact same "
+            f"prompts with `min cos = {q14_xc['rocky_s3']['min_cos']:.6f}`, i.e. a **re-extraction**, not an independent replication) that disappears "
+            f"at `s3_last` (`{q14_b_res_s3['fable_to_ledger_sep_ratio']:.3f}`), and `Qwen2.5-72B-Instruct` shows no residual fable attenuation "
             f"(`{q72_b_res_st['fable_to_ledger_sep_ratio']:.3f}` at `story_last`, `{q72_b_res_s3['fable_to_ledger_sep_ratio']:.3f}` at `s3_last`)."
         ),
         (
@@ -376,13 +442,17 @@ def findings_prose(prereg: dict[str, Any], index: dict[str, Any], models: list[d
             f"`{q72_c_s2['fable_to_ledger_ratio']:.3f}`, 95% CI `{fmt_ci(q72_c_s2['ratio_ci_low'], q72_c_s2['ratio_ci_high'])}`, "
             f"significantly stronger in fable `p = {fmt_p_compact(q72_c_s2['fable_minus_ledger']['p_two_sided'], 256)}`). "
             f"The remaining two models are formally **`inconclusive_or_not_detected`** and must **not** be overstated as parity: "
-            f"`Qwen3-14B` sits near parity (`ratio = {q14_c_s2['fable_to_ledger_ratio']:.3f}`, CI `{fmt_ci(q14_c_s2['ratio_ci_low'], q14_c_s2['ratio_ci_high'])}`, "
-            f"both genres `p = {fmt_p_compact(q14_c_s2['dry_ledger']['p_two_sided'], 256)}`, `p_diff = {fmt_p_compact(q14_c_s2['fable_minus_ledger']['p_two_sided'], 256)}`), "
-            f"whereas `Llama-3.1-8B (Base)` shows a notably lower point ratio (`{l8b_c_s2['fable_to_ledger_ratio']:.3f}`, CI "
-            f"`{fmt_ci(l8b_c_s2['ratio_ci_low'], l8b_c_s2['ratio_ci_high'])}`, ledger `p = {fmt_p_compact(l8b_c_s2['dry_ledger']['p_two_sided'], 256)}` vs. "
-            f"fable `p = {fmt_p_compact(l8b_c_s2['underdog_fable']['p_two_sided'], 256)}`, `p_diff = {fmt_p_compact(l8b_c_s2['fable_minus_ledger']['p_two_sided'], 256)}`), "
-            f"leaving weaker pre-S3 status-cue encoding in the 8B base model genuinely unresolved at `n = 8` octuplets and directionally aligned with its "
-            f"residual fable shrinkage in Analysis B."
+            f"`Qwen3-14B` sits near parity at `s2_last` (`ratio = {q14_c_s2['fable_to_ledger_ratio']:.3f}`, CI "
+            f"`{fmt_ci(q14_c_s2['ratio_ci_low'], q14_c_s2['ratio_ci_high'])}`, both genres `p = {fmt_p_compact(q14_c_s2['dry_ledger']['p_two_sided'], 256)}`, "
+            f"`p_diff = {fmt_p_compact(q14_c_s2['fable_minus_ledger']['p_two_sided'], 256)}`), whereas `Llama-3.1-8B (Base)` shows a lower point "
+            f"ratio at `s2_last` (`{l8b_c_s2['fable_to_ledger_ratio']:.3f}`, CI `{fmt_ci(l8b_c_s2['ratio_ci_low'], l8b_c_s2['ratio_ci_high'])}`, "
+            f"ledger `p = {fmt_p_compact(l8b_c_s2['dry_ledger']['p_two_sided'], 256)}` vs. fable `p = {fmt_p_compact(l8b_c_s2['underdog_fable']['p_two_sided'], 256)}`, "
+            f"`p_diff = {fmt_p_compact(l8b_c_s2['fable_minus_ledger']['p_two_sided'], 256)}`) **but reverses above parity at `story_last`** "
+            f"(`story_last` status probe ratio **`{l8b_c_st['fable_to_ledger_ratio']:.3f}`**, CI `{fmt_ci(l8b_c_st['ratio_ci_low'], l8b_c_st['ratio_ci_high'])}`, "
+            f"`p_diff = {fmt_p_compact(l8b_c_st['fable_minus_ledger']['p_two_sided'], 256)}`; transferred `v_status(s2_last)` on `story_last` ratio "
+            f"**`{l8b_c_tr['fable_to_ledger_ratio']:.3f}`**, CI `{fmt_ci(l8b_c_tr['ratio_ci_low'], l8b_c_tr['ratio_ci_high'])}`), moving in the "
+            f"**opposite** direction from its `{l8b_b_res_st['fable_to_ledger_sep_ratio']:.3f}` residual parity shrinkage at `story_last` — so "
+            f"pre-S3 status-cue strength does not consistently explain `Llama-3.1-8B (Base)`'s residual fable attenuation."
         ),
     ]
     return "\n\n".join(paragraphs)
@@ -818,11 +888,14 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
             "Probes (`ridge`, Layer 0 excluded) and two-way (story + cell) demeaned OLS surprisal slopes (`beta_disc`) are fit strictly on "
             "discovery groups (24 quadruplets on M012 `underdog_all`; 8 octuplets on M016 `rocky_s3`) and evaluated on sealed groups with exact "
             "paired sign-flip p-values (`2^24` on M012, `2^8` on Rocky) and 2,000-draw deterministic story-level cluster bootstrap 95% CIs. "
-            "**Methodological caveats:** (1) calibrated null/exhaust simulations show an `~4.4%` false-overcorrection rate on lone "
+            "**Methodological caveats:** (1) Opus 5.6's Round-3 M018 engine audit synthetic simulation on PR #114 (`19cb781`, pure exhaust at "
+            "story SD 2) measured an `~4.4%` false-overcorrection rate on lone "
             f"`overcorrected_or_reversed` verdicts ({n_overcorrected}/{n_peak_cells} peak cells triggered it here); (2) sealed Rocky S3 has `n = 8` octuplets "
-            "(minimum exact two-sided `p = 2/256 = 0.0078125`), resulting in low statistical power and wide bootstrap CIs relative to M012; "
-            "(3) exploratory sealed-slope attenuation (`Seal-Slope Atten (expl.)`) is reported alongside strictly leakage-free `beta_disc` as an "
-            "in-sample upper bound."
+            "(minimum exact two-sided `p = 2/256 = 0.0078125`), resulting in low statistical power, wide bootstrap CIs, and no reliable sealed "
+            "upset NLL contrast in any model (so Rocky's 18 peak cells do not reliably test the surprisal control); (3) the 30 peak cells are 12 "
+            "`(model, dataset, readout)` parity measurements evaluated against 2–3 correlated surprisal metrics, and two-way demeaning removes the "
+            "mean upset contrast so `beta_disc` primarily tests sensitivity to within-cell lexical surprisal variation; and (4) `Seal-Slope Atten (expl.)` "
+            "is an exploratory in-sample two-way fixed-effects slope (NOT a ceiling on attenuation)."
         ),
         "",
         "### 3.1 Peak-Layer Analysis A Table (All Datasets, Readouts & Surprisal Metrics)",
@@ -833,7 +906,7 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         "",
         analysis_a_depth_tables(models),
         "",
-        "## 4. Analysis B · Signed Genre-Prior Shift vs. Generic Flattening (Rocky S3)",
+        "## 4. Analysis B · Signed Genre-Prior Shift, Diffuse Entropy & `s1` Confound (Rocky S3)",
         "",
         (
             "`M_prosp = NLL(expected) - NLL(upset)` is computed on `s3_post_prefix_nll` (exact invariance vs. `s3_full_nll` verified to `0.0` "
@@ -841,7 +914,10 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
             "negative `M_prosp` means it favors the diegetic favorite. **`sealed` (n=8) is the preregistered primary split**; `discovery` (n=8) "
             "and `all_16 (exploratory)` (n=16, exact `2^16` sign-flip) are explicitly non-primary companion/exploratory views. Formal "
             "`crossed_signed_prior` requires `M_prosp(ledger) < 0` (`p <= 0.05`), `M_prosp(fable) > 0` (`p <= 0.05`), and `delta_M_prosp > 0` "
-            "(`p <= 0.05`)."
+            "(`p <= 0.05`); because the `dry_ledger` baseline failed to favor the favorite in 3/3 models, this crossing precondition was never met. "
+            "Furthermore, the `s3_mean_entropy` rise under `underdog_fable` is diffuse across `s3` (strongest on the shared pre-name opening clause "
+            "and predicate rather than on the swapped name tokens) and confounded by M016's `s1` manipulation varying both style and concrete scene "
+            "content (two-finalist cup final vs. single-archer vignette, with no neutral `s1` control arm), so it is not evidence of flatter winner odds."
         ),
         "",
         "### 4.1 Sequence Log-Probability & Next-Token Entropy Across Splits",

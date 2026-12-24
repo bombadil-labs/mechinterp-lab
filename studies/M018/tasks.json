@@ -163,11 +163,11 @@
           "research/archetype-hunt/results/m018_surprisal_scan/Qwen__Qwen2.5-72B-Instruct.json": "423979d9fe7d61e61653db11621641ad8d2864ef89979d71dbb727898305b39a",
           "research/archetype-hunt/results/m018_surprisal_scan/meta-llama__Llama-3.1-8B-Instruct.json": "5d58684f89ff0f5068b74a71dbb3e1bb000f94c9b99160b90a86e8c7da4a8dba",
           "studies/M018/preregistration.json": "f63d96e3238ee4869c9387f8de97dd61854366a0fa30e380fdfe7f99db199199",
-          "studies/M018/tables.py": "73ba55b419c0469c4caf6ee97b140dd60c5ca7f4ae1fa6152032f6df3c95685f",
-          "studies/M018/verify.py": "3d801f086f7d88a6a26f08be785c9077fa347aa33cc5842a3b4264c46f15f85d",
-          "studies/M018/test_audit.py": "fadd7500b8db14d25cc8ac1411210bacaef666d7b86d01df74648069cfa0dfae",
-          "studies/M018/README.md": "7a6dacca10926dae2f8534e07cfda2b1626fc5cc0ce601279d24fe683c5a3f5e",
-          "studies/M018/report.md": "b9fd745b6683b196a169456892ee957c5016ffc4e1edfc3b7d2e75c77f55004f"
+          "studies/M018/tables.py": "e2cb0d645cd24dd1bd590a579fdbd82d89b3a47ac5d0e82784e5176fc7b33389",
+          "studies/M018/verify.py": "5c59be7cdf5bf0d909ac35a4c715f99928d8406d2fdfec6813727a13aaf7386c",
+          "studies/M018/test_audit.py": "0a740d7f228778e9e8152c92066e213ddcce4596ac090a944baa6e9521fbce1d",
+          "studies/M018/README.md": "b6fbe86a352b3b1df0db7cf55e4240452ac7d8b7fa20642570207fdb7c6cab06",
+          "studies/M018/report.md": "caf4be1d7cfdda9cdba17857f52a70fca36911034b38df8c1680e511ef716e7e"
         }
       },
       "independent_review": {
@@ -225,11 +225,11 @@
           "research/archetype-hunt/results/m018_surprisal_scan/Qwen__Qwen2.5-72B-Instruct.json": "423979d9fe7d61e61653db11621641ad8d2864ef89979d71dbb727898305b39a",
           "research/archetype-hunt/results/m018_surprisal_scan/meta-llama__Llama-3.1-8B-Instruct.json": "5d58684f89ff0f5068b74a71dbb3e1bb000f94c9b99160b90a86e8c7da4a8dba",
           "studies/M018/preregistration.json": "f63d96e3238ee4869c9387f8de97dd61854366a0fa30e380fdfe7f99db199199",
-          "studies/M018/tables.py": "73ba55b419c0469c4caf6ee97b140dd60c5ca7f4ae1fa6152032f6df3c95685f",
-          "studies/M018/verify.py": "3d801f086f7d88a6a26f08be785c9077fa347aa33cc5842a3b4264c46f15f85d",
-          "studies/M018/test_audit.py": "fadd7500b8db14d25cc8ac1411210bacaef666d7b86d01df74648069cfa0dfae",
-          "studies/M018/README.md": "7a6dacca10926dae2f8534e07cfda2b1626fc5cc0ce601279d24fe683c5a3f5e",
-          "studies/M018/report.md": "b9fd745b6683b196a169456892ee957c5016ffc4e1edfc3b7d2e75c77f55004f"
+          "studies/M018/tables.py": "e2cb0d645cd24dd1bd590a579fdbd82d89b3a47ac5d0e82784e5176fc7b33389",
+          "studies/M018/verify.py": "5c59be7cdf5bf0d909ac35a4c715f99928d8406d2fdfec6813727a13aaf7386c",
+          "studies/M018/test_audit.py": "0a740d7f228778e9e8152c92066e213ddcce4596ac090a944baa6e9521fbce1d",
+          "studies/M018/README.md": "b6fbe86a352b3b1df0db7cf55e4240452ac7d8b7fa20642570207fdb7c6cab06",
+          "studies/M018/report.md": "caf4be1d7cfdda9cdba17857f52a70fca36911034b38df8c1680e511ef716e7e"
         }
       },
       "independent_review": {
@@ -239,6 +239,24 @@
         "reviewer_model": "Opus 5.6",
         "verdict": "pending"
       }
+    }
+  ],
+  "review_rounds": [
+    {
+      "round": 1,
+      "task_id": "M018-T3",
+      "reviewer_family": "claude",
+      "reviewer_model": "Opus 5.6",
+      "reviewed_commit": "ef6630a84b9efd30369fa4d119bc64715f25177e",
+      "verdict": "revise",
+      "confirmed": "Every number, raw-shard replay, provenance timestamp, pre-run GitHub preregistration push chronology, and Qwen3-14B M017 cross-check verified cleanly.",
+      "requested_changes": [
+        "B1: Narrow Analysis A claim to 'M012 parity is not reducible to a linear effect of summed S3 NLL', drop 'cleanly rejected' and 'upper bound' for beta_seal, and disclose all four scope caveats (18/30 Rocky cells lack reliable sealed NLL contrast, 30 cells are 12 correlated measurements, two-way demeaning isolates within-cell wording noise, and beta_seal is an exploratory in-sample two-way fixed-effects slope).",
+        "B2: Disclose exact sealed dry_ledger M_prosp baselines in prose (-0.396, +0.018, +0.396; crossing precondition failed in 3/3 models), highlight Qwen3-14B fable -0.978 (2/256) shifting toward the favorite, and report wide uncertainty on the n=8 nulls.",
+        "B3: Disclose that the s3 entropy rise is diffuse across s3 (not concentrated on swapped name tokens and not evidence of flatter winner odds) and disclose the M016 s1 style + scene-content confound (two-finalist cup final vs. single-archer vignette, no neutral s1 arm).",
+        "B4: Report Llama-3.1-8B Base story_last status ratios (1.176 and transferred 1.098, opposite direction to its 0.630 parity shrinkage) alongside s2_last (0.454) and drop the selective directional-alignment claim.",
+        "P1-P5: Note M017 shrinkage coverage gap and Qwen3-14B 0.688 as re-extraction (not independent replication), note Qwen2.5-7B-Instruct's 13 cached M012 shards exist locally, make verify.py verify_preregistration fail closed when git show fails, cite Opus 5.6 Round-3 PR #114 (19cb781) for the ~4.4% false-overcorrection rate, and mention modest story_last AUCs."
+      ]
     }
   ]
 }

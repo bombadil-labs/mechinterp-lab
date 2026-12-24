@@ -129,19 +129,23 @@ def verify_preregistration(prereg: dict[str, Any], index: dict[str, Any]) -> Non
     assert actual_sha == digest(index["preregistration_sha256"])
     assert COMMIT.fullmatch(index["preregistration_commit"])
 
-    # If running inside git with preregistration_commit present, confirm byte-identity to frozen commit.
+    # Fail closed: require git show <preregistration_commit>:studies/M018/preregistration.json to succeed and match byte-for-byte.
     proc = subprocess.run(
         ["git", "show", f"{index['preregistration_commit']}:studies/M018/preregistration.json"],
         cwd=ROOT,
         capture_output=True,
         check=False,
     )
-    if proc.returncode == 0:
-        committed_sha = hashlib.sha256(proc.stdout).hexdigest()
-        assert committed_sha == actual_sha, (
-            f"studies/M018/preregistration.json mutated since preregistration commit "
-            f"{index['preregistration_commit']}: {actual_sha} != {committed_sha}"
-        )
+    assert proc.returncode == 0, (
+        f"Failed to verify studies/M018/preregistration.json at preregistration commit "
+        f"{index['preregistration_commit']}: git show exited {proc.returncode}: "
+        f"{proc.stderr.decode('utf-8', errors='replace').strip()}"
+    )
+    committed_sha = hashlib.sha256(proc.stdout).hexdigest()
+    assert committed_sha == actual_sha, (
+        f"studies/M018/preregistration.json mutated since preregistration commit "
+        f"{index['preregistration_commit']}: {actual_sha} != {committed_sha}"
+    )
 
 
 def verify_model_result(model: dict[str, Any], sub_sha: str, ud_sha: str) -> None:
@@ -277,6 +281,17 @@ def verify_manifest(index: dict[str, Any]) -> None:
     assert [t["id"] for t in tasks] == ["M018-T1", "M018-T2", "M018-T3"]
     assert [t["status"] for t in tasks] == ["completed", "completed", "pending"]
     assert [t["depends_on"] for t in tasks] == [[], ["M018-T1"], ["M018-T2"]]
+
+    rounds = manifest.get("review_rounds", [])
+    assert len(rounds) == 1
+    r1 = rounds[0]
+    assert (
+        r1["round"], r1["task_id"], r1["reviewer_family"], r1["reviewer_model"],
+        r1["reviewed_commit"], r1["verdict"],
+    ) == (
+        1, "M018-T3", "claude", "Opus 5.6",
+        "ef6630a84b9efd30369fa4d119bc64715f25177e", "revise",
+    )
 
     for task in tasks:
         assert task["authorization"]["authorized_by"] == AUTHORIZATION_STRING
