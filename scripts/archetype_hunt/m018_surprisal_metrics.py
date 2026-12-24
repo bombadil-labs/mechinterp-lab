@@ -318,22 +318,26 @@ def classify_exhaust_verdict(
 
     States:
       - 'no_raw_parity': raw parity fails (delta_raw <= 0 or p_raw > 0.05).
-      - 'overcorrected_or_reversed': raw parity passes, and residualization overshoots
-        strongly past zero (attenuation_frac > 1.25) or significantly reverses parity
-        (delta_resid < 0 and p_resid <= 0.05).
+      - 'overcorrected_or_reversed': raw parity passes, delta_resid < 0, AND bootstrap
+        95% CI confirms reversal beyond 100% attenuation (attenuation_ci_low > 1.0).
       - 'predominantly_surprisal_exhaust': raw parity passes, 0.50 <= attenuation_frac <= 1.25,
-        and bootstrap CI confirms substantial positive attenuation (attenuation_ci_low >= 0.25).
-        Never inferred from p_resid > 0.05 alone when attenuation_frac < 0.50.
+        not significantly reversed below zero, and bootstrap CI confirms substantial
+        positive attenuation (attenuation_ci_low >= 0.25).
       - 'survives_surprisal_control': raw parity passes, delta_resid > 0, p_resid <= 0.05,
         attenuation_frac < 0.50, and bootstrap upper bound attenuation_ci_high < 0.75.
-      - 'inconclusive': raw parity passes, but residualized evidence or CI is ambiguous.
+      - 'inconclusive': raw parity passes, but residualized evidence or CI is ambiguous
+        (including unconfirmed overcorrection/reversal where attenuation_ci_low <= 1.0).
     """
     if not (delta_raw > 0.0 and p_raw <= 0.05):
         return "no_raw_parity"
+    if (delta_resid < 0.0
+            and attenuation_ci_low is not None
+            and attenuation_ci_low > 1.0):
+        return "overcorrected_or_reversed"
     if (attenuation_frac is None
             or attenuation_frac > 1.25
             or (delta_resid < 0.0 and p_resid <= 0.05)):
-        return "overcorrected_or_reversed"
+        return "inconclusive"
     if (0.50 <= attenuation_frac <= 1.25
             and attenuation_ci_low is not None
             and attenuation_ci_low >= 0.25):
@@ -603,9 +607,9 @@ def classify_rocky_prior_regime(
     """Classify Rocky genre-prior behavior into 5 mutually exclusive regimes.
 
     States:
-      - 'ledger_already_underdog_favoring': M_prosp(ledger) >= 0 (baseline does not favor
-        the favorite, so a positive ledger can NEVER trigger 'crossed_signed_prior').
-      - 'null_or_reversed': M_prosp(ledger) < 0, but delta_M_prosp <= 0 or p_delta > 0.05.
+      - 'ledger_already_underdog_favoring': M_prosp(ledger) > 0 AND p_ledger <= 0.05
+        (baseline reliably favors the underdog; near-zero ledgers fall through cleanly).
+      - 'null_or_reversed': delta_M_prosp <= 0 or p_delta > 0.05.
       - 'crossed_signed_prior': M_prosp(ledger) < 0 (p <= 0.05) AND M_prosp(fable) > 0
         (p <= 0.05) AND delta_M_prosp > 0 (p <= 0.05).
       - 'ambiguous_subthreshold_shift_or_flattening': delta_M_prosp > 0 (p <= 0.05),
@@ -614,7 +618,7 @@ def classify_rocky_prior_regime(
       - 'one_sided_or_non_prior': delta_M_prosp > 0 (p <= 0.05), but NLL shifts are not
         opposing (same direction or delta_nll_expected <= 0 or delta_nll_upset >= 0).
     """
-    if m_prosp_ledger_mean >= 0.0:
+    if m_prosp_ledger_mean > 0.0 and p_ledger <= 0.05:
         return "ledger_already_underdog_favoring"
     if not (delta_m_prosp > 0.0 and p_delta_m_prosp <= 0.05):
         return "null_or_reversed"

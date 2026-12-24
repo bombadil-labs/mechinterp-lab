@@ -672,9 +672,13 @@ def check_singleton_equivalence(
     j: int,
     source: str,
 ) -> dict[str, Any]:
-    """Enforce cos >= 0.999 on all 3 residual tensors AND max_abs_mean_nll_diff <= 2e-2 per token.
+    """Enforce cos >= 0.999 on all 3 residual tensors and bf16-calibrated per-token NLL/entropy gates.
 
-    Also records exact summed NLL absolute differences as an explicit noise-floor field.
+    Hard per-token gate (<= MAX_MEAN_NLL_DIFF = 2e-2) applies to s3_full_mean_nll and (for Rocky)
+    s3_post_prefix_mean_nll and s3_mean_entropy. For the short (~4-token) s3_diff span, the
+    per-token limit scales as MAX_MEAN_NLL_DIFF * sqrt(max(1.0, n_full / max(1, n_diff))) to
+    prevent false bf16 aborts while still catching corruption. Exact summed NLL diffs are
+    recorded as an explicit reported noise-floor field.
     """
     cos_by_key: dict[str, float] = {}
     for rk in _RESIDUAL_KEYS:
@@ -691,42 +695,55 @@ def check_singleton_equivalence(
             f"< {MIN_RESIDUAL_COS} ({cos_by_key})"
         )
 
-    # Gate on per-token mean NLL / mean entropy differences (bf16-safe).
-    mean_diff_by_metric: dict[str, float] = {
+    n_full = int(batch["s3_full_token_count"][j])
+    n_diff = int(batch["s3_diff_token_count"][j])
+    s3_diff_mean_diff = float(abs(
+        float(batch["s3_diff_nll"][j]) / float(n_diff)
+        - float(single["s3_diff_nll"][0]) / float(single["s3_diff_token_count"][0])
+    ))
+    s3_diff_mean_limit = float(MAX_MEAN_NLL_DIFF * math.sqrt(max(1.0, n_full / max(1, n_diff))))
+
+    primary_mean_diff_by_metric: dict[str, float] = {
         "s3_full_mean_nll": float(abs(float(batch["s3_full_mean_nll"][j]) - float(single["s3_full_mean_nll"][0]))),
-        "s3_diff_mean_nll": float(abs(
-            float(batch["s3_diff_nll"][j]) / float(batch["s3_diff_token_count"][j])
-            - float(single["s3_diff_nll"][0]) / float(single["s3_diff_token_count"][0])
-        )),
     }
     sum_nll_abs_diff: dict[str, float] = {
         "s3_full_nll": float(abs(float(batch["s3_full_nll"][j]) - float(single["s3_full_nll"][0]))),
         "s3_diff_nll": float(abs(float(batch["s3_diff_nll"][j]) - float(single["s3_diff_nll"][0]))),
     }
     if source == ROCKY_S3:
-        mean_diff_by_metric["s3_post_prefix_mean_nll"] = float(abs(
+        primary_mean_diff_by_metric["s3_post_prefix_mean_nll"] = float(abs(
             float(batch["s3_post_prefix_nll"][j]) / float(batch["s3_post_prefix_token_count"][j])
             - float(single["s3_post_prefix_nll"][0]) / float(single["s3_post_prefix_token_count"][0])
         ))
-        mean_diff_by_metric["s3_mean_entropy"] = float(abs(
+        primary_mean_diff_by_metric["s3_mean_entropy"] = float(abs(
             float(batch["s3_mean_entropy"][j]) - float(single["s3_mean_entropy"][0])
         ))
         sum_nll_abs_diff["s3_post_prefix_nll"] = float(abs(
             float(batch["s3_post_prefix_nll"][j]) - float(single["s3_post_prefix_nll"][0])
         ))
 
-    max_mean_diff = max(mean_diff_by_metric.values())
-    if max_mean_diff > MAX_MEAN_NLL_DIFF:
+    mean_diff_by_metric = dict(primary_mean_diff_by_metric, s3_diff_mean_nll=s3_diff_mean_diff)
+    max_primary_mean_diff = max(primary_mean_diff_by_metric.values())
+    if max_primary_mean_diff > MAX_MEAN_NLL_DIFF:
         raise ValueError(
             f"Failed {source} shortest-row per-token NLL equivalence: "
-            f"max_abs_mean_nll_diff={max_mean_diff:.6f} > {MAX_MEAN_NLL_DIFF} ({mean_diff_by_metric})"
+            f"max_abs_primary_mean_nll_diff={max_primary_mean_diff:.6f} > {MAX_MEAN_NLL_DIFF} "
+            f"({primary_mean_diff_by_metric})"
+        )
+    if s3_diff_mean_diff > s3_diff_mean_limit:
+        raise ValueError(
+            f"Failed {source} shortest-row scaled s3_diff per-token NLL equivalence: "
+            f"s3_diff_mean_diff={s3_diff_mean_diff:.6f} > s3_diff_mean_limit={s3_diff_mean_limit:.6f} "
+            f"(n_full={n_full}, n_diff={n_diff})"
         )
     return dict(
         shortest_row_index=int(j),
         min_residual_cos=min_cos,
         min_residual_cos_by_readout=cos_by_key,
-        max_abs_mean_nll_diff=max_mean_diff,
+        max_abs_mean_nll_diff=max_primary_mean_diff,
         mean_nll_abs_diff_by_metric=mean_diff_by_metric,
+        s3_diff_mean_diff=s3_diff_mean_diff,
+        s3_diff_mean_limit=s3_diff_mean_limit,
         sum_nll_abs_diff=sum_nll_abs_diff,
         max_abs_sum_nll_diff=max(sum_nll_abs_diff.values()),
         threshold_min_residual_cos=MIN_RESIDUAL_COS,
@@ -748,16 +765,28 @@ def crosscheck_m017_shards(
     layers: list[int],
     ud_battery: dict[str, Any],
 ) -> dict[str, Any]:
-    """Compare M018 story_last residuals against preserved M017 Stage-1 shards when available."""
+    """Compare M018 story_last residuals against preserved M017 Stage-1 shards when available.
+
+    - If this model has no M017 cache directory/checkpoint on disk -> crosscheck_status='unavailable'
+      (does not fail the M018 run; e.g. Llama-3.1-8B base or Qwen2.5-72B).
+    - If an M017 checkpoint exists -> requires BOTH 'underdog_disc' and 'rocky_s3' passes to be
+      present and pass min_cos >= 0.999; otherwise crosscheck_status='failed' (passed=False).
+    """
     m017_root = Path(m017_cache_dir) / m006._slug(repo)
     current_path = m017_root / "current.json"
-    if not current_path.is_file():
-        return dict(available=False, passed=False, reason=f"No M017 checkpoint found at {current_path}")
+    if not m017_root.is_dir() or not current_path.is_file():
+        return dict(
+            available=False,
+            crosscheck_status="unavailable",
+            passed=None,
+            reason=f"No M017 cache directory/checkpoint found at {m017_root}",
+        )
     m017_ckpt = _read_json(current_path)["checkpoint_id"]
     m017_id = _read_json(m017_root / m017_ckpt / "identity.json")
     if list(m017_id["layers"]) != list(layers) or int(m017_id["width"]) != ud_resid_story_last.shape[-1]:
         return dict(
-            available=False,
+            available=True,
+            crosscheck_status="failed",
             passed=False,
             m017_checkpoint_id=m017_ckpt,
             reason="M017 layer grid or width differs from M018",
@@ -791,6 +820,7 @@ def crosscheck_m017_shards(
             passed=bool(np.min(cos) >= MIN_RESIDUAL_COS),
         )
 
+    required_passes = ("underdog_disc", "rocky_s3")
     checks: dict[str, Any] = {}
     ud_disc_mask, _ = metrics._split_rows(ud_battery["level3_quadruplets"], "M012")
     m017_ud = _load_pass_story_last(m017.UNDERDOG_DISC)
@@ -805,10 +835,19 @@ def crosscheck_m017_shards(
         if m017_rk.shape == m018_rk.shape:
             checks["rocky_s3"] = _cos_summary(m018_rk, m017_rk)
 
-    all_passed = bool(checks) and all(v["passed"] for v in checks.values())
+    missing_passes = [p for p in required_passes if p not in checks]
+    all_passed = (not missing_passes) and all(checks[p]["passed"] for p in required_passes)
+    reason = (
+        f"Missing required M017 cross-check pass(es): {missing_passes}"
+        if missing_passes
+        else (None if all_passed else f"M017 shard cross-check failed (< {MIN_RESIDUAL_COS} cosine)")
+    )
     return dict(
-        available=bool(checks),
+        available=True,
+        crosscheck_status="passed" if all_passed else "failed",
         passed=all_passed,
+        missing_passes=missing_passes,
+        reason=reason,
         m017_checkpoint_id=m017_ckpt,
         m017_hf_revision=m017_id.get("hf_revision"),
         passes=checks,
@@ -1089,7 +1128,7 @@ def scan_model(
             ud_battery=ud_battery,
         )
         report["m017_crosscheck"] = crosscheck
-        if not crosscheck["passed"]:
+        if crosscheck["crosscheck_status"] == "failed":
             report["status"] = "crosscheck_failed"
             report["error"] = crosscheck.get("reason") or (
                 f"M017 shard cross-check failed (< {MIN_RESIDUAL_COS} cosine)"

@@ -407,15 +407,25 @@ def test_mc_b4_small_n_rocky_unlinked_surprisal_and_edge_verdicts():
         attenuation_frac=-0.05, attenuation_ci_low=-0.30, attenuation_ci_high=0.20,
     ) == "inconclusive"
 
-    # B4(e): Overcorrection / reversal -> MUST be 'overcorrected_or_reversed'!
+    # B4(e) & R2-2: Overcorrection / reversal requires bootstrap CI confirmation (attenuation_ci_low > 1.0)!
     assert metrics.classify_exhaust_verdict(
         delta_raw=1.0, p_raw=0.01, delta_resid=-0.40, p_resid=0.20,
         attenuation_frac=1.40, attenuation_ci_low=1.05, attenuation_ci_high=1.80,
     ) == "overcorrected_or_reversed"
     assert metrics.classify_exhaust_verdict(
         delta_raw=1.0, p_raw=0.01, delta_resid=-0.15, p_resid=0.02,
-        attenuation_frac=1.15, attenuation_ci_low=0.90, attenuation_ci_high=1.35,
+        attenuation_frac=1.15, attenuation_ci_low=1.02, attenuation_ci_high=1.35,
     ) == "overcorrected_or_reversed"
+
+    # R2-2 regression: unconfirmed reversal (attenuation_ci_low <= 1.0) MUST return 'inconclusive'!
+    assert metrics.classify_exhaust_verdict(
+        delta_raw=1.0, p_raw=0.01, delta_resid=-0.15, p_resid=0.02,
+        attenuation_frac=1.15, attenuation_ci_low=0.90, attenuation_ci_high=1.35,
+    ) == "inconclusive"
+    assert metrics.classify_exhaust_verdict(
+        delta_raw=1.0, p_raw=0.01, delta_resid=-0.50, p_resid=0.15,
+        attenuation_frac=1.50, attenuation_ci_low=-0.40, attenuation_ci_high=3.20,
+    ) == "inconclusive"
 
     # Raw parity fails -> 'no_raw_parity'.
     assert metrics.classify_exhaust_verdict(
@@ -530,6 +540,20 @@ def test_mc_b2_b3_rocky_genre_prior_regimes_and_adversarial_controls(scenario, e
         )
         flat_zero_crosses += int(rep["rocky_prior_regime"] == "crossed_signed_prior")
     assert flat_zero_crosses / 60 <= 0.05, f"-4->0 false crossings too high: {flat_zero_crosses}/60"
+
+    # NP3 regression: near-zero ledger (+0.05, p=0.60) MUST NOT trigger 'ledger_already_underdog_favoring'!
+    assert metrics.classify_rocky_prior_regime(
+        m_prosp_ledger_mean=0.05, p_ledger=0.60,
+        m_prosp_fable_mean=0.10, p_fable=0.50,
+        delta_m_prosp=0.05, p_delta_m_prosp=0.70,
+        delta_nll_upset=-0.03, delta_nll_expected=0.02,
+    ) == "null_or_reversed"
+    assert metrics.classify_rocky_prior_regime(
+        m_prosp_ledger_mean=0.05, p_ledger=0.60,
+        m_prosp_fable_mean=1.20, p_fable=0.01,
+        delta_m_prosp=1.15, p_delta_m_prosp=0.01,
+        delta_nll_upset=-0.60, delta_nll_expected=0.55,
+    ) == "ambiguous_subthreshold_shift_or_flattening"
 
 
 def test_analysis_c_status_cue_control_bootstrap_ci_and_verdicts(batteries):
@@ -910,19 +934,28 @@ def test_b1_singleton_equivalence_per_token_gate_and_unverified_shard_safety(tmp
         s3_token_lengths=np.array([25, 25], dtype=np.int32),
     )
 
-    # Realistic bf16 drift: +0.006/tok -> +0.15 summed over 25 tokens (would have failed old 1e-2 sum gate!).
+    # Realistic bf16 drift: +0.006/tok over 25 tokens (+0.15 summed), PLUS realistic noisy 4-token
+    # s3_diff drift (+0.035/tok > 0.02, yet <= scaled limit 0.02 * sqrt(25/4) = 0.05 -> R2-1 passes!).
     bf16_single = {k: v[1:2].copy() for k, v in batch.items()}
     bf16_single["s3_full_nll"] = np.array([50.15], dtype=np.float32)
     bf16_single["s3_full_mean_nll"] = np.array([50.15 / 25.0], dtype=np.float32)
     bf16_single["s3_post_prefix_nll"] = np.array([40.12], dtype=np.float32)
-    bf16_single["s3_diff_nll"] = np.array([8.024], dtype=np.float32)
+    bf16_single["s3_diff_nll"] = np.array([8.0 + 4.0 * 0.035], dtype=np.float32)
     ok = scan.check_singleton_equivalence(batch, bf16_single, 1, scan.ROCKY_S3)
     assert ok["passed"] is True
     assert ok["max_abs_mean_nll_diff"] == pytest.approx(0.006, abs=1e-4)
+    assert ok["s3_diff_mean_diff"] == pytest.approx(0.035, abs=1e-4)
+    assert ok["s3_diff_mean_limit"] == pytest.approx(0.02 * np.sqrt(25.0 / 4.0), abs=1e-6)
     assert ok["sum_nll_abs_diff"]["s3_full_nll"] == pytest.approx(0.15, abs=1e-4)
     assert ok["max_abs_sum_nll_diff"] == pytest.approx(0.15, abs=1e-4)
 
-    # Fail per-token mean NLL diff > 2e-2 (0.03/tok).
+    # R2-1 genuine corruption on short s3_diff (> scaled limit 0.05/tok -> fails!).
+    corrupt_diff = {k: v[1:2].copy() for k, v in batch.items()}
+    corrupt_diff["s3_diff_nll"] = np.array([8.0 + 4.0 * 0.08], dtype=np.float32)
+    with pytest.raises(ValueError, match="scaled s3_diff per-token NLL equivalence"):
+        scan.check_singleton_equivalence(batch, corrupt_diff, 1, scan.ROCKY_S3)
+
+    # Fail primary per-token mean NLL diff > 2e-2 (0.03/tok on s3_full_mean_nll).
     bad_mean = {k: v[1:2].copy() for k, v in batch.items()}
     bad_mean["s3_full_nll"] = np.array([50.75], dtype=np.float32)
     bad_mean["s3_full_mean_nll"] = np.array([2.03], dtype=np.float32)
@@ -1172,9 +1205,55 @@ def test_end_to_end_mocked_scanner_dry_run_resume_replay_and_m017_crosscheck(
     assert replay["jobs_submitted"] == 0
     assert replay["analysis"] == res["analysis"]
     assert replay["summary"] == res["summary"]
+    assert replay["m017_crosscheck"]["crosscheck_status"] == "passed"
     assert replay["m017_crosscheck"]["passed"] is True
     assert replay["m017_crosscheck"]["passes"]["underdog_disc"]["min_cos"] == pytest.approx(1.0, abs=1e-6)
     assert replay["m017_crosscheck"]["passes"]["rocky_s3"]["min_cos"] == pytest.approx(1.0, abs=1e-6)
+
+    # 3b. NP1: --m017-cache-dir pointing to a directory with NO cache for this model ->
+    #     crosscheck_status='unavailable' and M018 run stays status='complete' (exit 0)!
+    empty_m017 = tmp_path / "m017_empty"
+    empty_m017.mkdir()
+    unavail_proc = subprocess.run(
+        [
+            sys.executable, str(Path(scan.__file__)),
+            *flags, "--analyze-only", "--checkpoint-id", res["checkpoint_id"],
+            "--m017-cache-dir", str(empty_m017),
+        ],
+        text=True, check=True, cwd=ROOT, capture_output=True,
+    )
+    assert unavail_proc.returncode == 0
+    unavail_rep = json.loads((cache_dir / "reports" / (slug + ".json")).read_text())
+    assert unavail_rep["status"] == "complete"
+    assert unavail_rep["m017_crosscheck"]["crosscheck_status"] == "unavailable"
+    assert unavail_rep["m017_crosscheck"]["available"] is False
+
+    # 3c. NP2: M017 cache exists for this model, but ONE of the two required passes is missing ->
+    #     crosscheck_status='failed', status='crosscheck_failed' (exit 1)!
+    partial_m017 = tmp_path / "m017_partial"
+    scan._write_json(partial_m017 / slug / "current.json", dict(checkpoint_id=m017_ckpt))
+    scan._write_json(
+        partial_m017 / slug / m017_ckpt / "identity.json",
+        dict(layers=LAYERS, width=width, hf_revision="mock-m018-rev"),
+    )
+    fp_ud = f"fp_{scan.m017.UNDERDOG_DISC}"
+    scan._write_json(partial_m017 / slug / m017_ckpt / f"{scan.m017.UNDERDOG_DISC}-16.json", dict(fingerprint=fp_ud))
+    pdir_ud = partial_m017 / slug / "passes" / fp_ud
+    pdir_ud.mkdir(parents=True, exist_ok=True)
+    np.savez(pdir_ud / "00000.npz", residual=m017_ud_arr)
+    partial_proc = subprocess.run(
+        [
+            sys.executable, str(Path(scan.__file__)),
+            *flags, "--analyze-only", "--checkpoint-id", res["checkpoint_id"],
+            "--m017-cache-dir", str(partial_m017),
+        ],
+        text=True, cwd=ROOT, capture_output=True,
+    )
+    assert partial_proc.returncode == 1
+    partial_rep = json.loads((cache_dir / "reports" / (slug + ".json")).read_text())
+    assert partial_rep["status"] == "crosscheck_failed"
+    assert partial_rep["m017_crosscheck"]["crosscheck_status"] == "failed"
+    assert partial_rep["m017_crosscheck"]["missing_passes"] == ["rocky_s3"]
 
     # 4. P4: Corrupting M017 shard cosine (< 0.999) MUST mark 'crosscheck_failed' and exit non-zero!
     bad_rk = m017_rk_arr.copy()
