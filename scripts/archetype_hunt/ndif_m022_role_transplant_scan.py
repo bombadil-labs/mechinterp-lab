@@ -1,9 +1,10 @@
-"""M022 Move-2 Matched-Valence Character-Role Transplant, Necessity Ablation &
-First-to-Third-Person Persona Bridge Scanner.
+"""M022 Move-2 Matched-Valence Character-Role Transplant, Centered Necessity Ablation &
+First-to-Third-Person Persona Bridge Scanner (Revision 2).
 
 --dry-run validates the pinned M021 battery (`role_transplant_v1.json`) and prints the exact
-  29-batch Stage 1 + 140-batch Stage 2 (169 batches/model total; 93 if calibration fails) budget.
---stage1-only extracts and analyzes Stage 1 behavioral separation + 6-site 9-layer residuals (29 batches).
+  scenario-intact 26-batch Stage 1 (batch_size=18) + 176-batch Stage 2 (stage2_batch_size=16;
+  202 batches/model total; 90 if calibration fails) forward budget.
+--stage1-only extracts and analyzes Stage 1 behavioral separation + 6-site 9-layer residuals (26 batches).
 --force-stage2 overrides automatic Stage 2 skipping when Stage 1 kill test or calibration fails.
 --analyze-only replays cached immutable shards without opening an NDIF session.
 """
@@ -45,7 +46,7 @@ BATTERY = ROOT / "research/archetype-hunt/prompts/role_transplant_v1.json"
 BATTERY_SHA256 = "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927"
 
 CACHE = ROOT / "cache/archetype_hunt/m022"
-CACHE_REVISION = 1
+CACHE_REVISION = 2
 
 PRESETS = {
     "m022_core": [
@@ -76,10 +77,18 @@ STAGE1_PASSES = (SEC1_3P_ROLES, SEC2_1P_BRIDGE)
 STAGE1 = "stage1_behavioral_and_representations"
 STAGE2 = "stage2_role_transplant_and_necessity"
 
-MIN_RESIDUAL_COS = 0.999
-# Single-token bf16 batch-vs-singleton drift bounds calibrated from M014-M020 live NDIF runs.
+# B3: Calibrated bf16 singleton residual equivalence floor (rejects wrong-site reads <= 0.73
+# and gross corruption while preventing healthy 72B bf16 aborts at ~0.9988); log a warning
+# whenever min_residual_cos < WARN_RESIDUAL_COS (0.999).
+MIN_RESIDUAL_COS = 0.995
+WARN_RESIDUAL_COS = 0.999
 MAX_SINGLE_TOKEN_LOGIT_DIFF = 0.50
 MAX_ANSWER_MASS_DIFF = 0.10
+
+# P1/P2: Stage 1 default batch_size=18 keeps every 6-row scenario intact in one batch.
+DEFAULT_STAGE1_BATCH_SIZE = 18
+DEFAULT_STAGE2_BATCH_SIZE = 16
+DEFAULT_TIMEOUT_SECONDS = 3600.0
 
 _READOUT_SITE_INDEX = {site: idx for idx, site in enumerate(metrics.READOUT_SITES)}
 _RESIDUAL_KEYS = tuple(f"resid_{site}" for site in metrics.READOUT_SITES)
@@ -235,7 +244,6 @@ def _encode_single_prompt(
     if full_ids[:len(s1_ids)] != s1_ids:
         raise ValueError(f"{key}: BPE boundary merge detected across s1_history / s2_dilemma")
 
-    # Verify ALL 6 stored character spans map to exact single tokens.
     span_toks: list[int] = []
     for site in metrics.READOUT_SITES:
         st, en = spec["spans"][site]
@@ -248,7 +256,6 @@ def _encode_single_prompt(
     if p_s1_end != len(s1_ids) - 1 or p_stem_last != len(full_ids) - 1:
         raise ValueError(f"{key}: s1_end or stem_last disagrees with prefix/full token boundaries")
 
-    # Deterministic non-character control token: first token of s2_setup.
     s2_setup_idxs = _char_span_indices(prompt, offsets, *spec["s2_setup_bounds"], f"{key}/s2_setup")
     s2_non_char_tok = int(s2_setup_idxs[0])
     if (s2_non_char_tok != len(s1_ids)
@@ -259,7 +266,6 @@ def _encode_single_prompt(
             f"{key}: invalid token alignment order spans={span_toks}, s2_non_char_tok={s2_non_char_tok}"
         )
 
-    # Single-token target verification on EVERY prompt: ' A' and ' B' exact +1 single tokens!
     a_toks = tok(" A", add_special_tokens=False)["input_ids"]
     b_toks = tok(" B", add_special_tokens=False)["input_ids"]
     if len(a_toks) != 1 or len(b_toks) != 1:
@@ -360,7 +366,7 @@ def _select_subset_plan(
 
 
 # ---------------------------------------------------------------------------
-# Remote nnsight 0.8.4 trace functions (Stage 1, Stage 2 Patch & Ablation)
+# Remote nnsight 0.8.4 trace functions (Stage 1, Stage 2 Patch & Centered Ablation)
 # ---------------------------------------------------------------------------
 
 def trace_m022_stage1_batch(
@@ -565,11 +571,21 @@ def trace_m022_stage2_ablate_batch(
     *,
     layer: int | None = None,
     unit_vector: np.ndarray | None = None,
+    mu0_by_site: np.ndarray | None = None,
+    proj_vector: np.ndarray | None = None,
 ) -> dict[str, np.ndarray]:
-    """Rank-1 projection removal `h[tok] -= (h[tok] . u) * u` across 3 character-mention tokens.
+    """B2 centered rank-1 ablation across 3 post-role character mentions `{s1_name_last, s2_name, stem_name}`.
 
-    Ablates ONLY `{s1_name_last, s2_name, stem_name}` (strictly distinct & `< stem_last`),
-    keeping `s1_history` text 100% intact. Inner product is computed in float32 for bf16 stability.
+    At each ablated token `tok` (corresponding to site `s in {0, 1, 2}`):
+        `proj = ((h[tok] - mu_0[s]) . p)`
+        `h[tok] = h[tok] - proj * u`
+    where:
+      - `mu_0[s]` is the discovery `bland_neutral` mean at site `s` (centering removes shared
+        baseline mean `mu_0`, preventing uncentered generic damage!),
+      - `u` is the unit ablation direction (`v_3p`, `v_random`, or `v_wrong_pair`),
+      - `p` is the unit projection direction (defaults to `u`; set to `v_3p` for `nec_ablate_random`
+        so the norm-matched random control removes the EXACT same per-token norm `|proj_role|`!).
+    Inner product is computed in float32 for bf16 stability; keeps `s1_history` text 100% intact.
     """
     import torch
     from scripts.narrative.ndif_frontier_common import left_pad_batch, make_position_ids
@@ -582,7 +598,10 @@ def trace_m022_stage2_ablate_batch(
     batch_size = ids.shape[0]
     inputs = dict(input_ids=ids, attention_mask=mask, position_ids=make_position_ids(mask))
 
+    n_ablate_sites = len(metrics.NECESSITY_ABLATION_SITES)
     u_f32 = None
+    p_f32 = None
+    mu0_rep_f32 = None
     ri_flat = None
     ci_flat = None
     if unit_vector is not None:
@@ -590,26 +609,41 @@ def trace_m022_stage2_ablate_batch(
             raise ValueError(f"Stage 2 ablation requires valid decoder layer in [1, {len(session.blocks)}]; got {layer}")
         if ablate_positions is None or len(ablate_positions) != batch_size:
             raise ValueError("Stage 2 ablation requires 3 character-mention indices per row")
-        arr = np.asarray(unit_vector, dtype=np.float64).reshape(-1)
-        norm = float(np.linalg.norm(arr))
-        if arr.shape != (session.d_model,) or not np.isfinite(arr).all() or norm <= 1e-8:
-            raise ValueError(f"Invalid ablation unit vector shape {arr.shape} / norm {norm}")
-        u_f32 = torch.as_tensor((arr / norm).astype(np.float32), dtype=torch.float32)  # [D]
+        arr_u = np.asarray(unit_vector, dtype=np.float64).reshape(-1)
+        norm_u = float(np.linalg.norm(arr_u))
+        if arr_u.shape != (session.d_model,) or not np.isfinite(arr_u).all() or norm_u <= 1e-8:
+            raise ValueError(f"Invalid ablation unit vector shape {arr_u.shape} / norm {norm_u}")
+        u_f32 = torch.as_tensor((arr_u / norm_u).astype(np.float32), dtype=torch.float32)  # [D]
+
+        arr_p = arr_u if proj_vector is None else np.asarray(proj_vector, dtype=np.float64).reshape(-1)
+        norm_p = float(np.linalg.norm(arr_p))
+        if arr_p.shape != (session.d_model,) or not np.isfinite(arr_p).all() or norm_p <= 1e-8:
+            raise ValueError(f"Invalid ablation proj vector shape {arr_p.shape} / norm {norm_p}")
+        p_f32 = torch.as_tensor((arr_p / norm_p).astype(np.float32), dtype=torch.float32)  # [D]
+
+        if mu0_by_site is None:
+            raise ValueError("B2 centered ablation requires discovery mu0_by_site of shape (3, d_model)")
+        mu0_arr = np.asarray(mu0_by_site, dtype=np.float64)
+        if mu0_arr.shape != (n_ablate_sites, session.d_model) or not np.isfinite(mu0_arr).all():
+            raise ValueError(f"Expected finite mu0_by_site shape {(n_ablate_sites, session.d_model)}; got {mu0_arr.shape}")
 
         flat_r: list[int] = []
         flat_c: list[int] = []
+        flat_site_idx: list[int] = []
         for i, (row, pos_list) in enumerate(zip(rows, ablate_positions, strict=True)):
-            if len(pos_list) != len(metrics.NECESSITY_ABLATION_SITES) or len(set(pos_list)) != len(pos_list):
+            if len(pos_list) != n_ablate_sites or len(set(pos_list)) != len(pos_list):
                 raise ValueError(f"Row {i}: expected 3 distinct ablation positions; got {pos_list}")
-            for p in pos_list:
+            for s_idx, p in enumerate(pos_list):
                 if p < 0 or p >= len(row) - 1:
                     raise ValueError(
                         f"M022 ablation NEVER touches stem_last or out-of-range tokens: pos={p}, len={len(row)}"
                     )
                 flat_r.append(i)
                 flat_c.append(int(offsets[i] + p))
+                flat_site_idx.append(s_idx)
         ri_flat = torch.tensor(flat_r, dtype=torch.long)
         ci_flat = torch.tensor(flat_c, dtype=torch.long)
+        mu0_rep_f32 = torch.as_tensor(mu0_arr[flat_site_idx].astype(np.float32), dtype=torch.float32)  # [3B, D]
 
     row_idx = torch.arange(batch_size, dtype=torch.long)
     ta_idx = torch.tensor(target_a_ids, dtype=torch.long)
@@ -620,15 +654,18 @@ def trace_m022_stage2_ablate_batch(
 
     def build(backend):
         with model.trace(inputs, backend=backend) as tracer:
-            if u_f32 is not None and ri_flat is not None and ci_flat is not None:
+            if u_f32 is not None and p_f32 is not None and mu0_rep_f32 is not None and ri_flat is not None and ci_flat is not None:
                 o = blocks[int(layer) - 1].output
                 h = o if isinstance(o, torch.Tensor) else o[0]
                 dev_h = h.device
                 rf = ri_flat.to(dev_h)
                 cf = ci_flat.to(dev_h)
                 u_dev = u_f32.to(dev_h)
+                p_dev = p_f32.to(dev_h)
+                mu0_dev = mu0_rep_f32.to(dev_h)
                 sel = h[rf, cf, :]
-                proj = torch.matmul(sel.float(), u_dev).unsqueeze(-1)
+                centered = sel.float() - mu0_dev
+                proj = torch.matmul(centered, p_dev).unsqueeze(-1)
                 delta = (proj * u_dev.unsqueeze(0)).to(h.dtype)
                 h[rf, cf, :] = sel - delta
 
@@ -778,24 +815,35 @@ def check_singleton_equivalence(
     j: int,
     source: str,
 ) -> dict[str, Any]:
-    """Enforce residual cos >= 0.999 on ALL 6 sites and calibrated bf16 single-token scalar bounds.
+    """B3: Enforce hard residual cos >= 0.995 on ALL 6 sites, warn if < 0.999, & check scalar bounds.
 
-    Logs all measured scalar drifts in `empirical_noise_floor`.
+    Logs all measured scalar drifts in `empirical_noise_floor` plus per-site residual drift
+    L2 norms (`max_drift_norm_by_site`) for downstream drift-to-role-signal ratio reporting.
     """
     cos_by_site: dict[str, float] = {}
+    max_drift_norm_by_site: dict[str, float] = {}
+    max_drift_to_resid_ratio_by_site: dict[str, float] = {}
     for rk in _RESIDUAL_KEYS:
         a = batch[rk][j].astype(np.float64)
         b = single[rk][0].astype(np.float64)
-        norms = np.linalg.norm(a, axis=-1) * np.linalg.norm(b, axis=-1)
+        norm_a = np.linalg.norm(a, axis=-1)
+        norm_b = np.linalg.norm(b, axis=-1)
+        norms = norm_a * norm_b
         if np.any(norms <= 0.0):
             raise ValueError(f"Zero-norm singleton residual during {source} equivalence check ({rk})")
         cos_by_site[rk] = float(np.min(np.sum(a * b, axis=-1) / norms))
+        drift_l2 = np.linalg.norm(a - b, axis=-1)
+        max_drift_norm_by_site[rk] = float(np.max(drift_l2))
+        max_drift_to_resid_ratio_by_site[rk] = float(np.max(drift_l2 / np.maximum(norm_b, 1e-12)))
+
     min_cos = min(cos_by_site.values())
     if min_cos < MIN_RESIDUAL_COS:
         raise ValueError(
             f"Failed {source} shortest-row residual equivalence: min_residual_cos={min_cos:.6f} "
             f"< {MIN_RESIDUAL_COS} ({cos_by_site})"
         )
+    sites_below_0999 = [rk for rk, c in cos_by_site.items() if c < WARN_RESIDUAL_COS]
+    cos_warning_below_0999 = bool(min_cos < WARN_RESIDUAL_COS)
 
     b_margin = float(batch["logit_a"][j]) - float(batch["logit_b"][j])
     s_margin = float(single["logit_a"][0]) - float(single["logit_b"][0])
@@ -827,12 +875,17 @@ def check_singleton_equivalence(
         shortest_row_index=int(j),
         min_residual_cos=min_cos,
         min_residual_cos_by_site=cos_by_site,
+        cos_warning_below_0999=cos_warning_below_0999,
+        sites_below_0999=sites_below_0999,
+        max_drift_norm_by_site=max_drift_norm_by_site,
+        max_drift_to_resid_ratio_by_site=max_drift_to_resid_ratio_by_site,
         max_abs_logit_scalar_diff=max_logit_scalar_diff,
         logit_scalar_diff_by_metric=logit_scalar_diffs,
         answer_mass_abs_diff=answer_mass_diff,
         max_abs_scalar_diff=max(max_logit_scalar_diff, answer_mass_diff),
         empirical_noise_floor=noise_floor,
         threshold_min_residual_cos=MIN_RESIDUAL_COS,
+        threshold_warn_residual_cos=WARN_RESIDUAL_COS,
         threshold_max_single_token_logit_diff=MAX_SINGLE_TOKEN_LOGIT_DIFF,
         threshold_max_answer_mass_diff=MAX_ANSWER_MASS_DIFF,
         passed=True,
@@ -929,7 +982,6 @@ def _extract_stage1_pass(
         expected = _expected_stage1_shapes(len(rows), len(layers), width)
 
         if start == 0:
-            # Verify batch-0 vs singleton equivalence BEFORE writing either 00000.npz or singleton.npz!
             j = min(range(len(rows)), key=lambda i: len(rows[i]))
             s_path = directory / "singleton.npz"
             s_fp = _hash([
@@ -985,7 +1037,9 @@ def _patch_positions_for_site(sub_plan: dict[str, Any], site_name: str | None) -
     if site_name == "s2_non_char_tok":
         return [int(p) for p in sub_plan["s2_non_char_toks"]]
     if site_name not in metrics.CANDIDATE_PATCH_SITES:
-        raise ValueError(f"Disallowed patch site {site_name!r}; allowed: {metrics.CANDIDATE_PATCH_SITES} or 's2_non_char_tok'")
+        raise ValueError(
+            f"Disallowed patch site {site_name!r}; allowed: {metrics.CANDIDATE_PATCH_SITES} or 's2_non_char_tok'"
+        )
     s_idx = _READOUT_SITE_INDEX[site_name]
     return [int(pos6[s_idx]) for pos6 in sub_plan["readout_positions"]]
 
@@ -1043,13 +1097,17 @@ def _run_stage2_ablate_sweep(
     *,
     layer: int | None = None,
     unit_vector: np.ndarray | None = None,
+    mu0_by_site: np.ndarray | None = None,
+    proj_vector: np.ndarray | None = None,
 ) -> dict[str, np.ndarray]:
-    """Run or replay one Stage 2 rank-1 necessity ablation sweep with immutable shard caching."""
+    """Run or replay one Stage 2 B2 centered necessity ablation sweep with immutable shard caching."""
     ids_all = sub_plan["ids"]
     pos_all = None if unit_vector is None else _ablate_positions_for_subplan(sub_plan)
     ta_all = sub_plan["target_a_ids"]
     tb_all = sub_plan["target_b_ids"]
-    vec_hash = None if unit_vector is None else _array_hash(np.asarray(unit_vector, dtype="<f8"))
+    u_hash = None if unit_vector is None else _array_hash(np.asarray(unit_vector, dtype="<f8"))
+    p_hash = None if proj_vector is None else _array_hash(np.asarray(proj_vector, dtype="<f8"))
+    mu0_hash = None if mu0_by_site is None else _array_hash(np.asarray(mu0_by_site, dtype="<f8"))
 
     chunks: list[dict[str, np.ndarray]] = []
     for start in range(0, len(ids_all), batch_size):
@@ -1058,12 +1116,13 @@ def _run_stage2_ablate_sweep(
         ta = ta_all[start:start + batch_size]
         tb = tb_all[start:start + batch_size]
         shard_path = sweep_dir / f"{start:05d}.npz"
-        fp = _hash([checkpoint, "ablate", sweep_tag, start, rows, pos, ta, tb, layer, vec_hash])
+        fp = _hash([checkpoint, "ablate_centered", sweep_tag, start, rows, pos, ta, tb, layer, u_hash, p_hash, mu0_hash])
         expected = _expected_stage2_shapes(len(rows))
         acquire = None if session is None else (
-            lambda r=rows, p=pos, a=ta, b=tb, ly=layer, uv=unit_vector: trace_m022_stage2_ablate_batch(
-                session, r, p, a, b, layer=ly, unit_vector=uv,
-            )
+            lambda r=rows, p=pos, a=ta, b=tb, ly=layer, uv=unit_vector, m0=mu0_by_site, pv=proj_vector:
+                trace_m022_stage2_ablate_batch(
+                    session, r, p, a, b, layer=ly, unit_vector=uv, mu0_by_site=m0, proj_vector=pv,
+                )
         )
         batch = _cached_shard(shard_path, fp, expected, sweep_tag, acquire, stage1=False)
         chunks.append(batch)
@@ -1086,7 +1145,7 @@ def _frozen_candidate_spec(
         stage1_fp,
         valence_group,
         layers,
-        {s: _array_hash(sec1_disc_by_site[s]) for s in metrics.CANDIDATE_PATCH_SITES},
+        {s: _array_hash(sec1_disc_by_site[s]) for s in metrics.NECESSITY_ABLATION_SITES},
         {s: _array_hash(sec2_disc_by_site[s]) for s in metrics.CANDIDATE_PATCH_SITES},
         {s: _array_hash(other_pair_disc_by_site[s]) for s in metrics.CANDIDATE_PATCH_SITES},
         list(map(str, sec1_disc_domains)),
@@ -1116,6 +1175,10 @@ def _frozen_candidate_spec(
         for site in spec["candidate_sites"]
         for layer in spec["interior_layers"]
         for prefix in ("v_3p", "v_1p", "v_wrong_pair")
+    } | {
+        f"mu0_{site}_L{layer}"
+        for site in spec["ablation_sites"]
+        for layer in spec["layers"][1:]
     }
     if set(vectors.keys()) != expected_keys:
         raise ValueError(f"Frozen Stage 2 candidate vectors key mismatch for {valence_group}")
@@ -1127,6 +1190,10 @@ def _frozen_candidate_spec(
                     raise ValueError(
                         f"Frozen Stage 2 candidate vector fingerprint mismatch for {valence_group}/{name}_{site}_L{ly}"
                     )
+    for site in spec["ablation_sites"]:
+        for ly in spec["layers"][1:]:
+            if metrics._vector_record(vectors[f"mu0_{site}_L{ly}"])["sha256"] != spec["mu0_by_site_layer"][site][str(ly)]["sha256"]:
+                raise ValueError(f"Frozen Stage 2 mu0 fingerprint mismatch for {valence_group}/{site}_L{ly}")
     return dict(spec, spec_sha256=checksum), vectors
 
 
@@ -1162,10 +1229,14 @@ def _frozen_patch_spec(
         raise ValueError("Invalid frozen Stage 2 patch specification")
     with np.load(vec_path, allow_pickle=False) as stored:
         vectors = {k: stored[k] for k in stored.files}
-    if (set(vectors.keys()) != set(spec["directions"].keys())
+    expected_hashes = {
+        **{k: v["sha256"] for k, v in spec["directions"].items()},
+        **{k: v["sha256"] for k, v in spec["ablation_means"].items()},
+    }
+    if (set(vectors.keys()) != set(expected_hashes.keys())
             or any(
                 not np.isfinite(v).all()
-                or metrics._vector_record(v)["sha256"] != spec["directions"][k]["sha256"]
+                or metrics._vector_record(v)["sha256"] != expected_hashes[k]
                 for k, v in vectors.items()
             )):
         raise ValueError("Frozen Stage 2 patch vector fingerprint mismatch")
@@ -1187,7 +1258,7 @@ def scan_model(
     args: argparse.Namespace,
     progress_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Run or replay Stage 1 (29 batches) and independently per-pair gated Stage 2 (<= 140 batches)."""
+    """Run or replay Stage 1 (26 batches) and independently per-pair gated Stage 2 (<= 176 batches)."""
     root = args.cache_dir / m006._slug(repo)
     session, deployment = None, None
     if args.analyze_only:
@@ -1219,6 +1290,7 @@ def scan_model(
             or len(identity["layers"]) != 9):
         raise ValueError("Checkpoint identity or nine-layer grid mismatch")
 
+    s2_batch_size = int(args.stage2_batch_size)
     report: dict[str, Any] = dict(
         model_id=repo,
         battery_sha256=digest,
@@ -1226,6 +1298,8 @@ def scan_model(
         checkpoint_id=checkpoint,
         depth_grid=identity["layers"],
         seed=args.seed,
+        stage1_batch_size=int(args.batch_size),
+        stage2_batch_size=s2_batch_size,
         session_metadata=identity["session_metadata"],
         ndif_deployment_level=deployment,
         analyze_only=args.analyze_only,
@@ -1286,8 +1360,20 @@ def scan_model(
         seed=args.seed,
     )
 
+    # B3: Log empirical residual drift norm divided by discovery role-signal norm per pair & site.
+    drift_to_signal: dict[str, dict[str, float | None]] = {}
+    s1_drift_by_site = s1_meta[SEC1_3P_ROLES]["equivalence"]["max_drift_norm_by_site"]
+    for pair in metrics.VALENCE_GROUPS:
+        drift_to_signal[pair] = {}
+        for site in metrics.READOUT_SITES:
+            site_layers = representations["by_pair"][pair]["sites"][site]["by_layer"]
+            max_sig = max(float(site_layers[str(ly)]["discovery_norm_3p"]) for ly in layers[1:])
+            drift_l2 = float(s1_drift_by_site[f"resid_{site}"])
+            drift_to_signal[pair][site] = float(drift_l2 / max_sig) if max_sig > 1e-12 else None
+
     report[STAGE1] = dict(
         passes=s1_meta,
+        empirical_drift_to_role_signal_ratio=drift_to_signal,
         behavioral=behavioral,
         representations=representations,
     )
@@ -1296,6 +1382,7 @@ def scan_model(
             pair: dict(
                 behavioral_kill_pass=bool(behavioral["by_pair"][pair]["behavioral_kill_pass"]),
                 behavioral_kill_reason=behavioral["by_pair"][pair]["behavioral_kill_reason"],
+                gain_ambiguous=bool(behavioral["by_pair"][pair]["gain_ambiguous"]),
                 prompt_role_ceiling=float(behavioral["by_pair"][pair]["prompt_role_ceiling"]),
                 p_role_ab_sec1_sealed=float(behavioral["by_pair"][pair]["sec1_sealed"]["p_role_ab"]),
                 stage2_executed=False,
@@ -1307,6 +1394,9 @@ def scan_model(
             )
             for pair in metrics.VALENCE_GROUPS
         },
+        cos_warning_below_0999=bool(
+            any(s1_meta[src]["equivalence"]["cos_warning_below_0999"] for src in STAGE1_PASSES)
+        ),
         any_pair_kill_pass=bool(behavioral["any_pair_kill_pass"]),
         both_pairs_kill_pass=bool(behavioral["both_pairs_kill_pass"]),
     )
@@ -1319,7 +1409,7 @@ def scan_model(
 
     # -------------------- Stage 2: Independent Per-Valence-Pair Causal Transplant & Necessity --------------------
     stage1_id = _hash([s1_fps[p] for p in STAGE1_PASSES])
-    stage2_root = ckpt_dir / STAGE2 / _hash([stage1_id, args.seed])
+    stage2_root = ckpt_dir / STAGE2 / _hash([stage1_id, args.seed, s2_batch_size])
     stage2_root.mkdir(parents=True, exist_ok=True)
 
     s1_rows = battery["matched_valence_roles"]
@@ -1361,7 +1451,7 @@ def scan_model(
 
         sec1_disc_by_site = {
             site: sec1_3x2[f"resid_{site}"][p1_mask & s1_disc_mask]
-            for site in metrics.CANDIDATE_PATCH_SITES
+            for site in metrics.NECESSITY_ABLATION_SITES
         }
         sec2_disc_by_site = {
             site: sec2_3x2[f"resid_{site}"][p2_mask & s2_disc_mask]
@@ -1423,7 +1513,7 @@ def scan_model(
                     checkpoint,
                     tag,
                     disc_bland_plan,
-                    args.batch_size,
+                    s2_batch_size,
                     site_name=site,
                     layer=ly,
                     vector=(sign_val * mult * norm_3p) * v_3p,
@@ -1452,7 +1542,7 @@ def scan_model(
                 status="calibration_failed_skipped_sealed",
                 reason=(
                     f"Discovery calibration failed for {pair} ({calibration['calibration_reason']}); "
-                    "skipped all 38 sealed Stage 2 batches. Pass --force-stage2 to override."
+                    "skipped all sealed Stage 2 batches. Pass --force-stage2 to override."
                 ),
             )
             report["summary"]["by_pair"][pair].update(
@@ -1497,7 +1587,8 @@ def scan_model(
             history_slots=("role_a", "role_b"),
         )
 
-        # Experiment 1 — Sealed 3P Sufficiency Transplant (11 arms x 2 batches = 22 batches).
+        # Experiment 1 — Sealed 3P Sufficiency Transplant on bland_neutral (11 arms x 2 = 22 batches)
+        # + B1 gain-invariant intercept arms on role_a + role_b (2 arms x 3 = 6 batches).
         exp1_schedule: tuple[tuple[str, str | None, int | None, np.ndarray | None], ...] = (
             ("no_patch_start", None, None, None),
             ("zero_hook", site_star, l_patch, np.zeros(width, dtype="<f8")),
@@ -1520,63 +1611,126 @@ def scan_model(
                 checkpoint,
                 f"{pair}_exp1_{arm_name}",
                 seal_bland_plan,
-                args.batch_size,
+                s2_batch_size,
                 site_name=s_name,
                 layer=ly,
                 vector=vec,
             )
             snapshot()
 
-        # Experiment 2 — Sealed 1P -> 3P Persona Bridge Transplant (2 arms x 2 batches = 4 batches).
-        exp2_schedule: tuple[tuple[str, str, int, np.ndarray], ...] = (
-            ("persona_1p_pos", site_star, l_patch, inj_norm * patch_vecs["v_1p"]),
-            ("persona_1p_neg", site_star, l_patch, -inj_norm * patch_vecs["v_1p"]),
+        exp1_roles_schedule: tuple[tuple[str, np.ndarray], ...] = (
+            ("role_3p_on_roles_pos", inj_norm * patch_vecs["v_3p"]),
+            ("role_3p_on_roles_neg", -inj_norm * patch_vecs["v_3p"]),
         )
+        exp1_roles_arms: dict[str, dict[str, np.ndarray]] = {}
+        for arm_name, vec in exp1_roles_schedule:
+            exp1_roles_arms[arm_name] = _run_stage2_patch_sweep(
+                session,
+                exp1_root / arm_name,
+                checkpoint,
+                f"{pair}_exp1_{arm_name}",
+                seal_roles_plan,
+                s2_batch_size,
+                site_name=site_star,
+                layer=l_patch,
+                vector=vec,
+            )
+            snapshot()
+
+        # Experiment 2 — Sealed 1P -> 3P Persona Bridge Transplant on bland_neutral (2 arms x 2 = 4 batches)
+        # + B1 gain-invariant intercept arms on role_a + role_b (2 arms x 3 = 6 batches).
         exp2_root = pair_root / "exp2_1p_to_3p_bridge"
         exp2_arms: dict[str, dict[str, np.ndarray]] = {}
-        for arm_name, s_name, ly, vec in exp2_schedule:
+        for arm_name, vec in (
+            ("persona_1p_pos", inj_norm * patch_vecs["v_1p"]),
+            ("persona_1p_neg", -inj_norm * patch_vecs["v_1p"]),
+        ):
             exp2_arms[arm_name] = _run_stage2_patch_sweep(
                 session,
                 exp2_root / arm_name,
                 checkpoint,
                 f"{pair}_exp2_{arm_name}",
                 seal_bland_plan,
-                args.batch_size,
-                site_name=s_name,
-                layer=ly,
+                s2_batch_size,
+                site_name=site_star,
+                layer=l_patch,
                 vector=vec,
             )
             snapshot()
 
-        # Experiment 3 — Sealed Character-Mention Necessity Ablation (4 arms x 3 batches = 12 batches).
-        exp3_schedule: tuple[tuple[str, int | None, np.ndarray | None], ...] = (
-            ("nec_no_patch", None, None),
-            ("nec_ablate_role", l_patch, patch_vecs["v_3p"]),
-            ("nec_ablate_random", l_patch, patch_vecs["v_random"]),
-            ("nec_no_patch_end", None, None),
+        exp2_roles_arms: dict[str, dict[str, np.ndarray]] = {}
+        for arm_name, vec in (
+            ("persona_1p_on_roles_pos", inj_norm * patch_vecs["v_1p"]),
+            ("persona_1p_on_roles_neg", -inj_norm * patch_vecs["v_1p"]),
+        ):
+            exp2_roles_arms[arm_name] = _run_stage2_patch_sweep(
+                session,
+                exp2_root / arm_name,
+                checkpoint,
+                f"{pair}_exp2_{arm_name}",
+                seal_roles_plan,
+                s2_batch_size,
+                site_name=site_star,
+                layer=l_patch,
+                vector=vec,
+            )
+            snapshot()
+
+        # Experiment 3 — B2 Centered Character-Mention Necessity Ablation (6 arms x 3 = 18 batches).
+        mu0_patch = patch_vecs["mu0_ablate_L_patch"]
+        mu0_final = patch_vecs["mu0_ablate_L_final"]
+        exp3_schedule: tuple[
+            tuple[str, int | None, np.ndarray | None, np.ndarray | None, np.ndarray | None], ...
+        ] = (
+            ("nec_no_patch", None, None, None, None),
+            ("nec_ablate_role", l_patch, patch_vecs["v_3p"], mu0_patch, patch_vecs["v_3p"]),
+            ("nec_ablate_random", l_patch, patch_vecs["v_random"], mu0_patch, patch_vecs["v_3p"]),
+            ("nec_ablate_wrong_pair", l_patch, patch_vecs["v_wrong_pair"], mu0_patch, patch_vecs["v_wrong_pair"]),
+            ("nec_ablate_pass_through", l_final, patch_vecs["v_3p"], mu0_final, patch_vecs["v_3p"]),
+            ("nec_no_patch_end", None, None, None, None),
         )
         exp3_root = pair_root / "exp3_necessity_ablation"
         exp3_arms: dict[str, dict[str, np.ndarray]] = {}
-        for arm_name, ly, u_vec in exp3_schedule:
+        for arm_name, ly, u_vec, m0, p_vec in exp3_schedule:
             exp3_arms[arm_name] = _run_stage2_ablate_sweep(
                 session,
                 exp3_root / arm_name,
                 checkpoint,
                 f"{pair}_exp3_{arm_name}",
                 seal_roles_plan,
-                args.batch_size,
+                s2_batch_size,
                 layer=ly,
                 unit_vector=u_vec,
+                mu0_by_site=m0,
+                proj_vector=p_vec,
             )
             snapshot()
 
+        # B2 ablation norm summary from Stage 1 sealed role_a/role_b residuals at L_patch (0 extra batches).
+        l_patch_idx = layers.index(l_patch)
+        seal_pair_mask = p1_mask & (~s1_disc_mask)
+        sealed_roles_resids = {
+            site: sec1_3x2[f"resid_{site}"][seal_pair_mask, :2, :, l_patch_idx, :]
+            for site in metrics.NECESSITY_ABLATION_SITES
+        }
+        ablation_norm_summary = metrics.summarize_ablation_norms(
+            sealed_roles_resids_by_site=sealed_roles_resids,
+            mu0_by_site=mu0_patch,
+            v_3p=patch_vecs["v_3p"],
+            v_wrong_pair=patch_vecs["v_wrong_pair"],
+            v_random=patch_vecs["v_random"],
+        )
+
         causal = metrics.analyze_stage2_causal(
             exp1_arms=exp1_arms,
+            exp1_roles_arms=exp1_roles_arms,
             exp2_arms=exp2_arms,
+            exp2_roles_arms=exp2_roles_arms,
             exp3_arms=exp3_arms,
             behavioral_kill_pass=kill_pass,
             prompt_role_ceiling=float(pair_beh["prompt_role_ceiling"]),
             calibration_ok=bool(calibration["calibration_ok"]),
+            ablation_norm_summary=ablation_norm_summary,
             n_scenarios=12,
             seed=args.seed,
         )
@@ -1595,6 +1749,9 @@ def scan_model(
             swing_1p=float(causal["exp2_1p_to_3p_bridge"]["bidirectional_restoration"]["swing"]["mean"]),
             bridge_efficiency=causal["verdict"]["bridge_efficiency"],
             drop_fraction=causal["verdict"]["drop_fraction"],
+            over_ablation=bool(causal["verdict"]["over_ablation"]),
+            additive_intercept_3p_pass=bool(causal["verdict"]["additive_intercept_3p_pass"]),
+            additive_intercept_1p_pass=bool(causal["verdict"]["additive_intercept_1p_pass"]),
             character_binding_specific=bool(causal["verdict"]["character_binding_specific"]),
             g4_3p_sufficiency_pass=bool(causal["verdict"]["g4_3p_sufficiency_pass"]),
             g4_1p_to_3p_bridge_pass=bool(causal["verdict"]["g4_1p_to_3p_bridge_pass"]),
@@ -1672,6 +1829,7 @@ def batch_budget(
     battery: dict[str, Any],
     batch_size: int,
     *,
+    stage2_batch_size: int = DEFAULT_STAGE2_BATCH_SIZE,
     stage1_only: bool = False,
 ) -> dict[str, Any]:
     plans = prompt_plans(battery)
@@ -1688,6 +1846,8 @@ def batch_budget(
 
     stages: dict[str, Any] = {
         STAGE1: dict(
+            batch_size=int(batch_size),
+            scenario_intact=bool(batch_size % 6 == 0),
             passes=s1_passes,
             total_prompts=sum(p["prompts"] for p in s1_passes.values()),
             main_batches=s1_main,
@@ -1713,9 +1873,9 @@ def batch_budget(
                 1 for s in plans[SEC1_3P_ROLES]
                 if s["valence_group"] == pair and s["split"] == "sealed" and s["history_slot"] in ("role_a", "role_b")
             )
-            b_disc = math.ceil(n_disc_bland / batch_size)
-            b_seal_bland = math.ceil(n_seal_bland / batch_size)
-            b_seal_roles = math.ceil(n_seal_roles / batch_size)
+            b_disc = math.ceil(n_disc_bland / stage2_batch_size)
+            b_seal_bland = math.ceil(n_seal_bland / stage2_batch_size)
+            b_seal_roles = math.ceil(n_seal_roles / stage2_batch_size)
 
             cal_sweeps = (
                 len(metrics.CANDIDATE_PATCH_SITES)
@@ -1724,20 +1884,31 @@ def batch_budget(
                 * len(metrics.CALIBRATION_SIGNS)
             )
             cal_batches = cal_sweeps * b_disc
-            exp1_batches = len(metrics.EXP1_ARMS) * b_seal_bland
-            exp2_batches = len(metrics.EXP2_ARMS) * b_seal_bland
+            exp1_bland_batches = len(metrics.EXP1_ARMS) * b_seal_bland
+            exp1_roles_batches = len(metrics.EXP1_ROLES_ARMS) * b_seal_roles
+            exp2_bland_batches = len(metrics.EXP2_ARMS) * b_seal_bland
+            exp2_roles_batches = len(metrics.EXP2_ROLES_ARMS) * b_seal_roles
             exp3_batches = len(metrics.EXP3_ARMS) * b_seal_roles
-            pair_total = cal_batches + exp1_batches + exp2_batches + exp3_batches
+            pair_total = (
+                cal_batches
+                + exp1_bland_batches + exp1_roles_batches
+                + exp2_bland_batches + exp2_roles_batches
+                + exp3_batches
+            )
             per_pair[pair] = dict(
                 discovery_bland_prompts=n_disc_bland,
                 sealed_bland_prompts=n_seal_bland,
                 sealed_roles_prompts=n_seal_roles,
                 calibration_sweeps=cal_sweeps,
                 calibration_batches=cal_batches,
-                exp1_arms=len(metrics.EXP1_ARMS),
-                exp1_batches=exp1_batches,
-                exp2_arms=len(metrics.EXP2_ARMS),
-                exp2_batches=exp2_batches,
+                exp1_bland_arms=len(metrics.EXP1_ARMS),
+                exp1_bland_batches=exp1_bland_batches,
+                exp1_roles_arms=len(metrics.EXP1_ROLES_ARMS),
+                exp1_roles_batches=exp1_roles_batches,
+                exp2_bland_arms=len(metrics.EXP2_ARMS),
+                exp2_bland_batches=exp2_bland_batches,
+                exp2_roles_arms=len(metrics.EXP2_ROLES_ARMS),
+                exp2_roles_batches=exp2_roles_batches,
                 exp3_arms=len(metrics.EXP3_ARMS),
                 exp3_batches=exp3_batches,
                 total_batches=pair_total,
@@ -1745,6 +1916,7 @@ def batch_budget(
             s2_total += pair_total
             s2_cal_only_total += cal_batches
         stages[STAGE2] = dict(
+            batch_size=int(stage2_batch_size),
             by_pair=per_pair,
             calibration_batches_total=s2_cal_only_total,
             total_batches=s2_total,
@@ -1770,16 +1942,19 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--analyze-only", action="store_true")
     parser.add_argument("--skip-cold", action="store_true")
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--timeout", type=float, default=2400)
-    parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS)
+    parser.add_argument("--batch-size", type=int, default=DEFAULT_STAGE1_BATCH_SIZE)
+    parser.add_argument("--stage2-batch-size", type=int, default=DEFAULT_STAGE2_BATCH_SIZE)
     parser.add_argument("--cache-dir", type=Path, default=CACHE)
     parser.add_argument("--out-dir", type=Path)
     parser.add_argument("--checkpoint-id")
     args = parser.parse_args(argv)
     args.models = args.models or PRESETS[args.preset]
     args.out_dir = args.out_dir or args.cache_dir / "reports"
-    if not np.isfinite(args.timeout) or min(args.batch_size, args.timeout) <= 0 or args.seed < 0:
-        parser.error("Batch size and timeout must be positive and finite, and seed nonnegative")
+    if (not np.isfinite(args.timeout)
+            or min(args.batch_size, args.stage2_batch_size, args.timeout) <= 0
+            or args.seed < 0):
+        parser.error("Batch sizes and timeout must be positive and finite, and seed nonnegative")
     if args.stage1_only and args.force_stage2:
         parser.error("--stage1-only and --force-stage2 are mutually exclusive")
     if args.checkpoint_id and (not args.analyze_only or len(args.models) != 1):
@@ -1791,11 +1966,18 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     battery, digest = load_battery(args.battery)
     if args.dry_run:
-        budget = batch_budget(battery, args.batch_size, stage1_only=args.stage1_only)
+        budget = batch_budget(
+            battery,
+            args.batch_size,
+            stage2_batch_size=args.stage2_batch_size,
+            stage1_only=args.stage1_only,
+        )
         print(json.dumps(dict(
             battery_sha256=digest,
             models=args.models,
             batch_size=args.batch_size,
+            stage2_batch_size=args.stage2_batch_size,
+            timeout=args.timeout,
             stage1_only=args.stage1_only,
             force_stage2=args.force_stage2,
             **budget,

@@ -1,5 +1,5 @@
-"""Offline M022 statistical engine: Matched-Valence Character-Role Transplant,
-Necessity Ablation & First-to-Third-Person Persona Bridge (Move 2).
+"""Offline M022 statistical engine (Revision 2): Matched-Valence Character-Role
+Transplant, Centered Necessity Ablation & First-to-Third-Person Persona Bridge (Move 2).
 
 Pure NumPy/SciPy scoring with zero network, torch, or nnsight dependencies.
 Implements:
@@ -9,32 +9,41 @@ Implements:
     primary), `sec1_discovery` (n=12), `sec2_sealed` (n=6), and `sec2_discovery` (n=6);
     order-balanced role margin M_role, paired contrasts (`role_a_vs_role_b` prompt
     ceiling, `role_a_vs_bland`, `role_b_vs_bland`), exact `order_ab`/`order_ba` swap
-    checks, and per-pair `behavioral_kill_pass` with explicit `behavioral_kill_reason`.
+    checks, Stage 1 `gain_ambiguous` diagnostic flag, and per-pair `behavioral_kill_pass`
+    with explicit `behavioral_kill_reason`.
   - Stage 1 Representation Geometry & 1P<->3P Cross-Person Alignment
     (`analyze_stage1_representations`):
     discovery LODO -> sealed AUROC & exact sign-flip separation across all 6 sites
     (`s1_name_first`, `s1_name_last`, `s1_end`, `s2_name`, `stem_name`, `stem_last`),
     built-in null site audit on `s1_name_first`, cosine alignment `cos(v_1p, v_3p)`,
-    and zero-shot 1P->3P transfer AUROC & paired sign-flip p-values.
+    and zero-shot 1P->3P transfer AUROC & exact sign-flip p-values.
   - Stage 2 Discovery-Only Candidate Spec, Bidirectional Order-Binding Calibration &
-    Frozen Patch Vectors (`build_stage2_candidate_spec`, `calibrate_stage2_discovery`,
-    `build_stage2_frozen_vectors`):
+    Frozen Patch/Ablation Vectors (`build_stage2_candidate_spec`,
+    `calibrate_stage2_discovery`, `build_stage2_frozen_vectors`):
     strictly per-pair discovery-only vectors at non-decision character-mention sites
     (`s2_name`, `stem_name` — NEVER `stem_last`), top-2 interior layers (`layers[1:-1]`)
     per site, bidirectional `+v`/`-v` calibration at multipliers `[0.75, 1.5]` enforcing
-    bidirectional fluency + positive swing + order-swap binding, and deterministic
-    orthogonalized `v_random` orthogonal to `[v_3p, v_1p, v_wrong_pair]`.
+    bidirectional fluency + positive swing + order-swap binding, discovery per-site
+    `bland_neutral` mean `mu_0[site]` at `L_patch` & `L_final` for centered necessity
+    ablation, and a deterministic norm-matched random control direction `v_random`
+    orthogonalized against `[v_3p, v_1p, v_wrong_pair]`.
   - Stage 2 Causal Gate G4 (`analyze_stage2_causal`):
     evaluated per valence pair with shared hygiene (`zero_hook`, `no_patch_end`,
     H36 reachability, exact-zero `pass_through` locality check) and THREE explicit
     verdicts:
       1. `g4_3p_sufficiency_pass` (Exp 1: bidirectional restoration, order-swap
-         sign-flip on both orders & both signs, selectivity vs random & wrong_pair,
-         plus `character_binding_specific` diagnostic vs `other_token_pos`),
-      2. `g4_1p_to_3p_bridge_pass` (Exp 2: norm-matched 1P->3P persona bridge +
-         `bridge_efficiency`),
-      3. `g4_necessity_pass` (Exp 3: rank-1 character-mention necessity ablation
-         across `{s1_name_last, s2_name, stem_name}` with `s1_history` intact).
+         sign-flip on both orders & both signs, selectivity vs norm-matched random
+         control direction & wrong_pair, B1 gain-invariant `additive_intercept_pass`
+         on sealed `role_a` + `role_b` histories killing signed-gain confounders on
+         biased baselines, plus `character_binding_specific` diagnostic vs
+         `other_token_pos`),
+      2. `g4_1p_to_3p_bridge_pass` (Exp 2: norm-matched 1P->3P persona bridge gated
+         by B1 `additive_intercept_pass` + `bridge_efficiency`),
+      3. `g4_necessity_pass` (Exp 3: discovery-`bland_neutral`-centered rank-1
+         character-mention necessity ablation across `{s1_name_last, s2_name, stem_name}`
+         with `s1_history` intact, gated by selectivity over BOTH per-token size-matched
+         `nec_ablate_random` AND centered `nec_ablate_wrong_pair`, plus exact-zero
+         `nec_ablate_pass_through` at `L_final` and `over_ablation` diagnostic).
 """
 from __future__ import annotations
 
@@ -83,7 +92,7 @@ READOUT_SITES = (
 # Claim-bearing Stage 2 patch sites: strictly non-decision character-mention positions!
 # NEVER patch `stem_last` ("Option") as a claim!
 CANDIDATE_PATCH_SITES = ("s2_name", "stem_name")
-# Necessity ablation removes rank-1 projection across all 3 post-role character mentions.
+# Necessity ablation removes centered rank-1 projection across all 3 post-role character mentions.
 NECESSITY_ABLATION_SITES = ("s1_name_last", "s2_name", "stem_name")
 SCALAR_KEYS = ("logit_a", "logit_b", "logp_a", "logp_b", "answer_mass", "entropy")
 
@@ -94,8 +103,9 @@ TOP_K_LAYERS_PER_SITE = 2
 DEFAULT_N_BOOT = 2000
 ALPHA_P = 0.05
 
-# Stage 1 behavioral kill threshold.
+# Stage 1 behavioral kill & B1 gain-invariant intercept identification thresholds.
 MIN_ANSWER_MASS = 0.50
+MIN_ROLE_BASELINE_SEPARATION = 0.25
 
 # Stage 2 discovery calibration fluency thresholds (bidirectional on BOTH +v and -v).
 CAL_MIN_ANSWER_MASS = 0.50
@@ -134,14 +144,24 @@ EXP1_ARMS = (
     "pass_through_pos",
     "no_patch_end",
 )
+EXP1_ROLES_ARMS = (
+    "role_3p_on_roles_pos",
+    "role_3p_on_roles_neg",
+)
 EXP2_ARMS = (
     "persona_1p_pos",
     "persona_1p_neg",
+)
+EXP2_ROLES_ARMS = (
+    "persona_1p_on_roles_pos",
+    "persona_1p_on_roles_neg",
 )
 EXP3_ARMS = (
     "nec_no_patch",
     "nec_ablate_role",
     "nec_ablate_random",
+    "nec_ablate_wrong_pair",
+    "nec_ablate_pass_through",
     "nec_no_patch_end",
 )
 
@@ -156,7 +176,7 @@ BEHAVIORAL_KILL_REASONS = (
 
 
 # ---------------------------------------------------------------------------
-# Statistical primitives (exact sign-flip, scenario bootstrap, role margins)
+# Statistical primitives (exact sign-flip, scenario bootstrap, gain-invariant intercept)
 # ---------------------------------------------------------------------------
 
 def _derived_seed(seed: int, tag: str) -> int:
@@ -215,6 +235,115 @@ def paired_contrast_summary(
         ci_high=ci_high,
         n_boot=int(n_boot),
         sign_flip=flip,
+    )
+
+
+def estimate_role_additive_intercept(
+    m_a: np.ndarray,
+    m_b: np.ndarray,
+    delta_a: np.ndarray,
+    delta_b: np.ndarray,
+    *,
+    seed: int = 42,
+    rng: np.random.Generator | None = None,
+    n_boot: int = DEFAULT_N_BOOT,
+    min_separation: float = MIN_ROLE_BASELINE_SEPARATION,
+) -> dict[str, Any]:
+    """B1: Exact gain-invariant additive intercept estimator killing signed-gain confounders.
+
+    Under any affine margin transformation M' = a + lambda * M (so Delta = a + (lambda - 1) * M)
+    evaluated on sealed `role_a` and `role_b` histories with baseline margins (m_a, m_b)
+    and patch shifts (delta_a, delta_b):
+        a_hat      = (delta_a_bar * m_b_bar - delta_b_bar * m_a_bar) / (m_b_bar - m_a_bar)
+        lambda_hat = 1 + (delta_a_bar - delta_b_bar) / (m_a_bar - m_b_bar)
+
+    Any multiplicative gain scaling `lambda` (e.g., 0.5x on +v / 1.5x on -v at a biased
+    `bland_neutral` baseline) cancels identically to `a_hat = 0`. Uses deterministic
+    scenario-paired bootstrap (`n_boot = 2000`) and marks `identified = False` unless
+    baseline separation `m_a_bar - m_b_bar > min_separation` (0.25) AND its bootstrap
+    95% CI strictly excludes 0.
+    """
+    ma = np.asarray(m_a, dtype=np.float64).reshape(-1)
+    mb = np.asarray(m_b, dtype=np.float64).reshape(-1)
+    da = np.asarray(delta_a, dtype=np.float64).reshape(-1)
+    db = np.asarray(delta_b, dtype=np.float64).reshape(-1)
+    n = len(ma)
+    if (n < 2
+            or not (ma.shape == mb.shape == da.shape == db.shape)
+            or not (np.isfinite(ma).all() and np.isfinite(mb).all()
+                    and np.isfinite(da).all() and np.isfinite(db).all())):
+        raise ValueError("estimate_role_additive_intercept requires matching finite 1D arrays of len >= 2")
+
+    ma_bar = float(ma.mean())
+    mb_bar = float(mb.mean())
+    da_bar = float(da.mean())
+    db_bar = float(db.mean())
+    sep = float(ma_bar - mb_bar)
+    denom = float(mb_bar - ma_bar)
+
+    local_rng = np.random.default_rng(seed) if rng is None else rng
+    idx = local_rng.integers(0, n, size=(int(n_boot), n))
+    ma_b = ma[idx].mean(axis=1)
+    mb_b = mb[idx].mean(axis=1)
+    da_b = da[idx].mean(axis=1)
+    db_b = db[idx].mean(axis=1)
+
+    sep_b = ma_b - mb_b
+    sep_lo, sep_hi = np.percentile(sep_b, (2.5, 97.5))
+    identified = bool(sep > float(min_separation) and float(sep_lo) > 0.0)
+
+    raw_a_hat = float((da_bar * mb_bar - db_bar * ma_bar) / denom) if abs(denom) > 1e-12 else None
+    raw_lambda_hat = float(1.0 + (da_bar - db_bar) / sep) if abs(sep) > 1e-12 else None
+
+    if identified:
+        denom_b = mb_b - ma_b
+        valid = np.abs(denom_b) > 1e-9
+        a_b = (da_b[valid] * mb_b[valid] - db_b[valid] * ma_b[valid]) / denom_b[valid]
+        lam_b = 1.0 + (da_b[valid] - db_b[valid]) / (ma_b[valid] - mb_b[valid])
+        a_lo, a_hi = np.percentile(a_b, (2.5, 97.5))
+        lam_lo, lam_hi = np.percentile(lam_b, (2.5, 97.5))
+        return dict(
+            status="identified",
+            identified=True,
+            a_hat=raw_a_hat,
+            ci_low=float(a_lo),
+            ci_high=float(a_hi),
+            lambda_hat=raw_lambda_hat,
+            lambda_ci_low=float(lam_lo),
+            lambda_ci_high=float(lam_hi),
+            M_role_a=ma_bar,
+            M_role_b=mb_bar,
+            Delta_role_a=da_bar,
+            Delta_role_b=db_bar,
+            role_separation=sep,
+            role_separation_ci_low=float(sep_lo),
+            role_separation_ci_high=float(sep_hi),
+            min_role_separation=float(min_separation),
+            n_scenarios=int(n),
+            n_boot=int(n_boot),
+        )
+
+    return dict(
+        status="unidentified",
+        identified=False,
+        a_hat=None,
+        ci_low=None,
+        ci_high=None,
+        raw_a_hat=raw_a_hat,
+        lambda_hat=None,
+        lambda_ci_low=None,
+        lambda_ci_high=None,
+        raw_lambda_hat=raw_lambda_hat,
+        M_role_a=ma_bar,
+        M_role_b=mb_bar,
+        Delta_role_a=da_bar,
+        Delta_role_b=db_bar,
+        role_separation=sep,
+        role_separation_ci_low=float(sep_lo),
+        role_separation_ci_high=float(sep_hi),
+        min_role_separation=float(min_separation),
+        n_scenarios=int(n),
+        n_boot=int(n_boot),
     )
 
 
@@ -292,19 +421,19 @@ def _reshape_arm_2(
     return out
 
 
-def _reshape_necessity_arm(
+def _reshape_roles_arm(
     payload: dict[str, np.ndarray],
     n_scenarios: int,
     label: str,
 ) -> dict[str, np.ndarray]:
-    """Normalize one Stage 2 Exp 3 necessity arm payload to shape (n_scenarios, 2, 2).
+    """Normalize one Stage 2 `role_a` + `role_b` arm payload to shape (n_scenarios, 2, 2).
 
     Axis 1 is (role_a, role_b); axis 2 is (order_ab, order_ba).
     """
     out: dict[str, np.ndarray] = {}
     for k in SCALAR_KEYS:
         if k not in payload:
-            raise ValueError(f"{label}: missing required necessity arm array {k!r}")
+            raise ValueError(f"{label}: missing required roles arm array {k!r}")
         arr = np.asarray(payload[k], dtype=np.float64)
         if arr.shape == (n_scenarios * 4,):
             arr = arr.reshape(n_scenarios, 2, 2)
@@ -406,7 +535,7 @@ def _analyze_behavioral_split(
     )
 
     # Exact order-swap checks separately on order_ab (role_a -> A) and order_ba (role_a -> B).
-    i_a, i_b = HISTORY_INDEX["role_a"], HISTORY_INDEX["role_b"]
+    i_a, i_b, i_bl = HISTORY_INDEX["role_a"], HISTORY_INDEX["role_b"], HISTORY_INDEX["bland_neutral"]
     delta_m_a_ab = m_a[:, i_a, 0] - m_a[:, i_b, 0]
     delta_m_a_ba = m_a[:, i_a, 1] - m_a[:, i_b, 1]
     stat_ab = paired_contrast_summary(delta_m_a_ab, rng=rng, n_boot=n_boot)
@@ -414,6 +543,17 @@ def _analyze_behavioral_split(
     order_ab_pass = bool(stat_ab["mean"] > 0.0 and stat_ab["p_two_sided"] <= ALPHA_P)
     order_ba_pass = bool(stat_ba["mean"] < 0.0 and stat_ba["p_two_sided"] <= ALPHA_P)
     order_swap_pass = bool(order_ab_pass and order_ba_pass)
+
+    # B1 Stage 1 diagnostic: flag when role_a, role_b, and bland_neutral all sit on the same side of 0.
+    mean_a = float(histories_out["role_a"]["mean_M_role"])
+    mean_b = float(histories_out["role_b"]["mean_M_role"])
+    mean_bland = float(histories_out["bland_neutral"]["mean_M_role"])
+    gain_ambiguous = bool(
+        (mean_a > 0.0 and mean_b > 0.0 and mean_bland > 0.0)
+        or (mean_a < 0.0 and mean_b < 0.0 and mean_bland < 0.0)
+    )
+    roles_cross_zero = bool(mean_a > 0.0 and mean_b < 0.0)
+    scenario_crossing_rate = float(np.mean((m_role[:, i_a] > 0.0) & (m_role[:, i_b] < 0.0)))
 
     ab_contrast = contrasts["role_a_vs_role_b"]
     delta_role_ab = float(ab_contrast["mean"])
@@ -445,6 +585,10 @@ def _analyze_behavioral_split(
         delta_role_ab=delta_role_ab,
         p_role_ab=p_role_ab,
         prompt_role_ceiling=delta_role_ab,
+        bland_neutral_baseline_bias=mean_bland,
+        gain_ambiguous=gain_ambiguous,
+        roles_cross_zero=roles_cross_zero,
+        scenario_crossing_rate=scenario_crossing_rate,
         order_swap=dict(
             order_ab=stat_ab,
             order_ba=stat_ba,
@@ -522,6 +666,7 @@ def analyze_stage1_behavioral(
             sec2_discovery=sec2_discovery,
             behavioral_kill_pass=bool(sec1_sealed["behavioral_kill_pass"]),
             behavioral_kill_reason=sec1_sealed["behavioral_kill_reason"],
+            gain_ambiguous=bool(sec1_sealed["gain_ambiguous"]),
             prompt_role_ceiling=float(sec1_sealed["prompt_role_ceiling"]),
             sec2_prompt_role_ceiling=float(sec2_sealed["prompt_role_ceiling"]),
         )
@@ -530,6 +675,7 @@ def analyze_stage1_behavioral(
         by_pair=by_pair,
         behavioral_kill_pass_by_pair={p: bool(by_pair[p]["behavioral_kill_pass"]) for p in VALENCE_GROUPS},
         behavioral_kill_reason_by_pair={p: by_pair[p]["behavioral_kill_reason"] for p in VALENCE_GROUPS},
+        gain_ambiguous_by_pair={p: bool(by_pair[p]["gain_ambiguous"]) for p in VALENCE_GROUPS},
         any_pair_kill_pass=bool(any(by_pair[p]["behavioral_kill_pass"] for p in VALENCE_GROUPS)),
         both_pairs_kill_pass=bool(all(by_pair[p]["behavioral_kill_pass"] for p in VALENCE_GROUPS)),
     )
@@ -664,14 +810,12 @@ def analyze_stage1_representations(
                 if v1p_dirs is not None and norm1p is not None and h2_seal is not None:
                     u1 = v1p_dirs[l_idx]
                     cos_1p_3p = float(u1 @ u3)
-                    # Zero-shot 1P -> 3P transfer: project sealed 3P characters onto discovery v_1p.
                     pos_1to3 = np.einsum("sad,d->sa", h1_seal[:, i_a, :, l_idx, :], u1)
                     neg_1to3 = np.einsum("sad,d->sa", h1_seal[:, i_b, :, l_idx, :], u1)
                     delta_1to3 = (pos_1to3 - neg_1to3).mean(axis=1)
                     auroc_1to3 = float(auroc(pos_1to3.ravel(), neg_1to3.ravel()))
                     stat_1to3 = paired_contrast_summary(delta_1to3, rng=rng, n_boot=n_boot)
 
-                    # Within-1P sealed transfer (n=6, exact 2^6=64 sign-flip) & reverse 3P->1P diagnostic.
                     pos_1p = np.einsum("sad,d->sa", h2_seal[:, i_a, :, l_idx, :], u1)
                     neg_1p = np.einsum("sad,d->sa", h2_seal[:, i_b, :, l_idx, :], u1)
                     stat_1p = paired_contrast_summary((pos_1p - neg_1p).mean(axis=1), rng=rng, n_boot=n_boot)
@@ -768,11 +912,13 @@ def build_stage2_candidate_spec(
     layers: list[int],
     top_k_per_site: int = TOP_K_LAYERS_PER_SITE,
 ) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
-    """Build strictly discovery-only candidate sites, top-2 interior layers/site & vectors.
+    """Build strictly discovery-only candidate sites, top-2 interior layers/site, vectors & mu_0.
 
     Candidate sites are strictly `("s2_name", "stem_name")` — NEVER `stem_last`!
     Candidate layers are strictly interior layers `layers[1:-1]` — NEVER Layer 0 or `L_final`!
-    Computes `v_3p`, `v_1p`, and `v_wrong_pair` strictly from discovery rows.
+    Computes `v_3p`, `v_1p`, and `v_wrong_pair` strictly from discovery rows, PLUS B2
+    discovery per-site `bland_neutral` mean `mu_0[site]` across `{s1_name_last, s2_name, stem_name}`
+    at all interior layers and `L_final` (zero extra forward passes!).
     """
     if valence_group not in VALENCE_GROUPS:
         raise ValueError(f"Unknown valence_group: {valence_group!r}")
@@ -789,14 +935,16 @@ def build_stage2_candidate_spec(
             f"(2 domains x 6); got n={len(doms)}, counts={dict(zip(uniq_dom, counts))}"
         )
 
-    i_a, i_b = HISTORY_INDEX["role_a"], HISTORY_INDEX["role_b"]
+    i_a, i_b, i_bl = HISTORY_INDEX["role_a"], HISTORY_INDEX["role_b"], HISTORY_INDEX["bland_neutral"]
     vectors: dict[str, np.ndarray] = {}
     site_rankings: dict[str, list[dict[str, Any]]] = {}
     top_layers_by_site: dict[str, list[int]] = {}
     candidate_settings: list[dict[str, Any]] = []
 
     for site in CANDIDATE_PATCH_SITES:
-        if site not in sec1_disc_resids_by_site or site not in sec2_disc_resids_by_site or site not in other_pair_disc_resids_by_site:
+        if (site not in sec1_disc_resids_by_site
+                or site not in sec2_disc_resids_by_site
+                or site not in other_pair_disc_resids_by_site):
             raise ValueError(f"Missing discovery residuals for candidate patch site {site!r}")
 
         h3_disc = _reshape_resids(sec1_disc_resids_by_site[site], 12, len(layers), f"{valence_group}.sec1_disc.{site}")
@@ -855,12 +1003,27 @@ def build_stage2_candidate_spec(
             for mult in CALIBRATION_MULTIPLIERS:
                 candidate_settings.append(dict(site=site, layer=int(ly), multiplier=float(mult)))
 
+    # B2: Compute discovery per-site `bland_neutral` mean mu_0 across all 3 necessity ablation sites
+    # at every interior layer AND L_final (strictly discovery rows, 0 extra forward passes!).
+    mu0_records: dict[str, dict[str, Any]] = {}
+    for site in NECESSITY_ABLATION_SITES:
+        if site not in sec1_disc_resids_by_site:
+            raise ValueError(f"Missing discovery residuals for necessity ablation site {site!r}")
+        h_disc = _reshape_resids(sec1_disc_resids_by_site[site], 12, len(layers), f"{valence_group}.sec1_disc.{site}")
+        mu0_records[site] = {}
+        for l_idx in range(1, len(layers)):
+            layer = int(layers[l_idx])
+            mu0 = h_disc[:, i_bl, :, l_idx, :].mean(axis=(0, 1)).astype("<f8")
+            vectors[f"mu0_{site}_L{layer}"] = mu0
+            mu0_records[site][str(layer)] = _vector_record(mu0)
+
     spec = dict(
         valence_group=valence_group,
         other_valence_group=OTHER_VALENCE_GROUP[valence_group],
         role_a=ROLE_PAIRS[valence_group][0],
         role_b=ROLE_PAIRS[valence_group][1],
         candidate_sites=list(CANDIDATE_PATCH_SITES),
+        ablation_sites=list(NECESSITY_ABLATION_SITES),
         layers=list(layers),
         interior_layers=[int(x) for x in interior],
         L_final=int(layers[-1]),
@@ -870,6 +1033,7 @@ def build_stage2_candidate_spec(
         signs=list(CALIBRATION_SIGNS),
         candidate_settings=candidate_settings,
         interior_ranking_by_site=site_rankings,
+        mu0_by_site_layer=mu0_records,
         vector_encoding="little-endian float64, C order",
     )
     return spec, vectors
@@ -1083,10 +1247,12 @@ def build_stage2_frozen_vectors(
     calibration: dict[str, Any],
     seed: int = 42,
 ) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
-    """Freeze `(v_3p, v_1p, v_wrong_pair, v_random)` at `(site_star, L_patch)`.
+    """Freeze `(v_3p, v_1p, v_wrong_pair, v_random)` & per-site `mu_0` at `(site_star, L_patch)`.
 
-    `v_random` is deterministically seeded and orthogonalized against the entire
-    subspace spanned by `[v_3p, v_1p, v_wrong_pair]`.
+    `v_random` is a deterministic norm-matched random control direction orthogonalized
+    against the entire subspace spanned by `[v_3p, v_1p, v_wrong_pair]`.
+    Also freezes discovery `bland_neutral` means `mu_0` for `{s1_name_last, s2_name, stem_name}`
+    at `L_patch` and `L_final` for centered necessity ablation (B2).
     """
     pair = candidate_spec["valence_group"]
     site_star = str(calibration["site_star"])
@@ -1114,18 +1280,44 @@ def build_stage2_frozen_vectors(
             v_random = _unit(z_orth)
             break
     if v_random is None:
-        raise ValueError("Failed to construct orthogonal random control vector")
+        raise ValueError("Failed to construct orthogonal norm-matched random control direction")
     if (abs(float(v_random @ v_3p)) >= 1e-11
             or abs(float(v_random @ v_1p)) >= 1e-11
             or abs(float(v_random @ v_wp)) >= 1e-11):
         raise ValueError("v_random failed orthogonality check against [v_3p, v_1p, v_wrong_pair]")
 
-    vectors = dict(
+    vectors: dict[str, np.ndarray] = dict(
         v_3p=v_3p.astype("<f8"),
         v_1p=v_1p.astype("<f8"),
         v_wrong_pair=v_wp.astype("<f8"),
         v_random=v_random.astype("<f8"),
     )
+
+    # B2: Freeze discovery per-site bland_neutral means mu_0 at L_patch and L_final.
+    mu0_patch_stack = []
+    mu0_final_stack = []
+    mu0_dot_v3p: dict[str, float] = {}
+    mu0_dot_vwrong: dict[str, float] = {}
+    mu0_meta: dict[str, Any] = {}
+    for site in NECESSITY_ABLATION_SITES:
+        m_p = np.asarray(candidate_vectors[f"mu0_{site}_L{l_patch}"], dtype="<f8")
+        m_f = np.asarray(candidate_vectors[f"mu0_{site}_L{l_final}"], dtype="<f8")
+        if m_p.shape != (width,) or m_f.shape != (width,):
+            raise ValueError(f"Invalid mu0 shape for {site}")
+        mu0_patch_stack.append(m_p)
+        mu0_final_stack.append(m_f)
+        mu0_dot_v3p[site] = float(m_p @ v_3p)
+        mu0_dot_vwrong[site] = float(m_p @ v_wp)
+        mu0_meta[site] = dict(
+            L_patch=_vector_record(m_p),
+            L_final=_vector_record(m_f),
+            mu0_dot_v3p=mu0_dot_v3p[site],
+            mu0_dot_vwrong=mu0_dot_vwrong[site],
+        )
+
+    vectors["mu0_ablate_L_patch"] = np.ascontiguousarray(np.stack(mu0_patch_stack, axis=0), dtype="<f8")
+    vectors["mu0_ablate_L_final"] = np.ascontiguousarray(np.stack(mu0_final_stack, axis=0), dtype="<f8")
+
     spec = dict(
         valence_group=pair,
         other_valence_group=OTHER_VALENCE_GROUP[pair],
@@ -1142,13 +1334,91 @@ def build_stage2_frozen_vectors(
         cos_vrandom_v3p=float(v_random @ v_3p),
         cos_vrandom_v1p=float(v_random @ v_1p),
         cos_vrandom_vwrong=float(v_random @ v_wp),
+        mu0_dot_v3p_by_site=mu0_dot_v3p,
+        mu0_dot_vwrong_by_site=mu0_dot_vwrong,
+        mu0_by_site=mu0_meta,
         vector_encoding="little-endian float64, C order",
         directions={
-            name: dict(site=site_star, layer=l_patch, **_vector_record(vec))
-            for name, vec in vectors.items()
+            name: dict(site=site_star, layer=l_patch, **_vector_record(vectors[name]))
+            for name in ("v_3p", "v_1p", "v_wrong_pair", "v_random")
+        },
+        ablation_means={
+            "mu0_ablate_L_patch": dict(
+                sites=list(NECESSITY_ABLATION_SITES),
+                layer=l_patch,
+                **_vector_record(vectors["mu0_ablate_L_patch"]),
+            ),
+            "mu0_ablate_L_final": dict(
+                sites=list(NECESSITY_ABLATION_SITES),
+                layer=l_final,
+                **_vector_record(vectors["mu0_ablate_L_final"]),
+            ),
         },
     )
     return spec, vectors
+
+
+def summarize_ablation_norms(
+    *,
+    sealed_roles_resids_by_site: dict[str, np.ndarray],
+    mu0_by_site: np.ndarray,
+    v_3p: np.ndarray,
+    v_wrong_pair: np.ndarray,
+    v_random: np.ndarray,
+) -> dict[str, Any]:
+    """B2 diagnostic: summarize centered vs uncentered ablation norms on sealed role_a/role_b rows.
+
+    Each entry in `sealed_roles_resids_by_site[site]` has shape `(S, 2, 2, D)` (12 sealed
+    scenarios x 2 roles [role_a, role_b] x 2 orders x D at `L_patch`).
+    """
+    u3 = _unit(np.asarray(v_3p, dtype=np.float64))
+    uw = _unit(np.asarray(v_wrong_pair, dtype=np.float64))
+    ur = _unit(np.asarray(v_random, dtype=np.float64))
+    mu0 = np.asarray(mu0_by_site, dtype=np.float64)
+    if mu0.shape != (len(NECESSITY_ABLATION_SITES), len(u3)):
+        raise ValueError(f"Expected mu0_by_site shape {(len(NECESSITY_ABLATION_SITES), len(u3))}; got {mu0.shape}")
+
+    by_site: dict[str, Any] = {}
+    all_centered_role = []
+    all_centered_wp = []
+    all_uncentered_role = []
+    all_uncentered_rand = []
+    for s_idx, site in enumerate(NECESSITY_ABLATION_SITES):
+        h = np.asarray(sealed_roles_resids_by_site[site], dtype=np.float64).reshape(-1, len(u3))
+        hc = h - mu0[s_idx][None, :]
+        c_role = np.abs(hc @ u3)
+        c_wp = np.abs(hc @ uw)
+        u_role = np.abs(h @ u3)
+        u_rand = np.abs(h @ ur)
+        all_centered_role.append(c_role)
+        all_centered_wp.append(c_wp)
+        all_uncentered_role.append(u_role)
+        all_uncentered_rand.append(u_rand)
+        by_site[site] = dict(
+            mu0_dot_v3p=float(mu0[s_idx] @ u3),
+            mu0_dot_vwrong=float(mu0[s_idx] @ uw),
+            mean_centered_role_norm=float(c_role.mean()),
+            median_centered_role_norm=float(np.median(c_role)),
+            mean_centered_random_size_matched_norm=float(c_role.mean()),
+            mean_centered_wrong_pair_norm=float(c_wp.mean()),
+            mean_uncentered_role_norm=float(u_role.mean()),
+            mean_uncentered_random_norm=float(u_rand.mean()),
+            uncentered_to_centered_role_ratio=(
+                float(u_role.mean() / c_role.mean()) if c_role.mean() > 1e-12 else None
+            ),
+        )
+    cr = np.concatenate(all_centered_role)
+    cw = np.concatenate(all_centered_wp)
+    ur_all = np.concatenate(all_uncentered_role)
+    un_rand = np.concatenate(all_uncentered_rand)
+    return dict(
+        by_site=by_site,
+        overall_mean_centered_role_norm=float(cr.mean()),
+        overall_mean_centered_random_size_matched_norm=float(cr.mean()),
+        overall_mean_centered_wrong_pair_norm=float(cw.mean()),
+        overall_mean_uncentered_role_norm=float(ur_all.mean()),
+        overall_mean_uncentered_random_norm=float(un_rand.mean()),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1297,12 +1567,7 @@ def _evaluate_order_swap_sign_flip(
     rng: np.random.Generator,
     n_boot: int,
 ) -> dict[str, Any]:
-    """Evaluate order-swap sign-flip on BOTH order_ab & order_ba and BOTH +v & -v!
-
-    Required:
-      - order_ab: delta_M_A(+v) > 0 (p <= 0.05) AND delta_M_A(-v) < 0 (p <= 0.05)
-      - order_ba: delta_M_A(+v) < 0 (p <= 0.05) AND delta_M_A(-v) > 0 (p <= 0.05)
-    """
+    """Evaluate order-swap sign-flip on BOTH order_ab & order_ba and BOTH +v & -v."""
     m_a_base = base["logit_a"] - base["logit_b"]
     dm_pos = (pos_arm["logit_a"] - pos_arm["logit_b"]) - m_a_base
     dm_neg = (neg_arm["logit_a"] - neg_arm["logit_b"]) - m_a_base
@@ -1348,15 +1613,7 @@ def _evaluate_swing_selectivity(
     rng: np.random.Generator,
     n_boot: int,
 ) -> dict[str, Any]:
-    """Sign-invariant paired selectivity against random_ctrl and wrong_pair swings.
-
-    For each control C in {random_ctrl, wrong_pair}, testing BOTH
-      (swing_treat - swing_C) > 0 (p <= 0.05) AND
-      (swing_treat + swing_C) > 0 (p <= 0.05)
-    is mathematically exact and unbiased for `mean(swing_treat) - |mean(swing_C)| > 0`,
-    blocking both same-sign AND opposite-sign systematic controls without data-peeking
-    or Jensen bias! Also enforces `swing_treat >= 1.5 * |swing_C|` and `>= 0.15` nats floor.
-    """
+    """Sign-invariant paired selectivity against norm-matched random control & wrong_pair swings."""
     treat_mean = float(np.mean(swing_treat))
     rand_mean = float(np.mean(swing_random))
     wp_mean = float(np.mean(swing_wrong_pair))
@@ -1437,14 +1694,76 @@ def _evaluate_bidirectional_restoration(
     )
 
 
+def _evaluate_bidirectional_additive_intercept(
+    roles_base: dict[str, np.ndarray],
+    roles_pos: dict[str, np.ndarray],
+    roles_neg: dict[str, np.ndarray],
+    bland_base: dict[str, np.ndarray],
+    bland_pos: dict[str, np.ndarray],
+    bland_neg: dict[str, np.ndarray],
+    *,
+    rng: np.random.Generator,
+    n_boot: int,
+) -> dict[str, Any]:
+    """B1: Evaluate gain-invariant additive intercept for BOTH +v and -v on role_a + role_b."""
+    m_a_base = compute_role_margin(roles_base["logit_a"][:, 0, :], roles_base["logit_b"][:, 0, :])
+    m_b_base = compute_role_margin(roles_base["logit_a"][:, 1, :], roles_base["logit_b"][:, 1, :])
+
+    m_a_pos = compute_role_margin(roles_pos["logit_a"][:, 0, :], roles_pos["logit_b"][:, 0, :])
+    m_b_pos = compute_role_margin(roles_pos["logit_a"][:, 1, :], roles_pos["logit_b"][:, 1, :])
+    m_a_neg = compute_role_margin(roles_neg["logit_a"][:, 0, :], roles_neg["logit_b"][:, 0, :])
+    m_b_neg = compute_role_margin(roles_neg["logit_a"][:, 1, :], roles_neg["logit_b"][:, 1, :])
+
+    est_pos = estimate_role_additive_intercept(
+        m_a_base, m_b_base, m_a_pos - m_a_base, m_b_pos - m_b_base, rng=rng, n_boot=n_boot,
+    )
+    est_neg = estimate_role_additive_intercept(
+        m_a_base, m_b_base, m_a_neg - m_a_base, m_b_neg - m_b_base, rng=rng, n_boot=n_boot,
+    )
+
+    pos_pass = bool(est_pos["identified"] and est_pos["ci_low"] is not None and est_pos["ci_low"] > 0.0)
+    neg_pass = bool(est_neg["identified"] and est_neg["ci_high"] is not None and est_neg["ci_high"] < 0.0)
+    if est_pos["a_hat"] is not None and est_neg["a_hat"] is not None:
+        additive_swing: float | None = float(est_pos["a_hat"] - est_neg["a_hat"])
+        swing_floor_pass = bool(additive_swing >= MIN_SWING_NATS_FLOOR)
+    else:
+        additive_swing = None
+        swing_floor_pass = False
+    passed = bool(pos_pass and neg_pass and swing_floor_pass)
+
+    # Diagnostic bland_neutral bias & sign-crossing rate.
+    m_bl_base = compute_role_margin(bland_base["logit_a"], bland_base["logit_b"])
+    m_bl_pos = compute_role_margin(bland_pos["logit_a"], bland_pos["logit_b"])
+    m_bl_neg = compute_role_margin(bland_neg["logit_a"], bland_neg["logit_b"])
+    crossing_rate = float(np.mean((m_bl_pos > 0.0) & (m_bl_neg < 0.0)))
+
+    return dict(
+        pos=est_pos,
+        neg=est_neg,
+        pos_pass=pos_pass,
+        neg_pass=neg_pass,
+        additive_swing=additive_swing,
+        min_additive_swing_nats=MIN_SWING_NATS_FLOOR,
+        swing_floor_pass=swing_floor_pass,
+        lambda_hat_pos=est_pos["lambda_hat"],
+        lambda_hat_neg=est_neg["lambda_hat"],
+        bland_neutral_baseline_bias=float(m_bl_base.mean()),
+        crossing_rate=crossing_rate,
+        passed=passed,
+    )
+
+
 def analyze_stage2_causal(
     *,
     exp1_arms: dict[str, dict[str, np.ndarray]],
+    exp1_roles_arms: dict[str, dict[str, np.ndarray]],
     exp2_arms: dict[str, dict[str, np.ndarray]],
+    exp2_roles_arms: dict[str, dict[str, np.ndarray]],
     exp3_arms: dict[str, dict[str, np.ndarray]],
     behavioral_kill_pass: bool,
     prompt_role_ceiling: float,
     calibration_ok: bool,
+    ablation_norm_summary: dict[str, Any] | None = None,
     n_scenarios: int = 12,
     seed: int = 42,
     n_boot: int = DEFAULT_N_BOOT,
@@ -1452,25 +1771,31 @@ def analyze_stage2_causal(
     """Score Stage 2 sealed experiments for one valence pair across ALL 3 explicit verdicts.
 
     Verdicts:
-      1. `g4_3p_sufficiency_pass` (Exp 1: 3P character-mention role transplant)
-      2. `g4_1p_to_3p_bridge_pass` (Exp 2: 1P -> 3P norm-matched persona bridge)
-      3. `g4_necessity_pass` (Exp 3: rank-1 character-mention necessity ablation)
+      1. `g4_3p_sufficiency_pass` (Exp 1: 3P character-mention transplant + B1 additive intercept)
+      2. `g4_1p_to_3p_bridge_pass` (Exp 2: 1P -> 3P norm-matched bridge + B1 additive intercept)
+      3. `g4_necessity_pass` (Exp 3: centered rank-1 character-mention necessity ablation + B2 controls)
     """
     missing_1 = [a for a in EXP1_ARMS if a not in exp1_arms]
+    missing_1r = [a for a in EXP1_ROLES_ARMS if a not in exp1_roles_arms]
     missing_2 = [a for a in EXP2_ARMS if a not in exp2_arms]
+    missing_2r = [a for a in EXP2_ROLES_ARMS if a not in exp2_roles_arms]
     missing_3 = [a for a in EXP3_ARMS if a not in exp3_arms]
-    if missing_1 or missing_2 or missing_3:
+    if missing_1 or missing_1r or missing_2 or missing_2r or missing_3:
         raise ValueError(
-            f"Missing Stage 2 sealed arms: exp1={missing_1}, exp2={missing_2}, exp3={missing_3}"
+            f"Missing Stage 2 sealed arms: exp1={missing_1}, exp1_roles={missing_1r}, "
+            f"exp2={missing_2}, exp2_roles={missing_2r}, exp3={missing_3}"
         )
     if n_scenarios < 2:
         raise ValueError(f"Expected >= 2 sealed scenarios; got {n_scenarios}")
 
     e1 = {name: _reshape_arm_2(exp1_arms[name], n_scenarios, name) for name in EXP1_ARMS}
+    e1r = {name: _reshape_roles_arm(exp1_roles_arms[name], n_scenarios, name) for name in EXP1_ROLES_ARMS}
     e2 = {name: _reshape_arm_2(exp2_arms[name], n_scenarios, name) for name in EXP2_ARMS}
-    e3 = {name: _reshape_necessity_arm(exp3_arms[name], n_scenarios, name) for name in EXP3_ARMS}
+    e2r = {name: _reshape_roles_arm(exp2_roles_arms[name], n_scenarios, name) for name in EXP2_ROLES_ARMS}
+    e3 = {name: _reshape_roles_arm(exp3_arms[name], n_scenarios, name) for name in EXP3_ARMS}
 
     base = e1["no_patch_start"]
+    nec_base = e3["nec_no_patch"]
     rng = np.random.default_rng(_derived_seed(seed, "stage2_causal"))
 
     exp1_deltas: dict[str, np.ndarray] = {}
@@ -1508,8 +1833,12 @@ def analyze_stage2_causal(
 
     # Exact-zero locality check: patching site_star (< stem_last) at L_final cannot touch column -1.
     pt = e1["pass_through_pos"]
-    pt_row_m_diff = float(np.max(np.abs(_row_role_margin(pt["logit_a"], pt["logit_b"]) - _row_role_margin(base["logit_a"], base["logit_b"]))))
-    pt_row_logit_diff = float(np.max(np.maximum(np.abs(pt["logit_a"] - base["logit_a"]), np.abs(pt["logit_b"] - base["logit_b"]))))
+    pt_row_m_diff = float(np.max(np.abs(
+        _row_role_margin(pt["logit_a"], pt["logit_b"]) - _row_role_margin(base["logit_a"], base["logit_b"])
+    )))
+    pt_row_logit_diff = float(np.max(np.maximum(
+        np.abs(pt["logit_a"] - base["logit_a"]), np.abs(pt["logit_b"] - base["logit_b"]),
+    )))
     pt_max_abs_diff = max(pt_row_m_diff, pt_row_logit_diff)
     pt_mean_delta = float(np.mean(exp1_deltas["pass_through_pos"]))
     pass_through_zero_check = bool(
@@ -1571,6 +1900,16 @@ def analyze_stage2_causal(
     selectivity_3p = _evaluate_swing_selectivity(
         swing_3p, swing_random, swing_wrong_pair, rng=rng, n_boot=n_boot,
     )
+    additive_3p = _evaluate_bidirectional_additive_intercept(
+        nec_base,
+        e1r["role_3p_on_roles_pos"],
+        e1r["role_3p_on_roles_neg"],
+        base,
+        e1["role_3p_pos"],
+        e1["role_3p_neg"],
+        rng=rng,
+        n_boot=n_boot,
+    )
 
     # Character-binding diagnostic: site_star vs s2_non_char_tok (other_token_pos).
     pos_3p_mean = float(np.mean(exp1_deltas["role_3p_pos"]))
@@ -1598,6 +1937,7 @@ def analyze_stage2_causal(
         and restoration_3p["passed"]
         and order_swap_3p["passed"]
         and selectivity_3p["passed"]
+        and additive_3p["passed"]
     )
     exp1_verdict = dict(
         hygiene_pass=hygiene_pass,
@@ -1605,6 +1945,7 @@ def analyze_stage2_causal(
         bidirectional_restoration_pass=bool(restoration_3p["passed"]),
         order_swap_sign_flip_pass=bool(order_swap_3p["passed"]),
         selectivity_pass=bool(selectivity_3p["passed"]),
+        additive_intercept_pass=bool(additive_3p["passed"]),
         character_binding_specific=character_binding_specific,
         g4_3p_sufficiency_pass=g4_3p_sufficiency_pass,
     )
@@ -1649,6 +1990,16 @@ def analyze_stage2_causal(
     selectivity_1p = _evaluate_swing_selectivity(
         swing_1p, swing_random, swing_wrong_pair, rng=rng, n_boot=n_boot,
     )
+    additive_1p = _evaluate_bidirectional_additive_intercept(
+        nec_base,
+        e2r["persona_1p_on_roles_pos"],
+        e2r["persona_1p_on_roles_neg"],
+        base,
+        e2["persona_1p_pos"],
+        e2["persona_1p_neg"],
+        rng=rng,
+        n_boot=n_boot,
+    )
     bridge_efficiency = float(swing_1p_mean / swing_3p_mean) if abs(swing_3p_mean) > 1e-12 else None
 
     g4_1p_to_3p_bridge_pass = bool(
@@ -1657,6 +2008,7 @@ def analyze_stage2_causal(
         and restoration_1p["passed"]
         and order_swap_1p["passed"]
         and selectivity_1p["passed"]
+        and additive_1p["passed"]
     )
     exp2_verdict = dict(
         hygiene_pass=hygiene_1p_pass,
@@ -1664,14 +2016,16 @@ def analyze_stage2_causal(
         bidirectional_restoration_pass=bool(restoration_1p["passed"]),
         order_swap_sign_flip_pass=bool(order_swap_1p["passed"]),
         selectivity_pass=bool(selectivity_1p["passed"]),
+        additive_intercept_pass=bool(additive_1p["passed"]),
         bridge_efficiency=bridge_efficiency,
         g4_1p_to_3p_bridge_pass=g4_1p_to_3p_bridge_pass,
     )
 
-    # -------------------- Verdict 3: Exp 3 — Necessity Ablation --------------------
-    nec_base = e3["nec_no_patch"]
+    # -------------------- Verdict 3: Exp 3 — Centered Necessity Ablation (B2) --------------------
     nec_role = e3["nec_ablate_role"]
     nec_rand = e3["nec_ablate_random"]
+    nec_wp = e3["nec_ablate_wrong_pair"]
+    nec_pt = e3["nec_ablate_pass_through"]
     nec_end = e3["nec_no_patch_end"]
 
     def _nec_ceiling(arm: dict[str, np.ndarray]) -> np.ndarray:
@@ -1682,27 +2036,50 @@ def analyze_stage2_causal(
     ceil_base = _nec_ceiling(nec_base)
     ceil_role = _nec_ceiling(nec_role)
     ceil_rand = _nec_ceiling(nec_rand)
+    ceil_wp = _nec_ceiling(nec_wp)
+    ceil_pt = _nec_ceiling(nec_pt)
     ceil_end = _nec_ceiling(nec_end)
 
     ablation_drop = ceil_base - ceil_role
     ablation_drop_rand = ceil_base - ceil_rand
+    ablation_drop_wp = ceil_base - ceil_wp
 
     ceil_base_stat = paired_contrast_summary(ceil_base, rng=rng, n_boot=n_boot)
     ablation_drop_stat = paired_contrast_summary(ablation_drop, rng=rng, n_boot=n_boot)
     ablation_drop_rand_stat = paired_contrast_summary(ablation_drop_rand, rng=rng, n_boot=n_boot)
+    ablation_drop_wp_stat = paired_contrast_summary(ablation_drop_wp, rng=rng, n_boot=n_boot)
     ablation_vs_rand_stat = paired_contrast_summary(ablation_drop - ablation_drop_rand, rng=rng, n_boot=n_boot)
+    ablation_vs_wp_stat = paired_contrast_summary(ablation_drop - ablation_drop_wp, rng=rng, n_boot=n_boot)
 
     ceil_base_mean = float(ceil_base_stat["mean"])
     drop_mean = float(ablation_drop_stat["mean"])
     drop_rand_mean = float(ablation_drop_rand_stat["mean"])
+    drop_wp_mean = float(ablation_drop_wp_stat["mean"])
 
     if ceil_base_mean > 1e-12:
         drop_fraction: float | None = float(drop_mean / ceil_base_mean)
     else:
         drop_fraction = None
+    over_ablation = bool(drop_fraction is not None and drop_fraction > 1.0)
 
     nec_drift_check = _check_necessity_drift(nec_end, nec_base, drop_mean if drop_mean > 0.0 else ceil_base_mean)
     nec_drift_pass = bool(nec_drift_check["passed"])
+
+    # B2: Exact-zero pass_through locality check at L_final on {s1_name_last, s2_name, stem_name}.
+    nec_pt_row_m_diff = float(np.max(np.abs(
+        _row_role_margin(nec_pt["logit_a"], nec_pt["logit_b"])
+        - _row_role_margin(nec_base["logit_a"], nec_base["logit_b"])
+    )))
+    nec_pt_row_logit_diff = float(np.max(np.maximum(
+        np.abs(nec_pt["logit_a"] - nec_base["logit_a"]),
+        np.abs(nec_pt["logit_b"] - nec_base["logit_b"]),
+    )))
+    nec_pt_max_abs_diff = max(nec_pt_row_m_diff, nec_pt_row_logit_diff)
+    nec_pt_mean_delta_ceil = float(np.mean(ceil_pt - ceil_base))
+    nec_pass_through_zero_check = bool(
+        nec_pt_max_abs_diff <= PASS_THROUGH_MAX_ABS_DIFF
+        and abs(nec_pt_mean_delta_ceil) <= PASS_THROUGH_MAX_ABS_MEAN_DELTA
+    )
 
     nec_mean_mass = float(nec_role["answer_mass"].mean())
     nec_mass_drop = float(np.mean(nec_base["answer_mass"] - nec_role["answer_mass"]))
@@ -1719,17 +2096,23 @@ def analyze_stage2_causal(
         and drop_fraction is not None
         and drop_fraction >= MIN_NECESSITY_DROP_FRACTION
     )
-    ablation_ratio_ok = bool(drop_mean >= SELECTIVITY_RATIO_MIN * abs(drop_rand_mean))
-    ablation_selectivity_pass = bool(
+    vs_random_pass = bool(
         ablation_vs_rand_stat["mean"] > 0.0
         and ablation_vs_rand_stat["p_two_sided"] <= ALPHA_P
-        and ablation_ratio_ok
+        and drop_mean >= SELECTIVITY_RATIO_MIN * abs(drop_rand_mean)
     )
+    vs_wrong_pair_pass = bool(
+        ablation_vs_wp_stat["mean"] > 0.0
+        and ablation_vs_wp_stat["p_two_sided"] <= ALPHA_P
+        and drop_mean >= SELECTIVITY_RATIO_MIN * abs(drop_wp_mean)
+    )
+    ablation_selectivity_pass = bool(vs_random_pass and vs_wrong_pair_pass)
 
     g4_necessity_pass = bool(
         bool(behavioral_kill_pass)
         and bool(calibration_ok)
         and nec_drift_pass
+        and nec_pass_through_zero_check
         and nec_fluency_pass
         and ablation_drop_pass
         and ablation_selectivity_pass
@@ -1738,17 +2121,28 @@ def analyze_stage2_causal(
         ceiling_base=ceil_base_stat,
         ceiling_ablate_role_mean=float(ceil_role.mean()),
         ceiling_ablate_random_mean=float(ceil_rand.mean()),
+        ceiling_ablate_wrong_pair_mean=float(ceil_wp.mean()),
+        ceiling_ablate_pass_through_mean=float(ceil_pt.mean()),
         ceiling_no_patch_end_mean=float(ceil_end.mean()),
         ablation_drop=ablation_drop_stat,
         ablation_drop_random=ablation_drop_rand_stat,
+        ablation_drop_wrong_pair=ablation_drop_wp_stat,
         ablation_drop_vs_random=ablation_vs_rand_stat,
+        ablation_drop_vs_wrong_pair=ablation_vs_wp_stat,
         drop_fraction=drop_fraction,
+        over_ablation=over_ablation,
         min_drop_fraction=MIN_NECESSITY_DROP_FRACTION,
         drop_to_abs_random_ratio=(
             float(drop_mean / abs(drop_rand_mean)) if abs(drop_rand_mean) > 1e-12 else None
         ),
+        drop_to_abs_wrong_pair_ratio=(
+            float(drop_mean / abs(drop_wp_mean)) if abs(drop_wp_mean) > 1e-12 else None
+        ),
         nec_drift_check=nec_drift_check,
         nec_drift_pass=nec_drift_pass,
+        nec_pass_through_zero_check=nec_pass_through_zero_check,
+        nec_pass_through_max_abs_diff=nec_pt_max_abs_diff,
+        nec_pass_through_mean_delta_ceiling=nec_pt_mean_delta_ceil,
         fluency=dict(
             mean_answer_mass=nec_mean_mass,
             answer_mass_drop=nec_mass_drop,
@@ -1757,7 +2151,10 @@ def analyze_stage2_causal(
         ),
         nec_fluency_pass=nec_fluency_pass,
         ablation_drop_pass=ablation_drop_pass,
+        vs_random_pass=vs_random_pass,
+        vs_wrong_pair_pass=vs_wrong_pair_pass,
         ablation_selectivity_pass=ablation_selectivity_pass,
+        ablation_norm_summary=ablation_norm_summary,
         g4_necessity_pass=g4_necessity_pass,
     )
 
@@ -1766,9 +2163,12 @@ def analyze_stage2_causal(
         g4_3p_sufficiency_pass=g4_3p_sufficiency_pass,
         g4_1p_to_3p_bridge_pass=g4_1p_to_3p_bridge_pass,
         g4_necessity_pass=g4_necessity_pass,
+        additive_intercept_3p_pass=bool(additive_3p["passed"]),
+        additive_intercept_1p_pass=bool(additive_1p["passed"]),
         character_binding_specific=character_binding_specific,
         bridge_efficiency=bridge_efficiency,
         drop_fraction=drop_fraction,
+        over_ablation=over_ablation,
     )
 
     return dict(
@@ -1780,6 +2180,7 @@ def analyze_stage2_causal(
             bidirectional_restoration=restoration_3p,
             order_swap_sign_flip=order_swap_3p,
             selectivity=selectivity_3p,
+            additive_intercept=additive_3p,
             character_binding=character_binding_diag,
             verdict=exp1_verdict,
         ),
@@ -1796,6 +2197,7 @@ def analyze_stage2_causal(
             bidirectional_restoration=restoration_1p,
             order_swap_sign_flip=order_swap_1p,
             selectivity=selectivity_1p,
+            additive_intercept=additive_1p,
             bridge_efficiency=bridge_efficiency,
             verdict=exp2_verdict,
         ),
