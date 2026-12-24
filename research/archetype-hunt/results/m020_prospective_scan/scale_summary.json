@@ -6,7 +6,11 @@
   "preregistration_commit": "83b34ecbef4fc626bcf5f5691ac041bd9d6a0be5",
   "preregistration_sha256": "c3eab0053e2bbd670e17bd9aedbc31e48556f42c735efd8b3852b133d68013d3",
   "preregistration_recorded_at_utc": "2026-12-24T07:12:00.000000000Z",
+  "preregistration_commit_at_utc": "2026-12-24T07:11:05.000000000Z",
   "preregistration_pushed_at_utc": "2026-12-24T07:11:06.789060634Z",
+  "preregistration_recorded_at_note": "studies/M020/preregistration.json is preserved byte-identical to commit 83b34ec; its internal recorded_at_utc field (2026-12-24T07:12:00.000000000Z) was an erroneous placeholder timestamp ~53s ahead of the actual Git commit (07:11:05Z) and GitHub push (07:11:06.789Z), both of which strictly preceded --dry-run (07:11:18.811Z) and the first live NDIF call (07:11:31.001Z).",
+  "retry_policy_note": "meta-llama/Llama-3.1-70B-Instruct's 8 NDIF job submissions reflect the engine's built-in 8-attempt transient-error retry loop (1 initial try + 7 automatic retries in scripts/narrative/ndif_frontier_common.py:595-630). Zero model-level re-runs were executed for any failed model (Qwen2.5-72B-Instruct or Llama-3.1-70B-Instruct).",
+  "jobs_submitted_snapshot_note": "Failed-model JSONs record jobs_submitted: 0 because scan_model's snapshot() writes only after pass completion, so a pre-write equivalence abort (Qwen2.5-72B-Instruct, 2 actual live submissions) or initial-batch remote error (Llama-3.1-70B-Instruct, 8 actual live submissions) leaves the pre-pass JSON snapshot at 0.",
   "authorization": "User Myk approved executing Move 0 -> Move 1 -> Move 2 in MechInterp Director thread; Director-initiated M020 live Free-NDIF launch (agent-relayed)",
   "battery_sha256": "aeb72b19bf70b415819c51adf294aa21e2cdb21ca67ad4ab62d991df6651a3cd",
   "options": {
@@ -128,9 +132,14 @@
         "Qwen/Qwen2.5-7B-Instruct"
       ],
       "interrupted_model": "meta-llama/Llama-3.1-8B-Instruct",
-      "interruption_note": "T3 server restart stopped the background shell cleanly at ~07:28:10Z right after meta-llama/Llama-3.1-8B-Instruct passed sec1_competitions pre-write singleton equivalence and wrote immutable shards 00000.npz + singleton.npz. No other model was retried.",
+      "interruption_note": "T3 server restart interrupted Round 1 during meta-llama/Llama-3.1-8B-Instruct after stdout logged the singleton download at 07:28:09.596Z; the worker continued writing verified immutable sec1_competitions shards through ~07:28:19Z (00000.npz mtime 07:28:18.669Z, singleton.npz mtime 07:28:18.957Z) before teardown. Zero model-level re-runs were executed for any other model.",
       "started_at": "2026-12-24T07:11:31.001781529Z",
-      "last_event_at": "2026-12-24T07:28:09.596496377Z",
+      "last_stdout_at": "2026-12-24T07:28:09.596496377Z",
+      "last_event_at": "2026-12-24T07:28:18.957115975Z",
+      "round1_partial_shard_mtimes_utc": {
+        "00000.npz": "2026-12-24T07:28:18.669118247Z",
+        "singleton.npz": "2026-12-24T07:28:18.957115975Z"
+      },
       "scanner_exit_code": null,
       "scanner_summary_sha256": "29c2720fdf5ac194a0bc5f76f74890daf5ef36961d5f7b8ce8e35c53524f1195",
       "scanner_log_sha256": "98f81e577d32ce085c738cb94c2cfbfe31e91a12c560979553f171bf45d5a384"
@@ -388,6 +397,27 @@
         "n_steep": 6,
         "n_modest": 6,
         "n_boot": 2000
+      },
+      "sec2_discovery": {
+        "status": "identified",
+        "identified": true,
+        "a_hat": -0.00979989035087719,
+        "ci_low": -0.21658986175115214,
+        "ci_high": 0.12694976953697873,
+        "lambda_hat": 0.618421052631579,
+        "lambda_ci_low": -0.24412499999999998,
+        "lambda_ci_high": 1.184224598930479,
+        "M_steep": -0.5989583333333334,
+        "M_modest": -0.203125,
+        "Delta_steep": 0.21875,
+        "Delta_modest": 0.06770833333333333,
+        "tier_separation": 0.39583333333333337,
+        "tier_separation_ci_low": 0.041666666666666685,
+        "tier_separation_ci_high": 0.6927083333333334,
+        "min_tier_separation": 0.25,
+        "n_steep": 6,
+        "n_modest": 6,
+        "n_boot": 2000
       }
     },
     "meta-llama/Llama-3.1-8B": {
@@ -455,6 +485,29 @@
         "tier_separation": 0.06770833333333333,
         "tier_separation_ci_low": -0.26041666666666663,
         "tier_separation_ci_high": 0.42708333333333337,
+        "min_tier_separation": 0.25,
+        "n_steep": 6,
+        "n_modest": 6,
+        "n_boot": 2000
+      },
+      "sec2_discovery": {
+        "status": "unidentified",
+        "identified": false,
+        "a_hat": null,
+        "ci_low": null,
+        "ci_high": null,
+        "raw_a_hat": -0.06283602150537634,
+        "lambda_hat": null,
+        "lambda_ci_low": null,
+        "lambda_ci_high": null,
+        "raw_lambda_hat": 0.12903225806451613,
+        "M_steep": -0.23958333333333334,
+        "M_modest": -0.078125,
+        "Delta_steep": 0.14583333333333334,
+        "Delta_modest": 0.005208333333333333,
+        "tier_separation": 0.16145833333333334,
+        "tier_separation_ci_low": 0.026041666666666685,
+        "tier_separation_ci_high": 0.296875,
         "min_tier_separation": 0.25,
         "n_steep": 6,
         "n_modest": 6,
@@ -530,7 +583,164 @@
         "n_steep": 6,
         "n_modest": 6,
         "n_boot": 2000
+      },
+      "sec2_discovery": {
+        "status": "identified",
+        "identified": true,
+        "a_hat": -0.03740530303030302,
+        "ci_low": -0.0657652310777573,
+        "ci_high": 0.002625868055555441,
+        "lambda_hat": 0.36363636363636376,
+        "lambda_ci_low": 0.24560113519091847,
+        "lambda_ci_high": 0.6750168918918917,
+        "M_steep": -0.484375,
+        "M_modest": -0.08333333333333333,
+        "Delta_steep": 0.2708333333333333,
+        "Delta_modest": 0.015625,
+        "tier_separation": 0.4010416666666667,
+        "tier_separation_ci_low": 0.13541666666666669,
+        "tier_separation_ci_high": 0.7395833333333334,
+        "min_tier_separation": 0.25,
+        "n_steep": 6,
+        "n_modest": 6,
+        "n_boot": 2000
       }
+    }
+  },
+  "supplemental_register_minus_fable": {
+    "Qwen/Qwen3-14B": {
+      "sec1_sealed": {
+        "n_scenarios": 24,
+        "mean": 0.26171875,
+        "delta": 0.26171875,
+        "sd": 0.8865604957181066,
+        "paired_d": 0.2952068711205207,
+        "p_two_sided": 0.1647648811340332,
+        "ci_low": -0.11217447916666666,
+        "ci_high": 0.5950520833333334,
+        "n_boot": 2000,
+        "sign_flip": {
+          "p_two_sided": 0.1647648811340332,
+          "null_mean": 0.0,
+          "null_sd": 0.18503790756286412,
+          "draws": 16777216,
+          "exact": true
+        }
+      },
+      "sec1_discovery": {
+        "n_scenarios": 24,
+        "mean": 0.5169270833333334,
+        "delta": 0.5169270833333334,
+        "sd": 0.7065799276658328,
+        "paired_d": 0.7315903878574469,
+        "p_two_sided": 0.0003986358642578125,
+        "ci_low": 0.2669270833333333,
+        "ci_high": 0.8034830729166661,
+        "n_boot": 2000,
+        "sign_flip": {
+          "p_two_sided": 0.0003986358642578125,
+          "null_mean": 0.0,
+          "null_sd": 0.1762652480291008,
+          "draws": 16777216,
+          "exact": true
+        }
+      }
+    },
+    "meta-llama/Llama-3.1-8B": {
+      "sec1_sealed": {
+        "n_scenarios": 24,
+        "mean": 0.10807291666666667,
+        "delta": 0.10807291666666667,
+        "sd": 0.31560672658395006,
+        "paired_d": 0.3424290661875983,
+        "p_two_sided": 0.11093616485595703,
+        "ci_low": -0.013053385416666665,
+        "ci_high": 0.24348958333333334,
+        "n_boot": 2000,
+        "sign_flip": {
+          "p_two_sided": 0.11093616485595703,
+          "null_mean": 0.0,
+          "null_sd": 0.06681349797222656,
+          "draws": 16777216,
+          "exact": true
+        }
+      },
+      "sec1_discovery": {
+        "n_scenarios": 24,
+        "mean": 0.10546875,
+        "delta": 0.10546875,
+        "sd": 0.32603989413557166,
+        "paired_d": 0.32348418674232765,
+        "p_two_sided": 0.13199543952941895,
+        "ci_low": -0.02610677083333333,
+        "ci_high": 0.22786458333333334,
+        "n_boot": 2000,
+        "sign_flip": {
+          "p_two_sided": 0.13199543952941895,
+          "null_mean": 0.0,
+          "null_sd": 0.06861620899091353,
+          "draws": 16777216,
+          "exact": true
+        }
+      }
+    },
+    "meta-llama/Llama-3.1-8B-Instruct": {
+      "sec1_sealed": {
+        "n_scenarios": 24,
+        "mean": 0.07421875,
+        "delta": 0.07421875,
+        "sd": 0.3840409802670237,
+        "paired_d": 0.19325737047227537,
+        "p_two_sided": 0.3672816753387451,
+        "ci_low": -0.07291666666666667,
+        "ci_high": 0.2278971354166665,
+        "n_boot": 2000,
+        "sign_flip": {
+          "p_two_sided": 0.3672816753387451,
+          "null_mean": 0.0,
+          "null_sd": 0.0782225952910187,
+          "draws": 16777216,
+          "exact": true
+        }
+      },
+      "sec1_discovery": {
+        "n_scenarios": 24,
+        "mean": -0.028645833333333332,
+        "delta": -0.028645833333333332,
+        "sd": 0.44423357250258094,
+        "paired_d": -0.0644837200663552,
+        "p_two_sided": 0.7780752182006836,
+        "ci_low": -0.22008463541666667,
+        "ci_high": 0.13932291666666666,
+        "n_boot": 2000,
+        "sign_flip": {
+          "p_two_sided": 0.7780752182006836,
+          "null_mean": 0.0,
+          "null_sd": 0.08896193152363918,
+          "draws": 16777216,
+          "exact": true
+        }
+      }
+    }
+  },
+  "supplemental_sec2_domain_answer_mass": {
+    "Qwen/Qwen3-14B": {
+      "discovery/clinic_devices": 0.4278246983885765,
+      "discovery/storm_moorings": 0.27882467831174534,
+      "sealed/flood_bridges": 0.10776010388508439,
+      "sealed/mountain_passage": 0.2245935544682046
+    },
+    "meta-llama/Llama-3.1-8B": {
+      "discovery/clinic_devices": 0.3917052795489629,
+      "discovery/storm_moorings": 0.23272465340172252,
+      "sealed/flood_bridges": 0.01657456854203095,
+      "sealed/mountain_passage": 0.06810946680100945
+    },
+    "meta-llama/Llama-3.1-8B-Instruct": {
+      "discovery/clinic_devices": 0.4291105220715205,
+      "discovery/storm_moorings": 0.24419503340808055,
+      "sealed/flood_bridges": 0.03535841836128384,
+      "sealed/mountain_passage": 0.07586086991553505
     }
   }
 }

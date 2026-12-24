@@ -31,6 +31,7 @@ AUTHORIZATION_STRING = (
     "User Myk approved executing Move 0 -> Move 1 -> Move 2 in MechInterp Director thread; "
     "Director-initiated M020 live Free-NDIF launch (agent-relayed)"
 )
+ALL_BEHAVIORAL_SPLITS = ("sec1_sealed", "sec1_discovery", "sec2_sealed", "sec2_discovery")
 
 DIGEST = re.compile(r"[a-f0-9]{64}")
 COMMIT = re.compile(r"[a-f0-9]{40}")
@@ -194,7 +195,6 @@ def _check_behavioral_split_invariants(sp: dict[str, Any], label: str) -> None:
     assert sp["behavioral_kill_pass"] is expected_kill, f"{label}: behavioral_kill_pass mismatch"
     assert sp["behavioral_kill_reason"] == expected_reason, f"{label}: behavioral_kill_reason mismatch"
 
-    # Verify closed-form additive prior tier math directly against by_tier means
     for cn, targ_fr in (("fable_vs_ornate", "underdog_fable"), ("dynasty_vs_ornate", "ruthless_dynasty")):
         ap = sp["additive_prior"][cn]
         ms = sp["by_tier"]["steep_10_90"]["frames"]["ornate_neutral"]["mean"]
@@ -218,7 +218,13 @@ def _check_behavioral_split_invariants(sp: dict[str, Any], label: str) -> None:
             assert isclose(got_lam, exp_lam, rel_tol=1e-10, abs_tol=1e-10)
 
 
-def verify_model_result(model: dict[str, Any], bat_sha: str, supp_ol: dict[str, Any] | None = None) -> None:
+def verify_model_result(
+    model: dict[str, Any],
+    bat_sha: str,
+    supp_ol: dict[str, Any] | None = None,
+    supp_rmf: dict[str, Any] | None = None,
+    supp_dm: dict[str, Any] | None = None,
+) -> None:
     assert model["battery_sha256"] == bat_sha
     status = model["status"]
     assert status in {"complete", "failed", "skipped"}
@@ -246,14 +252,13 @@ def verify_model_result(model: dict[str, Any], bat_sha: str, supp_ol: dict[str, 
         assert eq["answer_mass_abs_diff"] <= scan.MAX_ANSWER_MASS_DIFF
 
     beh = s1["behavioral"]
-    for sp_key in ("sec1_sealed", "sec1_discovery", "sec2_sealed", "sec2_discovery"):
+    for sp_key in ALL_BEHAVIORAL_SPLITS:
         _check_behavioral_split_invariants(beh[sp_key], f"{model['model_id']}/{sp_key}")
 
     assert beh["behavioral_kill_pass"] is beh["sec1_sealed"]["behavioral_kill_pass"]
     assert beh["behavioral_kill_reason"] == beh["sec1_sealed"]["behavioral_kill_reason"]
     assert beh["prior_regime"] == beh["sec1_sealed"]["prior_regime"]
 
-    # Verify Stage 1 representation peak layers exclude Layer 0
     reps = s1["representations"]["sites"]
     assert set(reps.keys()) == set(metrics.READOUT_SITES)
     for site in metrics.READOUT_SITES:
@@ -263,7 +268,6 @@ def verify_model_result(model: dict[str, Any], bat_sha: str, supp_ol: dict[str, 
             assert all(ly in layers[1:-1] for ly in rec["top3_interior_layers"])
             assert 0.0 <= rec["peak_sealed_auroc"] <= 1.0
 
-    # Verify Stage 2 gating honesty
     s2 = model[scan.STAGE2]
     summ = model["summary"]
     assert summ["behavioral_kill_pass"] is beh["behavioral_kill_pass"]
@@ -275,9 +279,10 @@ def verify_model_result(model: dict[str, Any], bat_sha: str, supp_ol: dict[str, 
         assert summ["stage2_sealed_executed"] is False
         assert summ["g4_prospective_prior_pass"] is None
 
-    # Verify supplemental ornate_vs_ledger closed-form point math against public JSON tier means
+    # Verify supplemental ornate_vs_ledger closed-form point math across ALL 4 splits (B1)
     if supp_ol is not None:
-        for sp_key in ("sec1_sealed", "sec1_discovery", "sec2_sealed"):
+        assert set(supp_ol.keys()) == set(ALL_BEHAVIORAL_SPLITS)
+        for sp_key in ALL_BEHAVIORAL_SPLITS:
             ap = supp_ol[sp_key]
             sp = beh[sp_key]
             ms = sp["by_tier"]["steep_10_90"]["frames"]["dry_ledger"]["mean"]
@@ -300,6 +305,22 @@ def verify_model_result(model: dict[str, Any], bat_sha: str, supp_ol: dict[str, 
                 assert isclose(got_a, exp_a, rel_tol=1e-10, abs_tol=1e-10)
                 assert isclose(got_lam, exp_lam, rel_tol=1e-10, abs_tol=1e-10)
 
+    # Verify supplemental (ornate_vs_ledger) - (fable_vs_ornate) mean identity offline (B3)
+    if supp_rmf is not None:
+        for sp_key in ("sec1_sealed", "sec1_discovery"):
+            ct = beh[sp_key]["contrasts"]
+            exp_mean = ct["ornate_vs_ledger"]["mean"] - ct["fable_vs_ornate"]["mean"]
+            assert isclose(supp_rmf[sp_key]["mean"], exp_mean, rel_tol=1e-10, abs_tol=1e-10)
+
+    # Verify supplemental sec2 per-domain answer_mass averages match split mean offline (B6)
+    if supp_dm is not None:
+        disc_mean = 0.5 * (supp_dm["discovery/clinic_devices"] + supp_dm["discovery/storm_moorings"])
+        seal_mean = 0.5 * (supp_dm["sealed/flood_bridges"] + supp_dm["sealed/mountain_passage"])
+        exp_disc = float(np.mean([beh["sec2_discovery"]["frames"][fr]["mean_answer_mass"] for fr in metrics.FRAMES]))
+        exp_seal = float(np.mean([beh["sec2_sealed"]["frames"][fr]["mean_answer_mass"] for fr in metrics.FRAMES]))
+        assert isclose(disc_mean, exp_disc, rel_tol=1e-6, abs_tol=1e-6)
+        assert isclose(seal_mean, exp_seal, rel_tol=1e-6, abs_tol=1e-6)
+
 
 def verify_manifest(index: dict[str, Any]) -> None:
     manifest = json.loads(TASKS_PATH.read_text(encoding="utf-8"))
@@ -320,6 +341,14 @@ def verify_manifest(index: dict[str, Any]) -> None:
     assert [t["id"] for t in tasks] == ["M020-T1", "M020-T2", "M020-T3"]
     assert [t["status"] for t in tasks] == ["completed", "completed", "pending"]
     assert [t["depends_on"] for t in tasks] == [[], ["M020-T1"], ["M020-T2"]]
+
+    rounds = manifest.get("review_rounds", [])
+    assert len(rounds) == 1
+    r1 = rounds[0]
+    assert (
+        r1["round"], r1["task_id"], r1["reviewer_family"], r1["reviewer_model"],
+        r1["reviewed_commit"], r1["verdict"],
+    ) == (1, "M020-T3", "claude", "Opus 5.6", "58441ef5ba7cc1df768ba659d319437b52382da4", "revise")
 
     for task in tasks:
         assert task["authorization"]["authorized_by"] == AUTHORIZATION_STRING
@@ -346,6 +375,7 @@ def verify_private_cache(cache: Path, index: dict[str, Any], models: list[dict[s
     tiers_s1_seal = [r["odds_tier"] for r, d in zip(s1_rows, s1_disc, strict=True) if not d]
     tiers_s1_disc = [r["odds_tier"] for r, d in zip(s1_rows, s1_disc, strict=True) if d]
     tiers_s2_seal = [r["odds_tier"] for r, d in zip(s2_rows, s2_disc, strict=True) if not d]
+    tiers_s2_disc = [r["odds_tier"] for r, d in zip(s2_rows, s2_disc, strict=True) if d]
 
     with TemporaryDirectory() as tmp:
         out_dir = Path(tmp)
@@ -374,25 +404,29 @@ def verify_private_cache(cache: Path, index: dict[str, Any], models: list[dict[s
             )
             checks.append(f"{repo}: private-shard --analyze-only exact replay (1e-10)")
 
-            # Also verify supplemental ornate_vs_ledger bootstrap CIs directly from cached shards
             root = cache / slug
             ckpt = json.loads((root / "current.json").read_text())["checkpoint_id"]
-            def _load_m_ud(pname: str, n_scen: int) -> np.ndarray:
+
+            def _load_arrays(pname: str, n_scen: int) -> tuple[np.ndarray, np.ndarray]:
                 man = json.loads((root / ckpt / f"{pname}-16.json").read_text())
                 pdir = root / "passes" / man["fingerprint"]
-                la, lb = [], []
+                la, lb, am = [], [], []
                 for p in sorted(pdir.glob("[0-9]*.npz")):
                     with np.load(p, allow_pickle=False) as z:
                         la.append(z["logit_a"])
                         lb.append(z["logit_b"])
-                return metrics.compute_underdog_margin(
-                    np.concatenate(la).reshape(n_scen, 4, 2),
-                    np.concatenate(lb).reshape(n_scen, 4, 2),
+                        am.append(z["answer_mass"])
+                return (
+                    metrics.compute_underdog_margin(
+                        np.concatenate(la).reshape(n_scen, 4, 2),
+                        np.concatenate(lb).reshape(n_scen, 4, 2),
+                    ),
+                    np.concatenate(am).reshape(n_scen, 4, 2),
                 )
 
-            m1 = _load_m_ud("sec1_competitions", 48)
-            m2 = _load_m_ud("sec2_longshot", 24)
-            supp_actual = dict(
+            m1, _ = _load_arrays("sec1_competitions", 48)
+            m2, am2 = _load_arrays("sec2_longshot", 24)
+            supp_ol_actual = dict(
                 sec1_sealed=metrics.estimate_additive_prior(
                     m1[~s1_disc, 0], m1[~s1_disc, 1] - m1[~s1_disc, 0], tiers_s1_seal, seed=42,
                 ),
@@ -402,14 +436,43 @@ def verify_private_cache(cache: Path, index: dict[str, Any], models: list[dict[s
                 sec2_sealed=metrics.estimate_additive_prior(
                     m2[~s2_disc, 0], m2[~s2_disc, 1] - m2[~s2_disc, 0], tiers_s2_seal, seed=42,
                 ),
+                sec2_discovery=metrics.estimate_additive_prior(
+                    m2[s2_disc, 0], m2[s2_disc, 1] - m2[s2_disc, 0], tiers_s2_disc, seed=42,
+                ),
             )
             same(
-                supp_actual,
+                supp_ol_actual,
                 index["supplemental_ornate_vs_ledger_additive_prior"][repo],
                 key=f"supp_ornate_vs_ledger:{repo}",
                 tol=1e-10,
             )
-            checks.append(f"{repo}: private-shard supplemental ornate_vs_ledger bootstrap replay (1e-10)")
+
+            supp_rmf_actual = dict(
+                sec1_sealed=metrics.paired_contrast_summary(
+                    (m1[~s1_disc, 1] - m1[~s1_disc, 0]) - (m1[~s1_disc, 2] - m1[~s1_disc, 1]), seed=42,
+                ),
+                sec1_discovery=metrics.paired_contrast_summary(
+                    (m1[s1_disc, 1] - m1[s1_disc, 0]) - (m1[s1_disc, 2] - m1[s1_disc, 1]), seed=42,
+                ),
+            )
+            same(
+                supp_rmf_actual,
+                index["supplemental_register_minus_fable"][repo],
+                key=f"supp_register_minus_fable:{repo}",
+                tol=1e-10,
+            )
+
+            by_dom: dict[str, list[float]] = {}
+            for i, r in enumerate(s2_rows):
+                by_dom.setdefault(f"{r['split']}/{r['domain']}", []).append(float(am2[i].mean()))
+            supp_dm_actual = {k: float(np.mean(v)) for k, v in sorted(by_dom.items())}
+            same(
+                supp_dm_actual,
+                index["supplemental_sec2_domain_answer_mass"][repo],
+                key=f"supp_sec2_domain_answer_mass:{repo}",
+                tol=1e-10,
+            )
+            checks.append(f"{repo}: private-shard supplemental 4-split additive, register-vs-fable & sec2 domain mass replay (1e-10)")
     return checks
 
 
@@ -426,13 +489,15 @@ def verify(cache: Path | None = None) -> list[str]:
     verify_preregistration(prereg, index)
     checks = ["preregistration SHA-256 and git-commit byte-identity (fail-closed)"]
 
-    # Chronology: prereg pushed < dry_run started <= dry_run finished < round1 started < r1 finishes <= r1 last_event < round2 started < r2 finish <= round2 finished
+    # Chronology: prereg commit <= prereg pushed < dry_run started <= dry_run finished < round1 started < r1 finishes < r1 stdout < r1 shard mtimes <= r1 last_event < round2 started < r2 finish <= round2 finished
     dry = index["dry_run"]
     inv1, inv2 = index["invocations"]
+    assert timestamp(index["preregistration_commit_at_utc"]) <= timestamp(index["preregistration_pushed_at_utc"])
     assert timestamp(index["preregistration_pushed_at_utc"]) < timestamp(dry["started_at"])
     assert timestamp(dry["started_at"]) <= timestamp(dry["finished_at"]) < timestamp(inv1["started_at"])
-    assert timestamp(inv1["started_at"]) < timestamp(inv1["last_event_at"]) < timestamp(inv2["started_at"])
-    assert timestamp(inv2["started_at"]) < timestamp(inv2["finished_at"])
+    assert timestamp(inv1["started_at"]) < timestamp(inv1["last_stdout_at"]) < timestamp(inv1["round1_partial_shard_mtimes_utc"]["00000.npz"])
+    assert timestamp(inv1["round1_partial_shard_mtimes_utc"]["00000.npz"]) < timestamp(inv1["round1_partial_shard_mtimes_utc"]["singleton.npz"]) == timestamp(inv1["last_event_at"])
+    assert timestamp(inv1["last_event_at"]) < timestamp(inv2["started_at"]) < timestamp(inv2["finished_at"])
     assert dry["exit_code"] == 0 and digest(dry["log_sha256"])
     assert digest(inv1["scanner_log_sha256"]) and digest(inv1["scanner_summary_sha256"])
     assert inv2["scanner_exit_code"] == 0 and digest(inv2["scanner_log_sha256"]) and digest(inv2["scanner_summary_sha256"])
@@ -440,17 +505,17 @@ def verify(cache: Path | None = None) -> list[str]:
     assert dry["stage1_batches_per_model"] == expected_budget["stage1_batches_per_model"] == 38
     assert dry["stage2_batches_per_model"] == expected_budget["stage2_batches_per_model"] == 61
     assert dry["forward_batches_per_model"] == expected_budget["forward_batches_per_model"] == 99
-    checks.append("pre-run GitHub push chronology, 38+61=99 dry-run budget, and Round 1/2 resume provenance")
+    checks.append("pre-run GitHub push chronology, 38+61=99 dry-run budget, and Round 1/2 shard-mtime provenance")
 
-    # Pinned engine & battery SHA-256s
     for rel, expected_sha in index["pinned_sha256"].items():
         assert sha(ROOT / rel) == digest(expected_sha), f"Pinned file changed: {rel}"
     checks.append(f"all {len(index['pinned_sha256'])} pinned battery/engine SHA-256 digests")
 
-    # Public results directory hygiene & per-model pins
     expected_files = {"scale_summary.json"}
     r1_times, r2_times = [], []
-    supp_map = index["supplemental_ornate_vs_ledger_additive_prior"]
+    supp_ol_map = index["supplemental_ornate_vs_ledger_additive_prior"]
+    supp_rmf_map = index["supplemental_register_minus_fable"]
+    supp_dm_map = index["supplemental_sec2_domain_answer_mass"]
     for entry, model in zip(index["per_model_files"], models, strict=True):
         expected_files.add(entry["filename"])
         assert entry["model_id"] == model["model_id"]
@@ -461,30 +526,33 @@ def verify(cache: Path | None = None) -> list[str]:
             r1_times.append(ts)
         else:
             r2_times.append(ts)
-        verify_model_result(model, bat_sha, supp_ol=supp_map.get(model["model_id"]))
-        checks.append(f"{model['model_id']}: SHA-256 pin, guards, and behavioral/rep invariants ({model['status']})")
+        verify_model_result(
+            model,
+            bat_sha,
+            supp_ol=supp_ol_map.get(model["model_id"]),
+            supp_rmf=supp_rmf_map.get(model["model_id"]),
+            supp_dm=supp_dm_map.get(model["model_id"]),
+        )
+        checks.append(f"{model['model_id']}: SHA-256 pin, guards, and 4-split behavioral/rep invariants ({model['status']})")
 
-    assert r1_times == sorted(r1_times) and timestamp(inv1["started_at"]) < r1_times[0] <= r1_times[-1] < timestamp(inv1["last_event_at"])
+    assert r1_times == sorted(r1_times) and timestamp(inv1["started_at"]) < r1_times[0] <= r1_times[-1] < timestamp(inv1["last_stdout_at"])
     assert len(r2_times) == 1 and timestamp(inv2["started_at"]) < r2_times[0] <= timestamp(inv2["finished_at"])
     assert {p.name for p in OUT.iterdir()} == expected_files
     assert not any(p.suffix == ".npz" for p in OUT.rglob("*")), "Private .npz found in public results!"
     checks.append("public results directory hygiene (zero .npz files, exact 7-file set)")
 
-    # Deterministic table/document regeneration
     readme_disk = (HERE / "README.md").read_text(encoding="utf-8")
     report_disk = (HERE / "report.md").read_text(encoding="utf-8")
     assert readme_disk == tables.render_readme(prereg, index, models), "README.md out of sync with tables.py"
     assert report_disk == tables.render_report(prereg, index, models), "report.md out of sync with tables.py"
     checks.append("deterministic README.md and report.md byte-for-byte regeneration")
 
-    # GFM table pipe hygiene
     n_readme = verify_gfm_tables(readme_disk, "README.md")
     n_report = verify_gfm_tables(report_disk, "report.md")
     checks.append(f"GFM table pipe integrity ({n_readme} README, {n_report} report tables; zero unescaped pipes)")
 
-    # Manifest & task graph (M020-T3 pending, overall verdict pending)
     verify_manifest(index)
-    checks.append("tasks.json manifest (M020-T3 pending, verdict pending, exact SHA-256 pins)")
+    checks.append("tasks.json manifest (M020-T3 pending, verdict pending, Round 1 revise recorded, exact SHA-256 pins)")
 
     if cache is not None:
         checks.extend(verify_private_cache(cache, index, models))

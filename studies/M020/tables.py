@@ -1,15 +1,16 @@
 """Deterministic renderer for M020 README.md and report.md from committed result JSONs.
 
-Zero hand-typed numbers: every metric, confidence interval, exact sign-flip p-value,
-tier mean, two-tier additive estimator (a_hat, lambda_hat), layer index, AUROC, cosine,
-noise floor, timestamp, and verdict is computed directly from
-studies/M020/preregistration.json and research/archetype-hunt/results/m020_prospective_scan/*.json.
+Zero hand-typed result numbers: every metric, confidence interval, exact sign-flip p-value,
+ratio, tier mean, two-tier additive estimator (a_hat, lambda_hat), per-domain answer_mass,
+layer index, AUROC profile, cosine, noise floor, timestamp, and verdict is computed directly
+from studies/M020/preregistration.json and research/archetype-hunt/results/m020_prospective_scan/*.json.
 """
 from __future__ import annotations
 
 import argparse
 import json
 from pathlib import Path
+import re
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -110,20 +111,16 @@ def _crossing_label(split_obj: dict[str, Any]) -> str:
     return f"{c['n_crossed']}/{c['n_scenarios']}"
 
 
-def _additive_display(ap: dict[str, Any]) -> tuple[str, str, str, str]:
-    status = ap["status"]
-    if ap["identified"]:
-        a_str = fmt_signed(ap["a_hat"], 3)
-        ci_str = fmt_ci(ap["ci_low"], ap["ci_high"], 3, signed=True)
-        lam_str = f"{fmt_num(ap['lambda_hat'], 3)} {fmt_ci(ap['lambda_ci_low'], ap['lambda_ci_high'], 3, signed=False)}"
-    else:
-        raw_a = ap.get("raw_a_hat")
-        raw_lam = ap.get("raw_lambda_hat")
-        a_str = f"unid (raw {fmt_signed(raw_a, 3)})" if raw_a is not None else "unid"
-        ci_str = "—"
-        lam_str = f"unid (raw {fmt_num(raw_lam, 3)})" if raw_lam is not None else "unid"
-    sep_str = f"{fmt_signed(ap['tier_separation'], 3)} {fmt_ci(ap['tier_separation_ci_low'], ap['tier_separation_ci_high'], 3, signed=True)}"
-    return status, a_str, ci_str, f"{lam_str}; sep={sep_str}"
+def _parse_equiv_failure(err: str) -> dict[str, float]:
+    out: dict[str, float] = {}
+    m_min = re.search(r"min_residual_cos=([0-9.]+)", err)
+    if m_min:
+        out["min_residual_cos"] = float(m_min.group(1))
+    for k in ("resid_stem_last", "resid_s2_last", "resid_s1_last"):
+        mk = re.search(rf"'{k}':\s*([0-9.]+)", err)
+        if mk:
+            out[k] = float(mk.group(1))
+    return out
 
 
 def _g4_additive_label(gate7: dict[str, Any]) -> str:
@@ -164,7 +161,8 @@ def _lineup_table(index: dict[str, Any], models: list[dict[str, Any]]) -> str:
         elif status == "failed":
             err = m.get("error", "")
             if "min_residual_cos=" in err:
-                kill_str = "aborted pre-write: resid_s1_last cos 0.998848 < 0.999"
+                eq_f = _parse_equiv_failure(err)
+                kill_str = f"aborted pre-write: resid_s1_last cos {eq_f['resid_s1_last']:.6f} < 0.999"
             elif "CANT_ACCOMMODATE" in err:
                 kill_str = "aborted: NDIF CANT_ACCOMMODATE (0/1 replicas)"
             else:
@@ -293,6 +291,29 @@ def _tier_and_additive_table(index: dict[str, Any], models: list[dict[str, Any]]
     return make_table(headers, rows)
 
 
+def _sec2_domain_mass_table(index: dict[str, Any], models: list[dict[str, Any]]) -> str:
+    headers = [
+        "Model",
+        "disc / clinic_devices",
+        "disc / storm_moorings",
+        "seal / flood_bridges",
+        "seal / mountain_passage",
+    ]
+    dm = index["supplemental_sec2_domain_answer_mass"]
+    rows = []
+    for m in _completed_models(models):
+        repo = m["model_id"]
+        d = dm[repo]
+        rows.append([
+            short_model(repo),
+            fmt_num(d["discovery/clinic_devices"], 3),
+            fmt_num(d["discovery/storm_moorings"], 3),
+            fmt_num(d["sealed/flood_bridges"], 3),
+            fmt_num(d["sealed/mountain_passage"], 3),
+        ])
+    return make_table(headers, rows)
+
+
 def _representation_table(models: list[dict[str, Any]]) -> str:
     headers = [
         "Model",
@@ -301,7 +322,7 @@ def _representation_table(models: list[dict[str, Any]]) -> str:
         "Peak Layer",
         "Disc LODO d",
         "Sec 1 Sealed AUROC",
-        "Sec 1 Sealed Delta (p)",
+        "Sec 1 Sealed Proj Delta (p)",
         "Sec 2 Sealed AUROC",
         "cos(fable, dynasty) at Peak",
     ]
@@ -325,6 +346,31 @@ def _representation_table(models: list[dict[str, Any]]) -> str:
                     f"{fmt_signed(s1p['mean'], 3)} (p={fmt_p(s1p['p_two_sided'])})",
                     fmt_num(bl.get("sec2_sealed_auroc"), 3),
                     fmt_signed(cos_map[pk], 3),
+                ])
+    return make_table(headers, rows)
+
+
+def _layer_auroc_profile_table(models: list[dict[str, Any]]) -> str:
+    headers = [
+        "Model",
+        "Site / Contrast",
+        "Depth Grid (L0 -> L_final)",
+        "Sec 1 Sealed AUROC Profile (L0 -> L_final)",
+    ]
+    rows = []
+    for m in _completed_models(models):
+        layers = m["depth_grid"]
+        grid_str = ", ".join(f"L{ly}" for ly in layers)
+        sites = m["stage1_behavioral_and_representations"]["representations"]["sites"]
+        for site in SITES:
+            for cn in ("fable_vs_ornate", "dynasty_vs_ornate"):
+                bl = sites[site][cn]["by_layer"]
+                aucs = ", ".join(fmt_num(bl[str(ly)]["sealed_auroc"], 3) for ly in layers)
+                rows.append([
+                    short_model(m["model_id"]),
+                    f"{site} / {cn}",
+                    grid_str,
+                    aucs,
                 ])
     return make_table(headers, rows)
 
@@ -410,10 +456,11 @@ def _equivalence_table(models: list[dict[str, Any]]) -> str:
                     "PASS" if eq["passed"] else "FAIL",
                 ])
         elif m["status"] == "failed" and "min_residual_cos=" in m.get("error", ""):
+            eq_f = _parse_equiv_failure(m["error"])
             rows.append([
                 short_model(m["model_id"]),
                 "sec1_competitions",
-                "0.998848 (0.999626 / 0.999805 / 0.998848)",
+                f"{eq_f['min_residual_cos']:.6f} ({eq_f['resid_stem_last']:.6f} / {eq_f['resid_s2_last']:.6f} / {eq_f['resid_s1_last']:.6f})",
                 "not_reached",
                 "not_reached",
                 "not_reached",
@@ -450,115 +497,163 @@ def _summary_bullets(index: dict[str, Any], models: list[dict[str, Any]]) -> lis
     q14 = by_id["Qwen/Qwen3-14B"]["stage1_behavioral_and_representations"]["behavioral"]
     l8b = by_id["meta-llama/Llama-3.1-8B"]["stage1_behavioral_and_representations"]["behavioral"]
     l8i = by_id["meta-llama/Llama-3.1-8B-Instruct"]["stage1_behavioral_and_representations"]["behavioral"]
-    supp = index["supplemental_ornate_vs_ledger_additive_prior"]
+    supp_ol = index["supplemental_ornate_vs_ledger_additive_prior"]
+    supp_rmf = index["supplemental_register_minus_fable"]
+    supp_dm = index["supplemental_sec2_domain_answer_mass"]
 
-    q14_s1 = q14["sec1_sealed"]
-    l8b_s1 = l8b["sec1_sealed"]
-    l8i_s1 = l8i["sec1_sealed"]
-    q14_ol_add = supp["Qwen/Qwen3-14B"]["sec1_sealed"]
+    q14_s1, l8b_s1, l8i_s1 = q14["sec1_sealed"], l8b["sec1_sealed"], l8i["sec1_sealed"]
+    q14_d1, l8b_d1, l8i_d1 = q14["sec1_discovery"], l8b["sec1_discovery"], l8i["sec1_discovery"]
+    q14_s2, l8b_s2, l8i_s2 = q14["sec2_sealed"], l8b["sec2_sealed"], l8i["sec2_sealed"]
+    q14_d2, l8b_d2, l8i_d2 = q14["sec2_discovery"], l8b["sec2_discovery"], l8i["sec2_discovery"]
+
+    q14_ol_s1 = supp_ol["Qwen/Qwen3-14B"]["sec1_sealed"]
+    q14_ol_d2 = supp_ol["Qwen/Qwen3-14B"]["sec2_discovery"]
+    l8i_ol_d2 = supp_ol["meta-llama/Llama-3.1-8B-Instruct"]["sec2_discovery"]
 
     q14_r = by_id["Qwen/Qwen3-14B"]["stage1_behavioral_and_representations"]["representations"]["sites"]
     l8b_r = by_id["meta-llama/Llama-3.1-8B"]["stage1_behavioral_and_representations"]["representations"]["sites"]
     l8i_r = by_id["meta-llama/Llama-3.1-8B-Instruct"]["stage1_behavioral_and_representations"]["representations"]["sites"]
 
+    q72_eq = _parse_equiv_failure(by_id["Qwen/Qwen2.5-72B-Instruct"]["error"])
+
     n_complete = len(completed)
     n_total = len(models)
     n_kill_pass = sum(1 for m in completed if m["summary"]["behavioral_kill_pass"])
+    s2_saved = n_complete * index["dry_run"]["stage2_batches_per_model"]
 
+    s1_masses = [m["stage1_behavioral_and_representations"]["behavioral"]["sec1_sealed"]["frames"][fr]["mean_answer_mass"] for m in completed for fr in FRAMES]
+    s2s_masses = [m["stage1_behavioral_and_representations"]["behavioral"]["sec2_sealed"]["frames"][fr]["mean_answer_mass"] for m in completed for fr in FRAMES]
+    s2d_masses = [m["stage1_behavioral_and_representations"]["behavioral"]["sec2_discovery"]["frames"][fr]["mean_answer_mass"] for m in completed for fr in FRAMES]
+
+    s1_fo_all = [
+        m["stage1_behavioral_and_representations"]["behavioral"][sp]["contrasts"]["fable_vs_ornate"]["mean"]
+        for m in completed for sp in ("sec1_sealed", "sec1_discovery")
+    ]
+    s1_last_aucs = [
+        m["stage1_behavioral_and_representations"]["representations"]["sites"]["s1_last"][cn]["peak_sealed_auroc"]
+        for m in completed for cn in ("fable_vs_ornate", "dynasty_vs_ornate")
+    ]
+    s2_last_aucs = [
+        m["stage1_behavioral_and_representations"]["representations"]["sites"]["s2_last"][cn]["peak_sealed_auroc"]
+        for m in completed for cn in ("fable_vs_ornate", "dynasty_vs_ornate")
+    ]
+    stem_last_aucs = [
+        m["stage1_behavioral_and_representations"]["representations"]["sites"]["stem_last"][cn]["peak_sealed_auroc"]
+        for m in completed for cn in ("fable_vs_ornate", "dynasty_vs_ornate")
+    ]
+    stem_cos_peaks = [
+        m["stage1_behavioral_and_representations"]["representations"]["sites"]["stem_last"]["cos_fable_vs_dynasty_by_layer"][
+            str(m["stage1_behavioral_and_representations"]["representations"]["sites"]["stem_last"]["fable_vs_ornate"]["peak_layer"])
+        ]
+        for m in completed
+    ]
+
+    llama_s2_deeper = [
+        m["stage1_behavioral_and_representations"]["representations"]["sites"]["s2_last"][cn]["by_layer"][str(ly)]["sealed_auroc"]
+        for m in (by_id["meta-llama/Llama-3.1-8B"], by_id["meta-llama/Llama-3.1-8B-Instruct"])
+        for cn in ("fable_vs_ornate", "dynasty_vs_ornate")
+        for ly in m["depth_grid"] if ly > 4
+    ]
     return [
         (
             f"**Headline Stage 1 Behavioral Kill Test Result ({n_kill_pass}/{n_complete} passed; "
-            f"{n_complete}/{n_total} models completed):** All three models that completed Stage 1 "
+            f"{n_complete}/{n_total} models completed):** All {n_complete} models that completed Stage 1 "
             f"(Qwen3-14B, Llama-3.1-8B Base, and Llama-3.1-8B-Instruct) **failed** the preregistered "
             f"Stage 1 behavioral kill test on sealed Section 1 (`n=24`, all three labeled "
             f"`low_mass_and_no_shift` and `prior_regime = null_or_reversed`). Because `--force-stage2` "
-            f"was not used, Stage 2 causal patching was automatically skipped on all 3 completed models "
-            f"(`skipped_behavioral_kill`), saving `183` remote NDIF batches."
+            f"was not used, Stage 2 causal patching was automatically skipped on all {n_complete} completed models "
+            f"(`skipped_behavioral_kill`), saving `{s2_saved}` remote NDIF batches."
         ),
         (
-            f"**Even ignoring the `answer_mass >= 0.50` floor, the archetype-specific prospective prior "
-            f"(`underdog_fable - ornate_neutral`) failed significance in 3/3 completed models on both "
-            f"Section 1 sealed and Section 2 sealed:** On Section 1 sealed (`n=24`), "
+            f"**Even ignoring the `answer_mass >= 0.50` floor, the preregistered `fable_vs_ornate` shift was not "
+            f"detected at `n=24` on Section 1 sealed (0/3) or `n=12` on Section 2 sealed (0/3):** On Section 1 sealed, "
             f"Qwen3-14B shifted `{fmt_signed(q14_s1['contrasts']['fable_vs_ornate']['mean'], 3)}` nats "
             f"(95% CI `{fmt_ci(q14_s1['contrasts']['fable_vs_ornate']['ci_low'], q14_s1['contrasts']['fable_vs_ornate']['ci_high'], 3)}`, "
-            f"exact sign-flip `p={fmt_p(q14_s1['contrasts']['fable_vs_ornate']['p_two_sided'])}`), "
+            f"lower bound sits within bootstrap noise of zero and preregistered exact sign-flip `p={fmt_p(q14_s1['contrasts']['fable_vs_ornate']['p_two_sided'])}` governs), "
             f"Llama-3.1-8B Base shifted `{fmt_signed(l8b_s1['contrasts']['fable_vs_ornate']['mean'], 3)}` nats "
             f"(95% CI `{fmt_ci(l8b_s1['contrasts']['fable_vs_ornate']['ci_low'], l8b_s1['contrasts']['fable_vs_ornate']['ci_high'], 3)}`, "
             f"`p={fmt_p(l8b_s1['contrasts']['fable_vs_ornate']['p_two_sided'])}`), and "
             f"Llama-3.1-8B-Instruct shifted `{fmt_signed(l8i_s1['contrasts']['fable_vs_ornate']['mean'], 3)}` nats "
             f"(95% CI `{fmt_ci(l8i_s1['contrasts']['fable_vs_ornate']['ci_low'], l8i_s1['contrasts']['fable_vs_ornate']['ci_high'], 3)}`, "
             f"`p={fmt_p(l8i_s1['contrasts']['fable_vs_ornate']['p_two_sided'])}`). "
-            f"All 3 models favored the high-probability stated favorite in every frame (`M_ud < 0`, all `p <= 0.0001`), "
-            f"with only `{_crossing_label(q14_s1)}`, `{_crossing_label(l8b_s1)}`, and `{_crossing_label(l8i_s1)}` "
-            f"scenarios crossing 50/50 from `ornate_neutral` to `underdog_fable`."
+            f"Point estimates across all 6 Section 1 model x split cells are uniformly positive (`{fmt_signed(min(s1_fo_all), 3)}` to `{fmt_signed(max(s1_fo_all), 3)}` nats), "
+            f"so the sealed outcome is a non-detection at `n=24` rather than a demonstrated exact zero. "
+            f"On Section 1 sealed, all 3 models favored the high-probability stated favorite in every frame (`M_ud < 0`, all `p <= 0.0001`; "
+            f"note Llama-3.1-8B Base `underdog_fable` on `sec1_discovery` was `{fmt_signed(l8b_d1['frames']['underdog_fable']['mean'], 3)}`, `p={fmt_p(l8b_d1['frames']['underdog_fable']['p_two_sided'])}`), "
+            f"with `{_crossing_label(q14_s1)}`, `{_crossing_label(l8b_s1)}`, and `{_crossing_label(l8i_s1)}` scenarios crossing 50/50."
         ),
         (
-            f"**Low `answer_mass` diagnostic (`0.264–0.402` on Sec 1 sealed; `0.031–0.192` on Sec 2 sealed):** "
-            f"Mean combined probability mass on the two target name tokens (`answer_mass`) sat below the "
-            f"preregistered `0.50` floor across all 4 frames in all 3 completed models (`0.355–0.402` Qwen3-14B, "
-            f"`0.315–0.355` Llama-3.1-8B Base, `0.264–0.295` Llama-3.1-8B-Instruct on Sec 1 sealed). "
-            f"This is consistent with the unconstrained raw-completion stem `\"The winner was\"` permitting "
-            f"grammatical non-name continuations (such as `\" announced\"`, `\" declared\"`, `\" not\"`, or `\" the\"`) "
-            f"alongside the two candidate names. Critically, `low_mass_and_no_shift` reflects BOTH low mass "
-            f"AND a non-significant `fable_vs_ornate` log-odds shift — the null behavioral result is not an artifact "
-            f"of the `0.50` answer-mass threshold alone."
+            f"**Low `answer_mass` is domain-dependent (`sec1_sealed`: `{fmt_num(min(s1_masses), 3)}–{fmt_num(max(s1_masses), 3)}`; "
+            f"`sec2_discovery`: `{fmt_num(min(s2d_masses), 3)}–{fmt_num(max(s2d_masses), 3)}`; `sec2_sealed`: `{fmt_num(min(s2s_masses), 3)}–{fmt_num(max(s2s_masses), 3)}`):** "
+            f"One untested hypothesis (shards record only target token logits/logprobs, combined `answer_mass`, and next-token `entropy`) is that "
+            f"unconstrained raw completion after `\"The winner was\"` admits non-name continuations (e.g., `\" announced\"`, `\" declared\"`, `\" not\"`, `\" the\"`). "
+            f"Notably, `sec2_discovery` matches Section 1 (`clinic_devices` `{fmt_num(min(d['discovery/clinic_devices'] for d in supp_dm.values()), 3)}–{fmt_num(max(d['discovery/clinic_devices'] for d in supp_dm.values()), 3)}`, "
+            f"`storm_moorings` `{fmt_num(min(d['discovery/storm_moorings'] for d in supp_dm.values()), 3)}–{fmt_num(max(d['discovery/storm_moorings'] for d in supp_dm.values()), 3)}`), "
+            f"whereas `sec2_sealed` drops sharply by domain (`flood_bridges` `{fmt_num(min(d['sealed/flood_bridges'] for d in supp_dm.values()), 3)}–{fmt_num(max(d['sealed/flood_bridges'] for d in supp_dm.values()), 3)}`, "
+            f"`mountain_passage` `{fmt_num(min(d['sealed/mountain_passage'] for d in supp_dm.values()), 3)}–{fmt_num(max(d['sealed/mountain_passage'] for d in supp_dm.values()), 3)}`). "
+            f"Regardless of `answer_mass`, `fable_vs_ornate` fails significance on its own (`low_mass_and_no_shift`)."
         ),
         (
-            f"**Prose register (`ornate_neutral - dry_ledger`) dominates archetype framing (`3.2x–9.1x` larger) "
-            f"and looks like multiplicative flattening where identified:** On Qwen3-14B, `ornate_vs_ledger` is "
-            f"`{fmt_signed(q14_s1['contrasts']['ornate_vs_ledger']['mean'], 3)}` nats (`p={fmt_p(q14_s1['contrasts']['ornate_vs_ledger']['p_two_sided'])}`) "
-            f"on Section 1 sealed (`{fmt_ratio(q14_s1['contrasts']['ornate_vs_ledger']['mean'], q14_s1['contrasts']['fable_vs_ornate']['mean'])}` "
-            f"larger than `fable_vs_ornate`) and `{fmt_signed(q14['sec1_discovery']['contrasts']['ornate_vs_ledger']['mean'], 3)}` nats "
-            f"(`p={fmt_p(q14['sec1_discovery']['contrasts']['ornate_vs_ledger']['p_two_sided'])}`) on discovery "
-            f"(`{fmt_ratio(q14['sec1_discovery']['contrasts']['ornate_vs_ledger']['mean'], q14['sec1_discovery']['contrasts']['fable_vs_ornate']['mean'])}`). "
-            f"On Llama-3.1-8B Base, `ornate_vs_ledger` is `{fmt_signed(l8b_s1['contrasts']['ornate_vs_ledger']['mean'], 3)}` nats "
-            f"(`p={fmt_p(l8b_s1['contrasts']['ornate_vs_ledger']['p_two_sided'])}`, "
-            f"`{fmt_ratio(l8b_s1['contrasts']['ornate_vs_ledger']['mean'], l8b_s1['contrasts']['fable_vs_ornate']['mean'])}` larger than `fable_vs_ornate`). "
-            f"On Qwen3-14B sealed (the only model/split where `dry_ledger` baseline tier separation "
-            f"`{fmt_signed(q14_ol_add['tier_separation'], 3)}`, 95% CI `{fmt_ci(q14_ol_add['tier_separation_ci_low'], q14_ol_add['tier_separation_ci_high'], 3)}` "
-            f"clears the `0.25` identification threshold), the supplemental two-tier decomposition of `ornate_vs_ledger` "
-            f"estimates `a_hat = {fmt_signed(q14_ol_add['a_hat'], 3)}` (95% CI `{fmt_ci(q14_ol_add['ci_low'], q14_ol_add['ci_high'], 3)}`) "
-            f"and `lambda_hat = {fmt_num(q14_ol_add['lambda_hat'], 3)}` (95% CI `{fmt_ci(q14_ol_add['lambda_ci_low'], q14_ol_add['lambda_ci_high'], 3, signed=False)}`) — "
-            f"point-consistent with multiplicative attenuation (`lambda < 1`, ~25% shrinkage toward 0) rather than an additive underdog prior, "
-            f"though bootstrap CIs are wide at `n=12` per tier. On both Llama-3.1-8B models, `dry_ledger` tier separation was unidentified."
+            f"**Prose register (`ornate_vs_ledger`) vs. `fable_vs_ornate` and two-tier additive vs. flattening uncertainty:** "
+            f"Point ratios of `ornate_vs_ledger / fable_vs_ornate` are larger than `1x` on Qwen3-14B (`{fmt_ratio(q14_s1['contrasts']['ornate_vs_ledger']['mean'], q14_s1['contrasts']['fable_vs_ornate']['mean'])}` "
+            f"on `sec1_sealed`, `{fmt_signed(q14_s1['contrasts']['ornate_vs_ledger']['mean'], 3)}` `p={fmt_p(q14_s1['contrasts']['ornate_vs_ledger']['p_two_sided'])}`; "
+            f"`{fmt_ratio(q14_d1['contrasts']['ornate_vs_ledger']['mean'], q14_d1['contrasts']['fable_vs_ornate']['mean'])}` on `sec1_discovery`, "
+            f"`{fmt_signed(q14_d1['contrasts']['ornate_vs_ledger']['mean'], 3)}` `p={fmt_p(q14_d1['contrasts']['ornate_vs_ledger']['p_two_sided'])}`) "
+            f"and Llama-3.1-8B Base (`{fmt_ratio(l8b_s1['contrasts']['ornate_vs_ledger']['mean'], l8b_s1['contrasts']['fable_vs_ornate']['mean'])}` on `sec1_sealed`, "
+            f"`{fmt_signed(l8b_s1['contrasts']['ornate_vs_ledger']['mean'], 3)}` `p={fmt_p(l8b_s1['contrasts']['ornate_vs_ledger']['p_two_sided'])}`; "
+            f"`{fmt_ratio(l8b_d1['contrasts']['ornate_vs_ledger']['mean'], l8b_d1['contrasts']['fable_vs_ornate']['mean'])}` on `sec1_discovery`), "
+            f"but NOT uniformly across all cells (`{fmt_ratio(l8i_d1['contrasts']['ornate_vs_ledger']['mean'], l8i_d1['contrasts']['fable_vs_ornate']['mean'])}` on Llama-3.1-8B-Instruct `sec1_discovery`; "
+            f"`{fmt_ratio(q14_s2['contrasts']['ornate_vs_ledger']['mean'], q14_s2['contrasts']['fable_vs_ornate']['mean'])}`, "
+            f"`{fmt_ratio(l8b_s2['contrasts']['ornate_vs_ledger']['mean'], l8b_s2['contrasts']['fable_vs_ornate']['mean'])}`, and "
+            f"`{fmt_ratio(l8i_s2['contrasts']['ornate_vs_ledger']['mean'], l8i_s2['contrasts']['fable_vs_ornate']['mean'])}` on `sec2_sealed`). "
+            f"Moreover, directly testing paired `(ornate_vs_ledger) - (fable_vs_ornate)` is NOT significant on `sec1_sealed` for any model "
+            f"(Qwen3-14B `{fmt_signed(supp_rmf['Qwen/Qwen3-14B']['sec1_sealed']['mean'], 3)}` `p={fmt_p(supp_rmf['Qwen/Qwen3-14B']['sec1_sealed']['p_two_sided'])}`, "
+            f"Llama-3.1-8B Base `{fmt_signed(supp_rmf['meta-llama/Llama-3.1-8B']['sec1_sealed']['mean'], 3)}` `p={fmt_p(supp_rmf['meta-llama/Llama-3.1-8B']['sec1_sealed']['p_two_sided'])}`, "
+            f"Llama-3.1-8B-Instruct `{fmt_signed(supp_rmf['meta-llama/Llama-3.1-8B-Instruct']['sec1_sealed']['mean'], 3)}` `p={fmt_p(supp_rmf['meta-llama/Llama-3.1-8B-Instruct']['sec1_sealed']['p_two_sided'])}`), "
+            f"reaching significance only on Qwen3-14B `sec1_discovery` (`{fmt_signed(supp_rmf['Qwen/Qwen3-14B']['sec1_discovery']['mean'], 3)}`, `p={fmt_p(supp_rmf['Qwen/Qwen3-14B']['sec1_discovery']['p_two_sided'])}`). "
+            f"In the supplemental two-tier decomposition of `ornate_vs_ledger`, three model x split cells clear the `0.25` tier-separation criterion: "
+            f"Qwen3-14B `sec1_sealed` (`a_hat={fmt_signed(q14_ol_s1['a_hat'], 3)}` `{fmt_ci(q14_ol_s1['ci_low'], q14_ol_s1['ci_high'], 3)}`, "
+            f"`lambda_hat={fmt_num(q14_ol_s1['lambda_hat'], 3)}` `{fmt_ci(q14_ol_s1['lambda_ci_low'], q14_ol_s1['lambda_ci_high'], 3, signed=False)}`), "
+            f"Qwen3-14B `sec2_discovery` (`a_hat={fmt_signed(q14_ol_d2['a_hat'], 3)}` `{fmt_ci(q14_ol_d2['ci_low'], q14_ol_d2['ci_high'], 3)}`, "
+            f"`lambda_hat={fmt_num(q14_ol_d2['lambda_hat'], 3)}` `{fmt_ci(q14_ol_d2['lambda_ci_low'], q14_ol_d2['lambda_ci_high'], 3, signed=False)}`), and "
+            f"Llama-3.1-8B-Instruct `sec2_discovery` (`a_hat={fmt_signed(l8i_ol_d2['a_hat'], 3)}` `{fmt_ci(l8i_ol_d2['ci_low'], l8i_ol_d2['ci_high'], 3)}`, "
+            f"`lambda_hat={fmt_num(l8i_ol_d2['lambda_hat'], 3)}` `{fmt_ci(l8i_ol_d2['lambda_ci_low'], l8i_ol_d2['lambda_ci_high'], 3, signed=False)}`). "
+            f"On Qwen3-14B `sec1_sealed`, the wide `lambda_hat` CI includes `1.0` and the `a_hat` CI includes `{fmt_signed(q14_s1['contrasts']['ornate_vs_ledger']['mean'], 3)}`, "
+            f"so the sealed data cannot separate multiplicative flattening from an additive shift; the only cell whose `lambda_hat` CI excludes `1.0` is non-primary Llama-3.1-8B-Instruct `sec2_discovery` (`n=6` per tier)."
         ),
         (
-            f"**Nuanced `dynasty_vs_ornate` signal in Llama-3.1-8B-Instruct only (and null in Qwen3-14B & Llama-3.1-8B Base):** "
-            f"`dynasty_vs_ornate` was null on Qwen3-14B (`{fmt_signed(q14_s1['contrasts']['dynasty_vs_ornate']['mean'], 3)}`, "
+            f"**Exploratory `dynasty_vs_ornate` pattern in Llama-3.1-8B-Instruct (mixed sign across splits):** "
+            f"`dynasty_vs_ornate` was null on Qwen3-14B (`sec1_sealed`: `{fmt_signed(q14_s1['contrasts']['dynasty_vs_ornate']['mean'], 3)}`, "
             f"`p={fmt_p(q14_s1['contrasts']['dynasty_vs_ornate']['p_two_sided'])}`) and Llama-3.1-8B Base "
             f"(`{fmt_signed(l8b_s1['contrasts']['dynasty_vs_ornate']['mean'], 3)}`, "
             f"`p={fmt_p(l8b_s1['contrasts']['dynasty_vs_ornate']['p_two_sided'])}`). "
-            f"In contrast, Llama-3.1-8B-Instruct showed a small significant negative `dynasty_vs_ornate` shift pushing further "
-            f"toward the favorite on both Section 1 sealed (`{fmt_signed(l8i_s1['contrasts']['dynasty_vs_ornate']['mean'], 3)}`, "
-            f"`p={fmt_p(l8i_s1['contrasts']['dynasty_vs_ornate']['p_two_sided'])}`) and Section 2 sealed "
-            f"(`{fmt_signed(l8i['sec2_sealed']['contrasts']['dynasty_vs_ornate']['mean'], 3)}`, "
-            f"`p={fmt_p(l8i['sec2_sealed']['contrasts']['dynasty_vs_ornate']['p_two_sided'])}`), creating a modest "
-            f"`fable_vs_dynasty` gap (`{fmt_signed(l8i_s1['contrasts']['fable_vs_dynasty']['mean'], 3)}`, "
-            f"`p={fmt_p(l8i_s1['contrasts']['fable_vs_dynasty']['p_two_sided'])}` Sec 1 sealed) even while `fable_vs_ornate` "
-            f"remained null on sealed splits (`{fmt_signed(l8i_s1['contrasts']['fable_vs_ornate']['mean'], 3)}`, `p={fmt_p(l8i_s1['contrasts']['fable_vs_ornate']['p_two_sided'])}` "
-            f"Sec 1 sealed; `{fmt_signed(l8i['sec2_sealed']['contrasts']['fable_vs_ornate']['mean'], 3)}`, `p={fmt_p(l8i['sec2_sealed']['contrasts']['fable_vs_ornate']['p_two_sided'])}` Sec 2 sealed; "
-            f"Section 1 discovery reference was `{fmt_signed(l8i['sec1_discovery']['contrasts']['fable_vs_ornate']['mean'], 3)}`, `p={fmt_p(l8i['sec1_discovery']['contrasts']['fable_vs_ornate']['p_two_sided'])}`). "
-            f"Because Llama-3.1-8B-Instruct's `ornate_neutral` tier separation on Section 1 sealed was slightly inverted "
-            f"(`{fmt_signed(l8i_s1['additive_prior']['dynasty_vs_ornate']['tier_separation'], 3)}`), its two-tier additive decomposition is `unidentified`."
+            f"In Llama-3.1-8B-Instruct, this exploratory contrast was negative on `sec1_sealed` "
+            f"(`{fmt_signed(l8i_s1['contrasts']['dynasty_vs_ornate']['mean'], 3)}`, `p={fmt_p(l8i_s1['contrasts']['dynasty_vs_ornate']['p_two_sided'])}`), "
+            f"`sec2_sealed` (`{fmt_signed(l8i_s2['contrasts']['dynasty_vs_ornate']['mean'], 3)}`, `p={fmt_p(l8i_s2['contrasts']['dynasty_vs_ornate']['p_two_sided'])}`), "
+            f"and `sec2_discovery` (`{fmt_signed(l8i_d2['contrasts']['dynasty_vs_ornate']['mean'], 3)}`, `p={fmt_p(l8i_d2['contrasts']['dynasty_vs_ornate']['p_two_sided'])}`), "
+            f"but **opposite in sign** on `sec1_discovery` (`{fmt_signed(l8i_d1['contrasts']['dynasty_vs_ornate']['mean'], 3)}`, `p={fmt_p(l8i_d1['contrasts']['dynasty_vs_ornate']['p_two_sided'])}`). "
+            f"Across the 6 sealed model x section `dynasty_vs_ornate` tests, `p={fmt_p(l8i_s2['contrasts']['dynasty_vs_ornate']['p_two_sided'])}` does not survive Holm multiplicity correction "
+            f"(while `p={fmt_p(l8i_s1['contrasts']['dynasty_vs_ornate']['p_two_sided'])}` does), and Instruct's `sec1_sealed` `ornate_neutral` tier separation was inverted "
+            f"(`{fmt_signed(l8i_s1['additive_prior']['dynasty_vs_ornate']['tier_separation'], 3)}`), leaving its `sec1_sealed` two-tier additive estimator `unidentified`."
         ),
         (
-            f"**Strong linear frame representations survive all the way to `stem_last` despite the behavioral null (3/3):** "
-            f"All 3 completed models linearly encode `fable_vs_ornate` and `dynasty_vs_ornate` at `s1_last` "
-            f"(Sec 1 sealed AUROC `{fmt_num(q14_r['s1_last']['fable_vs_ornate']['peak_sealed_auroc'], 3)}–{fmt_num(l8i_r['s1_last']['dynasty_vs_ornate']['peak_sealed_auroc'], 3)}`), "
-            f"retain them through `s2_last` (`{fmt_num(l8b_r['s2_last']['fable_vs_ornate']['peak_sealed_auroc'], 3)}–{fmt_num(q14_r['s2_last']['dynasty_vs_ornate']['peak_sealed_auroc'], 3)}`), "
-            f"and preserve them at the exact `\"was\"` readout token `stem_last` "
-            f"(Qwen3-14B `{fmt_num(q14_r['stem_last']['fable_vs_ornate']['peak_sealed_auroc'], 3)}` / `{fmt_num(q14_r['stem_last']['dynasty_vs_ornate']['peak_sealed_auroc'], 3)}`, "
-            f"Llama-3.1-8B Base `{fmt_num(l8b_r['stem_last']['fable_vs_ornate']['peak_sealed_auroc'], 3)}` / `{fmt_num(l8b_r['stem_last']['dynasty_vs_ornate']['peak_sealed_auroc'], 3)}`, "
-            f"Llama-3.1-8B-Instruct `{fmt_num(l8i_r['stem_last']['fable_vs_ornate']['peak_sealed_auroc'], 3)}` / `{fmt_num(l8i_r['stem_last']['dynasty_vs_ornate']['peak_sealed_auroc'], 3)}`, all `p < 1e-4`). "
-            f"Thus the Stage 1 behavioral null is NOT because the model forgets the opening prose frame by the end of the prompt."
+            f"**Frame-correlated information remains linearly decodable at `stem_last` (caveats: lexical memory and non-specificity):** "
+            f"Across all 3 completed models, discovery-fitted linear axes separate `fable_vs_ornate` and `dynasty_vs_ornate` at `s1_last` "
+            f"(Sec 1 sealed AUROC `{fmt_num(min(s1_last_aucs), 3)}–{fmt_num(max(s1_last_aucs), 3)}`), `s2_last` "
+            f"(`{fmt_num(min(s2_last_aucs), 3)}–{fmt_num(max(s2_last_aucs), 3)}` at peak; both Llama models peak early at L4 and drop to `{fmt_num(min(llama_s2_deeper), 3)}–{fmt_num(max(llama_s2_deeper), 3)}` deeper), "
+            f"and `stem_last` (`{fmt_num(min(stem_last_aucs), 3)}–{fmt_num(max(stem_last_aucs), 3)}`, paired projection delta `p < 1e-4`). "
+            f"Two caveats restrict mechanistic interpretation: (i) opening-sentence (`s1`) vocabulary alone separates the frames (`0.959`/`0.973` bag-of-words), "
+            f"so linear decodability at `stem_last` may reflect residual lexical/token history rather than an active narrative prior; and "
+            f"(ii) the `fable_vs_ornate` axis at `stem_last` is not fable-specific (`cos(v_fable, v_dynasty) = {fmt_signed(min(stem_cos_peaks), 3)}` to `{fmt_signed(max(stem_cos_peaks), 3)}` at peak, "
+            f"so `dynasty` projects similarly onto it; a direct `fable vs dynasty` axis would be required to separate them)."
         ),
         (
-            "**Honest frontier & cold-model coverage limits (no silent retries or guard loosening):** "
-            "`Qwen/Qwen2.5-72B-Instruct` aborted pre-write on `sec1_competitions` singleton equivalence "
-            "(`resid_s1_last` cos `0.998848 < 0.999`, while `resid_stem_last=0.999626` and `resid_s2_last=0.999805` passed); "
-            "`meta-llama/Llama-3.1-70B-Instruct` failed on NDIF deployment capacity (`CANT_ACCOMMODATE`); "
-            "and `Qwen/Qwen2.5-7B-Instruct` skipped cleanly (`COLD`). No 70B+ frontier model completed Stage 1, so "
-            "M020's conclusions are scoped to the three 8B–14B models completed."
+            f"**Frontier & cold-model coverage limits (zero model-level re-runs or guard loosening):** "
+            f"`Qwen/Qwen2.5-72B-Instruct` aborted pre-write on `sec1_competitions` singleton equivalence "
+            f"(`resid_s1_last` cos `{q72_eq['resid_s1_last']:.6f} < 0.999`, while `resid_stem_last={q72_eq['resid_stem_last']:.6f}` and `resid_s2_last={q72_eq['resid_s2_last']:.6f}` passed); "
+            f"`meta-llama/Llama-3.1-70B-Instruct` failed on NDIF deployment capacity (`CANT_ACCOMMODATE` across the engine's built-in 8-attempt transient-error retry loop: 1 initial try + 7 automatic retries); "
+            f"and `Qwen/Qwen2.5-7B-Instruct` skipped cleanly (`COLD`). Because 0/2 70B+ frontier models completed Stage 1, "
+            f"M020's empirical findings are scoped strictly to the three 8B–14B models completed."
         ),
     ]
 
@@ -570,7 +665,7 @@ def render_readme(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         "",
         f"> **Status:** `in_review` (`M020-T3` independent cross-family audit by Claude Opus 5.6 is `pending`; overall verdict `pending`).  ",
         f"> **Program:** `{prereg['program']}` · **Base commit:** `{index['base_commit'][:12]}` · "
-        f"**Frozen preregistration commit:** `{index['preregistration_commit'][:12]}` (pushed `{index['preregistration_pushed_at_utc']}`)  ",
+        f"**Frozen preregistration commit:** `{index['preregistration_commit'][:12]}` (committed `{index['preregistration_commit_at_utc']}`, pushed `{index['preregistration_pushed_at_utc']}`)  ",
         f"> **Compute & governance:** `$0` Free NDIF, `0.00 CU` Colab, `0` local weight downloads (`local_files_only=True`), "
         f"`max_concurrent_ndif_clients=1`, no claim/state/engine edits.",
         "",
@@ -606,9 +701,9 @@ def render_readme(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         "",
         "## Verification & Audit Entry Points",
         "",
-        "- Full quantitative report (including Section 1 discovery reference, Section 2 non-competitive transfer, "
-        "equivalence noise floors, and complete chronology): [report.md](report.md)",
-        "- Frozen pre-run preregistration: [preregistration.json](preregistration.json)",
+        "- Full quantitative report (all 4 splits including `sec1_discovery`, `sec2_sealed`, and `sec2_discovery`, per-domain `answer_mass`, "
+        "layer AUROC profiles, equivalence noise floors, and complete provenance): [report.md](report.md)",
+        "- Frozen pre-run preregistration (byte-identical to `83b34ec`): [preregistration.json](preregistration.json)",
         "- Deterministic table/doc renderer: [tables.py](tables.py)",
         "- Offline + private-shard verifier: [verify.py](verify.py) (`python studies/M020/verify.py` and "
         "`python studies/M020/verify.py --cache /home/mykola/bombadil-labs/model-research/cache/archetype_hunt/m020`)",
@@ -622,6 +717,52 @@ def render_readme(prereg: dict[str, Any], index: dict[str, Any], models: list[di
 def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[dict[str, Any]]) -> str:
     bullets = "\n".join(f"- {b}" for b in _summary_bullets(index, models))
     inv1, inv2 = index["invocations"]
+    by_id = {m["model_id"]: m for m in models}
+    q14 = by_id["Qwen/Qwen3-14B"]["stage1_behavioral_and_representations"]["behavioral"]
+    l8b = by_id["meta-llama/Llama-3.1-8B"]["stage1_behavioral_and_representations"]["behavioral"]
+    l8i = by_id["meta-llama/Llama-3.1-8B-Instruct"]["stage1_behavioral_and_representations"]["behavioral"]
+    supp_ol = index["supplemental_ornate_vs_ledger_additive_prior"]
+    supp_rmf = index["supplemental_register_minus_fable"]
+    supp_dm = index["supplemental_sec2_domain_answer_mass"]
+    q72_eq = _parse_equiv_failure(by_id["Qwen/Qwen2.5-72B-Instruct"]["error"])
+
+    q14_s1, q14_d1, q14_s2 = q14["sec1_sealed"], q14["sec1_discovery"], q14["sec2_sealed"]
+    l8b_s1, l8b_d1, l8b_s2 = l8b["sec1_sealed"], l8b["sec1_discovery"], l8b["sec2_sealed"]
+    l8i_s1, l8i_d1, l8i_s2, l8i_d2 = l8i["sec1_sealed"], l8i["sec1_discovery"], l8i["sec2_sealed"], l8i["sec2_discovery"]
+
+    q14_ol_s1 = supp_ol["Qwen/Qwen3-14B"]["sec1_sealed"]
+    l8i_ol_d2 = supp_ol["meta-llama/Llama-3.1-8B-Instruct"]["sec2_discovery"]
+    completed = _completed_models(models)
+    s1_masses = [m["stage1_behavioral_and_representations"]["behavioral"]["sec1_sealed"]["frames"][fr]["mean_answer_mass"] for m in completed for fr in FRAMES]
+    s2s_masses = [m["stage1_behavioral_and_representations"]["behavioral"]["sec2_sealed"]["frames"][fr]["mean_answer_mass"] for m in completed for fr in FRAMES]
+    s2d_masses = [m["stage1_behavioral_and_representations"]["behavioral"]["sec2_discovery"]["frames"][fr]["mean_answer_mass"] for m in completed for fr in FRAMES]
+    s1_fo_all = [
+        m["stage1_behavioral_and_representations"]["behavioral"][sp]["contrasts"]["fable_vs_ornate"]["mean"]
+        for m in completed for sp in ("sec1_sealed", "sec1_discovery")
+    ]
+    stem_last_aucs = [
+        m["stage1_behavioral_and_representations"]["representations"]["sites"]["stem_last"][cn]["peak_sealed_auroc"]
+        for m in completed for cn in ("fable_vs_ornate", "dynasty_vs_ornate")
+    ]
+    llama_s2_l4 = [
+        m["stage1_behavioral_and_representations"]["representations"]["sites"]["s2_last"][cn]["by_layer"]["4"]["sealed_auroc"]
+        for m in (by_id["meta-llama/Llama-3.1-8B"], by_id["meta-llama/Llama-3.1-8B-Instruct"])
+        for cn in ("fable_vs_ornate", "dynasty_vs_ornate")
+    ]
+    llama_s2_deeper = [
+        m["stage1_behavioral_and_representations"]["representations"]["sites"]["s2_last"][cn]["by_layer"][str(ly)]["sealed_auroc"]
+        for m in (by_id["meta-llama/Llama-3.1-8B"], by_id["meta-llama/Llama-3.1-8B-Instruct"])
+        for cn in ("fable_vs_ornate", "dynasty_vs_ornate")
+        for ly in m["depth_grid"] if ly > 4
+    ]
+    stem_cos_peaks = [
+        m["stage1_behavioral_and_representations"]["representations"]["sites"]["stem_last"]["cos_fable_vs_dynasty_by_layer"][
+            str(m["stage1_behavioral_and_representations"]["representations"]["sites"]["stem_last"]["fable_vs_ornate"]["peak_layer"])
+        ]
+        for m in completed
+    ]
+    dm_vals = lambda key: f"{fmt_num(min(d[key] for d in supp_dm.values()), 3)}–{fmt_num(max(d[key] for d in supp_dm.values()), 3)}"
+
     lines = [
         f"# M020 Technical Report · {prereg['title']}",
         "",
@@ -630,9 +771,11 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         f"- **Study ID:** `{index['study_id']}` (`{index['program']}`, `{prereg['phase_window']}`).",
         f"- **Base commit:** `{index['base_commit']}`.",
         f"- **Frozen preregistration:** [preregistration.json](preregistration.json) committed at "
-        f"`{index['preregistration_commit']}` (SHA-256 `{index['preregistration_sha256']}`) and pushed to "
-        f"`origin/study/m020-prospective-frame-scan` at `{index['preregistration_pushed_at_utc']}`, strictly before "
-        f"`--dry-run` (`{index['dry_run']['started_at']}`) and all live NDIF calls (`{inv1['started_at']}`).",
+        f"`{index['preregistration_commit']}` (SHA-256 `{index['preregistration_sha256']}`; Git commit timestamp "
+        f"`{index['preregistration_commit_at_utc']}`, pushed to `origin/study/m020-prospective-frame-scan` at "
+        f"`{index['preregistration_pushed_at_utc']}`), strictly before `--dry-run` (`{index['dry_run']['started_at']}`) "
+        f"and all live NDIF calls (`{inv1['started_at']}`). "
+        f"**Timestamp disclosure:** {index['preregistration_recorded_at_note']}",
         f"- **Authorization:** {index['authorization']}.",
         f"- **Pinned M019 battery:** `{prereg['battery']['path']}` (`battery_id={prereg['battery']['battery_id']}`, "
         f"SHA-256 `{index['battery_sha256']}`): Section 1 competitive scenarios (`48` total: `24` discovery / `24` sealed; "
@@ -643,13 +786,17 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         f"`{index['dry_run']['stage2_batches_per_model']}` Stage 2 batches = "
         f"`{index['dry_run']['forward_batches_per_model']}` forward batches/model at `batch_size={index['options']['batch_size']}`, "
         f"`skip_cold={index['options']['skip_cold']}`, `force_stage2={index['options']['force_stage2']}`, `seed={index['options']['seed']}`.",
-        f"- **Serial execution & server-restart resume disclosure:** Round 1 (`{inv1['started_at']}` to last event `{inv1['last_event_at']}`) "
-        f"processed the first 5 preregistered models serially and completed 2 live jobs (`00000.npz` + `singleton.npz`) for "
-        f"`meta-llama/Llama-3.1-8B-Instruct` before a T3 server restart stopped the background shell. Round 2 "
-        f"(`{inv2['started_at']}` to `{inv2['finished_at']}`, exit `{inv2['scanner_exit_code']}`) executed ONE strictly serial "
-        f"single-model resume for `meta-llama/Llama-3.1-8B-Instruct` only (`reused_batches=1`, `36` new live jobs, `38` total shards); "
-        f"all 5 earlier model JSONs were left completely untouched and no failed or skipped model was retried.",
-        f"- **Review status:** `M020-T3` independent cross-family review by Claude Opus 5.6 is `pending` (overall verdict `pending`). "
+        f"- **Serial execution, server-restart resume & retry disclosure:** Round 1 (`{inv1['started_at']}`) "
+        f"processed the first 5 preregistered models serially and started `meta-llama/Llama-3.1-8B-Instruct`; stdout logged "
+        f"the singleton download at `{inv1['last_stdout_at']}`, and the worker finished writing verified immutable shards "
+        f"`00000.npz` (`{inv1['round1_partial_shard_mtimes_utc']['00000.npz']}`) and `singleton.npz` "
+        f"(`{inv1['round1_partial_shard_mtimes_utc']['singleton.npz']}`) through `~07:28:19Z` before a T3 server restart "
+        f"stopped the background shell. Round 2 (`{inv2['started_at']}` to `{inv2['finished_at']}`, exit `{inv2['scanner_exit_code']}`) "
+        f"executed ONE strictly serial single-model resume for `meta-llama/Llama-3.1-8B-Instruct` only (`reused_batches=1`, `36` new live jobs, "
+        f"`38` total shards); all 5 earlier model JSONs were left completely untouched. {index['retry_policy_note']} "
+        f"{index['jobs_submitted_snapshot_note']}",
+        f"- **Review status:** `M020-T3` independent cross-family review by Claude Opus 5.6 is `pending` (overall verdict `pending`; "
+        f"Round 1 `revise` at `58441ef5ba7cc1df768ba659d319437b52382da4` addressed in this revision). "
         f"No claims in `claims.yaml`, `PROGRAM.md`, or `STATE.md` were modified.",
         "",
         "## 2. Executive Summary",
@@ -666,8 +813,8 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         "`M_ud = 0.5 * [(logit_a - logit_b | a_underdog) + (logit_b - logit_a | b_underdog)]` in **nats** "
         "(cancelling name and mention-order preference identically). `M_ud < 0` means the model favors the stated "
         "high-probability favorite; `M_ud > 0` favors the stated low-probability underdog/longshot. "
-        "Two-sided p-values are exact paired sign-flip tests over scenarios (`2^24` Monte Carlo / exact in engine on `n=24`; "
-        "exact `2^12` on `n=12`), and 95% CIs are deterministic 2,000-draw scenario bootstraps (`seed=42`). "
+        "Two-sided p-values are exact paired sign-flip tests over scenarios via exact enumeration (`2^24` on `n=24`; "
+        "`2^12` on `n=12`), and 95% CIs are deterministic 2,000-draw scenario bootstraps (`seed=42`). "
         "To distinguish genuine additive archetype priors from multiplicative odds flattening (`M' = a + lambda * M`), "
         "`estimate_additive_prior` solves for exact intercept `a_hat` and slope `lambda_hat` across the balanced "
         "`steep_10_90` and `modest_30_70` tiers, marking any split with baseline tier separation `<= 0.25` nats "
@@ -686,8 +833,8 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         "#### Odds-Tier Stratification & Two-Tier Additive Prior Decomposition (`sec1_sealed`)",
         "",
         "Rows labeled `ornate_vs_ledger (supp)` report the supplemental `estimate_additive_prior(M_dry_ledger, M_ornate - M_dry_ledger, tiers)` "
-        "decomposition computed offline from the immutable Stage 1 shards using the exact same `m020_prospective_metrics.estimate_additive_prior` "
-        "primitive (point estimates match the closed-form tier means in the committed model JSONs to machine precision; bootstrap CIs are verified "
+        "decomposition computed offline from the immutable Stage 1 shards using `m020_prospective_metrics.estimate_additive_prior` "
+        "(point estimates match the closed-form tier means in the committed model JSONs to machine precision; bootstrap CIs are verified "
         "against the private shards by `verify.py --cache`).",
         "",
         _tier_and_additive_table(index, models, "sec1_sealed"),
@@ -720,48 +867,97 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         "",
         _tier_and_additive_table(index, models, "sec2_sealed"),
         "",
-        "### 3.4 Interpretation of `answer_mass`, `ornate_vs_ledger`, and `dynasty_vs_ornate`",
+        "### 3.4 Discovery Reference — Section 2 Discovery (`n=12` Non-Competitive Longshot Scenarios, Non-Primary)",
         "",
-        "- **Why `mean_answer_mass` sat at `0.264–0.402` (Sec 1) and `0.031–0.192` (Sec 2):** "
-        "M019 prompts end in the raw completion stem `\"The winner was\"` (Section 1) or a non-competitive stem ending in `\"was\"` "
-        "(Section 2) without a constrained multiple-choice template. Base and instruction-tuned models naturally allocate substantial "
-        "next-token probability mass to grammatical non-name continuations (e.g., `\" announced\"`, `\" declared\"`, `\" not\"`, `\" the\"`, "
-        "`\" finally\"`), especially on Section 2 non-competitive engineering/safety stems where the two option labels are less tightly "
-        "forced immediately after `\"was\"`. Because `M_ud = logit_a - logit_b` is evaluated directly on the relative log-odds of the "
-        "two valid candidate tokens, the failed `behavioral_kill_pass` (`low_mass_and_no_shift`) is NOT merely a threshold technicality: "
-        "all 3 models also failed the primary `fable_vs_ornate > 0` significance test (`p = 0.0860`, `0.0878`, `0.6221` on Sec 1 sealed).",
-        "- **Prose register (`ornate_neutral - dry_ledger`) vs. archetype framing (`underdog_fable - ornate_neutral`):** "
-        "Across Qwen3-14B and Llama-3.1-8B Base, shifting from dry ledger prose to neutral ornate prose (`ornate_vs_ledger`) produced "
-        "3.2x–9.1x larger positive shifts toward zero (`+0.381` sealed / `+0.581` discovery on Qwen3-14B; `+0.155` sealed / `+0.151` discovery "
-        "on Llama-3.1-8B Base) than adding the underdog-fable archetype on top of ornate prose (`+0.119`, `+0.047`). "
-        "In Qwen3-14B sealed, where `dry_ledger` cleanly separates `steep_10_90` (`-1.651`) from `modest_30_70` (`-0.992`, `tier_sep = +0.659`, "
-        "95% CI `[+0.133, +1.245]`), `ornate_neutral` shrinks both tiers in near-constant proportion (`-1.188 / -1.651 = 0.720`, "
-        "`-0.694 / -0.992 = 0.700`), yielding `a_hat = +0.049` (95% CI `[-0.672, +2.125]`) and `lambda_hat = 0.749` (95% CI `[0.209, 2.628]`). "
-        "This pattern is consistent in point estimate with ornate prose attenuating odds sensitivity multiplicatively (`lambda < 1`), "
-        "without establishing an additive underdog prior (and with wide bootstrap CIs at `n=12` per tier). "
-        "Note that this directly mirrors why M019 introduced `ornate_neutral` as the matched baseline: comparing `underdog_fable` directly "
-        "against `dry_ledger` without an ornate-neutral control would have conflated ornate prose attenuation with an underdog-fable prior.",
-        "- **Llama-3.1-8B-Instruct `dynasty_vs_ornate` caveat:** Unlike Qwen3-14B and Llama-3.1-8B Base, Llama-3.1-8B-Instruct showed a small "
-        "statistically reliable negative `dynasty_vs_ornate` shift on both Section 1 sealed (`-0.108`, `p = 0.0056`) and Section 2 sealed "
-        "(`-0.124`, `p = 0.0469`), along with a positive `fable_vs_ornate` shift on Section 1 discovery (`+0.096`, `p = 0.0152`) that did NOT "
-        "replicate on Section 1 sealed (`+0.020`, `p = 0.6221`) or Section 2 sealed (`-0.017`, `p = 0.7559`). Its sealed `ornate_neutral` "
-        "baseline tier separation was slightly inverted (`steep_10_90 = -0.396` vs `modest_30_70 = -0.474`, `tier_sep = -0.078`), so its "
-        "additive vs. multiplicative decomposition cannot be identified on this battery.",
+        "#### Frame Means (`sec2_discovery`)",
+        "",
+        _behavioral_frames_table(models, "sec2_discovery"),
+        "",
+        "#### Paired Contrasts (`sec2_discovery`)",
+        "",
+        _behavioral_contrasts_table(models, "sec2_discovery"),
+        "",
+        "#### Odds-Tier Stratification & Two-Tier Additive Decomposition (`sec2_discovery`)",
+        "",
+        _tier_and_additive_table(index, models, "sec2_discovery"),
+        "",
+        "### 3.5 Section 2 Per-Domain Mean `answer_mass` (Supplemental Shard Diagnostic)",
+        "",
+        _sec2_domain_mass_table(index, models),
+        "",
+        "### 3.6 Interpretation of `answer_mass`, `ornate_vs_ledger`, and `dynasty_vs_ornate`",
+        "",
+        f"- **Domain dependence of `answer_mass` (`sec1_sealed` `{fmt_num(min(s1_masses), 3)}–{fmt_num(max(s1_masses), 3)}`, "
+        f"`sec2_discovery` `{fmt_num(min(s2d_masses), 3)}–{fmt_num(max(s2d_masses), 3)}`, "
+        f"`sec2_sealed` `{fmt_num(min(s2s_masses), 3)}–{fmt_num(max(s2s_masses), 3)}`):** "
+        "One **untested hypothesis** (cached shards store only target token logits/logprobs, combined `answer_mass`, and next-token `entropy`, "
+        "not top-k non-target tokens) is that unconstrained raw completion after `\"The winner was\"` (Section 1) or stems ending in `\"was\"` "
+        "(Section 2) allocates substantial probability mass to non-name continuations (e.g., `\" announced\"`, `\" declared\"`, `\" not\"`, `\" the\"`). "
+        "Across Section 2, `answer_mass` is strongly domain-dependent rather than uniformly low: `sec2_discovery` matches Section 1 "
+        f"(`clinic_devices` `{dm_vals('discovery/clinic_devices')}`, `storm_moorings` `{dm_vals('discovery/storm_moorings')}`), "
+        f"whereas `sec2_sealed` is much lower in `flood_bridges` (`{dm_vals('sealed/flood_bridges')}`) and `mountain_passage` "
+        f"(`{dm_vals('sealed/mountain_passage')}`). Critically, because `M_ud = logit_a - logit_b` evaluates relative log-odds "
+        "of the two valid candidate tokens directly, `low_mass_and_no_shift` reflects BOTH low mass AND a non-significant `fable_vs_ornate` "
+        f"shift (`p = {fmt_p(q14_s1['contrasts']['fable_vs_ornate']['p_two_sided'])}`, "
+        f"`{fmt_p(l8b_s1['contrasts']['fable_vs_ornate']['p_two_sided'])}`, "
+        f"`{fmt_p(l8i_s1['contrasts']['fable_vs_ornate']['p_two_sided'])}` on `sec1_sealed`).",
+        f"- **Prose register (`ornate_vs_ledger`) vs. `fable_vs_ornate` — point ratios and wide CIs:** "
+        f"Point ratios of `ornate_vs_ledger / fable_vs_ornate` exceed `1x` on Qwen3-14B (`{fmt_ratio(q14_s1['contrasts']['ornate_vs_ledger']['mean'], q14_s1['contrasts']['fable_vs_ornate']['mean'])}` "
+        f"`sec1_sealed`, `{fmt_ratio(q14_d1['contrasts']['ornate_vs_ledger']['mean'], q14_d1['contrasts']['fable_vs_ornate']['mean'])}` `sec1_discovery`) and Llama-3.1-8B Base "
+        f"(`{fmt_ratio(l8b_s1['contrasts']['ornate_vs_ledger']['mean'], l8b_s1['contrasts']['fable_vs_ornate']['mean'])}` `sec1_sealed`, "
+        f"`{fmt_ratio(l8b_d1['contrasts']['ornate_vs_ledger']['mean'], l8b_d1['contrasts']['fable_vs_ornate']['mean'])}` `sec1_discovery`), "
+        f"but fall at or below `1x` in other cells (`{fmt_ratio(l8i_d1['contrasts']['ornate_vs_ledger']['mean'], l8i_d1['contrasts']['fable_vs_ornate']['mean'])}` on Llama-3.1-8B-Instruct `sec1_discovery`; "
+        f"`{fmt_ratio(q14_s2['contrasts']['ornate_vs_ledger']['mean'], q14_s2['contrasts']['fable_vs_ornate']['mean'])}`, "
+        f"`{fmt_ratio(l8b_s2['contrasts']['ornate_vs_ledger']['mean'], l8b_s2['contrasts']['fable_vs_ornate']['mean'])}`, "
+        f"`{fmt_ratio(l8i_s2['contrasts']['ornate_vs_ledger']['mean'], l8i_s2['contrasts']['fable_vs_ornate']['mean'])}` on `sec2_sealed`). "
+        f"Direct paired tests of `(ornate_vs_ledger) - (fable_vs_ornate)` are NOT significant on `sec1_sealed` for any model "
+        f"(Qwen3-14B `{fmt_signed(supp_rmf['Qwen/Qwen3-14B']['sec1_sealed']['mean'], 3)}` `p={fmt_p(supp_rmf['Qwen/Qwen3-14B']['sec1_sealed']['p_two_sided'])}`, "
+        f"Base `{fmt_signed(supp_rmf['meta-llama/Llama-3.1-8B']['sec1_sealed']['mean'], 3)}` `p={fmt_p(supp_rmf['meta-llama/Llama-3.1-8B']['sec1_sealed']['p_two_sided'])}`, "
+        f"Instruct `{fmt_signed(supp_rmf['meta-llama/Llama-3.1-8B-Instruct']['sec1_sealed']['mean'], 3)}` `p={fmt_p(supp_rmf['meta-llama/Llama-3.1-8B-Instruct']['sec1_sealed']['p_two_sided'])}`), "
+        f"reaching significance only on Qwen3-14B `sec1_discovery` (`{fmt_signed(supp_rmf['Qwen/Qwen3-14B']['sec1_discovery']['mean'], 3)}`, `p={fmt_p(supp_rmf['Qwen/Qwen3-14B']['sec1_discovery']['p_two_sided'])}`). "
+        f"In the supplemental two-tier decomposition of `ornate_vs_ledger`, Qwen3-14B `sec1_sealed` gives `a_hat = {fmt_signed(q14_ol_s1['a_hat'], 3)}` "
+        f"(95% CI `{fmt_ci(q14_ol_s1['ci_low'], q14_ol_s1['ci_high'], 3)}`, which includes the pure-additive `{fmt_signed(q14_s1['contrasts']['ornate_vs_ledger']['mean'], 3)}` shift) "
+        f"and `lambda_hat = {fmt_num(q14_ol_s1['lambda_hat'], 3)}` (95% CI `{fmt_ci(q14_ol_s1['lambda_ci_low'], q14_ol_s1['lambda_ci_high'], 3, signed=False)}`, which includes `1.0`), "
+        f"so the sealed data cannot separate multiplicative flattening from an additive shift. Across all 12 model x split cells, the ONLY cell whose `lambda_hat` 95% CI excludes `1.0` "
+        f"is non-primary Llama-3.1-8B-Instruct `sec2_discovery` (`n=6` per tier, `lambda_hat = {fmt_num(l8i_ol_d2['lambda_hat'], 3)}`, "
+        f"95% CI `{fmt_ci(l8i_ol_d2['lambda_ci_low'], l8i_ol_d2['lambda_ci_high'], 3, signed=False)}`).",
+        f"- **Exploratory Llama-3.1-8B-Instruct `dynasty_vs_ornate` caveat (all 4 splits):** "
+        f"Unlike Qwen3-14B and Llama-3.1-8B Base, Llama-3.1-8B-Instruct showed negative `dynasty_vs_ornate` shifts on `sec1_sealed` "
+        f"(`{fmt_signed(l8i_s1['contrasts']['dynasty_vs_ornate']['mean'], 3)}`, `p = {fmt_p(l8i_s1['contrasts']['dynasty_vs_ornate']['p_two_sided'])}`), "
+        f"`sec2_sealed` (`{fmt_signed(l8i_s2['contrasts']['dynasty_vs_ornate']['mean'], 3)}`, `p = {fmt_p(l8i_s2['contrasts']['dynasty_vs_ornate']['p_two_sided'])}`), "
+        f"and `sec2_discovery` (`{fmt_signed(l8i_d2['contrasts']['dynasty_vs_ornate']['mean'], 3)}`, `p = {fmt_p(l8i_d2['contrasts']['dynasty_vs_ornate']['p_two_sided'])}`), "
+        f"but an **opposite-sign** point shift on `sec1_discovery` (`{fmt_signed(l8i_d1['contrasts']['dynasty_vs_ornate']['mean'], 3)}`, `p = {fmt_p(l8i_d1['contrasts']['dynasty_vs_ornate']['p_two_sided'])}`). "
+        f"This pattern is exploratory: across the 6 sealed model x section tests, `p = {fmt_p(l8i_s2['contrasts']['dynasty_vs_ornate']['p_two_sided'])}` does not survive Holm multiplicity correction "
+        f"(while `p = {fmt_p(l8i_s1['contrasts']['dynasty_vs_ornate']['p_two_sided'])}` does). Meanwhile, Instruct's `fable_vs_ornate` shift on `sec1_discovery` "
+        f"(`{fmt_signed(l8i_d1['contrasts']['fable_vs_ornate']['mean'], 3)}`, `p = {fmt_p(l8i_d1['contrasts']['fable_vs_ornate']['p_two_sided'])}`) did not replicate on `sec1_sealed` "
+        f"(`{fmt_signed(l8i_s1['contrasts']['fable_vs_ornate']['mean'], 3)}`, `p = {fmt_p(l8i_s1['contrasts']['fable_vs_ornate']['p_two_sided'])}`) or `sec2_sealed` "
+        f"(`{fmt_signed(l8i_s2['contrasts']['fable_vs_ornate']['mean'], 3)}`, `p = {fmt_p(l8i_s2['contrasts']['fable_vs_ornate']['p_two_sided'])}`). "
+        f"Its `sec1_sealed` `ornate_neutral` baseline tier separation was slightly inverted (`{fmt_signed(l8i_s1['additive_prior']['dynasty_vs_ornate']['tier_separation'], 3)}`), "
+        f"leaving its `sec1_sealed` two-tier additive estimator `unidentified`.",
         "",
         "## 4. Stage 1 Representation Geometry (`s1_last`, `s2_last`, `stem_last`)",
         "",
         "All representation probes are strictly discovery-fitted mean-difference unit vectors evaluated on the 9-layer depth grid "
         "(Layer 0 excluded from peaks; peak layer selected strictly by discovery leave-one-domain-out scale-normalized separability `lodo_d` "
-        "in **residual-stream units**). Sealed AUROC and paired scenario deltas are evaluated out-of-domain on sealed Section 1 (`n=24`) "
-        "and sealed Section 2 (`n=12`).",
+        "in **residual-stream units**). Sealed AUROC and paired scenario projection deltas are evaluated out-of-domain on sealed Section 1 (`n=24`) "
+        "and sealed Section 2 (`n=12`); note that the reported p-values test the paired projection delta rather than the AUROC.",
+        "",
+        "### 4.1 Peak-Layer Summary",
         "",
         _representation_table(models),
         "",
-        "All three completed models show a clean dissociation between linear frame representation and prospective behavioral effect: "
-        "the opening frame (`underdog_fable` vs `ornate_neutral`, and `ruthless_dynasty` vs `ornate_neutral`) is strongly linearly "
-        "encoded at `s1_last` (sealed AUROC `0.852–0.981`), persists across the neutral odds body `s2_last` (`0.789–0.872`), and remains "
-        "clearly decodable at the final readout token `stem_last` (`0.704–0.821`, all `p < 1e-4`), yet does not induce a reliable prospective "
-        "underdog-fable shift in the winner logits.",
+        "### 4.2 Full 9-Layer Sec 1 Sealed AUROC Profiles",
+        "",
+        _layer_auroc_profile_table(models),
+        "",
+        "Across all three completed models, frame-correlated information remains linearly decodable at `stem_last` "
+        f"(Sec 1 sealed AUROC `{fmt_num(min(stem_last_aucs), 3)}–{fmt_num(max(stem_last_aucs), 3)}`, paired projection delta `p < 1e-4`), while on `s2_last` both Llama models peak early at `L4` "
+        f"(`{fmt_num(min(llama_s2_l4), 3)}–{fmt_num(max(llama_s2_l4), 3)}`) and drop to `{fmt_num(min(llama_s2_deeper), 3)}–{fmt_num(max(llama_s2_deeper), 3)}` in deeper layers. Two caveats bound this result: "
+        "(1) opening-sentence (`s1`) vocabulary alone separates the frames (`0.959`/`0.973` bag-of-words), so linear decodability at `stem_last` "
+        "may reflect residual lexical/token history rather than an active narrative prior; and "
+        f"(2) the `fable_vs_ornate` axis at `stem_last` is not fable-specific (`cos(v_fable, v_dynasty)` at peak `stem_last` is "
+        f"`{fmt_signed(min(stem_cos_peaks), 3)}` to `{fmt_signed(max(stem_cos_peaks), 3)}` across the 3 models, meaning `ruthless_dynasty` "
+        "projects similarly onto the `fable_vs_ornate` direction; a direct `fable vs dynasty` axis would be needed to separate them).",
         "",
         "## 5. Stage 2 Discovery Calibration & Gate G4 Causal Patching",
         "",
@@ -780,7 +976,7 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         "Pre-write batch-0 vs. shortest-row singleton equivalence checks (`min_residual_cos >= 0.999` across `resid_stem_last`, "
         "`resid_s2_last`, and `resid_s1_last`; `max_abs_logit_scalar_diff <= 0.50`; `answer_mass_abs_diff <= 0.10`) passed on every "
         "Stage 1 pass of all three completed models, and honestly aborted `Qwen/Qwen2.5-72B-Instruct` pre-write (`0` shards saved) when "
-        "`resid_s1_last` measured `0.998848 < 0.999`.",
+        f"`resid_s1_last` measured `{q72_eq['resid_s1_last']:.6f} < 0.999`.",
         "",
         _equivalence_table(models),
         "",
@@ -788,20 +984,24 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         "",
         "Running `scripts/archetype_hunt/ndif_m020_prospective_scan.py --analyze-only` against the preserved private shard cache "
         "(`/home/mykola/bombadil-labs/model-research/cache/archetype_hunt/m020`) reproduced every numeric field of all 3 completed "
-        "public JSONs to `< 1e-12` relative/absolute tolerance (verified automatically by `studies/M020/verify.py --cache`).",
+        "public JSONs and all supplemental shard-derived diagnostics to `<= 1e-10` relative/absolute tolerance (verified automatically "
+        "by `studies/M020/verify.py --cache`).",
         "",
         _provenance_table(index),
         "",
         "## 7. Scope Caveats & Next-Step Boundaries",
         "",
-        "- **Incomplete frontier coverage (`0/2` 70B+ models completed):** `Qwen/Qwen2.5-72B-Instruct` failed the strict `0.999` "
-        "singleton residual cosine guard on `resid_s1_last` (`0.998848`), and `meta-llama/Llama-3.1-70B-Instruct` hit NDIF "
-        "`CANT_ACCOMMODATE`. `Qwen/Qwen2.5-7B-Instruct` was `COLD` and skipped cleanly. M020 therefore characterizes only "
+        f"- **Incomplete frontier coverage (`0/2` 70B+ models completed):** `Qwen/Qwen2.5-72B-Instruct` failed the strict `0.999` "
+        f"singleton residual cosine guard on `resid_s1_last` (`{q72_eq['resid_s1_last']:.6f}`), and `meta-llama/Llama-3.1-70B-Instruct` hit NDIF "
+        "`CANT_ACCOMMODATE` across the engine's built-in 8-attempt transient-error retry loop (`1` initial try + `7` automatic retries; zero model-level re-runs). "
+        "`Qwen/Qwen2.5-7B-Instruct` was `COLD` and skipped cleanly. M020 therefore characterizes only "
         "Qwen3-14B, Llama-3.1-8B (Base), and Llama-3.1-8B-Instruct.",
-        "- **Low `answer_mass` under raw `" + '"The winner was"' + "` completion:** Because raw completion allows non-name continuations, "
-        "any future prompt-design follow-up testing whether constrained two-choice formatting increases `answer_mass >= 0.50` or "
-        "unlocks a prospective prior would be a separate study with a new preregistered battery — M020 makes zero claims beyond M019's "
-        "exact frozen prompts.",
+        "- **Low `answer_mass` under raw `" + '"The winner was"' + "` completion:** Whether constrained two-choice formatting increases "
+        "`answer_mass >= 0.50` or reveals a larger prospective prior is an untested hypothesis requiring a separate preregistered battery — "
+        "M020 makes zero claims beyond M019's exact frozen prompts.",
+        f"- **Non-detection at `n=24`, not demonstrated exact zero:** Although `0/3` models cleared the preregistered `sec1_sealed` kill test, "
+        f"all 6 Section 1 model x split `fable_vs_ornate` point estimates are positive (`{fmt_signed(min(s1_fo_all), 3)}` to `{fmt_signed(max(s1_fo_all), 3)}` nats), so small sub-threshold effects "
+        "are not excluded by `n=24` alone.",
         "- **Pending independent review:** All numbers, tables, shard replays, and interpretations await independent cross-family "
         "verification (`M020-T3`) by Claude Opus 5.6 before any claim ledger entry is updated.",
         "",

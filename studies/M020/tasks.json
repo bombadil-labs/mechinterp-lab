@@ -32,7 +32,7 @@
       "role": "author",
       "access": "free_ndif_and_local_shards",
       "depends_on": [],
-      "stop_test": "Push frozen studies/M020/preregistration.json to origin before --dry-run and any live NDIF call, confirm 38+61=99 batches/model in --dry-run, and complete strictly serial Free-NDIF execution across the 6-model lineup with --skip-cold (no --force-stage2, zero silent retries or guard loosening).",
+      "stop_test": "Push frozen studies/M020/preregistration.json to origin before --dry-run and any live NDIF call, confirm 38+61=99 batches/model in --dry-run, and complete strictly serial Free-NDIF execution across the 6-model lineup with --skip-cold (no --force-stage2, zero model-level re-runs or guard loosening).",
       "cost_estimate": {
         "colab_cu": 0,
         "ndif_usd": 0,
@@ -98,7 +98,7 @@
           "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
           "scripts/narrative/ndif_thinking_wiring.py": "3dc39add64f97e4543d0a2f79d1cf076498226b4b531cbc99ec16da0cc5a47c3",
           "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977",
-          "research/archetype-hunt/results/m020_prospective_scan/scale_summary.json": "a68f43dab734133ee909ed1a7d7c6aafd9a8fa950b4f20b1230557bb5818c59b",
+          "research/archetype-hunt/results/m020_prospective_scan/scale_summary.json": "6d2a9a3e8dfc7f81404025d268a8fd979ec6e2e0b62426d22a53b5dca025ce1f",
           "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen3-14B.json": "af63c311fb41927f8410dbdbbe10059262c84fbc4330c04c1eb0bac24023716b",
           "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B.json": "af321d19848af444c43123824d87c89e68361849bd48fe5166bc986862a3c688",
           "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-72B-Instruct.json": "3df7b3bd6c6df7a871a9107bef046c5d5726f43e1dda71f8778005142d8a8138",
@@ -156,7 +156,7 @@
           "studies/M020/report.md"
         ],
         "sha256": {
-          "research/archetype-hunt/results/m020_prospective_scan/scale_summary.json": "a68f43dab734133ee909ed1a7d7c6aafd9a8fa950b4f20b1230557bb5818c59b",
+          "research/archetype-hunt/results/m020_prospective_scan/scale_summary.json": "6d2a9a3e8dfc7f81404025d268a8fd979ec6e2e0b62426d22a53b5dca025ce1f",
           "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen3-14B.json": "af63c311fb41927f8410dbdbbe10059262c84fbc4330c04c1eb0bac24023716b",
           "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B.json": "af321d19848af444c43123824d87c89e68361849bd48fe5166bc986862a3c688",
           "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-72B-Instruct.json": "3df7b3bd6c6df7a871a9107bef046c5d5726f43e1dda71f8778005142d8a8138",
@@ -164,11 +164,11 @@
           "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-7B-Instruct.json": "0cc28aca4e09176281fa245d1fc624b980ec6b824a9500270c3cf68e56efe11e",
           "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B-Instruct.json": "098ef061af48c44b9bc9b3c8d6eba0e03c2befafa12716dd5d801a083d06fe08",
           "studies/M020/preregistration.json": "c3eab0053e2bbd670e17bd9aedbc31e48556f42c735efd8b3852b133d68013d3",
-          "studies/M020/tables.py": "1d4fe497ea2ae71299becaa19c819c3679503406dab3d44fc0d7395a0aca4743",
-          "studies/M020/verify.py": "4f828ace7c0bd18f38b6ee6ffa15caaca8d102d8ec73ba84c90d1fb40044c8b2",
-          "studies/M020/test_audit.py": "31008403702e78e682750dc35542b3dbb6070f6b3d449c129115b199ef8569ab",
-          "studies/M020/README.md": "713c41f01ef1b512bbb252d60c8b139f25a639a401bb886193b337b59e081b73",
-          "studies/M020/report.md": "6c39622e528279a59e68863b583a498c2233001c86cc386102b77f9184ff3ec3"
+          "studies/M020/tables.py": "1f2cb63210e3dae57f625fb9dd9bfa80d2ff1f7a01c3952f618c3120ed396144",
+          "studies/M020/verify.py": "83d14b93ab3a8f305eef9a1e09604d6b6cedd5613a686c078b316621242df21d",
+          "studies/M020/test_audit.py": "0f8c00056afa03a0b7c70e8186256100e455d317d241eba1d29f980cb5fd344c",
+          "studies/M020/README.md": "1cd3a7fc1c9aa7c13851519c7f5780d0125690b270de7740e5284617c900b47c",
+          "studies/M020/report.md": "9fcb6d76931cb424090b1a2314bc4c869ea7337005982d8115cbbb958c50da06"
         }
       },
       "independent_review": {
@@ -220,7 +220,7 @@
           "studies/M020/report.md"
         ],
         "sha256": {
-          "research/archetype-hunt/results/m020_prospective_scan/scale_summary.json": "a68f43dab734133ee909ed1a7d7c6aafd9a8fa950b4f20b1230557bb5818c59b",
+          "research/archetype-hunt/results/m020_prospective_scan/scale_summary.json": "6d2a9a3e8dfc7f81404025d268a8fd979ec6e2e0b62426d22a53b5dca025ce1f",
           "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen3-14B.json": "af63c311fb41927f8410dbdbbe10059262c84fbc4330c04c1eb0bac24023716b",
           "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B.json": "af321d19848af444c43123824d87c89e68361849bd48fe5166bc986862a3c688",
           "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-72B-Instruct.json": "3df7b3bd6c6df7a871a9107bef046c5d5726f43e1dda71f8778005142d8a8138",
@@ -228,11 +228,11 @@
           "research/archetype-hunt/results/m020_prospective_scan/Qwen__Qwen2.5-7B-Instruct.json": "0cc28aca4e09176281fa245d1fc624b980ec6b824a9500270c3cf68e56efe11e",
           "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B-Instruct.json": "098ef061af48c44b9bc9b3c8d6eba0e03c2befafa12716dd5d801a083d06fe08",
           "studies/M020/preregistration.json": "c3eab0053e2bbd670e17bd9aedbc31e48556f42c735efd8b3852b133d68013d3",
-          "studies/M020/tables.py": "1d4fe497ea2ae71299becaa19c819c3679503406dab3d44fc0d7395a0aca4743",
-          "studies/M020/verify.py": "4f828ace7c0bd18f38b6ee6ffa15caaca8d102d8ec73ba84c90d1fb40044c8b2",
-          "studies/M020/test_audit.py": "31008403702e78e682750dc35542b3dbb6070f6b3d449c129115b199ef8569ab",
-          "studies/M020/README.md": "713c41f01ef1b512bbb252d60c8b139f25a639a401bb886193b337b59e081b73",
-          "studies/M020/report.md": "6c39622e528279a59e68863b583a498c2233001c86cc386102b77f9184ff3ec3"
+          "studies/M020/tables.py": "1f2cb63210e3dae57f625fb9dd9bfa80d2ff1f7a01c3952f618c3120ed396144",
+          "studies/M020/verify.py": "83d14b93ab3a8f305eef9a1e09604d6b6cedd5613a686c078b316621242df21d",
+          "studies/M020/test_audit.py": "0f8c00056afa03a0b7c70e8186256100e455d317d241eba1d29f980cb5fd344c",
+          "studies/M020/README.md": "1cd3a7fc1c9aa7c13851519c7f5780d0125690b270de7740e5284617c900b47c",
+          "studies/M020/report.md": "9fcb6d76931cb424090b1a2314bc4c869ea7337005982d8115cbbb958c50da06"
         }
       },
       "independent_review": {
@@ -242,6 +242,27 @@
         "reviewer_model": "Opus 5.6",
         "verdict": "pending"
       }
+    }
+  ],
+  "review_rounds": [
+    {
+      "round": 1,
+      "task_id": "M020-T3",
+      "reviewer_family": "claude",
+      "reviewer_model": "Opus 5.6",
+      "reviewed_commit": "58441ef5ba7cc1df768ba659d319437b52382da4",
+      "verdict": "revise",
+      "confirmed": "Every number, exact sign-flip p-value, AUROC, and kill verdict replayed to 0 / 1e-14 discrepancy from raw private shards; all 6 per-model JSONs and studies/M020/preregistration.json preserved byte-identical.",
+      "requested_changes": [
+        "B1: Add omitted preregistered sec2_discovery behavioral tables and supplemental ornate_vs_ledger two-tier additive rows everywhere, extend verify.py to cover sec2_discovery, and remove false 'only model/split' claims.",
+        "B2: Drop overstated 'multiplicative flattening' headline and state directly that Qwen3-14B sealed wide CIs cannot separate flattening from an additive shift (only non-primary Instruct sec2_discovery excludes lambda=1).",
+        "B3: Compute ratios dynamically (9.02x, not 9.1x), drop 'dominates', disclose cells <= 1x (0.70x Instruct sec1_discovery; sec2_sealed), and report direct paired (ornate_vs_ledger)-(fable_vs_ornate) tests (0/3 significant on sec1_sealed).",
+        "B4: Narrow Stage 1 representation claims (s1 vocabulary lexical-memory caveat, stem_last non-specificity cos +0.569 to +0.578, drop 'clean dissociation'/'strong'/'not because it forgets') and state behavioral non-detection at n=24 with positive point estimates across 6/6 Sec 1 cells.",
+        "B5: Report all 4 splits for Instruct dynasty_vs_ornate (including opposite-sign sec1_discovery +0.065 p=0.1633 and sec2_discovery -0.112 p=0.0039), mark exploratory, and note Holm multiplicity across 6 sealed tests.",
+        "B6: Mark non-name continuation explanation for low answer_mass as an untested hypothesis and report domain-dependent Section 2 answer_mass (sec2_discovery 0.280-0.420 vs sec2_sealed flood_bridges/mountain_passage).",
+        "B7: Correct Round 1 stop time to actual shard mtimes (~07:28:19Z: 00000.npz 07:28:18.669Z, singleton.npz 07:28:18.957Z), disclose erroneous placeholder recorded_at_utc (07:12:00Z vs 07:11:05Z commit / 07:11:06Z push) without mutating preregistration.json, and distinguish Llama-70B's built-in 8-attempt transient-error retry loop from zero model-level re-runs.",
+        "Polish 1-8: exact enumeration (2^24), 1e-10 replay tolerance, zero hardcoded prose numbers in tables.py, scope 'all p <= 0.0001' to sec1_sealed, distinguish py312 (51 passed) vs py311 (50 passed, 1 skipped) pytest counts, note Qwen3-14B CI lower bound (-0.003) noise & exact sign-flip governing, add 9-layer AUROC profile table noting Llama s2_last early L4 peak & projection-delta p-value scope, and explain jobs_submitted: 0 snapshot on failed-model JSONs."
+      ]
     }
   ]
 }

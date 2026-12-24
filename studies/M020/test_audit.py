@@ -42,31 +42,46 @@ def test_tamper_detection_stage1_behavioral_additive_and_equivalence():
     _, index, models = tables.load()
     bat_sha = index["battery_sha256"]
     completed = next(m for m in models if m["status"] == "complete")
-    supp = index["supplemental_ornate_vs_ledger_additive_prior"][completed["model_id"]]
+    repo = completed["model_id"]
+    supp_ol = index["supplemental_ornate_vs_ledger_additive_prior"][repo]
+    supp_rmf = index["supplemental_register_minus_fable"][repo]
+    supp_dm = index["supplemental_sec2_domain_answer_mass"][repo]
 
     # 1. Behavioral kill verdict tamper
     bad_kill = deepcopy(completed)
     bad_kill["stage1_behavioral_and_representations"]["behavioral"]["sec1_sealed"]["behavioral_kill_pass"] = True
     with pytest.raises(AssertionError):
-        verify.verify_model_result(bad_kill, bat_sha, supp_ol=supp)
+        verify.verify_model_result(bad_kill, bat_sha, supp_ol=supp_ol, supp_rmf=supp_rmf, supp_dm=supp_dm)
 
     # 2. Prior regime tamper
     bad_reg = deepcopy(completed)
     bad_reg["stage1_behavioral_and_representations"]["behavioral"]["sec1_sealed"]["prior_regime"] = "crossed_underdog_prior"
     with pytest.raises(AssertionError):
-        verify.verify_model_result(bad_reg, bat_sha, supp_ol=supp)
+        verify.verify_model_result(bad_reg, bat_sha, supp_ol=supp_ol, supp_rmf=supp_rmf, supp_dm=supp_dm)
 
     # 3. Singleton equivalence guard tamper
     bad_eq = deepcopy(completed)
     bad_eq["stage1_behavioral_and_representations"]["passes"]["sec1_competitions"]["equivalence"]["min_residual_cos"] = 0.990
     with pytest.raises(AssertionError):
-        verify.verify_model_result(bad_eq, bat_sha, supp_ol=supp)
+        verify.verify_model_result(bad_eq, bat_sha, supp_ol=supp_ol, supp_rmf=supp_rmf, supp_dm=supp_dm)
 
-    # 4. Supplemental ornate_vs_ledger closed-form tamper
-    bad_supp = deepcopy(supp)
-    bad_supp["sec1_sealed"]["M_steep"] += 0.25
+    # 4. Supplemental ornate_vs_ledger sec2_discovery tamper (B1)
+    bad_supp = deepcopy(supp_ol)
+    bad_supp["sec2_discovery"]["M_steep"] += 0.25
     with pytest.raises(AssertionError):
-        verify.verify_model_result(completed, bat_sha, supp_ol=bad_supp)
+        verify.verify_model_result(completed, bat_sha, supp_ol=bad_supp, supp_rmf=supp_rmf, supp_dm=supp_dm)
+
+    # 5. Supplemental register_minus_fable tamper (B3)
+    bad_rmf = deepcopy(supp_rmf)
+    bad_rmf["sec1_sealed"]["mean"] += 0.1
+    with pytest.raises(AssertionError):
+        verify.verify_model_result(completed, bat_sha, supp_ol=supp_ol, supp_rmf=bad_rmf, supp_dm=supp_dm)
+
+    # 6. Supplemental sec2 domain answer_mass tamper (B6)
+    bad_dm = deepcopy(supp_dm)
+    bad_dm["sealed/flood_bridges"] += 0.2
+    with pytest.raises(AssertionError):
+        verify.verify_model_result(completed, bat_sha, supp_ol=supp_ol, supp_rmf=supp_rmf, supp_dm=bad_dm)
 
 
 def test_g4_odds_inversion_label_rule():
@@ -85,10 +100,12 @@ def test_g4_odds_inversion_label_rule():
     assert tables._g4_additive_label(fake_add) == "additive + crossed"
 
 
-def test_governance_pending_review_and_caveat_honesty():
+def test_governance_pending_review_and_rev2_audit_fixes():
     manifest = json.loads((HERE / "tasks.json").read_text(encoding="utf-8"))
     assert manifest["verdict"] == "pending"
     assert manifest["status"] == "in_review"
+    assert manifest["review_rounds"][0]["verdict"] == "revise"
+    assert manifest["review_rounds"][0]["reviewed_commit"] == "58441ef5ba7cc1df768ba659d319437b52382da4"
     t3 = next(t for t in manifest["tasks"] if t["id"] == "M020-T3")
     assert t3["status"] == "pending"
     assert t3["independent_review"]["verdict"] == "pending"
@@ -99,18 +116,40 @@ def test_governance_pending_review_and_caveat_honesty():
     readme = (HERE / "README.md").read_text(encoding="utf-8")
     report = (HERE / "report.md").read_text(encoding="utf-8")
     for text in (readme, report):
-        assert "Qwen3-14B" in text
-        assert "Llama-3.1-8B (Base)" in text
-        assert "Llama-3.1-8B-Instruct" in text
-        assert "Qwen2.5-72B-Instruct" in text
-        assert "Llama-3.1-70B-Instruct" in text
-        assert "Qwen2.5-7B-Instruct" in text
+        # B1-B7 prohibited overclaims absent
+        assert "looks like multiplicative flattening" not in text.lower()
+        assert "rather than an additive underdog prior" not in text.lower()
+        assert "the only model/split" not in text.lower()
+        assert "dominates" not in text.lower()
+        assert "9.1x" not in text
+        assert "clean dissociation" not in text.lower()
+        assert "not because the model forgets" not in text.lower()
+        assert "monte carlo" not in text.lower()
+        assert "1e-12" not in text
+
+        # B1-B7 & polish required disclosures present
+        assert "9.02x" in text
+        assert "cannot separate multiplicative flattening from an additive shift" in text
+        assert "sec2_discovery" in text
+        assert "0.70x" in text
+        assert "untested hypothesis" in text
+        assert "flood_bridges" in text and "clinic_devices" in text
+        assert "exploratory" in text.lower()
+        assert "Holm" in text
+        assert "+0.065" in text and "-0.112" in text
+        assert "frame-correlated information remains linearly decodable at `stem_last`" in text.lower()
+        assert "not fable-specific" in text
+        assert "non-detection at `n=24`" in text
+        assert "built-in 8-attempt transient-error retry loop" in text
         assert "0.998848" in text
         assert "CANT_ACCOMMODATE" in text
         assert "skipped_behavioral_kill" in text
         assert "low_mass_and_no_shift" in text
-        assert "ornate_vs_ledger" in text
-        assert "The winner was" in text
-        assert "nats" in text
+    assert "exact enumeration (`2^24`" in report
+    assert "1e-10" in report
+    assert "07:28:18.669" in report and "07:28:18.957" in report
+    assert "placeholder" in report
+    assert "jobs_submitted: 0" in report
     assert "predict_rmsnorm_pass_through" in report
     assert "crossed via odds-inversion (not additive)" in report
+    assert "Full 9-Layer Sec 1 Sealed AUROC Profiles" in report
