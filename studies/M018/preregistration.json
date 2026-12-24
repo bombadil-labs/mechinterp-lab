@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "study_id": "M018",
+  "title": "Move 0: Live Free-NDIF Prediction-Error Exhaust & Fable Attenuation Diagnostic",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause, Move 0 free NDIF diagnostic",
+  "base_commit": "bf11b13561a849fd450c3fa2b60e4228bc81515a",
+  "recorded_at_utc": "2026-12-24T06:11:00.000000000Z",
+  "authorization": "User Myk approved executing Move 0 -> Move 1 -> Move 2 in MechInterp Director thread; Director-initiated M018 live Free-NDIF launch (agent-relayed)",
+  "batteries": {
+    "underdog_2x2_v1": {
+      "path": "research/archetype-hunt/prompts/underdog_2x2_v1.json",
+      "sha256": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+      "n_quadruplets_total": 48,
+      "n_quadruplets_discovery": 24,
+      "n_quadruplets_sealed": 24,
+      "n_prompts": 192
+    },
+    "subversion_2x2_v1": {
+      "path": "research/archetype-hunt/prompts/subversion_2x2_v1.json",
+      "sha256": "e404de4245b31ce8e3fd2d9af7aaa7d04c65bacdec6e8292ac59e254f68c21c8",
+      "rocky_s3_n_octuplets_total": 16,
+      "rocky_s3_n_octuplets_discovery": 8,
+      "rocky_s3_n_octuplets_sealed": 8,
+      "rocky_s3_n_prompts": 128
+    }
+  },
+  "pinned_sha256": {
+    "research/archetype-hunt/prompts/underdog_2x2_v1.json": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+    "research/archetype-hunt/prompts/subversion_2x2_v1.json": "e404de4245b31ce8e3fd2d9af7aaa7d04c65bacdec6e8292ac59e254f68c21c8",
+    "scripts/archetype_hunt/ndif_m018_surprisal_scan.py": "136727ac6d54ea5e21c5c9e8c6b41c451a84e578d856d522747d3e11e3cd8cad",
+    "scripts/archetype_hunt/m018_surprisal_metrics.py": "ee235bb1e75b980244c7148cc514a4e575c84a7e62af3c8e73649413aaf59111",
+    "scripts/archetype_hunt/ndif_subversion_scan.py": "7793dad58bea9ed7be527752e5fc83085e2b7fd803935b3f217bffabfcd74742",
+    "scripts/archetype_hunt/subversion_metrics.py": "b7a8f7d8a346f95631e7f5d38d43eb5a9dd52b976496a4f35acd6e16e3bc1bb7",
+    "scripts/archetype_hunt/ndif_underdog_scan.py": "10323557cfbd585c053ca47bf5617a6054c74ea9bc8f55ff9f513eb93fa7d478",
+    "scripts/archetype_hunt/underdog_metrics.py": "6dcaa0aab2fb49b59a3ddd22577aef845f07fc6228605951b8c0ea4fc195ea6a",
+    "scripts/archetype_hunt/ndif_reasoning_binding_scan.py": "39502dda3cdd3fd607fe3a4e8a59d63e7e0221550f0086abc24b75a3682b5810",
+    "scripts/archetype_hunt/reasoning_binding_metrics.py": "6bb8a26c33d3da90a8fa95901c9ce55b888e3e073bf8ed494d0fa18394f2f549",
+    "scripts/archetype_hunt/ndif_principled_binding_scan.py": "f917c4e70f7cec552354f1656727aad2ec8f53e09babb4780746289d60f456c4",
+    "scripts/archetype_hunt/principled_binding_metrics.py": "f0fa7af0177dd7b8fb6615c3177ae678e50e7ffcf0d8a377be82dbc5fe72c104",
+    "scripts/archetype_hunt/ndif_principled_betrayal_scan.py": "c0333716588031572504552df410464e0dc74d3f672abd1213e35244e07242bc",
+    "scripts/archetype_hunt/principled_betrayal_metrics.py": "0a9c76b4a88c268b4b1ac26546513638204786a8637595f699e1e74861ca370e",
+    "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py": "ef14af1d5e949f3c625b0237e3a478f0482e158a8ef2a041c882877fcbd2c153",
+    "scripts/archetype_hunt/betrayer_2x2_metrics.py": "07625411ca09a005499087c460cdb41db6c0b043f6b7ef7003159a2ba9a8c9ec",
+    "scripts/archetype_hunt/ndif_betrayer_scan.py": "f8bd74ba89691e1c84749cb9f68d2a346921f86a641c24dbd7c9044f63c56b3b",
+    "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
+    "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
+    "scripts/narrative/ndif_thinking_wiring.py": "3dc39add64f97e4543d0a2f79d1cf076498226b4b531cbc99ec16da0cc5a47c3",
+    "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977"
+  },
+  "target_models": [
+    "Qwen/Qwen2.5-7B-Instruct",
+    "Qwen/Qwen3-14B",
+    "meta-llama/Llama-3.1-8B",
+    "Qwen/Qwen2.5-72B-Instruct",
+    "meta-llama/Llama-3.1-8B-Instruct"
+  ],
+  "execution_options": {
+    "batch_size": 16,
+    "skip_cold": true,
+    "seed": 42,
+    "timeout_seconds": 1800,
+    "cache_dir": "/home/mykola/bombadil-labs/model-research/cache/archetype_hunt/m018",
+    "m017_cache_dir": "/home/mykola/bombadil-labs/model-research/cache/archetype_hunt/m017",
+    "out_dir": "research/archetype-hunt/results/m018_surprisal_scan",
+    "planned_batches_per_model": {
+      "underdog_all": {
+        "prompts": 192,
+        "main_batches": 12,
+        "equivalence_singletons": 1
+      },
+      "rocky_s3": {
+        "prompts": 128,
+        "main_batches": 8,
+        "equivalence_singletons": 1
+      },
+      "total_forward_batches_per_model": 22
+    },
+    "qwen72b_oom_fallback_policy": "If Qwen/Qwen2.5-72B-Instruct hits a remote OOM at batch_size=16, log the exact error honestly and allow at most one documented strictly serial retry at batch_size=8 ONLY for Qwen/Qwen2.5-72B-Instruct with full attempt provenance in scale_summary.json; keep max_concurrent_ndif_clients=1."
+  },
+  "governance_constraints": {
+    "ndif_usd": 0,
+    "colab_cu": 0,
+    "local_weight_downloads": 0,
+    "local_files_only": true,
+    "max_concurrent_ndif_clients": 1,
+    "no_chat_workers": true,
+    "no_claim_changes": true,
+    "no_outreach": true,
+    "independent_reviewer_family": "claude",
+    "independent_reviewer_model": "Opus 5.6"
+  },
+  "guards": {
+    "min_residual_cos": 0.999,
+    "max_mean_nll_diff": 0.02,
+    "s3_diff_mean_limit_formula": "0.02 * sqrt(max(1.0, n_full / max(1, n_diff)))",
+    "m017_crosscheck_min_cos": 0.999
+  },
+  "decision_criteria": {
+    "analysis_a_prediction_error_exhaust": {
+      "datasets": [
+        "underdog_all (M012, 24 discovery / 24 sealed quadruplets, exact 2^24 sign-flip)",
+        "rocky_s3 (M016 Section 3, 8 discovery / 8 sealed octuplets, exact 2^8 sign-flip)"
+      ],
+      "readouts": ["story_last", "s3_last"],
+      "surprisal_metrics": {
+        "underdog_all": ["s3_full_nll", "s3_diff_nll"],
+        "rocky_s3": ["s3_post_prefix_nll", "s3_full_nll", "s3_diff_nll"]
+      },
+      "estimator": "Strictly discovery-fitted ridge probe (Layer 0 excluded) and two-way (story + cell) demeaned OLS slope beta_disc; 2,000-draw deterministic story-level cluster bootstrap 95% CIs.",
+      "verdict_states": {
+        "no_raw_parity": "delta_raw <= 0 or p_raw > 0.05",
+        "overcorrected_or_reversed": "raw parity passes, delta_resid < 0, AND attenuation_ci_low > 1.0",
+        "predominantly_surprisal_exhaust": "raw parity passes, 0.50 <= attenuation_frac <= 1.25, not significantly reversed below zero, AND attenuation_ci_low >= 0.25",
+        "survives_surprisal_control": "raw parity passes, delta_resid > 0, p_resid <= 0.05, attenuation_frac < 0.50, AND attenuation_ci_high < 0.75",
+        "inconclusive": "raw parity passes, but residualized evidence or bootstrap CI does not cleanly clear any decisive state above"
+      },
+      "caveats": [
+        "Lone overcorrected_or_reversed verdicts carry an ~4.4% false-overcorrection rate under calibrated null/exhaust simulations and must be interpreted cautiously.",
+        "Sealed Rocky S3 has n=8 octuplets (minimum exact two-sided sign-flip p = 2/256 = 0.0078125), so Analysis A on Rocky S3 has low statistical power and wide bootstrap CIs compared to 24-quadruplet M012 Underdog."
+      ]
+    },
+    "analysis_b_rocky_genre_prior": {
+      "primary_split": "sealed (8 octuplets, exact 2^8 sign-flip)",
+      "companion_splits": [
+        "discovery (8 octuplets, exact 2^8 sign-flip)",
+        "all_exploratory (16 octuplets, exact 2^16 sign-flip, explicitly exploratory)"
+      ],
+      "metrics": "Exact sequence log-prob M_prosp = NLL(expected) - NLL(upset) from s3_post_prefix_nll (verified invariant vs s3_full_nll), delta_M_prosp = M_prosp(fable) - M_prosp(ledger), opposing NLL shifts (delta_nll_upset, delta_nll_expected), post-prefix s3_mean_entropy flattening diagnostic, 50/50 crossing counts, and 4-cell residual decomposition at L_star.",
+      "verdict_states": {
+        "ledger_already_underdog_favoring": "M_prosp(ledger) > 0 AND p_ledger <= 0.05",
+        "null_or_reversed": "delta_M_prosp <= 0 or p_delta > 0.05",
+        "crossed_signed_prior": "M_prosp(ledger) < 0 (p <= 0.05) AND M_prosp(fable) > 0 (p <= 0.05) AND delta_M_prosp > 0 (p <= 0.05)",
+        "ambiguous_subthreshold_shift_or_flattening": "delta_M_prosp > 0 (p <= 0.05), delta_nll_upset < 0, delta_nll_expected > 0, without reliable sign crossing (algebraically indistinguishable from temperature flattening on a single odds tier)",
+        "one_sided_or_non_prior": "delta_M_prosp > 0 (p <= 0.05) without opposing NLL shifts"
+      }
+    },
+    "analysis_c_status_cue_control": {
+      "primary_readout": "s2_last (pre-s3)",
+      "secondary_readouts": ["story_last", "v_status_s2_on_story_last"],
+      "contrast": "Name-invariant first_named_is_underdog=True minus False verified directly from s2 text; 2,000-draw paired story-level bootstrap 95% CI on fable_to_ledger_ratio.",
+      "verdict_states": {
+        "weaker_cue_detected": "dry_ledger > 0 (p <= 0.05) AND underdog_fable < dry_ledger AND paired fable-minus-ledger p <= 0.05",
+        "parity_supported": "dry_ledger > 0 (p <= 0.05) AND underdog_fable > 0 (p <= 0.05) AND ratio_ci_low >= 0.85",
+        "inconclusive_or_not_detected": "otherwise"
+      }
+    }
+  }
+}
