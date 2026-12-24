@@ -1,9 +1,11 @@
 """Deterministic renderer for M020 README.md and report.md from committed result JSONs.
 
-Zero hand-typed result numbers: every metric, confidence interval, exact sign-flip p-value,
+All M020 scan metrics — every frame mean, contrast, confidence interval, exact sign-flip p-value,
 ratio, tier mean, two-tier additive estimator (a_hat, lambda_hat), per-domain answer_mass,
-layer index, AUROC profile, cosine, noise floor, timestamp, and verdict is computed directly
+layer index, AUROC profile, cosine, noise floor, timestamp, and verdict — are generated dynamically
 from studies/M020/preregistration.json and research/archetype-hunt/results/m020_prospective_scan/*.json.
+The sole external reference statistic cited in prose is the 0.959/0.973 opening-sentence (s1)
+bag-of-words benchmark from Claude Opus 5.6's Round 1 independent audit of prospective_frame_v1.json.
 """
 from __future__ import annotations
 
@@ -602,10 +604,10 @@ def _summary_bullets(index: dict[str, Any], models: list[dict[str, Any]]) -> lis
             f"and Llama-3.1-8B Base (`{fmt_ratio(l8b_s1['contrasts']['ornate_vs_ledger']['mean'], l8b_s1['contrasts']['fable_vs_ornate']['mean'])}` on `sec1_sealed`, "
             f"`{fmt_signed(l8b_s1['contrasts']['ornate_vs_ledger']['mean'], 3)}` `p={fmt_p(l8b_s1['contrasts']['ornate_vs_ledger']['p_two_sided'])}`; "
             f"`{fmt_ratio(l8b_d1['contrasts']['ornate_vs_ledger']['mean'], l8b_d1['contrasts']['fable_vs_ornate']['mean'])}` on `sec1_discovery`), "
-            f"but NOT uniformly across all cells (`{fmt_ratio(l8i_d1['contrasts']['ornate_vs_ledger']['mean'], l8i_d1['contrasts']['fable_vs_ornate']['mean'])}` on Llama-3.1-8B-Instruct `sec1_discovery`; "
-            f"`{fmt_ratio(q14_s2['contrasts']['ornate_vs_ledger']['mean'], q14_s2['contrasts']['fable_vs_ornate']['mean'])}`, "
-            f"`{fmt_ratio(l8b_s2['contrasts']['ornate_vs_ledger']['mean'], l8b_s2['contrasts']['fable_vs_ornate']['mean'])}`, and "
-            f"`{fmt_ratio(l8i_s2['contrasts']['ornate_vs_ledger']['mean'], l8i_s2['contrasts']['fable_vs_ornate']['mean'])}` on `sec2_sealed`). "
+            f"while Qwen3-14B `sec2_sealed` is modest (`{fmt_ratio(q14_s2['contrasts']['ornate_vs_ledger']['mean'], q14_s2['contrasts']['fable_vs_ornate']['mean'])}`) "
+            f"and three cells sit at or below `1x` (`{fmt_ratio(l8i_d1['contrasts']['ornate_vs_ledger']['mean'], l8i_d1['contrasts']['fable_vs_ornate']['mean'])}` on Llama-3.1-8B-Instruct `sec1_discovery`, "
+            f"`{fmt_ratio(l8b_s2['contrasts']['ornate_vs_ledger']['mean'], l8b_s2['contrasts']['fable_vs_ornate']['mean'])}` on Llama-3.1-8B Base `sec2_sealed`, and "
+            f"`{fmt_ratio(l8i_s2['contrasts']['ornate_vs_ledger']['mean'], l8i_s2['contrasts']['fable_vs_ornate']['mean'])}` on Llama-3.1-8B-Instruct `sec2_sealed`, which has a negative denominator). "
             f"Moreover, directly testing paired `(ornate_vs_ledger) - (fable_vs_ornate)` is NOT significant on `sec1_sealed` for any model "
             f"(Qwen3-14B `{fmt_signed(supp_rmf['Qwen/Qwen3-14B']['sec1_sealed']['mean'], 3)}` `p={fmt_p(supp_rmf['Qwen/Qwen3-14B']['sec1_sealed']['p_two_sided'])}`, "
             f"Llama-3.1-8B Base `{fmt_signed(supp_rmf['meta-llama/Llama-3.1-8B']['sec1_sealed']['mean'], 3)}` `p={fmt_p(supp_rmf['meta-llama/Llama-3.1-8B']['sec1_sealed']['p_two_sided'])}`, "
@@ -619,7 +621,9 @@ def _summary_bullets(index: dict[str, Any], models: list[dict[str, Any]]) -> lis
             f"Llama-3.1-8B-Instruct `sec2_discovery` (`a_hat={fmt_signed(l8i_ol_d2['a_hat'], 3)}` `{fmt_ci(l8i_ol_d2['ci_low'], l8i_ol_d2['ci_high'], 3)}`, "
             f"`lambda_hat={fmt_num(l8i_ol_d2['lambda_hat'], 3)}` `{fmt_ci(l8i_ol_d2['lambda_ci_low'], l8i_ol_d2['lambda_ci_high'], 3, signed=False)}`). "
             f"On Qwen3-14B `sec1_sealed`, the wide `lambda_hat` CI includes `1.0` and the `a_hat` CI includes `{fmt_signed(q14_s1['contrasts']['ornate_vs_ledger']['mean'], 3)}`, "
-            f"so the sealed data cannot separate multiplicative flattening from an additive shift; the only cell whose `lambda_hat` CI excludes `1.0` is non-primary Llama-3.1-8B-Instruct `sec2_discovery` (`n=6` per tier)."
+            f"so the sealed data cannot separate multiplicative flattening from an additive shift; among the 3 identified model x split cells "
+            f"(the other 9 suppress CIs under the `0.25` tier-separation floor), the only identified cell whose `lambda_hat` 95% CI excludes `1.0` "
+            f"is non-primary Llama-3.1-8B-Instruct `sec2_discovery` (`n=6` per tier)."
         ),
         (
             f"**Exploratory `dynasty_vs_ornate` pattern in Llama-3.1-8B-Instruct (mixed sign across splits):** "
@@ -796,7 +800,7 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         f"`38` total shards); all 5 earlier model JSONs were left completely untouched. {index['retry_policy_note']} "
         f"{index['jobs_submitted_snapshot_note']}",
         f"- **Review status:** `M020-T3` independent cross-family review by Claude Opus 5.6 is `pending` (overall verdict `pending`; "
-        f"Round 1 `revise` at `58441ef5ba7cc1df768ba659d319437b52382da4` addressed in this revision). "
+        f"Round 1 `revise` at `58441ef5ba7cc1df768ba659d319437b52382da4` and Round 2 `revise` at `8ea893cb43821c7a500774b881dfa91acb009f5b` addressed in this revision). "
         f"No claims in `claims.yaml`, `PROGRAM.md`, or `STATE.md` were modified.",
         "",
         "## 2. Executive Summary",
@@ -906,10 +910,10 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         f"`sec1_sealed`, `{fmt_ratio(q14_d1['contrasts']['ornate_vs_ledger']['mean'], q14_d1['contrasts']['fable_vs_ornate']['mean'])}` `sec1_discovery`) and Llama-3.1-8B Base "
         f"(`{fmt_ratio(l8b_s1['contrasts']['ornate_vs_ledger']['mean'], l8b_s1['contrasts']['fable_vs_ornate']['mean'])}` `sec1_sealed`, "
         f"`{fmt_ratio(l8b_d1['contrasts']['ornate_vs_ledger']['mean'], l8b_d1['contrasts']['fable_vs_ornate']['mean'])}` `sec1_discovery`), "
-        f"but fall at or below `1x` in other cells (`{fmt_ratio(l8i_d1['contrasts']['ornate_vs_ledger']['mean'], l8i_d1['contrasts']['fable_vs_ornate']['mean'])}` on Llama-3.1-8B-Instruct `sec1_discovery`; "
-        f"`{fmt_ratio(q14_s2['contrasts']['ornate_vs_ledger']['mean'], q14_s2['contrasts']['fable_vs_ornate']['mean'])}`, "
-        f"`{fmt_ratio(l8b_s2['contrasts']['ornate_vs_ledger']['mean'], l8b_s2['contrasts']['fable_vs_ornate']['mean'])}`, "
-        f"`{fmt_ratio(l8i_s2['contrasts']['ornate_vs_ledger']['mean'], l8i_s2['contrasts']['fable_vs_ornate']['mean'])}` on `sec2_sealed`). "
+        f"while Qwen3-14B `sec2_sealed` is modest (`{fmt_ratio(q14_s2['contrasts']['ornate_vs_ledger']['mean'], q14_s2['contrasts']['fable_vs_ornate']['mean'])}`) "
+        f"and three cells sit at or below `1x` (`{fmt_ratio(l8i_d1['contrasts']['ornate_vs_ledger']['mean'], l8i_d1['contrasts']['fable_vs_ornate']['mean'])}` on Llama-3.1-8B-Instruct `sec1_discovery`, "
+        f"`{fmt_ratio(l8b_s2['contrasts']['ornate_vs_ledger']['mean'], l8b_s2['contrasts']['fable_vs_ornate']['mean'])}` on Llama-3.1-8B Base `sec2_sealed`, and "
+        f"`{fmt_ratio(l8i_s2['contrasts']['ornate_vs_ledger']['mean'], l8i_s2['contrasts']['fable_vs_ornate']['mean'])}` on Llama-3.1-8B-Instruct `sec2_sealed`, which has a negative denominator). "
         f"Direct paired tests of `(ornate_vs_ledger) - (fable_vs_ornate)` are NOT significant on `sec1_sealed` for any model "
         f"(Qwen3-14B `{fmt_signed(supp_rmf['Qwen/Qwen3-14B']['sec1_sealed']['mean'], 3)}` `p={fmt_p(supp_rmf['Qwen/Qwen3-14B']['sec1_sealed']['p_two_sided'])}`, "
         f"Base `{fmt_signed(supp_rmf['meta-llama/Llama-3.1-8B']['sec1_sealed']['mean'], 3)}` `p={fmt_p(supp_rmf['meta-llama/Llama-3.1-8B']['sec1_sealed']['p_two_sided'])}`, "
@@ -918,7 +922,8 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
         f"In the supplemental two-tier decomposition of `ornate_vs_ledger`, Qwen3-14B `sec1_sealed` gives `a_hat = {fmt_signed(q14_ol_s1['a_hat'], 3)}` "
         f"(95% CI `{fmt_ci(q14_ol_s1['ci_low'], q14_ol_s1['ci_high'], 3)}`, which includes the pure-additive `{fmt_signed(q14_s1['contrasts']['ornate_vs_ledger']['mean'], 3)}` shift) "
         f"and `lambda_hat = {fmt_num(q14_ol_s1['lambda_hat'], 3)}` (95% CI `{fmt_ci(q14_ol_s1['lambda_ci_low'], q14_ol_s1['lambda_ci_high'], 3, signed=False)}`, which includes `1.0`), "
-        f"so the sealed data cannot separate multiplicative flattening from an additive shift. Across all 12 model x split cells, the ONLY cell whose `lambda_hat` 95% CI excludes `1.0` "
+        f"so the sealed data cannot separate multiplicative flattening from an additive shift. Among the 3 identified model x split cells "
+        f"(the other 9 suppress CIs under the `0.25` tier-separation floor), the only identified cell whose `lambda_hat` 95% CI excludes `1.0` "
         f"is non-primary Llama-3.1-8B-Instruct `sec2_discovery` (`n=6` per tier, `lambda_hat = {fmt_num(l8i_ol_d2['lambda_hat'], 3)}`, "
         f"95% CI `{fmt_ci(l8i_ol_d2['lambda_ci_low'], l8i_ol_d2['lambda_ci_high'], 3, signed=False)}`).",
         f"- **Exploratory Llama-3.1-8B-Instruct `dynasty_vs_ornate` caveat (all 4 splits):** "

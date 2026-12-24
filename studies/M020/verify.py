@@ -343,12 +343,16 @@ def verify_manifest(index: dict[str, Any]) -> None:
     assert [t["depends_on"] for t in tasks] == [[], ["M020-T1"], ["M020-T2"]]
 
     rounds = manifest.get("review_rounds", [])
-    assert len(rounds) == 1
-    r1 = rounds[0]
-    assert (
-        r1["round"], r1["task_id"], r1["reviewer_family"], r1["reviewer_model"],
-        r1["reviewed_commit"], r1["verdict"],
-    ) == (1, "M020-T3", "claude", "Opus 5.6", "58441ef5ba7cc1df768ba659d319437b52382da4", "revise")
+    expected_rounds = [
+        (1, "M020-T3", "claude", "Opus 5.6", "58441ef5ba7cc1df768ba659d319437b52382da4", "revise"),
+        (2, "M020-T3", "claude", "Opus 5.6", "8ea893cb43821c7a500774b881dfa91acb009f5b", "revise"),
+    ]
+    assert len(rounds) == len(expected_rounds)
+    for row, exp in zip(rounds, expected_rounds, strict=True):
+        assert (
+            row["round"], row["task_id"], row["reviewer_family"], row["reviewer_model"],
+            row["reviewed_commit"], row["verdict"],
+        ) == exp
 
     for task in tasks:
         assert task["authorization"]["authorized_by"] == AUTHORIZATION_STRING
@@ -552,7 +556,7 @@ def verify(cache: Path | None = None) -> list[str]:
     checks.append(f"GFM table pipe integrity ({n_readme} README, {n_report} report tables; zero unescaped pipes)")
 
     verify_manifest(index)
-    checks.append("tasks.json manifest (M020-T3 pending, verdict pending, Round 1 revise recorded, exact SHA-256 pins)")
+    checks.append("tasks.json manifest (M020-T3 pending, verdict pending, Rounds 1-2 revise recorded, exact SHA-256 pins)")
 
     if cache is not None:
         checks.extend(verify_private_cache(cache, index, models))

@@ -106,6 +106,8 @@ def test_governance_pending_review_and_rev2_audit_fixes():
     assert manifest["status"] == "in_review"
     assert manifest["review_rounds"][0]["verdict"] == "revise"
     assert manifest["review_rounds"][0]["reviewed_commit"] == "58441ef5ba7cc1df768ba659d319437b52382da4"
+    assert manifest["review_rounds"][1]["verdict"] == "revise"
+    assert manifest["review_rounds"][1]["reviewed_commit"] == "8ea893cb43821c7a500774b881dfa91acb009f5b"
     t3 = next(t for t in manifest["tasks"] if t["id"] == "M020-T3")
     assert t3["status"] == "pending"
     assert t3["independent_review"]["verdict"] == "pending"
@@ -128,6 +130,10 @@ def test_governance_pending_review_and_rev2_audit_fixes():
         assert "1e-12" not in text
 
         # B1-B7 & polish required disclosures present
+        assert "across all 12 model x split cells, the only cell" not in text.lower()
+        assert "fall at or below `1x` in other cells" not in text.lower()
+        assert "among the 3 identified model x split cells (the other 9 suppress cis under the `0.25` tier-separation floor), the only identified cell whose `lambda_hat` 95% ci excludes `1.0`" in text.lower()
+        assert "negative denominator" in text.lower()
         assert "9.02x" in text
         assert "cannot separate multiplicative flattening from an additive shift" in text
         assert "sec2_discovery" in text
