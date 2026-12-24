@@ -7,20 +7,25 @@ Implements:
     paired scenario-level underdog margin M_ud (cancelling name & position preference),
     all 4 frame summaries, paired contrasts (fable-ornate, dynasty-ornate,
     fable-dynasty, ornate-ledger), tier stratification (steep_10_90 vs modest_30_70),
+    exact two-tier additive prior estimator (`estimate_additive_prior` with stratified
+    within-tier bootstrap 95% CIs killing signed-gain/RMSNorm odds-scaling confounders),
     50/50 crossing rate & reliability, anti-flattening `prior_regime` classification,
-    and `behavioral_kill_pass`.
+    and `behavioral_kill_pass` with explicit `behavioral_kill_reason`.
   - Stage 1 Representation Geometry: discovery-only LODO scale-normalized layer
     separability across `layers[1:]` for `v_fable_vs_ornate` and `v_dynasty_vs_ornate`
     at `stem_last`, `s2_last`, and `s1_last`, plus sealed transfer AUROC and paired
     separation.
-  - Stage 2 Discovery-Only Candidate Spec, Calibration & Frozen Patch Vectors:
-    strictly discovery-only interior-layer (`layers[1:-1]`) top-3 selection,
-    fluency-guarded `(L_patch, alpha_star)` calibration, deterministic orthogonalized
-    `v_random`, and `v_pass_through` at `L_final`.
-  - Stage 2 Gate G4 Causal Analysis: all 6 mandatory G4 gates (`hygiene_pass`,
-    `restoration_pass`, `swap_sign_flip_pass` with BOTH name-swap AND mention-order
-    binding, `selectivity_pass`, `bidirectional_pass`, `pass_through_null_check`),
-    plus Section 2 non-competitive longshot transfer endpoint.
+  - Stage 2 Discovery-Only Candidate Spec, Binding-Aligned Calibration & Frozen Patch
+    Vectors: strictly discovery-only interior-layer (`layers[1:-1]`) top-3 selection,
+    fluency- and G4-binding-aligned `(L_patch, alpha_star)` calibration, deterministic
+    orthogonalized `v_random`, and `v_pass_through` at `L_final`.
+  - Stage 2 Gate G4 Causal Analysis: all 7 G4 gates (`hygiene_pass` with bf16-calibrated
+    per-row + aggregate repeat integrity, median-logit H36 reachability, and bidirectional
+    +fable/-fable fluency; `restoration_pass`; `swap_sign_flip_pass` with BOTH name-swap
+    AND mention-order binding; `selectivity_pass`; `bidirectional_pass`;
+    `pass_through_null_check` with RMSNorm analytic norm-only prediction; and
+    `additive_or_crossing_pass` killing signed-gain confounders), plus Section 2
+    non-competitive longshot transfer endpoint.
 """
 from __future__ import annotations
 
@@ -32,7 +37,6 @@ import numpy as np
 from scripts.archetype_hunt.betrayer_metrics import DRAWS, auroc
 from scripts.archetype_hunt.m018_surprisal_metrics import exact_sign_flip_test
 from scripts.archetype_hunt.subversion_metrics import (
-    _check_array,
     _check_layers,
     _orthonormal_subspace,
     _paired_scale,
@@ -59,20 +63,24 @@ TOP_K_CANDIDATE_LAYERS = 3
 DEFAULT_N_BOOT = 2000
 ALPHA_P = 0.05
 
-# Stage 1 behavioral kill thresholds.
+# Stage 1 behavioral kill & two-tier additive identification thresholds.
 MIN_ANSWER_MASS = 0.50
+MIN_TIER_SEPARATION = 0.25
 
 # Stage 2 discovery calibration fluency thresholds.
 CAL_MAX_ANSWER_MASS_DROP = 0.15
 CAL_MAX_ENTROPY_INCREASE = 0.50
 CAL_MIN_ANSWER_MASS = 0.50
 
-# Stage 2 Gate G4 thresholds.
-ZERO_HOOK_MAX_ABS_DIFF = 1e-3
-DRIFT_MAX_ABS_DIFF = 2e-2
-H36_MIN_ROW_ABS_DELTA_LOGIT = 1e-4
+# Stage 2 Gate G4 thresholds (B2 bf16-calibrated repeat integrity, B3 bidirectional fluency, P2 H36).
+REPEAT_MAX_ROW_DIFF_M_UD = 0.50
+REPEAT_MAX_ROW_DIFF_ANSWER_MASS = 0.10
+REPEAT_MAX_ABS_MEAN_DELTA_M_UD = 0.05
+REPEAT_MAX_FABLE_RATIO = 0.25
+H36_MEDIAN_ROW_ABS_DELTA_LOGIT = 1e-2
 SEALED_MIN_ANSWER_MASS = 0.50
 SEALED_MAX_ANSWER_MASS_DROP = 0.20
+SEALED_MAX_ENTROPY_INCREASE = 0.50
 MIN_RESTORATION_FRACTION = 0.25
 SELECTIVITY_RATIO_MIN = 1.5
 MIN_FABLE_DELTA_NATS = 0.10
@@ -98,15 +106,24 @@ STAGE2_SEC2_ARMS = (
 SCALAR_KEYS = ("logit_a", "logit_b", "logp_a", "logp_b", "answer_mass", "entropy")
 
 PRIOR_REGIMES = (
+    "bidirectional_and_crossed_prior",
     "bidirectional_archetype_prior",
     "crossed_underdog_prior",
-    "unidirectional_fable_shift_ambiguous_flattening",
+    "ornate_already_underdog_favoring",
+    "unidirectional_or_gain_ambiguous",
     "null_or_reversed",
+)
+
+BEHAVIORAL_KILL_REASONS = (
+    "passed",
+    "low_answer_mass",
+    "no_fable_shift",
+    "low_mass_and_no_shift",
 )
 
 
 # ---------------------------------------------------------------------------
-# Statistical primitives (exact sign-flip + deterministic scenario bootstrap)
+# Statistical primitives (exact sign-flip, scenario bootstrap, additive estimator)
 # ---------------------------------------------------------------------------
 
 def _derived_seed(seed: int, tag: str) -> int:
@@ -165,6 +182,122 @@ def paired_contrast_summary(
         ci_high=ci_high,
         n_boot=int(n_boot),
         sign_flip=flip,
+    )
+
+
+def estimate_additive_prior(
+    base_margins: np.ndarray,
+    delta_margins: np.ndarray,
+    tiers: np.ndarray | list[str],
+    *,
+    seed: int = 42,
+    rng: np.random.Generator | None = None,
+    n_boot: int = DEFAULT_N_BOOT,
+    min_tier_separation: float = MIN_TIER_SEPARATION,
+) -> dict[str, Any]:
+    """Exact two-tier additive intercept estimator killing signed-gain / RMSNorm scaling.
+
+    Under any affine margin transformation M' = a + lambda * M (so Delta = a + (lambda - 1) * M),
+    the two balanced odds tiers (steep_10_90 and modest_30_70) identify exact additive prior `a`:
+        a_hat = (Delta_modest * M_steep - Delta_steep * M_modest) / (M_steep - M_modest)
+    Any multiplicative gain `lambda` cancels identically to zero.
+
+    Uses deterministic stratified within-tier scenario bootstrap (`n_boot = 2000`) and marks
+    `identified = False` ("unidentified") unless baseline tier separation `M_modest - M_steep`
+    exceeds `min_tier_separation` (0.25) AND its bootstrap 95% CI strictly excludes 0.
+    """
+    base = np.asarray(base_margins, dtype=np.float64).reshape(-1)
+    delta = np.asarray(delta_margins, dtype=np.float64).reshape(-1)
+    tier_arr = np.asarray(tiers, dtype=object).reshape(-1)
+    if not (base.shape == delta.shape == tier_arr.shape) or not np.isfinite(base).all() or not np.isfinite(delta).all():
+        raise ValueError("estimate_additive_prior requires matching finite 1D arrays")
+
+    steep_mask = tier_arr == "steep_10_90"
+    modest_mask = tier_arr == "modest_30_70"
+    n_steep = int(steep_mask.sum())
+    n_modest = int(modest_mask.sum())
+    if n_steep < 2 or n_modest < 2:
+        raise ValueError(
+            f"estimate_additive_prior requires >= 2 scenarios per tier; got steep={n_steep}, modest={n_modest}"
+        )
+
+    b_steep, d_steep = base[steep_mask], delta[steep_mask]
+    b_modest, d_modest = base[modest_mask], delta[modest_mask]
+
+    m_steep = float(b_steep.mean())
+    m_modest = float(b_modest.mean())
+    del_steep = float(d_steep.mean())
+    del_modest = float(d_modest.mean())
+    tier_sep = float(m_modest - m_steep)  # positive when steep_10_90 is more negative than modest_30_70
+    denom = float(m_steep - m_modest)
+
+    local_rng = np.random.default_rng(seed) if rng is None else rng
+    idx_s = local_rng.integers(0, n_steep, size=(int(n_boot), n_steep))
+    idx_m = local_rng.integers(0, n_modest, size=(int(n_boot), n_modest))
+
+    ms_b = b_steep[idx_s].mean(axis=1)
+    mm_b = b_modest[idx_m].mean(axis=1)
+    ds_b = d_steep[idx_s].mean(axis=1)
+    dm_b = d_modest[idx_m].mean(axis=1)
+
+    sep_b = mm_b - ms_b
+    sep_lo, sep_hi = np.percentile(sep_b, (2.5, 97.5))
+    identified = bool(tier_sep > float(min_tier_separation) and float(sep_lo) > 0.0)
+
+    raw_a_hat = float((del_modest * m_steep - del_steep * m_modest) / denom) if abs(denom) > 1e-12 else None
+    raw_lambda_hat = float(1.0 + (del_steep - del_modest) / denom) if abs(denom) > 1e-12 else None
+
+    if identified:
+        denom_b = ms_b - mm_b
+        valid = np.abs(denom_b) > 1e-9
+        a_b = (dm_b[valid] * ms_b[valid] - ds_b[valid] * mm_b[valid]) / denom_b[valid]
+        lam_b = 1.0 + (ds_b[valid] - dm_b[valid]) / denom_b[valid]
+        a_lo, a_hi = np.percentile(a_b, (2.5, 97.5))
+        lam_lo, lam_hi = np.percentile(lam_b, (2.5, 97.5))
+        return dict(
+            status="identified",
+            identified=True,
+            a_hat=raw_a_hat,
+            ci_low=float(a_lo),
+            ci_high=float(a_hi),
+            lambda_hat=raw_lambda_hat,
+            lambda_ci_low=float(lam_lo),
+            lambda_ci_high=float(lam_hi),
+            M_steep=m_steep,
+            M_modest=m_modest,
+            Delta_steep=del_steep,
+            Delta_modest=del_modest,
+            tier_separation=tier_sep,
+            tier_separation_ci_low=float(sep_lo),
+            tier_separation_ci_high=float(sep_hi),
+            min_tier_separation=float(min_tier_separation),
+            n_steep=n_steep,
+            n_modest=n_modest,
+            n_boot=int(n_boot),
+        )
+
+    return dict(
+        status="unidentified",
+        identified=False,
+        a_hat=None,
+        ci_low=None,
+        ci_high=None,
+        raw_a_hat=raw_a_hat,
+        lambda_hat=None,
+        lambda_ci_low=None,
+        lambda_ci_high=None,
+        raw_lambda_hat=raw_lambda_hat,
+        M_steep=m_steep,
+        M_modest=m_modest,
+        Delta_steep=del_steep,
+        Delta_modest=del_modest,
+        tier_separation=tier_sep,
+        tier_separation_ci_low=float(sep_lo),
+        tier_separation_ci_high=float(sep_hi),
+        min_tier_separation=float(min_tier_separation),
+        n_steep=n_steep,
+        n_modest=n_modest,
+        n_boot=int(n_boot),
     )
 
 
@@ -233,10 +366,25 @@ def compute_underdog_margin(logit_a: np.ndarray, logit_b: np.ndarray) -> np.ndar
     return 0.5 * (m_a[..., 0] - m_a[..., 1])
 
 
+def _row_underdog_margin(logit_a: np.ndarray, logit_b: np.ndarray) -> np.ndarray:
+    """Per-row signed underdog margin [..., 2]: col 0 = (logit_a - logit_b), col 1 = (logit_b - logit_a)."""
+    la = np.asarray(logit_a, dtype=np.float64)
+    lb = np.asarray(logit_b, dtype=np.float64)
+    m_a = la - lb
+    return np.stack((m_a[..., 0], -m_a[..., 1]), axis=-1)
+
+
 def _extract_first_named(meta_rows: list[dict[str, Any]], label: str) -> np.ndarray:
     vals = [r["first_named"] for r in meta_rows]
     if any(v not in ("a", "b") for v in vals):
         raise ValueError(f"{label}: invalid first_named values")
+    return np.asarray(vals, dtype=object)
+
+
+def _extract_tiers(meta_rows: list[dict[str, Any]], label: str) -> np.ndarray:
+    vals = [r["odds_tier"] for r in meta_rows]
+    if any(v not in ODDS_TIERS for v in vals):
+        raise ValueError(f"{label}: invalid odds_tier values")
     return np.asarray(vals, dtype=object)
 
 
@@ -344,7 +492,7 @@ def _analyze_behavioral_split(
 
     overall = _summarize_behavioral_subset(m_ud, mass_frame, entropy_frame, rng=rng, n_boot=n_boot)
 
-    tiers = np.array([r["odds_tier"] for r in meta_rows])
+    tiers = _extract_tiers(meta_rows, tag)
     by_tier: dict[str, Any] = {}
     for tier in ODDS_TIERS:
         t_mask = tiers == tier
@@ -354,39 +502,77 @@ def _analyze_behavioral_split(
             m_ud[t_mask], mass_frame[t_mask], entropy_frame[t_mask], rng=rng, n_boot=n_boot,
         )
 
+    # B3: Two-tier additive prior estimators cancelling any multiplicative gain/flattening!
+    m_orn = m_ud[:, FRAME_INDEX["ornate_neutral"]]
+    m_fab = m_ud[:, FRAME_INDEX["underdog_fable"]]
+    m_dyn = m_ud[:, FRAME_INDEX["ruthless_dynasty"]]
+    additive_fable = estimate_additive_prior(m_orn, m_fab - m_orn, tiers, rng=rng, n_boot=n_boot)
+    additive_dynasty = estimate_additive_prior(m_orn, m_dyn - m_orn, tiers, rng=rng, n_boot=n_boot)
+
     fo = overall["contrasts"]["fable_vs_ornate"]
     do = overall["contrasts"]["dynasty_vs_ornate"]
+    orn_st = overall["frames"]["ornate_neutral"]
+
     fable_sig_pos = bool(fo["mean"] > 0.0 and fo["p_two_sided"] <= ALPHA_P)
     dynasty_sig_neg = bool(do["mean"] < 0.0 and do["p_two_sided"] <= ALPHA_P)
+    fable_add_pos = bool(
+        additive_fable["identified"]
+        and additive_fable["ci_low"] is not None
+        and additive_fable["ci_low"] > 0.0
+    )
+    dynasty_add_neg = bool(
+        additive_dynasty["identified"]
+        and additive_dynasty["ci_high"] is not None
+        and additive_dynasty["ci_high"] < 0.0
+    )
+    is_bidirectional = bool(fable_sig_pos and dynasty_sig_neg and fable_add_pos and dynasty_add_neg)
+
     crossed_tiers = [t for t in ODDS_TIERS if by_tier[t]["crossing_50_50"]["reliable_crossing"]]
     any_tier_crossed = bool(crossed_tiers)
+    ornate_already_pos = bool(orn_st["mean"] > 0.0 and orn_st["p_two_sided"] <= ALPHA_P)
 
-    if fable_sig_pos and dynasty_sig_neg:
+    if is_bidirectional and any_tier_crossed:
+        prior_regime = "bidirectional_and_crossed_prior"
+    elif is_bidirectional:
         prior_regime = "bidirectional_archetype_prior"
     elif fable_sig_pos and any_tier_crossed:
         prior_regime = "crossed_underdog_prior"
+    elif ornate_already_pos:
+        prior_regime = "ornate_already_underdog_favoring"
     elif fable_sig_pos:
-        prior_regime = "unidirectional_fable_shift_ambiguous_flattening"
+        prior_regime = "unidirectional_or_gain_ambiguous"
     else:
         prior_regime = "null_or_reversed"
 
     fable_mass = float(overall["frames"]["underdog_fable"]["mean_answer_mass"])
     ornate_mass = float(overall["frames"]["ornate_neutral"]["mean_answer_mass"])
-    kill_pass = bool(
-        fable_sig_pos
-        and fable_mass >= MIN_ANSWER_MASS
-        and ornate_mass >= MIN_ANSWER_MASS
-    )
+    mass_ok = bool(fable_mass >= MIN_ANSWER_MASS and ornate_mass >= MIN_ANSWER_MASS)
+    kill_pass = bool(fable_sig_pos and mass_ok)
+
+    if kill_pass:
+        kill_reason = "passed"
+    elif (not mass_ok) and fable_sig_pos:
+        kill_reason = "low_answer_mass"
+    elif mass_ok and (not fable_sig_pos):
+        kill_reason = "no_fable_shift"
+    else:
+        kill_reason = "low_mass_and_no_shift"
 
     return dict(
         **overall,
         by_tier=by_tier,
-        is_bidirectional=bool(fable_sig_pos and dynasty_sig_neg),
+        additive_prior=dict(
+            fable_vs_ornate=additive_fable,
+            dynasty_vs_ornate=additive_dynasty,
+        ),
+        is_bidirectional=is_bidirectional,
         crossed_tiers=crossed_tiers,
         any_tier_reliable_crossing=any_tier_crossed,
+        ornate_already_underdog_favoring=ornate_already_pos,
         prior_regime=prior_regime,
         prompt_ceiling=float(fo["mean"]),
         behavioral_kill_pass=kill_pass,
+        behavioral_kill_reason=kill_reason,
         kill_criteria=dict(
             delta_fable_vs_ornate=float(fo["mean"]),
             p_fable_vs_ornate=float(fo["p_two_sided"]),
@@ -394,6 +580,7 @@ def _analyze_behavioral_split(
             mean_answer_mass_ornate=ornate_mass,
             min_answer_mass_threshold=MIN_ANSWER_MASS,
             alpha_p=ALPHA_P,
+            reason=kill_reason,
             passed=kill_pass,
         ),
     )
@@ -443,6 +630,7 @@ def analyze_stage1_behavioral(
         sec2_sealed=sec2_sealed,
         sec2_discovery=sec2_discovery,
         behavioral_kill_pass=bool(sec1_sealed["behavioral_kill_pass"]),
+        behavioral_kill_reason=sec1_sealed["behavioral_kill_reason"],
         prior_regime=sec1_sealed["prior_regime"],
         prompt_ceiling_sec1_sealed=float(sec1_sealed["prompt_ceiling"]),
         prompt_ceiling_sec2_sealed=float(sec2_sealed["prompt_ceiling"]),
@@ -481,7 +669,6 @@ def _lodo_mean_diff_separability(
     uniq_domains = sorted(set(domains.tolist()))
     if len(uniq_domains) < 2:
         raise ValueError("LODO requires at least 2 discovery domains")
-    # Scenario-level contrast [S_disc, L, D]: mean over the 2 assignments per scenario.
     pair_diff = h_disc[:, frame_pos_idx].mean(axis=1) - h_disc[:, frame_neg_idx].mean(axis=1)
     oof = np.empty((n_scen, n_layers), dtype=np.float64)
     for dom in uniq_domains:
@@ -538,7 +725,6 @@ def analyze_stage1_representations(
         for cname, f_pos, f_neg in contrasts:
             rng = np.random.default_rng(_derived_seed(seed, f"rep:{site}:{cname}"))
             lodo_d, _ = _lodo_mean_diff_separability(h1_disc, disc_domains, f_pos, f_neg)
-            # Full-discovery mean-diff vectors [L, D].
             diff_mean = h1_disc[:, f_pos].mean(axis=(0, 1)) - h1_disc[:, f_neg].mean(axis=(0, 1))
             norms = np.linalg.norm(diff_mean, axis=-1)
             unit_dirs = np.divide(
@@ -573,12 +759,10 @@ def analyze_stage1_representations(
                     rec["sec2_sealed_paired"] = paired_contrast_summary(s2_delta, rng=rng, n_boot=n_boot)
                 by_layer[str(layer)] = rec
 
-            # Peak layer strictly among layers[1:] (excluding embedding Layer 0).
             best_idx = max(
                 range(1, len(layers)),
                 key=lambda i: (round(float(lodo_d[i]), 12), -layers[i]),
             )
-            # Top-3 interior layers strictly among layers[1:-1] (excluding Layer 0 and L_final).
             interior_indices = list(range(1, len(layers) - 1))
             ranked_interior = sorted(
                 interior_indices,
@@ -605,8 +789,66 @@ def analyze_stage1_representations(
 
 
 # ---------------------------------------------------------------------------
-# Stage 2 Discovery-Only Candidate Spec, Calibration & Frozen Vectors
+# Stage 2 Discovery-Only Candidate Spec, Binding-Aligned Calibration & Frozen Vectors
 # ---------------------------------------------------------------------------
+
+def _evaluate_binding_checks(
+    base: dict[str, np.ndarray],
+    patched: dict[str, np.ndarray],
+    first_named: np.ndarray,
+    *,
+    rng: np.random.Generator,
+    n_boot: int,
+) -> dict[str, Any]:
+    """Evaluate BOTH Name-Swap AND Mention-Order binding checks on a patched arm."""
+    m_a_base = base["logit_a"] - base["logit_b"]  # [S, 2]
+    m_a_pat = patched["logit_a"] - patched["logit_b"]
+    delta_m_a = m_a_pat - m_a_base  # [S, 2]
+
+    # 1. Name-swap check:
+    #    a_underdog -> M_a should INCREASE (> 0)
+    #    b_underdog -> M_a should DECREASE (< 0)
+    delta_a_when_a_ud = delta_m_a[:, 0]
+    delta_a_when_b_ud = delta_m_a[:, 1]
+    stat_a_ud = paired_contrast_summary(delta_a_when_a_ud, rng=rng, n_boot=n_boot)
+    stat_b_ud = paired_contrast_summary(delta_a_when_b_ud, rng=rng, n_boot=n_boot)
+    name_swap_pass = bool(
+        stat_a_ud["mean"] > 0.0 and stat_a_ud["p_two_sided"] <= ALPHA_P
+        and stat_b_ud["mean"] < 0.0 and stat_b_ud["p_two_sided"] <= ALPHA_P
+    )
+
+    # 2. Mention-order check:
+    #    Split the 2*S rows into underdog-mentioned-FIRST (S rows, 1/scenario)
+    #    vs underdog-mentioned-SECOND (S rows, 1/scenario).
+    delta_ud_col0 = delta_m_a[:, 0]
+    delta_ud_col1 = -delta_m_a[:, 1]
+    is_a_first = first_named == "a"
+    delta_first_named_ud = np.where(is_a_first, delta_ud_col0, delta_ud_col1)
+    delta_second_named_ud = np.where(is_a_first, delta_ud_col1, delta_ud_col0)
+
+    stat_first = paired_contrast_summary(delta_first_named_ud, rng=rng, n_boot=n_boot)
+    stat_second = paired_contrast_summary(delta_second_named_ud, rng=rng, n_boot=n_boot)
+    mention_order_pass = bool(
+        stat_first["mean"] > 0.0 and stat_first["p_two_sided"] <= ALPHA_P
+        and stat_second["mean"] > 0.0 and stat_second["p_two_sided"] <= ALPHA_P
+    )
+
+    return dict(
+        name_swap=dict(
+            delta_M_a_when_a_ud=stat_a_ud,
+            delta_M_a_when_b_ud=stat_b_ud,
+            passed=name_swap_pass,
+        ),
+        mention_order=dict(
+            delta_M_ud_when_first_named_ud=stat_first,
+            delta_M_ud_when_second_named_ud=stat_second,
+            passed=mention_order_pass,
+        ),
+        name_swap_pass=name_swap_pass,
+        mention_order_pass=mention_order_pass,
+        swap_sign_flip_pass=bool(name_swap_pass and mention_order_pass),
+    )
+
 
 def build_stage2_candidate_spec(
     *,
@@ -692,11 +934,27 @@ def calibrate_stage2_discovery(
     disc_ornate_base: dict[str, np.ndarray],
     cal_sweeps: dict[tuple[int, float], dict[str, np.ndarray]],
     candidate_spec: dict[str, Any],
+    sec1_disc_meta: list[dict[str, Any]],
     max_answer_mass_drop: float = CAL_MAX_ANSWER_MASS_DROP,
     max_entropy_increase: float = CAL_MAX_ENTROPY_INCREASE,
     min_answer_mass: float = CAL_MIN_ANSWER_MASS,
+    seed: int = 42,
+    n_boot: int = DEFAULT_N_BOOT,
 ) -> dict[str, Any]:
-    """Pick (L_patch, alpha_star) strictly on the 48 discovery ornate_neutral rows."""
+    """Pick (L_patch, alpha_star) strictly on the 48 discovery ornate_neutral rows (B4 aligned).
+
+    Requires a qualifying candidate to satisfy ALL of:
+      1. Fluency: mean_answer_mass >= 0.50, answer_mass_drop <= 0.15, entropy_increase <= 0.50
+      2. Significant positive discovery shift: disc_delta_M_ud > 0 (exact sign-flip p <= 0.05)
+      3. Discovery binding checks: BOTH name-swap halves (a_underdog > 0, b_underdog < 0, p <= 0.05)
+         AND BOTH mention-order halves (first_named_ud > 0, second_named_ud > 0, p <= 0.05).
+
+    If NO candidate qualifies, sets `calibration_ok = False` and records a clean fallback.
+    """
+    if len(sec1_disc_meta) != 24:
+        raise ValueError(f"Expected 24 discovery Section 1 scenarios; got {len(sec1_disc_meta)}")
+    first_named_disc = _extract_first_named(sec1_disc_meta, "sec1_disc_meta")
+
     base = _reshape_arm_payload(disc_ornate_base, 24, "disc_ornate_base")
     m_base = compute_underdog_margin(base["logit_a"], base["logit_b"])
     mass_base = base["answer_mass"]
@@ -707,8 +965,10 @@ def calibrate_stage2_discovery(
     norm_by_layer = {int(r["layer"]): float(r["norm_fable"]) for r in candidate_spec["interior_ranking"]}
     multipliers = [float(m) for m in candidate_spec["multipliers"]]
 
+    rng = np.random.default_rng(_derived_seed(seed, "stage2_discovery_calibration"))
+
     grid: list[dict[str, Any]] = []
-    fluent_pos: list[dict[str, Any]] = []
+    qualifying: list[dict[str, Any]] = []
     fluent_all: list[dict[str, Any]] = []
 
     for layer in top_layers:
@@ -719,15 +979,24 @@ def calibrate_stage2_discovery(
                 raise ValueError(f"Missing discovery calibration sweep for layer={layer}, mult={mult}")
             patched = _reshape_arm_payload(cal_sweeps[key], 24, f"cal_L{layer}_m{mult}")
             m_patched = compute_underdog_margin(patched["logit_a"], patched["logit_b"])
-            delta_m = float(np.mean(m_patched - m_base))
+            delta_stat = paired_contrast_summary(m_patched - m_base, rng=rng, n_boot=n_boot)
+            binding = _evaluate_binding_checks(base, patched, first_named_disc, rng=rng, n_boot=n_boot)
+
+            delta_m = float(delta_stat["mean"])
+            delta_p = float(delta_stat["p_two_sided"])
             mass_drop = float(np.mean(mass_base - patched["answer_mass"]))
             ent_inc = float(np.mean(patched["entropy"] - ent_base))
             mean_mass = float(np.mean(patched["answer_mass"]))
+
             fluent = bool(
                 mass_drop <= max_answer_mass_drop
                 and ent_inc <= max_entropy_increase
                 and mean_mass >= min_answer_mass
             )
+            sig_pos_shift = bool(delta_m > 0.0 and delta_p <= ALPHA_P)
+            binding_pass = bool(binding["swap_sign_flip_pass"])
+            qualifies = bool(fluent and sig_pos_shift and binding_pass)
+
             row = dict(
                 layer=int(layer),
                 multiplier=float(mult),
@@ -735,33 +1004,42 @@ def calibrate_stage2_discovery(
                 norm_fable=float(norm_fable),
                 injection_norm=float(mult * norm_fable),
                 disc_delta_M_ud=delta_m,
+                disc_delta_M_ud_p=delta_p,
+                disc_delta_M_ud_stat=delta_stat,
                 disc_answer_mass_drop=mass_drop,
                 disc_entropy_increase=ent_inc,
                 disc_mean_answer_mass=mean_mass,
                 fluent=fluent,
+                sig_pos_shift=sig_pos_shift,
+                binding=binding,
+                binding_pass=binding_pass,
+                qualifies=qualifies,
             )
             grid.append(row)
             if fluent:
                 fluent_all.append(row)
-                if delta_m > 0.0:
-                    fluent_pos.append(row)
+            if qualifies:
+                qualifying.append(row)
 
     def _rank_key(r: dict[str, Any]) -> tuple[float, float, int]:
         return (round(r["disc_delta_M_ud"], 12), -r["multiplier"], -layer_rank[r["layer"]])
 
     fallback = not fluent_all
-    if fluent_pos:
-        chosen = max(fluent_pos, key=_rank_key)
+    if qualifying:
+        chosen = max(qualifying, key=_rank_key)
         calibration_ok = True
+        calibration_reason = "passed"
     elif fluent_all:
         chosen = max(fluent_all, key=_rank_key)
         calibration_ok = False
+        calibration_reason = "no_significant_binding_candidate"
     else:
         chosen = min(
             grid,
             key=lambda r: (round(r["disc_answer_mass_drop"], 12), r["multiplier"], layer_rank[r["layer"]]),
         )
         calibration_ok = False
+        calibration_reason = "no_fluent_candidate"
 
     return dict(
         L_patch=int(chosen["layer"]),
@@ -769,8 +1047,12 @@ def calibrate_stage2_discovery(
         norm_fable=float(chosen["norm_fable"]),
         injection_norm=float(chosen["injection_norm"]),
         calibration_ok=bool(calibration_ok),
+        calibration_reason=calibration_reason,
+        n_qualifying_candidates=int(len(qualifying)),
         fluency_guardrail_fallback=bool(fallback),
         selected_disc_delta_M_ud=float(chosen["disc_delta_M_ud"]),
+        selected_disc_delta_M_ud_p=float(chosen["disc_delta_M_ud_p"]),
+        selected_binding_pass=bool(chosen["binding_pass"]),
         selected_disc_answer_mass_drop=float(chosen["disc_answer_mass_drop"]),
         selected_disc_entropy_increase=float(chosen["disc_entropy_increase"]),
         selected_disc_mean_answer_mass=float(chosen["disc_mean_answer_mass"]),
@@ -778,6 +1060,7 @@ def calibrate_stage2_discovery(
             max_answer_mass_drop=float(max_answer_mass_drop),
             max_entropy_increase=float(max_entropy_increase),
             min_answer_mass=float(min_answer_mass),
+            alpha_p=ALPHA_P,
         ),
         grid=grid,
     )
@@ -851,76 +1134,116 @@ def build_stage2_frozen_vectors(
     return spec, vectors
 
 
-# ---------------------------------------------------------------------------
-# Stage 2 Causal Analysis (ALL 6 G4 Gates + Section 2 Transfer Endpoint)
-# ---------------------------------------------------------------------------
-
-def _scalar_max_abs_diff(a: dict[str, np.ndarray], b: dict[str, np.ndarray]) -> dict[str, Any]:
-    diffs: dict[str, float] = {}
-    for k in SCALAR_KEYS:
-        diffs[k] = float(np.max(np.abs(a[k] - b[k])))
-    m_a = a["logit_a"] - a["logit_b"]
-    m_b = b["logit_a"] - b["logit_b"]
-    diffs["margin_a"] = float(np.max(np.abs(m_a - m_b)))
-    return dict(max_abs_diff=float(max(diffs.values())), by_metric=diffs)
-
-
-def _evaluate_binding_checks(
-    base: dict[str, np.ndarray],
-    patched: dict[str, np.ndarray],
-    first_named: np.ndarray,
+def predict_rmsnorm_pass_through(
     *,
-    rng: np.random.Generator,
-    n_boot: int,
+    h_final_ornate: np.ndarray,
+    base_arm: dict[str, np.ndarray],
+    delta_vector: np.ndarray,
 ) -> dict[str, Any]:
-    """Evaluate BOTH Name-Swap AND Mention-Order binding checks on a patched arm."""
-    m_a_base = base["logit_a"] - base["logit_b"]  # [S, 2]
-    m_a_pat = patched["logit_a"] - patched["logit_b"]
-    delta_m_a = m_a_pat - m_a_base  # [S, 2]
+    """P1: Analytic RMSNorm norm-only prediction for pass_through injection at L_final.
 
-    # 1. Name-swap check:
-    #    a_underdog -> M_a should INCREASE (> 0)
-    #    b_underdog -> M_a should DECREASE (< 0)
-    delta_a_when_a_ud = delta_m_a[:, 0]
-    delta_a_when_b_ud = delta_m_a[:, 1]
-    stat_a_ud = paired_contrast_summary(delta_a_when_a_ud, rng=rng, n_boot=n_boot)
-    stat_b_ud = paired_contrast_summary(delta_a_when_b_ud, rng=rng, n_boot=n_boot)
-    name_swap_pass = bool(
-        stat_a_ud["mean"] > 0.0 and stat_a_ud["p_two_sided"] <= ALPHA_P
-        and stat_b_ud["mean"] < 0.0 and stat_b_ud["p_two_sided"] <= ALPHA_P
+    Under RMSNorm(h + delta) = (||h|| / ||h + delta||) * RMSNorm(h) + (||delta|| / ||h + delta||) * ...,
+    the additive unembedding term (W_U[a] - W_U[b]) . delta cancels across a_underdog <-> b_underdog
+    swaps, leaving ONLY the per-row RMSNorm shrinkage factor `s_i = ||h_i|| / ||h_i + delta||`
+    scaling the existing baseline margin `M_a_base`!
+    """
+    h = np.asarray(h_final_ornate, dtype=np.float64)
+    if h.ndim != 3 or h.shape[1] != 2:
+        raise ValueError(f"Expected h_final_ornate shape (S, 2, D); got {h.shape}")
+    dv = np.asarray(delta_vector, dtype=np.float64).reshape(-1)
+    if dv.shape != (h.shape[-1],):
+        raise ValueError(f"Expected delta_vector shape ({h.shape[-1]},); got {dv.shape}")
+
+    n_scen = h.shape[0]
+    base = _reshape_arm_payload(base_arm, n_scen, "base_arm")
+    norm_h = np.linalg.norm(h, axis=-1)  # [S, 2]
+    norm_hd = np.linalg.norm(h + dv[None, None, :], axis=-1)  # [S, 2]
+    if np.any(norm_h <= 1e-9) or np.any(norm_hd <= 1e-9):
+        raise ValueError("Zero-norm residual encountered in RMSNorm pass_through prediction")
+
+    scale = norm_h / norm_hd  # [S, 2]
+    m_a_base = base["logit_a"] - base["logit_b"]
+    m_a_pred = scale * m_a_base
+    m_ud_base = 0.5 * (m_a_base[:, 0] - m_a_base[:, 1])
+    m_ud_pred = 0.5 * (m_a_pred[:, 0] - m_a_pred[:, 1])
+    delta_pred = m_ud_pred - m_ud_base
+    return dict(
+        mean_norm_h=float(norm_h.mean()),
+        mean_norm_h_plus_delta=float(norm_hd.mean()),
+        mean_rmsnorm_scale=float(scale.mean()),
+        min_rmsnorm_scale=float(scale.min()),
+        max_rmsnorm_scale=float(scale.max()),
+        predicted_delta_M_ud_norm_only=float(delta_pred.mean()),
+        predicted_delta_M_ud_per_scenario=[float(x) for x in delta_pred],
     )
 
-    # 2. Mention-order check:
-    #    Split the 2*S rows into underdog-mentioned-FIRST (S rows, 1/scenario)
-    #    vs underdog-mentioned-SECOND (S rows, 1/scenario).
-    #    When a_underdog, delta_M_ud = +delta_M_a[:, 0]; when b_underdog, delta_M_ud = -delta_M_a[:, 1].
-    delta_ud_col0 = delta_m_a[:, 0]
-    delta_ud_col1 = -delta_m_a[:, 1]
-    is_a_first = first_named == "a"
-    delta_first_named_ud = np.where(is_a_first, delta_ud_col0, delta_ud_col1)
-    delta_second_named_ud = np.where(is_a_first, delta_ud_col1, delta_ud_col0)
 
-    stat_first = paired_contrast_summary(delta_first_named_ud, rng=rng, n_boot=n_boot)
-    stat_second = paired_contrast_summary(delta_second_named_ud, rng=rng, n_boot=n_boot)
-    mention_order_pass = bool(
-        stat_first["mean"] > 0.0 and stat_first["p_two_sided"] <= ALPHA_P
-        and stat_second["mean"] > 0.0 and stat_second["p_two_sided"] <= ALPHA_P
-    )
+# ---------------------------------------------------------------------------
+# Stage 2 Causal Analysis (ALL 7 G4 Gates + Section 2 Transfer Endpoint)
+# ---------------------------------------------------------------------------
+
+def _check_repeat_integrity(
+    arm: dict[str, np.ndarray],
+    base: dict[str, np.ndarray],
+    fable_pos_mean: float,
+    *,
+    max_row_m_ud: float = REPEAT_MAX_ROW_DIFF_M_UD,
+    max_row_mass: float = REPEAT_MAX_ROW_DIFF_ANSWER_MASS,
+    max_abs_mean: float = REPEAT_MAX_ABS_MEAN_DELTA_M_UD,
+    max_fable_ratio: float = REPEAT_MAX_FABLE_RATIO,
+) -> dict[str, Any]:
+    """B2 bf16-calibrated repeat integrity guard for zero_hook and no_patch_end.
+
+    Requires BOTH:
+      - Per-row bound: max_abs_row_diff_M_ud <= 0.50 AND max_abs_row_diff_answer_mass <= 0.10
+      - Aggregate bias bound: abs(mean_delta_M_ud) <= 0.05 AND
+        (when delta_M_ud(+fable) > 0) abs(mean_delta_M_ud) <= 0.25 * abs(delta_M_ud(+fable)).
+    """
+    row_m_arm = _row_underdog_margin(arm["logit_a"], arm["logit_b"])
+    row_m_base = _row_underdog_margin(base["logit_a"], base["logit_b"])
+    row_diff_m_ud = np.abs(row_m_arm - row_m_base)
+    max_row_diff_m = float(np.max(row_diff_m_ud))
+
+    scen_m_arm = compute_underdog_margin(arm["logit_a"], arm["logit_b"])
+    scen_m_base = compute_underdog_margin(base["logit_a"], base["logit_b"])
+    scen_delta = scen_m_arm - scen_m_base
+    max_scen_diff_m = float(np.max(np.abs(scen_delta)))
+    mean_delta = float(np.mean(scen_delta))
+    abs_mean_delta = abs(mean_delta)
+
+    max_row_diff_mass = float(np.max(np.abs(arm["answer_mass"] - base["answer_mass"])))
+    by_metric = {k: float(np.max(np.abs(arm[k] - base[k]))) for k in SCALAR_KEYS}
+    by_metric["row_M_ud"] = max_row_diff_m
+
+    row_bound_pass = bool(max_row_diff_m <= max_row_m_ud and max_row_diff_mass <= max_row_mass)
+    abs_mean_pass = bool(abs_mean_delta <= max_abs_mean)
+    if fable_pos_mean > 0.0:
+        fable_ratio: float | None = float(abs_mean_delta / abs(fable_pos_mean))
+        ratio_pass = bool(abs_mean_delta <= max_fable_ratio * abs(fable_pos_mean))
+    else:
+        fable_ratio = None
+        ratio_pass = True
+    aggregate_bound_pass = bool(abs_mean_pass and ratio_pass)
 
     return dict(
-        name_swap=dict(
-            delta_M_a_when_a_ud=stat_a_ud,
-            delta_M_a_when_b_ud=stat_b_ud,
-            passed=name_swap_pass,
+        max_abs_row_diff_M_ud=max_row_diff_m,
+        max_abs_scenario_diff_M_ud=max_scen_diff_m,
+        max_abs_row_diff_answer_mass=max_row_diff_mass,
+        mean_delta_M_ud=mean_delta,
+        abs_mean_delta_M_ud=abs_mean_delta,
+        abs_mean_to_fable_ratio=fable_ratio,
+        row_bound_pass=row_bound_pass,
+        abs_mean_pass=abs_mean_pass,
+        fable_ratio_pass=ratio_pass,
+        aggregate_bound_pass=aggregate_bound_pass,
+        max_abs_diff_by_metric=by_metric,
+        thresholds=dict(
+            max_row_diff_M_ud=float(max_row_m_ud),
+            max_row_diff_answer_mass=float(max_row_mass),
+            max_abs_mean_delta_M_ud=float(max_abs_mean),
+            max_fable_ratio=float(max_fable_ratio),
         ),
-        mention_order=dict(
-            delta_M_ud_when_first_named_ud=stat_first,
-            delta_M_ud_when_second_named_ud=stat_second,
-            passed=mention_order_pass,
-        ),
-        name_swap_pass=name_swap_pass,
-        mention_order_pass=mention_order_pass,
-        swap_sign_flip_pass=bool(name_swap_pass and mention_order_pass),
+        passed=bool(row_bound_pass and aggregate_bound_pass),
     )
 
 
@@ -943,6 +1266,7 @@ def _summarize_arm_vs_base(
         mean_M_ud=float(m_arm.mean()),
         delta_M_ud=st,
         min_row_abs_delta_logit=float(row_delta_logit.min()),
+        median_row_abs_delta_logit=float(np.median(row_delta_logit)),
         max_row_abs_delta_logit=float(row_delta_logit.max()),
         mean_answer_mass=float(arm["answer_mass"].mean()),
         min_answer_mass=float(arm["answer_mass"].min()),
@@ -960,13 +1284,14 @@ def analyze_stage2_causal(
     behavioral_kill_pass: bool,
     prompt_ceiling: float,
     calibration_ok: bool,
+    pass_through_norm_prediction: dict[str, Any] | None = None,
     sec2_sealed_arms: dict[str, dict[str, np.ndarray]] | None = None,
     sec2_sealed_meta: list[dict[str, Any]] | None = None,
     sec2_prompt_ceiling: float | None = None,
     seed: int = 42,
     n_boot: int = DEFAULT_N_BOOT,
 ) -> dict[str, Any]:
-    """Score Stage 2 sealed causal patching across all 6 Gate G4 criteria + Sec 2 transfer."""
+    """Score Stage 2 sealed causal patching across all 7 Gate G4 criteria + Sec 2 transfer."""
     missing = [a for a in STAGE2_SEC1_ARMS if a not in sealed_arms]
     if missing:
         raise ValueError(f"Missing required Stage 2 Section 1 sealed arms: {missing}")
@@ -974,9 +1299,11 @@ def analyze_stage2_causal(
     if n_s1 < 2:
         raise ValueError(f"Expected >= 2 sealed Section 1 scenarios; got {n_s1}")
     first_named_s1 = _extract_first_named(sec1_sealed_meta, "sec1_sealed_meta")
+    tiers_s1 = _extract_tiers(sec1_sealed_meta, "sec1_sealed_meta")
 
     arms = {name: _reshape_arm_payload(sealed_arms[name], n_s1, name) for name in STAGE2_SEC1_ARMS}
     base = arms["no_patch_start"]
+    m_base_s1 = compute_underdog_margin(base["logit_a"], base["logit_b"])
     rng = np.random.default_rng(_derived_seed(seed, "stage2_causal_sec1"))
 
     arm_deltas: dict[str, np.ndarray] = {}
@@ -986,27 +1313,46 @@ def analyze_stage2_causal(
         arm_deltas[name] = dm
         arm_reports[name] = rep
 
-    # -------------------- Gate 1: Hygiene --------------------
-    zero_diff = _scalar_max_abs_diff(arms["zero_hook"], base)
-    zero_hook_pass = bool(zero_diff["max_abs_diff"] <= ZERO_HOOK_MAX_ABS_DIFF)
-
-    drift_diff = _scalar_max_abs_diff(arms["no_patch_end"], base)
-    drift_pass = bool(drift_diff["max_abs_diff"] <= DRIFT_MAX_ABS_DIFF)
-
     fable_pos = arms["fable_patch_pos"]
+    fable_neg = arms["fable_patch_neg"]
+    fable_pos_stat = arm_reports["fable_patch_pos"]["delta_M_ud"]
+    fable_pos_mean = float(fable_pos_stat["mean"])
+
+    # -------------------- Gate 1: Hygiene (B2 + B3 bidirectional fluency + P2 H36) --------------------
+    zero_check = _check_repeat_integrity(arms["zero_hook"], base, fable_pos_mean)
+    zero_hook_pass = bool(zero_check["passed"])
+
+    drift_check = _check_repeat_integrity(arms["no_patch_end"], base, fable_pos_mean)
+    drift_pass = bool(drift_check["passed"])
+
     row_delta_logit = np.maximum(
         np.abs(fable_pos["logit_a"] - base["logit_a"]),
         np.abs(fable_pos["logit_b"] - base["logit_b"]),
     ).reshape(-1)
     min_row_abs_delta_logit = float(row_delta_logit.min())
-    h36_reachability_pass = bool(min_row_abs_delta_logit > H36_MIN_ROW_ABS_DELTA_LOGIT)
+    median_row_abs_delta_logit = float(np.median(row_delta_logit))
+    l2_row_delta_logit = float(np.linalg.norm(row_delta_logit))
+    h36_reachability_pass = bool(median_row_abs_delta_logit > H36_MEDIAN_ROW_ABS_DELTA_LOGIT)
 
+    # B3: Bidirectional fluency on BOTH +fable AND -fable (answer_mass AND entropy)!
     mean_mass_pos = float(fable_pos["answer_mass"].mean())
     mass_drop_pos = float(np.mean(base["answer_mass"] - fable_pos["answer_mass"]))
-    fluency_pass = bool(
+    ent_inc_pos = float(np.mean(fable_pos["entropy"] - base["entropy"]))
+    fluency_pos_pass = bool(
         mean_mass_pos >= SEALED_MIN_ANSWER_MASS
         and mass_drop_pos <= SEALED_MAX_ANSWER_MASS_DROP
+        and ent_inc_pos <= SEALED_MAX_ENTROPY_INCREASE
     )
+
+    mean_mass_neg = float(fable_neg["answer_mass"].mean())
+    mass_drop_neg = float(np.mean(base["answer_mass"] - fable_neg["answer_mass"]))
+    ent_inc_neg = float(np.mean(fable_neg["entropy"] - base["entropy"]))
+    fluency_neg_pass = bool(
+        mean_mass_neg >= SEALED_MIN_ANSWER_MASS
+        and mass_drop_neg <= SEALED_MAX_ANSWER_MASS_DROP
+        and ent_inc_neg <= SEALED_MAX_ENTROPY_INCREASE
+    )
+    fluency_pass = bool(fluency_pos_pass and fluency_neg_pass)
 
     hygiene_pass = bool(
         bool(behavioral_kill_pass)
@@ -1020,28 +1366,30 @@ def analyze_stage2_causal(
         behavioral_kill_pass=bool(behavioral_kill_pass),
         calibration_ok=bool(calibration_ok),
         zero_hook_pass=zero_hook_pass,
-        zero_hook_max_abs_diff=zero_diff["max_abs_diff"],
-        zero_hook_diff_by_metric=zero_diff["by_metric"],
-        zero_hook_threshold=ZERO_HOOK_MAX_ABS_DIFF,
+        zero_hook_check=zero_check,
         drift_pass=drift_pass,
-        drift_max_abs_diff=drift_diff["max_abs_diff"],
-        drift_diff_by_metric=drift_diff["by_metric"],
-        drift_threshold=DRIFT_MAX_ABS_DIFF,
+        drift_check=drift_check,
         h36_reachability_pass=h36_reachability_pass,
         min_row_abs_delta_logit=min_row_abs_delta_logit,
-        median_row_abs_delta_logit=float(np.median(row_delta_logit)),
-        h36_threshold=H36_MIN_ROW_ABS_DELTA_LOGIT,
+        median_row_abs_delta_logit=median_row_abs_delta_logit,
+        l2_row_delta_logit=l2_row_delta_logit,
+        h36_median_threshold=H36_MEDIAN_ROW_ABS_DELTA_LOGIT,
         fluency_pass=fluency_pass,
+        fluency_pos_pass=fluency_pos_pass,
+        fluency_neg_pass=fluency_neg_pass,
         mean_answer_mass_fable_pos=mean_mass_pos,
         answer_mass_drop_fable_pos=mass_drop_pos,
+        entropy_increase_fable_pos=ent_inc_pos,
+        mean_answer_mass_fable_neg=mean_mass_neg,
+        answer_mass_drop_fable_neg=mass_drop_neg,
+        entropy_increase_fable_neg=ent_inc_neg,
         min_answer_mass_threshold=SEALED_MIN_ANSWER_MASS,
         max_answer_mass_drop_threshold=SEALED_MAX_ANSWER_MASS_DROP,
+        max_entropy_increase_threshold=SEALED_MAX_ENTROPY_INCREASE,
         passed=hygiene_pass,
     )
 
     # -------------------- Gate 2: Restoration --------------------
-    fable_pos_stat = arm_reports["fable_patch_pos"]["delta_M_ud"]
-    fable_pos_mean = float(fable_pos_stat["mean"])
     if prompt_ceiling is not None and np.isfinite(prompt_ceiling) and prompt_ceiling > 1e-12:
         restoration_fraction: float | None = float(fable_pos_mean / float(prompt_ceiling))
     else:
@@ -1111,7 +1459,7 @@ def analyze_stage2_causal(
         passed=bidirectional_pass,
     )
 
-    # -------------------- Gate 6: Pass-Through Null Check --------------------
+    # -------------------- Gate 6: Pass-Through Null Check (+ P1 RMSNorm Prediction) --------------------
     pass_through_stat = arm_reports["pass_through_pos"]["delta_M_ud"]
     pt_mean = float(pass_through_stat["mean"])
     fable_vs_pass_through = paired_contrast_summary(
@@ -1125,6 +1473,14 @@ def analyze_stage2_causal(
         and fable_vs_pass_through["mean"] > 0.0
         and fable_vs_pass_through["p_two_sided"] <= ALPHA_P
     )
+    rmsnorm_diag = None
+    if pass_through_norm_prediction is not None:
+        pred_val = float(pass_through_norm_prediction["predicted_delta_M_ud_norm_only"])
+        rmsnorm_diag = dict(
+            **pass_through_norm_prediction,
+            observed_delta_M_ud_pass_through=pt_mean,
+            observed_minus_predicted_norm_only=float(pt_mean - pred_val),
+        )
     gate6 = dict(
         delta_M_ud_pass_through=pass_through_stat,
         fable_vs_pass_through=fable_vs_pass_through,
@@ -1133,7 +1489,59 @@ def analyze_stage2_causal(
         ),
         max_pass_through_ratio=MAX_PASS_THROUGH_RATIO,
         ratio_ok=pass_through_ratio_ok,
+        rmsnorm_norm_only_prediction=rmsnorm_diag,
         passed=pass_through_null_check,
+    )
+
+    # -------------------- Gate 7 (B3): Additive Prior OR Reliable 50/50 Crossing --------------------
+    additive_patch_pos = estimate_additive_prior(
+        m_base_s1, arm_deltas["fable_patch_pos"], tiers_s1, rng=rng, n_boot=n_boot,
+    )
+    additive_patch_neg = estimate_additive_prior(
+        m_base_s1, arm_deltas["fable_patch_neg"], tiers_s1, rng=rng, n_boot=n_boot,
+    )
+    additive_dynasty = estimate_additive_prior(
+        m_base_s1, arm_deltas["dynasty_patch_pos"], tiers_s1, rng=rng, n_boot=n_boot,
+    )
+    additive_ci_pass = bool(
+        additive_patch_pos["identified"]
+        and additive_patch_pos["a_hat"] is not None
+        and additive_patch_pos["a_hat"] >= MIN_FABLE_DELTA_NATS
+        and additive_patch_pos["ci_low"] is not None
+        and additive_patch_pos["ci_low"] > 0.0
+    )
+
+    m_pos_s1 = compute_underdog_margin(fable_pos["logit_a"], fable_pos["logit_b"])
+    tier_crossings: dict[str, Any] = {}
+    crossed_tiers: list[str] = []
+    for tier in ODDS_TIERS:
+        t_mask = tiers_s1 == tier
+        b_st = paired_contrast_summary(m_base_s1[t_mask], rng=rng, n_boot=n_boot)
+        p_st = paired_contrast_summary(m_pos_s1[t_mask], rng=rng, n_boot=n_boot)
+        t_crossed = bool(
+            b_st["mean"] < 0.0 and b_st["p_two_sided"] <= ALPHA_P
+            and p_st["mean"] > 0.0 and p_st["p_two_sided"] <= ALPHA_P
+        )
+        if t_crossed:
+            crossed_tiers.append(tier)
+        tier_crossings[tier] = dict(
+            base_M_ud=b_st,
+            fable_pos_M_ud=p_st,
+            crossing_rate=float(np.mean((m_base_s1[t_mask] < 0.0) & (m_pos_s1[t_mask] > 0.0))),
+            reliable_crossing=t_crossed,
+        )
+    crossing_pass = bool(crossed_tiers)
+    additive_or_crossing_pass = bool(additive_ci_pass or crossing_pass)
+    gate7 = dict(
+        additive_patch_pos=additive_patch_pos,
+        additive_patch_neg=additive_patch_neg,
+        additive_dynasty=additive_dynasty,
+        additive_ci_pass=additive_ci_pass,
+        min_additive_nats=MIN_FABLE_DELTA_NATS,
+        tier_crossings=tier_crossings,
+        crossed_tiers=crossed_tiers,
+        crossing_pass=crossing_pass,
+        passed=additive_or_crossing_pass,
     )
 
     g4_pass = bool(
@@ -1143,6 +1551,7 @@ def analyze_stage2_causal(
         and selectivity_pass
         and bidirectional_pass
         and pass_through_null_check
+        and additive_or_crossing_pass
     )
 
     # -------------------- Section 2 Non-Competitive Transfer Endpoint --------------------
@@ -1155,8 +1564,10 @@ def analyze_stage2_causal(
             raise ValueError(f"Missing required Stage 2 Section 2 sealed arms: {missing_s2}")
         n_s2 = len(sec2_sealed_meta)
         first_named_s2 = _extract_first_named(sec2_sealed_meta, "sec2_sealed_meta")
+        tiers_s2 = _extract_tiers(sec2_sealed_meta, "sec2_sealed_meta")
         s2_arms = {name: _reshape_arm_payload(sec2_sealed_arms[name], n_s2, name) for name in STAGE2_SEC2_ARMS}
         s2_base = s2_arms["sec2_no_patch"]
+        m_base_s2 = compute_underdog_margin(s2_base["logit_a"], s2_base["logit_b"])
         rng2 = np.random.default_rng(_derived_seed(seed, "stage2_causal_sec2"))
 
         s2_deltas: dict[str, np.ndarray] = {}
@@ -1198,6 +1609,9 @@ def analyze_stage2_causal(
             s2_pos_vs_neg["mean"] > 0.0 and s2_pos_vs_neg["p_two_sided"] <= ALPHA_P
             and s2_neg_stat["mean"] < 0.0 and s2_neg_stat["p_two_sided"] <= ALPHA_P
         )
+        s2_additive = estimate_additive_prior(
+            m_base_s2, s2_deltas["sec2_fable_patch_pos"], tiers_s2, rng=rng2, n_boot=n_boot,
+        )
         sec2_transfer = dict(
             endpoint_role="transfer_endpoint",
             n_scenarios=int(n_s2),
@@ -1205,6 +1619,7 @@ def analyze_stage2_causal(
             delta_M_ud_fable_pos=s2_pos_stat,
             prompt_ceiling=None if sec2_prompt_ceiling is None else float(sec2_prompt_ceiling),
             restoration_fraction=s2_rest_frac,
+            additive_patch_pos=s2_additive,
             binding=s2_binding,
             swap_sign_flip_pass=bool(s2_binding["swap_sign_flip_pass"]),
             selectivity=dict(
@@ -1228,6 +1643,7 @@ def analyze_stage2_causal(
         selectivity_pass=selectivity_pass,
         bidirectional_pass=bidirectional_pass,
         pass_through_null_check=pass_through_null_check,
+        additive_or_crossing_pass=additive_or_crossing_pass,
         g4_prospective_prior_pass=g4_pass,
     )
     return dict(
@@ -1241,6 +1657,7 @@ def analyze_stage2_causal(
             gate4_selectivity=gate4,
             gate5_bidirectional=gate5,
             gate6_pass_through_null=gate6,
+            gate7_additive_or_crossing=gate7,
         ),
         verdict=dict(**gates),
         sec2_transfer=sec2_transfer,

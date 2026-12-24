@@ -76,8 +76,10 @@ STAGE1 = "stage1_behavioral_and_representations"
 STAGE2 = "stage2_causal_patching"
 
 MIN_RESIDUAL_COS = 0.999
-# Calibrated from M017/M018 live bf16 NDIF batch-vs-singleton drift.
-MAX_SCALAR_EQUIV_DIFF = 2e-2
+# Single-token bf16 batch-vs-singleton drift bounds calibrated from M014/M015/M018
+# live NDIF runs (single-token logits sit on a ~0.0625-0.25 bf16 grid).
+MAX_SINGLE_TOKEN_LOGIT_DIFF = 0.50
+MAX_ANSWER_MASS_DIFF = 0.10
 
 _RESIDUAL_KEYS = ("resid_stem_last", "resid_s2_last", "resid_s1_last")
 _SCALAR_KEYS = metrics.SCALAR_KEYS
@@ -614,7 +616,13 @@ def check_singleton_equivalence(
     j: int,
     source: str,
 ) -> dict[str, Any]:
-    """Enforce residual cos >= 0.999 on all 3 sites AND scalar margin/logp/entropy diff <= 2e-2."""
+    """Enforce residual cos >= 0.999 on all 3 sites and bf16-calibrated single-token scalar bounds.
+
+    Single-token scalar bounds (B1):
+      - margin / logit_a / logit_b / logp_a / logp_b / entropy <= MAX_SINGLE_TOKEN_LOGIT_DIFF (0.50)
+      - answer_mass <= MAX_ANSWER_MASS_DIFF (0.10)
+    Logs every measured scalar drift cleanly as the empirical noise floor.
+    """
     cos_by_site: dict[str, float] = {}
     for rk in _RESIDUAL_KEYS:
         a = batch[rk][j].astype(np.float64)
@@ -632,32 +640,42 @@ def check_singleton_equivalence(
 
     b_margin = float(batch["logit_a"][j]) - float(batch["logit_b"][j])
     s_margin = float(single["logit_a"][0]) - float(single["logit_b"][0])
-    scalar_diffs = dict(
+    logit_scalar_diffs = dict(
         margin=float(abs(b_margin - s_margin)),
-        logp_a=float(abs(float(batch["logp_a"][j]) - float(single["logp_a"][0]))),
-        logp_b=float(abs(float(batch["logp_b"][j]) - float(single["logp_b"][0]))),
-        answer_mass=float(abs(float(batch["answer_mass"][j]) - float(single["answer_mass"][0]))),
-        entropy=float(abs(float(batch["entropy"][j]) - float(single["entropy"][0]))),
-    )
-    raw_logit_diffs = dict(
         logit_a=float(abs(float(batch["logit_a"][j]) - float(single["logit_a"][0]))),
         logit_b=float(abs(float(batch["logit_b"][j]) - float(single["logit_b"][0]))),
+        logp_a=float(abs(float(batch["logp_a"][j]) - float(single["logp_a"][0]))),
+        logp_b=float(abs(float(batch["logp_b"][j]) - float(single["logp_b"][0]))),
+        entropy=float(abs(float(batch["entropy"][j]) - float(single["entropy"][0]))),
     )
-    max_scalar_diff = max(scalar_diffs.values())
-    if max_scalar_diff > MAX_SCALAR_EQUIV_DIFF:
+    answer_mass_diff = float(abs(float(batch["answer_mass"][j]) - float(single["answer_mass"][0])))
+    max_logit_scalar_diff = max(logit_scalar_diffs.values())
+
+    if max_logit_scalar_diff > MAX_SINGLE_TOKEN_LOGIT_DIFF:
         raise ValueError(
-            f"Failed {source} shortest-row scalar equivalence: max_abs_diff={max_scalar_diff:.6f} "
-            f"> {MAX_SCALAR_EQUIV_DIFF} ({scalar_diffs})"
+            f"Failed {source} shortest-row single-token scalar equivalence: "
+            f"max_abs_logit_scalar_diff={max_logit_scalar_diff:.6f} > {MAX_SINGLE_TOKEN_LOGIT_DIFF} "
+            f"({logit_scalar_diffs})"
         )
+    if answer_mass_diff > MAX_ANSWER_MASS_DIFF:
+        raise ValueError(
+            f"Failed {source} shortest-row answer_mass equivalence: "
+            f"answer_mass_abs_diff={answer_mass_diff:.6f} > {MAX_ANSWER_MASS_DIFF}"
+        )
+
+    noise_floor = dict(**logit_scalar_diffs, answer_mass=answer_mass_diff)
     return dict(
         shortest_row_index=int(j),
         min_residual_cos=min_cos,
         min_residual_cos_by_site=cos_by_site,
-        max_abs_scalar_diff=max_scalar_diff,
-        scalar_diff_by_metric=scalar_diffs,
-        diagnostic_raw_logit_diff=raw_logit_diffs,
+        max_abs_logit_scalar_diff=max_logit_scalar_diff,
+        logit_scalar_diff_by_metric=logit_scalar_diffs,
+        answer_mass_abs_diff=answer_mass_diff,
+        max_abs_scalar_diff=max(max_logit_scalar_diff, answer_mass_diff),
+        empirical_noise_floor=noise_floor,
         threshold_min_residual_cos=MIN_RESIDUAL_COS,
-        threshold_max_scalar_diff=MAX_SCALAR_EQUIV_DIFF,
+        threshold_max_single_token_logit_diff=MAX_SINGLE_TOKEN_LOGIT_DIFF,
+        threshold_max_answer_mass_diff=MAX_ANSWER_MASS_DIFF,
         passed=True,
     )
 
@@ -1054,12 +1072,15 @@ def scan_model(
     behavioral_kill_pass = bool(behavioral["behavioral_kill_pass"])
     report["summary"] = dict(
         behavioral_kill_pass=behavioral_kill_pass,
+        behavioral_kill_reason=behavioral["behavioral_kill_reason"],
         prior_regime=behavioral["prior_regime"],
         delta_fable_vs_ornate_sec1_sealed=float(behavioral["sec1_sealed"]["contrasts"]["fable_vs_ornate"]["mean"]),
         p_fable_vs_ornate_sec1_sealed=float(behavioral["sec1_sealed"]["contrasts"]["fable_vs_ornate"]["p_two_sided"]),
         delta_dynasty_vs_ornate_sec1_sealed=float(behavioral["sec1_sealed"]["contrasts"]["dynasty_vs_ornate"]["mean"]),
         p_dynasty_vs_ornate_sec1_sealed=float(behavioral["sec1_sealed"]["contrasts"]["dynasty_vs_ornate"]["p_two_sided"]),
         stage2_executed=False,
+        stage2_sealed_executed=False,
+        stage2_status=None,
         g4_prospective_prior_pass=None,
     )
     snapshot()
@@ -1073,9 +1094,11 @@ def scan_model(
         report[STAGE2] = dict(
             status="skipped_behavioral_kill",
             behavioral_kill_pass=False,
+            behavioral_kill_reason=behavioral["behavioral_kill_reason"],
             forced=False,
             reason="Stage 1 behavioral kill test did not pass on sealed Section 1 scenarios; pass --force-stage2 to override.",
         )
+        report["summary"]["stage2_status"] = "skipped_behavioral_kill"
         report["status"] = "complete"
         snapshot()
         return report
@@ -1141,10 +1164,13 @@ def scan_model(
             )
     snapshot()
 
+    s1_disc_meta = [r for r, d in zip(s1_rows, s1_disc_mask, strict=True) if d]
     cal_computed = metrics.calibrate_stage2_discovery(
         disc_ornate_base=disc_orn_base,
         cal_sweeps=cal_sweeps,
         candidate_spec=cand_spec,
+        sec1_disc_meta=s1_disc_meta,
+        seed=args.seed,
     )
     cal_hash = _hash(cal_computed)
     cal_path = stage2_root / "calibration.json"
@@ -1154,11 +1180,36 @@ def scan_model(
     if cal_stored["calibration_sha256"] != cal_hash or cal_stored["calibration"] != cal_computed:
         raise ValueError("Frozen Stage 2 calibration mismatch on replay")
     calibration = cal_computed
+    report[STAGE2]["calibration"] = calibration
+    snapshot()
+
+    # B4: If discovery calibration failed (no fluent, significant, binding candidate),
+    # skip the 34 sealed batches cleanly unless --force-stage2 was explicitly passed.
+    if not calibration["calibration_ok"] and not args.force_stage2:
+        report[STAGE2].update(
+            status="calibration_failed_skipped_sealed",
+            reason=(
+                f"Discovery calibration failed ({calibration['calibration_reason']}); "
+                "skipped 34 sealed batches. Pass --force-stage2 to override."
+            ),
+        )
+        report["summary"].update(
+            stage2_executed=True,
+            stage2_sealed_executed=False,
+            stage2_status="calibration_failed_skipped_sealed",
+            calibration_ok=False,
+            L_patch=int(calibration["L_patch"]),
+            alpha_star=float(calibration["alpha_star"]),
+            injection_norm=float(calibration["injection_norm"]),
+            g4_prospective_prior_pass=False,
+        )
+        report["status"] = "complete"
+        snapshot()
+        return report
 
     patch_spec, patch_vecs = _frozen_patch_spec(
         stage2_root, cand_spec, cand_vecs, calibration, args.seed, replay=args.analyze_only,
     )
-    report[STAGE2]["calibration"] = calibration
     report[STAGE2]["patch_spec"] = patch_spec
     snapshot()
 
@@ -1218,12 +1269,23 @@ def scan_model(
     s1_seal_meta = [r for r, d in zip(s1_rows, s1_disc_mask, strict=True) if not d]
     s2_seal_meta = [r for r, d in zip(s2_rows, s2_disc_mask, strict=True) if not d]
 
+    # P1: Analytic RMSNorm norm-only prediction for pass_through from Stage 1 L_final residuals.
+    h_final_seal_ornate = sec1_4x2["resid_stem_last"][
+        ~s1_disc_mask, metrics.FRAME_INDEX["ornate_neutral"], :, -1, :
+    ]
+    pt_norm_pred = metrics.predict_rmsnorm_pass_through(
+        h_final_ornate=h_final_seal_ornate,
+        base_arm=sec1_sealed_arms["no_patch_start"],
+        delta_vector=inj_norm * patch_vecs["v_pass_through"],
+    )
+
     causal = metrics.analyze_stage2_causal(
         sealed_arms=sec1_sealed_arms,
         sec1_sealed_meta=s1_seal_meta,
         behavioral_kill_pass=behavioral_kill_pass,
         prompt_ceiling=float(behavioral["prompt_ceiling_sec1_sealed"]),
         calibration_ok=bool(calibration["calibration_ok"]),
+        pass_through_norm_prediction=pt_norm_pred,
         sec2_sealed_arms=sec2_sealed_arms,
         sec2_sealed_meta=s2_seal_meta,
         sec2_prompt_ceiling=float(behavioral["prompt_ceiling_sec2_sealed"]),
@@ -1237,6 +1299,9 @@ def scan_model(
     report["verdict"] = causal["verdict"]
     report["summary"].update(
         stage2_executed=True,
+        stage2_sealed_executed=True,
+        stage2_status="complete",
+        calibration_ok=bool(calibration["calibration_ok"]),
         L_patch=l_patch,
         alpha_star=float(calibration["alpha_star"]),
         injection_norm=inj_norm,

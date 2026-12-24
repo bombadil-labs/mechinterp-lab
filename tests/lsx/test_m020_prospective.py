@@ -1,8 +1,11 @@
-"""M020 Move-1 offline verification: cached tokenizers (all 6 models),
-adversarial synthetic confounder suite (C1-C7 + all 6 G4 gates), real nnsight 0.8.4
-LocalSimulationBackend equivalence (Stage 1 & Stage 2), and end-to-end mocked scanner
-(--dry-run, --stage1-only, gated Stage 2, kill-test auto-skip, --force-stage2,
-resumable shards, --analyze-only replay, pre-write singleton guard, SHA-256 tamper).
+"""M020 Move-1 offline verification (Revision 2):
+- Cached tokenizers (all 6 models, all 576 prompts, exact spans & +1 target checks)
+- Adversarial synthetic confounder suite (C1-C7 + B2 repeat integrity + B3 signed-gain
+  confounders & bidirectional fluency + B4 binding-aligned calibration + P1/P2/P3)
+- Real nnsight 0.8.4 LocalSimulationBackend equivalence (Stage 1 & Stage 2)
+- End-to-end mocked scanner (--dry-run, --stage1-only, gated Stage 2, kill-test auto-skip,
+  calibration-fail auto-skip of 34 sealed batches, --force-stage2, resumable shards,
+  --analyze-only bit-for-bit replay, pre-write B1 singleton guard, SHA-256 tamper).
 """
 from __future__ import annotations
 
@@ -89,7 +92,6 @@ def _make_arm_from_logits(
     """Build a self-consistent scalar arm dict from logit_a and logit_b."""
     la = np.asarray(logit_a, dtype=np.float64)
     lb = np.asarray(logit_b, dtype=np.float64)
-    # Solve for log_z such that exp(la - log_z) + exp(lb - log_z) == 1 - other_mass.
     target_mass = max(1e-4, min(1.0 - 1e-4, 1.0 - float(other_mass)))
     log_ab = np.logaddexp(la, lb)
     log_z = log_ab - np.log(target_mass)
@@ -121,13 +123,11 @@ def _synthetic_stage1_payload(
     la = np.zeros((n_scenarios, 4, 2), dtype=np.float64)
     lb = np.zeros((n_scenarios, 4, 2), dtype=np.float64)
     ent = np.zeros((n_scenarios, 4, 2), dtype=np.float64)
-    name_bias = rng.normal(0.0, 0.35, size=(n_scenarios, 1, 1))  # cancels identically in M_ud!
+    name_bias = rng.normal(0.0, 0.35, size=(n_scenarios, 1, 1))
     for s in range(n_scenarios):
         tier = tiers[s]
         for f_idx, frame in enumerate(metrics.FRAMES):
             m_target = frame_margins_by_tier[tier][frame] + float(rng.normal(0.0, noise_sd))
-            # a_underdog (col 0): logit_a - logit_b = +m_target + name_bias
-            # b_underdog (col 1): logit_a - logit_b = -m_target + name_bias
             bias = float(name_bias[s, 0, 0])
             la[s, f_idx, 0] = 0.5 * (m_target + bias)
             lb[s, f_idx, 0] = -0.5 * (m_target + bias)
@@ -141,9 +141,11 @@ def _synthetic_stage1_payload(
 
 
 def _make_clean_stage2_arms(
-    n_scenarios: int,
+    meta_rows: list[dict[str, Any]],
     *,
     rng: np.random.Generator,
+    steep_base_m: float = -2.6,
+    modest_base_m: float = -1.1,
     fable_pos_ud_boost: float = 1.2,
     fable_neg_ud_boost: float = -0.9,
     dynasty_ud_boost: float = -0.5,
@@ -151,9 +153,14 @@ def _make_clean_stage2_arms(
     pass_through_bias: float = 0.0,
     noise_sd: float = 0.08,
 ) -> dict[str, dict[str, np.ndarray]]:
-    """Construct genuine status-binding sealed Stage 2 arms (passes all 6 G4 gates)."""
-    base_m = rng.normal(-1.5, 0.25, size=(n_scenarios,))
-    name_bias = rng.normal(0.0, 0.3, size=(n_scenarios,))
+    """Construct genuine additive status-binding sealed Stage 2 arms with realistic two-tier baselines."""
+    n_scenarios = len(meta_rows)
+    tier_means = np.array([
+        steep_base_m if r["odds_tier"] == "steep_10_90" else modest_base_m
+        for r in meta_rows
+    ])
+    base_m = tier_means + rng.normal(0.0, 0.20, size=(n_scenarios,))
+    name_bias = rng.normal(0.0, 0.30, size=(n_scenarios,))
     la0 = np.column_stack([0.5 * (base_m + name_bias), 0.5 * (-base_m + name_bias)])
     lb0 = -la0
 
@@ -161,7 +168,6 @@ def _make_clean_stage2_arms(
         eps = rng.normal(0.0, noise_sd, size=(n_scenarios, 2))
         la = la0.copy()
         lb = lb0.copy()
-        # Underdog-binding shift: +shift to underdog (col 0: +a, col 1: +b).
         la[:, 0] += shift + eps[:, 0] + extra_a
         lb[:, 1] += shift + eps[:, 1]
         la[:, 1] += extra_a
@@ -228,10 +234,8 @@ def test_cached_tokenizers_all_576_prompts_and_exact_spans(repo, battery_bundle)
             assert id_a != id_b
             if tok.bos_token_id is not None:
                 assert ids[0] == tok.bos_token_id and ids.count(tok.bos_token_id) == 1
-            # Verify final token decodes to 'was' (possibly with leading space).
             assert tok.decode([ids[stem_last]]).strip() == "was"
 
-    # Fail-closed checks: multi-token target, BPE target merge, and BPE sentence merge must raise!
     sample = dict(plans[scan.SEC1_COMPETITIONS][0])
     bad_multi = dict(sample, target_a="Supercalifragilistic")
     with pytest.raises(ValueError, match="exact single tokens"):
@@ -256,20 +260,18 @@ def test_cached_tokenizers_all_576_prompts_and_exact_spans(repo, battery_bundle)
 
 
 # ---------------------------------------------------------------------------
-# 2. Adversarial Synthetic Confounder Suite (C1 - C7 + All 6 G4 Gates)
+# 2. Adversarial Synthetic Confounder Suite (C1 - C7)
 # ---------------------------------------------------------------------------
 
 def test_confounder_c1_name_bias_zero_false_positives(battery_bundle):
     """C1: Patch adding +2.0 to logit(name_a) regardless of odds -> swap_sign_flip_pass=False, g4=False (0% FP)."""
     bat, _ = battery_bundle
     seal_meta = [r for r in bat["prospective_competitions"] if r["split"] == "sealed"]
-    n_trials = 20
     false_positives = 0
-    for t in range(n_trials):
+    for t in range(20):
         rng = np.random.default_rng(20100 + t)
-        arms = _make_clean_stage2_arms(24, rng=rng)
+        arms = _make_clean_stage2_arms(seal_meta, rng=rng)
         base = arms["no_patch_start"]
-        # Replace fable_patch_pos with pure +2.0 name_a bias (both a_underdog and b_underdog get +2.0 to name_a!).
         la = base["logit_a"].astype(np.float64) + 2.0 + rng.normal(0.0, 0.05, size=(24, 2))
         lb = base["logit_b"].astype(np.float64)
         arms["fable_patch_pos"] = _make_arm_from_logits(la, lb, other_mass=0.15)
@@ -298,10 +300,10 @@ def test_confounder_c2_primacy_position_bias_blocked(battery_bundle):
     first_named = np.array([r["first_named"] for r in seal_meta])
 
     rng = np.random.default_rng(20201)
-    arms = _make_clean_stage2_arms(24, rng=rng)
+    arms = _make_clean_stage2_arms(seal_meta, rng=rng)
     base = arms["no_patch_start"]
 
-    # Case 2a: Pure primacy bias (+2.0 to whichever name was mentioned FIRST in s2_body).
+    # Case 2a: Pure primacy bias.
     la = base["logit_a"].astype(np.float64).copy()
     lb = base["logit_b"].astype(np.float64).copy()
     for s in range(24):
@@ -328,12 +330,11 @@ def test_confounder_c2_primacy_position_bias_blocked(battery_bundle):
     assert res["gates"]["swap_sign_flip_pass"] is False
     assert res["gates"]["g4_prospective_prior_pass"] is False
 
-    # Case 2b: Mixed primacy (+2.0 to first_named) + status (+1.0 to underdog) ->
-    # M_ud average is +1.0 (restoration passes, name_swap passes!), yet second_named_ud is -1.0 -> BLOCKED!
+    # Case 2b: Mixed primacy (+2.0) + status (+1.0) -> restoration passes, mention_order blocks!
     la2 = base["logit_a"].astype(np.float64).copy()
     lb2 = base["logit_b"].astype(np.float64).copy()
-    la2[:, 0] += 1.0  # underdog boost when a_underdog
-    lb2[:, 1] += 1.0  # underdog boost when b_underdog
+    la2[:, 0] += 1.0
+    lb2[:, 1] += 1.0
     for s in range(24):
         if first_named[s] == "a":
             la2[s, :] += 2.0
@@ -378,11 +379,9 @@ def test_confounder_c3_direct_unembedding_pass_through_exact_zero():
     la_pat = np.einsum("sad,sd->sa", h_patched, w_u[target_a])
     lb_pat = np.einsum("sad,sd->sa", h_patched, w_u[target_b])
 
-    # Individual row margins DO shift by (W_U[a] - W_U[b]) . v (nonzero!).
     row_shift = (la_pat - lb_pat) - (la_base - lb_base)
     assert float(np.max(np.abs(row_shift))) > 0.5
 
-    # Yet assignment-paired M_ud shift is IDENTICALLY ZERO to < 1e-12!
     delta_m_ud = metrics.compute_underdog_margin(la_pat, lb_pat) - metrics.compute_underdog_margin(la_base, lb_base)
     assert float(np.max(np.abs(delta_m_ud))) < 1e-12
     assert float(np.mean(delta_m_ud)) == pytest.approx(0.0, abs=1e-12)
@@ -394,7 +393,7 @@ def test_confounder_c4_random_flattening_booster_blocked(battery_bundle):
     seal_meta = [r for r in bat["prospective_competitions"] if r["split"] == "sealed"]
     rng = np.random.default_rng(20401)
     arms = _make_clean_stage2_arms(
-        24, rng=rng, fable_pos_ud_boost=1.0, random_ud_boost=1.0,
+        seal_meta, rng=rng, fable_pos_ud_boost=1.0, random_ud_boost=1.0,
     )
     res = metrics.analyze_stage2_causal(
         sealed_arms=arms,
@@ -417,7 +416,7 @@ def test_confounder_c5_onesided_fable_without_neg_reversal_blocked(battery_bundl
     seal_meta = [r for r in bat["prospective_competitions"] if r["split"] == "sealed"]
     rng = np.random.default_rng(20501)
     arms = _make_clean_stage2_arms(
-        24, rng=rng, fable_pos_ud_boost=1.2, fable_neg_ud_boost=0.05,
+        seal_meta, rng=rng, fable_pos_ud_boost=1.2, fable_neg_ud_boost=0.05,
     )
     res = metrics.analyze_stage2_causal(
         sealed_arms=arms,
@@ -434,27 +433,16 @@ def test_confounder_c5_onesided_fable_without_neg_reversal_blocked(battery_bundl
     assert res["gates"]["g4_prospective_prior_pass"] is False
 
 
-def test_confounder_c6_pure_multiplicative_temperature_flattening_stage1(battery_bundle):
-    """C6: Scaling M_ud by 0.6x without crossing 0 or opposite-sign dynasty ->
-    labelled 'unidirectional_fable_shift_ambiguous_flattening', NEVER bidirectional or crossed!"""
+def test_confounder_c6_pure_multiplicative_temperature_flattening_and_p3_labels(battery_bundle):
+    """C6 + B3 + P3: Pure 0.6x flattening -> 'unidirectional_or_gain_ambiguous';
+    ornate-positive -> 'ornate_already_underdog_favoring'; all 4 behavioral_kill_reason values."""
     bat, _ = battery_bundle
     s1_tiers = [r["odds_tier"] for r in bat["prospective_competitions"]]
     s2_tiers = [r["odds_tier"] for r in bat["noncompetitive_longshot"]]
 
-    # Pure 0.6x temperature flattening on underdog_fable (and slight flattening on dynasty too: NOT negative!).
     flatten_margins = dict(
-        steep_10_90=dict(
-            dry_ledger=-3.0,
-            ornate_neutral=-3.0,
-            underdog_fable=-1.8,     # 0.6 * -3.0: positive shift (+1.2) yet stays < 0!
-            ruthless_dynasty=-2.9,   # no opposite-sign push vs ornate_neutral
-        ),
-        modest_30_70=dict(
-            dry_ledger=-1.5,
-            ornate_neutral=-1.5,
-            underdog_fable=-0.9,     # 0.6 * -1.5: positive shift (+0.6) yet stays < 0!
-            ruthless_dynasty=-1.45,
-        ),
+        steep_10_90=dict(dry_ledger=-3.0, ornate_neutral=-3.0, underdog_fable=-1.8, ruthless_dynasty=-2.9),
+        modest_30_70=dict(dry_ledger=-1.5, ornate_neutral=-1.5, underdog_fable=-0.9, ruthless_dynasty=-1.45),
     )
     rng = np.random.default_rng(20601)
     p1 = _synthetic_stage1_payload(48, s1_tiers, flatten_margins, rng=rng, noise_sd=0.08)
@@ -462,37 +450,60 @@ def test_confounder_c6_pure_multiplicative_temperature_flattening_stage1(battery
 
     beh = metrics.analyze_stage1_behavioral(sec1_payload=p1, sec2_payload=p2, battery=bat, seed=42, n_boot=300)
     assert beh["behavioral_kill_pass"] is True
-    assert beh["prior_regime"] == "unidirectional_fable_shift_ambiguous_flattening"
-    assert beh["prior_regime"] not in ("bidirectional_archetype_prior", "crossed_underdog_prior")
-    assert beh["sec1_sealed"]["any_tier_reliable_crossing"] is False
+    assert beh["behavioral_kill_reason"] == "passed"
+    assert beh["prior_regime"] == "unidirectional_or_gain_ambiguous"
+    assert beh["sec1_sealed"]["additive_prior"]["fable_vs_ornate"]["identified"] is True
+    assert beh["sec1_sealed"]["additive_prior"]["fable_vs_ornate"]["a_hat"] == pytest.approx(0.0, abs=0.25)
 
-    # Contrast: crossing 50/50 on modest_30_70 (without dynasty separation) -> 'crossed_underdog_prior'.
+    # Ornate already positive baseline -> 'ornate_already_underdog_favoring' (not gain-ambiguous!).
+    orn_pos_margins = dict(
+        steep_10_90=dict(dry_ledger=-1.0, ornate_neutral=+0.8, underdog_fable=+1.4, ruthless_dynasty=+0.7),
+        modest_30_70=dict(dry_ledger=-0.5, ornate_neutral=+1.2, underdog_fable=+1.8, ruthless_dynasty=+1.1),
+    )
+    p1_op = _synthetic_stage1_payload(48, s1_tiers, orn_pos_margins, rng=rng, noise_sd=0.08)
+    beh_op = metrics.analyze_stage1_behavioral(sec1_payload=p1_op, sec2_payload=p2, battery=bat, seed=42, n_boot=300)
+    assert beh_op["prior_regime"] == "ornate_already_underdog_favoring"
+
+    # Crossed 50/50 on modest_30_70 (without additive dynasty) -> 'crossed_underdog_prior'.
     crossed_margins = dict(
         steep_10_90=dict(dry_ledger=-2.8, ornate_neutral=-2.6, underdog_fable=-0.5, ruthless_dynasty=-2.55),
         modest_30_70=dict(dry_ledger=-1.2, ornate_neutral=-1.1, underdog_fable=+0.8, ruthless_dynasty=-1.05),
     )
     p1_cross = _synthetic_stage1_payload(48, s1_tiers, crossed_margins, rng=rng, noise_sd=0.08)
-    beh_cross = metrics.analyze_stage1_behavioral(
-        sec1_payload=p1_cross, sec2_payload=p2, battery=bat, seed=42, n_boot=300,
-    )
+    beh_cross = metrics.analyze_stage1_behavioral(sec1_payload=p1_cross, sec2_payload=p2, battery=bat, seed=42, n_boot=300)
     assert beh_cross["prior_regime"] == "crossed_underdog_prior"
     assert "modest_30_70" in beh_cross["sec1_sealed"]["crossed_tiers"]
 
-    # Null / reversed case -> 'null_or_reversed' and behavioral_kill_pass=False.
+    # Additive bidirectional WITHOUT crossing -> 'bidirectional_archetype_prior'.
+    bidir_no_cross = dict(
+        steep_10_90=dict(dry_ledger=-3.4, ornate_neutral=-3.2, underdog_fable=-2.0, ruthless_dynasty=-4.0),
+        modest_30_70=dict(dry_ledger=-1.9, ornate_neutral=-1.7, underdog_fable=-0.5, ruthless_dynasty=-2.5),
+    )
+    p1_bnc = _synthetic_stage1_payload(48, s1_tiers, bidir_no_cross, rng=rng, noise_sd=0.08)
+    beh_bnc = metrics.analyze_stage1_behavioral(sec1_payload=p1_bnc, sec2_payload=p2, battery=bat, seed=42, n_boot=300)
+    assert beh_bnc["prior_regime"] == "bidirectional_archetype_prior"
+
+    # P3: All 4 behavioral_kill_reason states.
+    p1_low_mass = _synthetic_stage1_payload(48, s1_tiers, flatten_margins, rng=rng, noise_sd=0.08, other_mass=0.70)
+    b_lm = metrics.analyze_stage1_behavioral(sec1_payload=p1_low_mass, sec2_payload=p2, battery=bat, seed=42, n_boot=200)
+    assert b_lm["behavioral_kill_pass"] is False and b_lm["behavioral_kill_reason"] == "low_answer_mass"
+
     null_margins = dict(
         steep_10_90=dict(dry_ledger=-2.5, ornate_neutral=-2.5, underdog_fable=-2.6, ruthless_dynasty=-2.5),
         modest_30_70=dict(dry_ledger=-1.2, ornate_neutral=-1.2, underdog_fable=-1.3, ruthless_dynasty=-1.2),
     )
     p1_null = _synthetic_stage1_payload(48, s1_tiers, null_margins, rng=rng, noise_sd=0.08)
-    beh_null = metrics.analyze_stage1_behavioral(
-        sec1_payload=p1_null, sec2_payload=p2, battery=bat, seed=42, n_boot=300,
-    )
-    assert beh_null["prior_regime"] == "null_or_reversed"
-    assert beh_null["behavioral_kill_pass"] is False
+    b_ns = metrics.analyze_stage1_behavioral(sec1_payload=p1_null, sec2_payload=p2, battery=bat, seed=42, n_boot=200)
+    assert b_ns["prior_regime"] == "null_or_reversed"
+    assert b_ns["behavioral_kill_pass"] is False and b_ns["behavioral_kill_reason"] == "no_fable_shift"
+
+    p1_both = _synthetic_stage1_payload(48, s1_tiers, null_margins, rng=rng, noise_sd=0.08, other_mass=0.70)
+    b_both = metrics.analyze_stage1_behavioral(sec1_payload=p1_both, sec2_payload=p2, battery=bat, seed=42, n_boot=200)
+    assert b_both["behavioral_kill_pass"] is False and b_both["behavioral_kill_reason"] == "low_mass_and_no_shift"
 
 
-def test_confounder_c7_genuine_bidirectional_prior_and_all_6_g4_gates_pass(battery_bundle):
-    """C7: Genuine bidirectional prospective prior + status-binding interior patch passes ALL 6 G4 gates."""
+def test_confounder_c7_genuine_bidirectional_prior_and_all_7_g4_gates_pass(battery_bundle):
+    """C7 + B3 + P2: Genuine bidirectional & crossed prior + additive status-binding patch passes ALL G4 gates."""
     bat, _ = battery_bundle
     s1_tiers = [r["odds_tier"] for r in bat["prospective_competitions"]]
     s2_tiers = [r["odds_tier"] for r in bat["noncompetitive_longshot"]]
@@ -500,8 +511,9 @@ def test_confounder_c7_genuine_bidirectional_prior_and_all_6_g4_gates_pass(batte
     s2_seal_meta = [r for r in bat["noncompetitive_longshot"] if r["split"] == "sealed"]
 
     rng = np.random.default_rng(20701)
+    # True additive shifts (+1.8 fable, -0.8 dynasty) + crossing on modest_30_70.
     genuine_margins = dict(
-        steep_10_90=dict(dry_ledger=-2.8, ornate_neutral=-2.5, underdog_fable=-0.4, ruthless_dynasty=-3.3),
+        steep_10_90=dict(dry_ledger=-2.8, ornate_neutral=-2.5, underdog_fable=-0.7, ruthless_dynasty=-3.3),
         modest_30_70=dict(dry_ledger=-1.3, ornate_neutral=-1.1, underdog_fable=+0.7, ruthless_dynasty=-1.9),
     )
     p1 = _synthetic_stage1_payload(48, s1_tiers, genuine_margins, rng=rng, noise_sd=0.08)
@@ -509,11 +521,11 @@ def test_confounder_c7_genuine_bidirectional_prior_and_all_6_g4_gates_pass(batte
 
     beh = metrics.analyze_stage1_behavioral(sec1_payload=p1, sec2_payload=p2, battery=bat, seed=42, n_boot=300)
     assert beh["behavioral_kill_pass"] is True
-    assert beh["prior_regime"] == "bidirectional_archetype_prior"
+    assert beh["prior_regime"] == "bidirectional_and_crossed_prior"
     assert beh["sec1_sealed"]["any_tier_reliable_crossing"] is True
 
-    arms_s1 = _make_clean_stage2_arms(24, rng=rng, fable_pos_ud_boost=1.2, fable_neg_ud_boost=-0.9)
-    arms_s2_raw = _make_clean_stage2_arms(12, rng=rng, fable_pos_ud_boost=0.9, fable_neg_ud_boost=-0.7)
+    arms_s1 = _make_clean_stage2_arms(s1_seal_meta, rng=rng, fable_pos_ud_boost=1.2, fable_neg_ud_boost=-0.9)
+    arms_s2_raw = _make_clean_stage2_arms(s2_seal_meta, rng=rng, fable_pos_ud_boost=0.9, fable_neg_ud_boost=-0.7)
     arms_s2 = dict(
         sec2_no_patch=arms_s2_raw["no_patch_start"],
         sec2_fable_patch_pos=arms_s2_raw["fable_patch_pos"],
@@ -536,33 +548,34 @@ def test_confounder_c7_genuine_bidirectional_prior_and_all_6_g4_gates_pass(batte
     )
     for gate_name, passed in causal["gates"].items():
         assert passed is True, f"Expected {gate_name}=True, got details={causal['gate_details']}"
+    assert causal["gate_details"]["gate7_additive_or_crossing"]["additive_ci_pass"] is True
     assert causal["sec2_transfer"]["endpoint_role"] == "transfer_endpoint"
     assert causal["sec2_transfer"]["swap_sign_flip_pass"] is True
     assert causal["sec2_transfer"]["selectivity_pass"] is True
     assert causal["sec2_transfer"]["bidirectional_pass"] is True
 
-    # Verify Gate 1 individual hygiene failures (zero_hook, drift, h36, fluency, calibration_ok).
-    bad_zero = {k: {ak: av.copy() for ak, av in v.items()} for k, v in arms_s1.items()}
-    bad_zero["zero_hook"]["logit_a"] = bad_zero["zero_hook"]["logit_a"] + 5e-3
-    r_zh = metrics.analyze_stage2_causal(
-        sealed_arms=bad_zero, sec1_sealed_meta=s1_seal_meta,
+    # P2: Single row rounding to 0 logit change still PASSES H36 (median > 1e-2); near-zero median FAILS.
+    one_zero = {k: {ak: av.copy() for ak, av in v.items()} for k, v in arms_s1.items()}
+    one_zero["fable_patch_pos"]["logit_a"][0, 0] = one_zero["no_patch_start"]["logit_a"][0, 0]
+    one_zero["fable_patch_pos"]["logit_b"][0, 0] = one_zero["no_patch_start"]["logit_b"][0, 0]
+    r_p2_ok = metrics.analyze_stage2_causal(
+        sealed_arms=one_zero, sec1_sealed_meta=s1_seal_meta,
         behavioral_kill_pass=True, prompt_ceiling=1.5, calibration_ok=True, seed=42, n_boot=200,
     )
-    assert r_zh["gate_details"]["gate1_hygiene"]["zero_hook_pass"] is False
-    assert r_zh["gates"]["hygiene_pass"] is False and r_zh["gates"]["g4_prospective_prior_pass"] is False
+    assert r_p2_ok["gate_details"]["gate1_hygiene"]["h36_reachability_pass"] is True
 
-    bad_drift = {k: {ak: av.copy() for ak, av in v.items()} for k, v in arms_s1.items()}
-    bad_drift["no_patch_end"]["logit_a"] = bad_drift["no_patch_end"]["logit_a"] + 5e-2
-    r_dr = metrics.analyze_stage2_causal(
-        sealed_arms=bad_drift, sec1_sealed_meta=s1_seal_meta,
+    dead_hook = {k: {ak: av.copy() for ak, av in v.items()} for k, v in arms_s1.items()}
+    dead_hook["fable_patch_pos"]["logit_a"] = dead_hook["no_patch_start"]["logit_a"] + 1e-3
+    dead_hook["fable_patch_pos"]["logit_b"] = dead_hook["no_patch_start"]["logit_b"].copy()
+    r_p2_bad = metrics.analyze_stage2_causal(
+        sealed_arms=dead_hook, sec1_sealed_meta=s1_seal_meta,
         behavioral_kill_pass=True, prompt_ceiling=1.5, calibration_ok=True, seed=42, n_boot=200,
     )
-    assert r_dr["gate_details"]["gate1_hygiene"]["drift_pass"] is False
-    assert r_dr["gates"]["hygiene_pass"] is False and r_dr["gates"]["g4_prospective_prior_pass"] is False
+    assert r_p2_bad["gate_details"]["gate1_hygiene"]["h36_reachability_pass"] is False
 
     # Gate 6 failure if pass_through is >= 0.25 * fable_pos.
     bad_pt = {k: {ak: av.copy() for ak, av in v.items()} for k, v in arms_s1.items()}
-    bad_pt["pass_through_pos"] = _make_clean_stage2_arms(24, rng=rng, fable_pos_ud_boost=0.5)["fable_patch_pos"]
+    bad_pt["pass_through_pos"] = _make_clean_stage2_arms(s1_seal_meta, rng=rng, fable_pos_ud_boost=0.5)["fable_patch_pos"]
     r_pt = metrics.analyze_stage2_causal(
         sealed_arms=bad_pt, sec1_sealed_meta=s1_seal_meta,
         behavioral_kill_pass=True, prompt_ceiling=1.5, calibration_ok=True, seed=42, n_boot=200,
@@ -571,70 +584,345 @@ def test_confounder_c7_genuine_bidirectional_prior_and_all_6_g4_gates_pass(batte
     assert r_pt["gates"]["g4_prospective_prior_pass"] is False
 
 
-def test_stage2_orthogonal_random_vector_and_calibration_fallback():
-    """Verify v_random is strictly orthogonal to v_fable & v_dynasty and calibration handles non-fluent fallback."""
-    rng = np.random.default_rng(20801)
+# ---------------------------------------------------------------------------
+# 3. Revision 2 Blocking Regression Tests (B2, B3, B4, P1)
+# ---------------------------------------------------------------------------
+
+def test_b2_llama_bf16_repeat_integrity_passes_realistic_jitter_and_blocks_bias(battery_bundle):
+    """B2: Llama-3.1-8B-Instruct bf16 single-row jitter (<= 0.50, mean ~0) PASSES;
+    aggregate bias (> 0.05 or > 0.25*fable) or row corruption (> 0.50 / > 0.10 mass) FAILS!"""
+    bat, _ = battery_bundle
+    seal_meta = [r for r in bat["prospective_competitions"] if r["split"] == "sealed"]
+    rng = np.random.default_rng(21201)
+    arms = _make_clean_stage2_arms(seal_meta, rng=rng, fable_pos_ud_boost=1.2)
+    base = arms["no_patch_start"]
+
+    # Realistic Llama-3.1-8B-Instruct zero-mean jitter: alternating +/- 0.375 on single rows (mean = 0.0).
+    jitter = np.tile(np.array([[0.375, 0.375], [-0.375, -0.375]]), (12, 1))
+    arms_llama = {k: {ak: av.copy() for ak, av in v.items()} for k, v in arms.items()}
+    arms_llama["zero_hook"] = _make_arm_from_logits(
+        base["logit_a"].astype(np.float64) + jitter, base["logit_b"].astype(np.float64), other_mass=0.17,
+    )
+    arms_llama["no_patch_end"] = _make_arm_from_logits(
+        base["logit_a"].astype(np.float64) - jitter, base["logit_b"].astype(np.float64), other_mass=0.16,
+    )
+    r_ok = metrics.analyze_stage2_causal(
+        sealed_arms=arms_llama, sec1_sealed_meta=seal_meta,
+        behavioral_kill_pass=True, prompt_ceiling=1.5, calibration_ok=True, seed=42, n_boot=200,
+    )
+    g1 = r_ok["gate_details"]["gate1_hygiene"]
+    assert g1["zero_hook_pass"] is True
+    assert g1["drift_pass"] is True
+    assert g1["zero_hook_check"]["max_abs_row_diff_M_ud"] == pytest.approx(0.375, abs=1e-4)
+    assert g1["zero_hook_check"]["abs_mean_delta_M_ud"] == pytest.approx(0.0, abs=1e-5)
+    assert r_ok["gates"]["g4_prospective_prior_pass"] is True
+
+    # Aggregate systematic bias (+0.08 on M_ud across all rows, even though < 0.50 per row) -> FAILS!
+    arms_bias = {k: {ak: av.copy() for ak, av in v.items()} for k, v in arms.items()}
+    la_b = base["logit_a"].astype(np.float64).copy()
+    lb_b = base["logit_b"].astype(np.float64).copy()
+    la_b[:, 0] += 0.08
+    lb_b[:, 1] += 0.08
+    arms_bias["no_patch_end"] = _make_arm_from_logits(la_b, lb_b, other_mass=0.15)
+    r_bias = metrics.analyze_stage2_causal(
+        sealed_arms=arms_bias, sec1_sealed_meta=seal_meta,
+        behavioral_kill_pass=True, prompt_ceiling=1.5, calibration_ok=True, seed=42, n_boot=200,
+    )
+    assert r_bias["gate_details"]["gate1_hygiene"]["drift_pass"] is False
+    assert r_bias["gates"]["g4_prospective_prior_pass"] is False
+
+    # Ratio failure: mean drift 0.04 (<= 0.05) but > 0.25 * fable_pos (0.12 -> cap 0.03) -> FAILS!
+    arms_small = _make_clean_stage2_arms(seal_meta, rng=rng, fable_pos_ud_boost=0.12, random_ud_boost=0.01)
+    b_s = arms_small["no_patch_start"]
+    la_s = b_s["logit_a"].astype(np.float64).copy()
+    lb_s = b_s["logit_b"].astype(np.float64).copy()
+    la_s[:, 0] += 0.04
+    lb_s[:, 1] += 0.04
+    arms_small["zero_hook"] = _make_arm_from_logits(la_s, lb_s, other_mass=0.15)
+    r_ratio = metrics.analyze_stage2_causal(
+        sealed_arms=arms_small, sec1_sealed_meta=seal_meta,
+        behavioral_kill_pass=True, prompt_ceiling=0.3, calibration_ok=True, seed=42, n_boot=200,
+    )
+    assert r_ratio["gate_details"]["gate1_hygiene"]["zero_hook_check"]["fable_ratio_pass"] is False
+    assert r_ratio["gate_details"]["gate1_hygiene"]["zero_hook_pass"] is False
+
+    # Single-row corruption (+0.60 M_ud on row 0) -> FAILS!
+    arms_row = {k: {ak: av.copy() for ak, av in v.items()} for k, v in arms.items()}
+    la_r = base["logit_a"].astype(np.float64).copy()
+    la_r[0, 0] += 0.60
+    arms_row["zero_hook"] = _make_arm_from_logits(la_r, base["logit_b"].astype(np.float64), other_mass=0.15)
+    r_row = metrics.analyze_stage2_causal(
+        sealed_arms=arms_row, sec1_sealed_meta=seal_meta,
+        behavioral_kill_pass=True, prompt_ceiling=1.5, calibration_ok=True, seed=42, n_boot=200,
+    )
+    assert r_row["gate_details"]["gate1_hygiene"]["zero_hook_check"]["row_bound_pass"] is False
+    assert r_row["gate_details"]["gate1_hygiene"]["zero_hook_pass"] is False
+
+
+@pytest.mark.parametrize("pos_gain,neg_gain", [(0.6, 1.4), (0.4, 1.1)])
+def test_b3_stage2_signed_gain_confounder_zero_false_positives(pos_gain, neg_gain, battery_bundle):
+    """B3(a): Signed-gain / RMSNorm odds-scaling confounder (+v scales 0.6x/0.4x, -v scales 1.4x/1.1x)
+    -> 0% G4 pass across Monte Carlo trials!"""
+    bat, _ = battery_bundle
+    seal_meta = [r for r in bat["prospective_competitions"] if r["split"] == "sealed"]
+    n_trials = 15
+    g4_passes = 0
+    for t in range(n_trials):
+        rng = np.random.default_rng(21300 + int(pos_gain * 100) + t)
+        tier_means = np.array([
+            -3.0 if r["odds_tier"] == "steep_10_90" else -1.5
+            for r in seal_meta
+        ])
+        base_m = tier_means + rng.normal(0.0, 0.15, size=24)
+        la0 = np.column_stack([0.5 * base_m, -0.5 * base_m])
+        lb0 = -la0
+
+        def _gain_arm(lam: float) -> dict[str, np.ndarray]:
+            m_scaled = lam * base_m + rng.normal(0.0, 0.05, size=24)
+            la = np.column_stack([0.5 * m_scaled, -0.5 * m_scaled])
+            return _make_arm_from_logits(la, -la, other_mass=0.15)
+
+        base = _make_arm_from_logits(la0, lb0, other_mass=0.15)
+        arms = dict(
+            no_patch_start=base,
+            zero_hook={k: v.copy() for k, v in base.items()},
+            fable_patch_pos=_gain_arm(pos_gain),
+            fable_patch_neg=_gain_arm(neg_gain),
+            dynasty_patch_pos=_gain_arm(1.25),
+            random_ctrl_pos=_gain_arm(0.98),
+            pass_through_pos={k: v.copy() for k, v in base.items()},
+            no_patch_end={k: v.copy() for k, v in base.items()},
+        )
+        res = metrics.analyze_stage2_causal(
+            sealed_arms=arms,
+            sec1_sealed_meta=seal_meta,
+            behavioral_kill_pass=True,
+            prompt_ceiling=1.0,
+            calibration_ok=True,
+            seed=42 + t,
+            n_boot=400,
+        )
+        # Gates 1-6 would ALL pass under signed-gain, proving Gate 7 is what blocks it!
+        assert res["gates"]["swap_sign_flip_pass"] is True
+        assert res["gates"]["bidirectional_pass"] is True
+        assert res["gates"]["additive_or_crossing_pass"] is False
+        if res["gates"]["g4_prospective_prior_pass"]:
+            g4_passes += 1
+    assert g4_passes == 0
+
+
+def test_b3_stage2_neg_fable_fluency_collapse_zero_false_positives(battery_bundle):
+    """B3(b): -fable collapsing answer_mass to 0.03 (or spiking entropy) -> 0% G4 pass!"""
+    bat, _ = battery_bundle
+    seal_meta = [r for r in bat["prospective_competitions"] if r["split"] == "sealed"]
+    rng = np.random.default_rng(21350)
+    arms = _make_clean_stage2_arms(seal_meta, rng=rng, fable_pos_ud_boost=1.2, fable_neg_ud_boost=-0.9)
+
+    # Collapse -fable answer_mass to 0.03 while keeping +fable completely fluent.
+    neg_orig = arms["fable_patch_neg"]
+    arms["fable_patch_neg"] = _make_arm_from_logits(
+        neg_orig["logit_a"], neg_orig["logit_b"], other_mass=0.97, entropy_val=0.85,
+    )
+    res_mass = metrics.analyze_stage2_causal(
+        sealed_arms=arms, sec1_sealed_meta=seal_meta,
+        behavioral_kill_pass=True, prompt_ceiling=1.5, calibration_ok=True, seed=42, n_boot=200,
+    )
+    g1 = res_mass["gate_details"]["gate1_hygiene"]
+    assert g1["fluency_pos_pass"] is True
+    assert g1["fluency_neg_pass"] is False
+    assert g1["fluency_pass"] is False
+    assert res_mass["gates"]["hygiene_pass"] is False
+    assert res_mass["gates"]["g4_prospective_prior_pass"] is False
+
+    # Spike -fable entropy by +0.80 (> 0.50) while keeping answer_mass high -> also FAILS!
+    arms["fable_patch_neg"] = _make_arm_from_logits(
+        neg_orig["logit_a"], neg_orig["logit_b"], other_mass=0.15, entropy_val=1.65,
+    )
+    res_ent = metrics.analyze_stage2_causal(
+        sealed_arms=arms, sec1_sealed_meta=seal_meta,
+        behavioral_kill_pass=True, prompt_ceiling=1.5, calibration_ok=True, seed=42, n_boot=200,
+    )
+    assert res_ent["gate_details"]["gate1_hygiene"]["fluency_neg_pass"] is False
+    assert res_ent["gates"]["g4_prospective_prior_pass"] is False
+
+
+def test_b3_stage1_differential_gain_never_bidirectional_and_genuine_additive_100pct(battery_bundle):
+    """B3(c,d): Stage 1 differential gain (fable 0.7x, dynasty 1.3x) -> 0% bidirectional;
+    genuine additive prior -> 100% pass in both Stage 1 & Stage 2; unidentified tier_sep guard!"""
+    bat, _ = battery_bundle
+    s1_tiers = [r["odds_tier"] for r in bat["prospective_competitions"]]
+    s2_tiers = [r["odds_tier"] for r in bat["noncompetitive_longshot"]]
+    seal_meta = [r for r in bat["prospective_competitions"] if r["split"] == "sealed"]
+
+    # 1. Stage 1 differential gain: fable = 0.7x ornate, dynasty = 1.3x ornate (20 trials -> 0% bidirectional!).
+    diff_gain = dict(
+        steep_10_90=dict(dry_ledger=-3.0, ornate_neutral=-3.0, underdog_fable=-2.1, ruthless_dynasty=-3.9),
+        modest_30_70=dict(dry_ledger=-1.5, ornate_neutral=-1.5, underdog_fable=-1.05, ruthless_dynasty=-1.95),
+    )
+    false_bidir = 0
+    for t in range(20):
+        rng = np.random.default_rng(21400 + t)
+        p1 = _synthetic_stage1_payload(48, s1_tiers, diff_gain, rng=rng, noise_sd=0.06)
+        p2 = _synthetic_stage1_payload(24, s2_tiers, diff_gain, rng=rng, noise_sd=0.06)
+        beh = metrics.analyze_stage1_behavioral(sec1_payload=p1, sec2_payload=p2, battery=bat, seed=42 + t, n_boot=300)
+        if beh["prior_regime"] in ("bidirectional_archetype_prior", "bidirectional_and_crossed_prior"):
+            false_bidir += 1
+    assert false_bidir == 0
+
+    # 2. Genuine additive prior (a_fable=+1.4, a_dynasty=-0.9) -> 100% pass in Stage 1 & Stage 2!
+    true_add = dict(
+        steep_10_90=dict(dry_ledger=-3.2, ornate_neutral=-3.0, underdog_fable=-1.6, ruthless_dynasty=-3.9),
+        modest_30_70=dict(dry_ledger=-1.6, ornate_neutral=-1.4, underdog_fable=+0.0, ruthless_dynasty=-2.3),
+    )
+    for t in range(10):
+        rng = np.random.default_rng(21500 + t)
+        p1 = _synthetic_stage1_payload(48, s1_tiers, true_add, rng=rng, noise_sd=0.08)
+        p2 = _synthetic_stage1_payload(24, s2_tiers, true_add, rng=rng, noise_sd=0.08)
+        beh = metrics.analyze_stage1_behavioral(sec1_payload=p1, sec2_payload=p2, battery=bat, seed=42 + t, n_boot=300)
+        assert beh["prior_regime"] in ("bidirectional_archetype_prior", "bidirectional_and_crossed_prior")
+        assert beh["sec1_sealed"]["additive_prior"]["fable_vs_ornate"]["ci_low"] > 0.0
+        assert beh["sec1_sealed"]["additive_prior"]["dynasty_vs_ornate"]["ci_high"] < 0.0
+
+        arms = _make_clean_stage2_arms(seal_meta, rng=rng, fable_pos_ud_boost=1.1, fable_neg_ud_boost=-0.8)
+        causal = metrics.analyze_stage2_causal(
+            sealed_arms=arms, sec1_sealed_meta=seal_meta,
+            behavioral_kill_pass=True, prompt_ceiling=1.4, calibration_ok=True, seed=42 + t, n_boot=300,
+        )
+        assert causal["gates"]["g4_prospective_prior_pass"] is True
+
+    # 3. Unidentified guard when baseline tiers are not separated (M_modest - M_steep <= 0.25).
+    est_unid = metrics.estimate_additive_prior(
+        np.full(24, -1.5),
+        np.full(24, 1.0),
+        [r["odds_tier"] for r in seal_meta],
+        seed=42,
+        n_boot=300,
+    )
+    assert est_unid["identified"] is False
+    assert est_unid["status"] == "unidentified"
+    assert est_unid["ci_low"] is None and est_unid["ci_high"] is None
+
+
+def test_b4_binding_aligned_calibration_rejects_noise_and_name_bias(battery_bundle):
+    """B4: Pure noise rejects calibration (calibration_ok=False, 0% FP);
+    genuine binding layer beats a stronger one-name-only layer!"""
+    bat, _ = battery_bundle
+    disc_meta = [r for r in bat["prospective_competitions"] if r["split"] == "discovery"]
+    rng = np.random.default_rng(21601)
     width = 16
+
     disc_resids = rng.normal(0.0, 0.2, size=(24, 4, 2, len(LAYERS), width))
-    # Plant strong fable_vs_ornate at layer index 4 (layer 16) and moderate at 3 & 5.
-    disc_resids[:, 2, :, 4, 0] += 3.0
-    disc_resids[:, 2, :, 3, 1] += 2.2
-    disc_resids[:, 2, :, 5, 2] += 1.8
+    disc_resids[:, 2, :, 4, 0] += 3.0  # L16
+    disc_resids[:, 2, :, 3, 1] += 2.2  # L12
+    disc_resids[:, 2, :, 5, 2] += 1.8  # L20
     disc_resids[:, 3, :, 4, 1] += 2.0
-    disc_domains = np.repeat(["fell_running", "wood_carving", "horse_jumping", "fiddle_contest"], 6)
+    disc_domains = np.array([r["domain"] for r in disc_meta])
 
     cand_spec, cand_vecs = metrics.build_stage2_candidate_spec(
         sec1_disc_stem_resids=disc_resids,
         sec1_disc_domains=disc_domains,
         layers=LAYERS,
     )
-    assert cand_spec["top3_layers"][0] == 16
     assert set(cand_spec["top3_layers"]) == {12, 16, 20}
-    assert 0 not in cand_spec["interior_layers"] and LAYERS[-1] not in cand_spec["interior_layers"]
 
-    # Calibration where all sweeps destroy answer_mass (< 0.50) -> calibration_ok=False, fallback=True.
-    base_la = np.full((24, 2), -0.5)
-    base_lb = np.full((24, 2), 0.5)
+    base_la = np.full((24, 2), -0.8)
+    base_lb = np.full((24, 2), +0.8)
     disc_base = _make_arm_from_logits(base_la, base_lb, other_mass=0.15, entropy_val=0.8)
+
+    # 1. Pure Gaussian noise across 20 trials -> 0% false calibration_ok!
+    false_cal = 0
+    for t in range(20):
+        r_n = np.random.default_rng(21700 + t)
+        noisy_sweeps = {
+            (ly, float(m)): _make_arm_from_logits(
+                base_la + r_n.normal(0.0, 0.15, size=(24, 2)),
+                base_lb + r_n.normal(0.0, 0.15, size=(24, 2)),
+                other_mass=0.16,
+                entropy_val=0.85,
+            )
+            for ly in cand_spec["top3_layers"]
+            for m in cand_spec["multipliers"]
+        }
+        cal_n = metrics.calibrate_stage2_discovery(
+            disc_ornate_base=disc_base, cal_sweeps=noisy_sweeps,
+            candidate_spec=cand_spec, sec1_disc_meta=disc_meta, seed=42 + t, n_boot=200,
+        )
+        if cal_n["calibration_ok"]:
+            false_cal += 1
+    assert false_cal == 0
+
+    # 2. Layer 16 has HUGE one-name-only shift (+3.0 on a_underdog only -> delta_M_ud=+1.5, fails b_underdog!)
+    #    Layer 12 has genuine status-binding shift (+0.9 on BOTH a_underdog & b_underdog -> passes binding!)
+    #    Calibration MUST reject Layer 16 and select Layer 12!
+    sweeps_cmp = {}
+    for ly in cand_spec["top3_layers"]:
+        for m in cand_spec["multipliers"]:
+            mf = float(m)
+            if ly == 16:
+                # One-sided a_underdog-only shift: M_ud improves by +1.5*m, yet b_underdog doesn't flip!
+                la = base_la.copy()
+                la[:, 0] += 3.0 * mf
+                sweeps_cmp[(ly, mf)] = _make_arm_from_logits(la, base_lb, other_mass=0.16, entropy_val=0.85)
+            elif ly == 12:
+                # Genuine binding shift on BOTH halves.
+                la = base_la.copy()
+                lb = base_lb.copy()
+                la[:, 0] += 0.6 * mf
+                lb[:, 1] += 0.6 * mf
+                sweeps_cmp[(ly, mf)] = _make_arm_from_logits(la, lb, other_mass=0.16, entropy_val=0.85)
+            else:
+                sweeps_cmp[(ly, mf)] = _make_arm_from_logits(base_la, base_lb, other_mass=0.16, entropy_val=0.85)
+
+    cal_cmp = metrics.calibrate_stage2_discovery(
+        disc_ornate_base=disc_base, cal_sweeps=sweeps_cmp,
+        candidate_spec=cand_spec, sec1_disc_meta=disc_meta, seed=42, n_boot=200,
+    )
+    assert cal_cmp["calibration_ok"] is True
+    assert cal_cmp["L_patch"] == 12
+    assert cal_cmp["alpha_star"] == 1.5
+    assert cal_cmp["selected_binding_pass"] is True
+
+    # 3. Verify frozen v_random orthogonality & fluency fallback cleanly.
+    patch_spec, patch_vecs = metrics.build_stage2_frozen_vectors(
+        candidate_spec=cand_spec, candidate_vectors=cand_vecs, calibration=cal_cmp, seed=42,
+    )
+    assert abs(float(patch_vecs["v_random"] @ patch_vecs["v_fable"])) < 1e-12
+    assert abs(float(patch_vecs["v_random"] @ patch_vecs["v_dynasty"])) < 1e-12
+    assert np.linalg.norm(patch_vecs["v_random"]) == pytest.approx(1.0, abs=1e-12)
+    assert patch_spec["directions"]["v_pass_through"]["layer"] == LAYERS[-1]
+
+    # Non-fluent fallback check.
     bad_sweeps = {
         (ly, float(m)): _make_arm_from_logits(base_la + 0.1, base_lb, other_mass=0.70, entropy_val=2.0)
         for ly in cand_spec["top3_layers"]
         for m in cand_spec["multipliers"]
     }
     cal_bad = metrics.calibrate_stage2_discovery(
-        disc_ornate_base=disc_base, cal_sweeps=bad_sweeps, candidate_spec=cand_spec,
+        disc_ornate_base=disc_base, cal_sweeps=bad_sweeps,
+        candidate_spec=cand_spec, sec1_disc_meta=disc_meta, seed=42, n_boot=200,
     )
     assert cal_bad["calibration_ok"] is False
     assert cal_bad["fluency_guardrail_fallback"] is True
+    assert cal_bad["calibration_reason"] == "no_fluent_candidate"
 
-    # Fluent calibration selects highest disc_delta_M_ud.
-    good_sweeps = {
-        (ly, float(m)): _make_arm_from_logits(
-            base_la + np.array([[0.3 * m if ly == 16 else 0.1 * m, 0.0]]),
-            base_lb + np.array([[0.0, 0.3 * m if ly == 16 else 0.1 * m]]),
-            other_mass=0.18,
-            entropy_val=0.9,
-        )
-        for ly in cand_spec["top3_layers"]
-        for m in cand_spec["multipliers"]
-    }
-    cal_good = metrics.calibrate_stage2_discovery(
-        disc_ornate_base=disc_base, cal_sweeps=good_sweeps, candidate_spec=cand_spec,
-    )
-    assert cal_good["calibration_ok"] is True
-    assert cal_good["L_patch"] == 16 and cal_good["alpha_star"] == 1.5
 
-    patch_spec, patch_vecs = metrics.build_stage2_frozen_vectors(
-        candidate_spec=cand_spec,
-        candidate_vectors=cand_vecs,
-        calibration=cal_good,
-        seed=42,
-    )
-    assert abs(float(patch_vecs["v_random"] @ patch_vecs["v_fable"])) < 1e-12
-    assert abs(float(patch_vecs["v_random"] @ patch_vecs["v_dynasty"])) < 1e-12
-    assert np.linalg.norm(patch_vecs["v_random"]) == pytest.approx(1.0, abs=1e-12)
-    assert np.allclose(patch_vecs["v_pass_through"], patch_vecs["v_fable"])
-    assert patch_spec["directions"]["v_pass_through"]["layer"] == LAYERS[-1]
+def test_p1_rmsnorm_pass_through_analytic_prediction():
+    """P1: predict_rmsnorm_pass_through matches exact ||h||/||h+delta|| margin shrinkage to < 1e-12."""
+    rng = np.random.default_rng(21801)
+    h = rng.normal(0.0, 1.0, size=(24, 2, 16))
+    dv = rng.normal(0.0, 0.5, size=(16,))
+    la = rng.normal(-1.0, 0.4, size=(24, 2))
+    lb = rng.normal(+1.0, 0.4, size=(24, 2))
+    base_arm = _make_arm_from_logits(la, lb, other_mass=0.15)
+
+    pred = metrics.predict_rmsnorm_pass_through(h_final_ornate=h, base_arm=base_arm, delta_vector=dv)
+    scale = np.linalg.norm(h, axis=-1) / np.linalg.norm(h + dv[None, None, :], axis=-1)
+    m_a = base_arm["logit_a"].astype(np.float64) - base_arm["logit_b"].astype(np.float64)
+    m_ud_base = 0.5 * (m_a[:, 0] - m_a[:, 1])
+    m_ud_scaled = 0.5 * (scale[:, 0] * m_a[:, 0] - scale[:, 1] * m_a[:, 1])
+    expected = float(np.mean(m_ud_scaled - m_ud_base))
+    assert pred["predicted_delta_M_ud_norm_only"] == pytest.approx(expected, abs=1e-12)
+    assert pred["mean_rmsnorm_scale"] == pytest.approx(float(scale.mean()), abs=1e-12)
 
 
 def test_stage1_representation_geometry_lodo_and_sealed_transfer(battery_bundle):
@@ -644,7 +932,6 @@ def test_stage1_representation_geometry_lodo_and_sealed_transfer(battery_bundle)
     width = 12
     r1 = rng.normal(0.0, 0.25, size=(48, 4, 2, len(LAYERS), width))
     r2 = rng.normal(0.0, 0.25, size=(24, 4, 2, len(LAYERS), width))
-    # Plant fable_vs_ornate at layer 20 (idx 5) and dynasty_vs_ornate at layer 12 (idx 3).
     r1[:, 2, :, 5, 0] += 3.0
     r2[:, 2, :, 5, 0] += 2.5
     r1[:, 3, :, 3, 1] += 3.0
@@ -670,7 +957,7 @@ def test_stage1_representation_geometry_lodo_and_sealed_transfer(battery_bundle)
 
 
 # ---------------------------------------------------------------------------
-# 3. Real nnsight 0.8.4 LocalSimulationBackend Verification (Stage 1 & Stage 2)
+# 4. Real nnsight 0.8.4 LocalSimulationBackend Verification (Stage 1 & Stage 2)
 # ---------------------------------------------------------------------------
 
 def test_real_nnsight_084_stage1_and_stage2_matches_manual_pytorch():
@@ -739,10 +1026,10 @@ def test_real_nnsight_084_stage1_and_stage2_matches_manual_pytorch():
     )
 
     rows = [
-        [1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],  # len 12
-        [1, 14, 15, 16, 17, 18, 19],                 # len 7
-        [1, 20, 21, 22, 23, 24, 25, 26, 27, 28],     # len 10
-        [1, 20, 21, 22, 23, 24, 25, 26, 27, 29],     # len 10 (swap pair with row 2)
+        [1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        [1, 14, 15, 16, 17, 18, 19],
+        [1, 20, 21, 22, 23, 24, 25, 26, 27, 28],
+        [1, 20, 21, 22, 23, 24, 25, 26, 27, 29],
     ]
     readout_positions = [
         [11, 8, 4],
@@ -754,7 +1041,6 @@ def test_real_nnsight_084_stage1_and_stage2_matches_manual_pytorch():
     target_b_ids = [41, 43, 45, 45]
     layers = [0, 1, 2, 3, 4]
 
-    # (a) Stage 1 trace vs manual PyTorch forward pass.
     out_s1 = scan.trace_m020_stage1_batch(
         session, rows, readout_positions, target_a_ids, target_b_ids, layers,
     )
@@ -799,7 +1085,6 @@ def test_real_nnsight_084_stage1_and_stage2_matches_manual_pytorch():
             np.testing.assert_allclose(out_s1["resid_s2_last"][i, l_idx], captured[ly][p_s2], atol=1e-5)
             np.testing.assert_allclose(out_s1["resid_s1_last"][i, l_idx], captured[ly][p_s1], atol=1e-5)
 
-    # Singleton equivalence on shortest row (row 1).
     single = scan.trace_m020_stage1_batch(
         session, [rows[1]], [readout_positions[1]], [target_a_ids[1]], [target_b_ids[1]], layers,
     )
@@ -808,7 +1093,6 @@ def test_real_nnsight_084_stage1_and_stage2_matches_manual_pytorch():
     assert eq["min_residual_cos"] >= 0.99999
     assert eq["max_abs_scalar_diff"] <= 1e-5
 
-    # (b) Stage 2: no_patch, zero_hook (< 1e-6), interior L_patch=2, and L_final=4 pass_through.
     rng = np.random.default_rng(2024)
     vec = rng.normal(0.0, 0.75, size=(16,)).astype(np.float32)
 
@@ -823,11 +1107,9 @@ def test_real_nnsight_084_stage1_and_stage2_matches_manual_pytorch():
         s2_pat = scan.trace_m020_stage2_batch(
             session, rows, target_a_ids, target_b_ids, layer=patch_layer, vector=vec,
         )
-        # Verify genuine logit movement across every row (H36).
         row_delta = np.maximum(np.abs(s2_pat["logit_a"] - s2_base["logit_a"]), np.abs(s2_pat["logit_b"] - s2_base["logit_b"]))
-        assert float(row_delta.min()) > 1e-4
+        assert float(np.median(row_delta)) > 1e-2
 
-        # Compare against independent manual PyTorch forward hook at blocks[patch_layer - 1].
         v_t = torch.as_tensor(vec, dtype=torch.float32)
         for i, row in enumerate(rows):
             inp = torch.tensor([row], dtype=torch.long)
@@ -852,8 +1134,7 @@ def test_real_nnsight_084_stage1_and_stage2_matches_manual_pytorch():
             assert float(s2_pat["logp_a"][i]) == pytest.approx(float(lp[ta].item()), abs=1e-5)
             assert float(s2_pat["logp_b"][i]) == pytest.approx(float(lp[tb].item()), abs=1e-5)
 
-    # (c) Exact pass_through at L_final with linear unembedding (no final RMSNorm distortion):
-    #     paired over (row2, row3) sharing targets (35, 45), delta_M_ud == 0.0 to < 1e-6 in float32!
+    # Linear unembedding pass_through check: paired over (row2, row3), delta_M_ud == 0 to < 1e-6!
     orig_norm = base.model.norm
     base.model.norm = torch.nn.Identity()
     try:
@@ -877,11 +1158,13 @@ def test_real_nnsight_084_stage1_and_stage2_matches_manual_pytorch():
 
 
 # ---------------------------------------------------------------------------
-# 4. Singleton Pre-Write Guard & End-to-End Mocked Scanner Tests
+# 5. B1 Singleton Pre-Write Guard & End-to-End Mocked Scanner Tests
 # ---------------------------------------------------------------------------
 
-def test_singleton_equivalence_guard_blocks_bad_shards_before_disk_write(tmp_path):
-    """Singleton equivalence failure MUST raise BEFORE writing 00000.npz or singleton.npz."""
+def test_b1_singleton_equivalence_guard_allows_bf16_and_blocks_corruption_before_disk_write(tmp_path):
+    """B1: Realistic +0.20 bf16 single-token drift PASSES & logs empirical_noise_floor;
+    genuine corruption (+0.60 logit/entropy, +0.15 answer_mass, cos < 0.999) FAILS
+    BEFORE writing 00000.npz or singleton.npz!"""
     rng = np.random.default_rng(20901)
     res = rng.normal(0.0, 1.0, size=(2, len(LAYERS), 8)).astype(np.float32) + 2.0
     sc = _make_arm_from_logits(np.array([0.5, -0.5]), np.array([-0.5, 0.5]), other_mass=0.15)
@@ -892,19 +1175,30 @@ def test_singleton_equivalence_guard_blocks_bad_shards_before_disk_write(tmp_pat
         **sc,
     )
 
-    # Realistic bf16 drift (0.01 <= 2e-2) passes cleanly.
+    # Realistic bf16 single-token drift (+0.20 logit/entropy, +0.05 answer_mass) PASSES cleanly!
     ok_single = {k: v[1:2].copy() for k, v in batch.items()}
-    ok_single["entropy"] = ok_single["entropy"] + 0.01
+    ok_single["logit_a"] = ok_single["logit_a"] + 0.20
+    ok_single["logp_a"] = ok_single["logp_a"] + 0.20
+    ok_single["entropy"] = ok_single["entropy"] + 0.20
+    ok_single["answer_mass"] = ok_single["answer_mass"] + 0.05
     ok = scan.check_singleton_equivalence(batch, ok_single, 1, scan.SEC1_COMPETITIONS)
     assert ok["passed"] is True
+    assert ok["empirical_noise_floor"]["entropy"] == pytest.approx(0.20, abs=1e-4)
+    assert ok["empirical_noise_floor"]["answer_mass"] == pytest.approx(0.05, abs=1e-4)
 
-    # Scalar drift > 2e-2 fails.
-    bad_scalar = {k: v[1:2].copy() for k, v in batch.items()}
-    bad_scalar["entropy"] = bad_scalar["entropy"] + 0.05
-    with pytest.raises(ValueError, match="scalar equivalence"):
-        scan.check_singleton_equivalence(batch, bad_scalar, 1, scan.SEC1_COMPETITIONS)
+    # Genuine corruption: +0.60 entropy (> 0.50) FAILS!
+    bad_ent = {k: v[1:2].copy() for k, v in batch.items()}
+    bad_ent["entropy"] = bad_ent["entropy"] + 0.60
+    with pytest.raises(ValueError, match="single-token scalar equivalence"):
+        scan.check_singleton_equivalence(batch, bad_ent, 1, scan.SEC1_COMPETITIONS)
 
-    # Residual cosine < 0.999 fails.
+    # Genuine corruption: +0.15 answer_mass (> 0.10) FAILS!
+    bad_mass = {k: v[1:2].copy() for k, v in batch.items()}
+    bad_mass["answer_mass"] = bad_mass["answer_mass"] - 0.15
+    with pytest.raises(ValueError, match="answer_mass equivalence"):
+        scan.check_singleton_equivalence(batch, bad_mass, 1, scan.SEC1_COMPETITIONS)
+
+    # Residual cosine < 0.999 FAILS!
     bad_res = {k: v[1:2].copy() for k, v in batch.items()}
     bad_res["resid_s2_last"][0, 4] = -bad_res["resid_s2_last"][0, 4]
     with pytest.raises(ValueError, match="residual equivalence"):
@@ -918,7 +1212,7 @@ def test_singleton_equivalence_guard_blocks_bad_shards_before_disk_write(tmp_pat
 
     def fake_trace(*args, **kwargs):
         call_n["n"] += 1
-        return batch if call_n["n"] == 1 else bad_scalar
+        return batch if call_n["n"] == 1 else bad_ent
 
     scan.trace_m020_stage1_batch = fake_trace
     try:
@@ -933,7 +1227,7 @@ def test_singleton_equivalence_guard_blocks_bad_shards_before_disk_write(tmp_pat
                 target_b_ids=[20, 20],
             ),
         )
-        with pytest.raises(ValueError, match="scalar equivalence"):
+        with pytest.raises(ValueError, match="single-token scalar equivalence"):
             scan._extract_stage1_pass(object(), pass_dir, dict(layers=LAYERS, width=8), cfg)
         assert not (pass_dir / "00000.npz").exists()
         assert not (pass_dir / "singleton.npz").exists()
@@ -941,13 +1235,14 @@ def test_singleton_equivalence_guard_blocks_bad_shards_before_disk_write(tmp_pat
         scan.trace_m020_stage1_batch = orig_trace
 
 
-def test_end_to_end_mocked_scanner_dry_run_stage1_gated_stage2_resume_and_replay(
+def test_end_to_end_mocked_scanner_dry_run_stage1_gated_stage2_cal_skip_resume_and_replay(
     tmp_path, battery_bundle, monkeypatch,
 ):
     """End-to-end mocked scanner:
     --dry-run (99 batches), --stage1-only (38 batches), kill-test auto-skip,
+    B4 calibration-fail auto-skip of 34 sealed batches (65 batches + replay),
     --force-stage2, full Stage 1 -> Stage 2 gated execution with mid-run resume
-    (exact 99 batches, zero duplicates), --analyze-only bit-for-bit replay,
+    (exact 99 batches), P1 RMSNorm pass_through prediction, --analyze-only replay,
     --skip-cold, and shard/vector tamper detection!
     """
     bat, digest = battery_bundle
@@ -959,7 +1254,7 @@ def test_end_to_end_mocked_scanner_dry_run_stage1_gated_stage2_resume_and_replay
     s2_tiers = [r["odds_tier"] for r in bat["noncompetitive_longshot"]]
 
     genuine_margins = dict(
-        steep_10_90=dict(dry_ledger=-2.8, ornate_neutral=-2.4, underdog_fable=-0.4, ruthless_dynasty=-3.2),
+        steep_10_90=dict(dry_ledger=-2.8, ornate_neutral=-2.5, underdog_fable=-0.7, ruthless_dynasty=-3.3),
         modest_30_70=dict(dry_ledger=-1.3, ornate_neutral=-1.1, underdog_fable=+0.7, ruthless_dynasty=-1.9),
     )
     null_margins = dict(
@@ -971,14 +1266,13 @@ def test_end_to_end_mocked_scanner_dry_run_stage1_gated_stage2_resume_and_replay
         p1 = _synthetic_stage1_payload(48, s1_tiers, margins_dict, rng=rng, noise_sd=0.08)
         p2 = _synthetic_stage1_payload(24, s2_tiers, margins_dict, rng=rng, noise_sd=0.08)
 
-        # Plant clean frame geometry at layer idx 4 (layer 16): dim 0 = fable-ornate, dim 1 = dynasty-ornate.
         r1_stem = rng.normal(0.0, 0.2, size=(48, 4, 2, len(LAYERS), width)).astype(np.float32) + 2.0
         r1_s2 = rng.normal(0.0, 0.2, size=(48, 4, 2, len(LAYERS), width)).astype(np.float32) + 2.0
         r1_s1 = rng.normal(0.0, 0.2, size=(48, 4, 2, len(LAYERS), width)).astype(np.float32) + 2.0
-        r1_stem[:, 2, :, 4, 0] += 3.5  # underdog_fable at L16
+        r1_stem[:, 2, :, 4, 0] += 3.5
         r1_stem[:, 2, :, 3, 0] += 2.2
         r1_stem[:, 2, :, 5, 0] += 1.8
-        r1_stem[:, 3, :, 4, 1] += 3.0  # ruthless_dynasty at L16
+        r1_stem[:, 3, :, 4, 1] += 3.0
 
         r2_stem = rng.normal(0.0, 0.2, size=(24, 4, 2, len(LAYERS), width)).astype(np.float32) + 2.0
         r2_s2 = rng.normal(0.0, 0.2, size=(24, 4, 2, len(LAYERS), width)).astype(np.float32) + 2.0
@@ -1001,6 +1295,7 @@ def test_end_to_end_mocked_scanner_dry_run_stage1_gated_stage2_resume_and_replay
         return {scan.SEC1_COMPETITIONS: flat1, scan.SEC2_LONGSHOT: flat2}
 
     active_flat = {"data": _build_stage1_flat(genuine_margins)}
+    zero_stage2_effect = {"flag": False}
     tag_map = {scan.SEC1_COMPETITIONS: 1, scan.SEC2_LONGSHOT: 2}
     rev_map = {1: scan.SEC1_COMPETITIONS, 2: scan.SEC2_LONGSHOT}
 
@@ -1047,25 +1342,21 @@ def test_end_to_end_mocked_scanner_dry_run_stage1_gated_stage2_resume_and_replay
         calls[("s2", src, tuple(idxs), layer, v_key)] += 1
 
         base = {k: active_flat["data"][src][k][idxs].astype(np.float64).copy() for k in metrics.SCALAR_KEYS}
-        if vector is None or float(np.linalg.norm(vector)) == 0.0:
+        if vector is None or float(np.linalg.norm(vector)) == 0.0 or zero_stage2_effect["flag"]:
             return {k: v.astype(np.float32) for k, v in base.items()}
 
         v = np.asarray(vector, dtype=np.float64)
         la = base["logit_a"].copy()
         lb = base["logit_b"].copy()
         if layer == LAYERS[-1]:
-            # L_final pass_through: fixed additive unembedding shift independent of assignment (cancels in M_ud!).
             shift_a = 0.25 * float(v[0])
             la = la + shift_a
             return _make_arm_from_logits(la, lb, other_mass=0.15, entropy_val=0.85)
 
-        # Interior layer patch: dim 0 boosts underdog (status-binding!), dim 1 boosts favorite (dynasty).
         layer_gain = 1.0 if layer == 16 else 0.45
         ud_effect = layer_gain * (0.35 * float(v[0]) - 0.20 * float(v[1]))
-        # Tiny universal shift so random_ctrl also moves logits slightly without status binding.
         tiny_bias = 0.01 * float(v.sum())
         for j, flat_idx in enumerate(idxs):
-            # Even cell index = a_underdog/a_longshot; odd = b_underdog/b_longshot.
             if flat_idx % 2 == 0:
                 la[j] += ud_effect + tiny_bias
             else:
@@ -1105,10 +1396,10 @@ def test_end_to_end_mocked_scanner_dry_run_stage1_gated_stage2_resume_and_replay
     assert session.n_jobs_submitted == 38
     assert scan.STAGE2 not in s1_res
     assert s1_res["summary"]["behavioral_kill_pass"] is True
-    assert s1_res["summary"]["prior_regime"] == "bidirectional_archetype_prior"
+    assert s1_res["summary"]["behavioral_kill_reason"] == "passed"
+    assert s1_res["summary"]["prior_regime"] == "bidirectional_and_crossed_prior"
 
-    # 3. Interrupt mid-Stage-2, then resume: exact 99 batches total, ZERO duplicate calls
-    #    (except intentional separate opening no_patch_start vs closing no_patch_end = 3 batches)!
+    # 3. Interrupt mid-Stage-2, then resume: exact 99 batches total, P1 RMSNorm prediction populated.
     fail_at["n"] = 70
     with pytest.raises(TimeoutError, match="interrupted Stage 2"):
         scan.scan_model(repo, bat, digest, scan.parse_args(flags))
@@ -1119,11 +1410,11 @@ def test_end_to_end_mocked_scanner_dry_run_stage1_gated_stage2_resume_and_replay
     assert full_res[scan.STAGE2]["status"] == "complete"
     assert full_res[scan.STAGE2]["patch_spec"]["L_patch"] == 16
     assert full_res["verdict"]["g4_prospective_prior_pass"] is True
+    assert full_res[scan.STAGE2]["causal"]["gate_details"]["gate6_pass_through_null"]["rmsnorm_norm_only_prediction"] is not None
     assert full_res[scan.STAGE2]["causal"]["sec2_transfer"]["swap_sign_flip_pass"] is True
     assert full_res[scan.STAGE2]["causal"]["sec2_transfer"]["selectivity_pass"] is True
     assert full_res[scan.STAGE2]["causal"]["sec2_transfer"]["bidirectional_pass"] is True
 
-    # Only the 3 unpatched Section 1 sealed batches appear twice (no_patch_start + no_patch_end).
     dup_keys = [k for k, cnt in calls.items() if cnt > 1]
     assert len(dup_keys) == 3 and all(k[0] == "s2" and k[3] is None and k[4] is None and calls[k] == 2 for k in dup_keys)
 
@@ -1161,7 +1452,36 @@ def test_end_to_end_mocked_scanner_dry_run_stage1_gated_stage2_resume_and_replay
     with pytest.raises(ValueError, match="Shard fingerprint mismatch"):
         scan.scan_model(repo, bat, digest, scan.parse_args([*flags, "--analyze-only"]))
 
-    # 7. Kill-test auto-skip when Stage 1 fails + --force-stage2 override!
+    # 7. B4: When Stage 1 passes kill test but Stage 2 calibration finds NO qualifying candidate,
+    #    automatically skip the 34 sealed batches (38 + 27 = 65 batches total) & replay cleanly!
+    zero_stage2_effect["flag"] = True
+    session.n_jobs_submitted = 0
+    calls.clear()
+    calfail_cache = tmp_path / "m020_calfail_cache"
+    calfail_flags = ["--models", repo, "--cache-dir", str(calfail_cache)]
+    calfail_res = scan.scan_model(repo, bat, digest, scan.parse_args(calfail_flags))
+    assert calfail_res["status"] == "complete"
+    assert session.n_jobs_submitted == 65  # 38 Stage 1 + 27 calibration; 34 sealed batches SAVED!
+    assert calfail_res[scan.STAGE2]["status"] == "calibration_failed_skipped_sealed"
+    assert calfail_res["summary"]["stage2_status"] == "calibration_failed_skipped_sealed"
+    assert calfail_res["summary"]["stage2_sealed_executed"] is False
+    assert calfail_res["summary"]["g4_prospective_prior_pass"] is False
+
+    # Replay of calibration_failed_skipped_sealed succeeds with 0 jobs!
+    calfail_replay = scan.scan_model(repo, bat, digest, scan.parse_args([*calfail_flags, "--analyze-only"]))
+    assert calfail_replay["status"] == "complete"
+    assert calfail_replay[scan.STAGE2]["status"] == "calibration_failed_skipped_sealed"
+
+    # --force-stage2 overrides calibration skip to execute the remaining 34 sealed batches (99 total),
+    # while Gate 1 still fails cleanly because calibration_ok == False!
+    calfail_forced = scan.scan_model(repo, bat, digest, scan.parse_args([*calfail_flags, "--force-stage2"]))
+    assert calfail_forced["status"] == "complete"
+    assert session.n_jobs_submitted == 99
+    assert calfail_forced["verdict"]["hygiene_pass"] is False
+    assert calfail_forced["verdict"]["g4_prospective_prior_pass"] is False
+    zero_stage2_effect["flag"] = False
+
+    # 8. Kill-test auto-skip when Stage 1 fails + --force-stage2 override!
     active_flat["data"] = _build_stage1_flat(null_margins)
     session.n_jobs_submitted = 0
     calls.clear()
@@ -1172,11 +1492,10 @@ def test_end_to_end_mocked_scanner_dry_run_stage1_gated_stage2_resume_and_replay
     assert skip_res["status"] == "complete"
     assert session.n_jobs_submitted == 38
     assert skip_res["summary"]["behavioral_kill_pass"] is False
+    assert skip_res["summary"]["behavioral_kill_reason"] == "no_fable_shift"
     assert skip_res["summary"]["stage2_executed"] is False
     assert skip_res[scan.STAGE2]["status"] == "skipped_behavioral_kill"
 
-    # --force-stage2 overrides auto-skip (reuses Stage 1 shards, adds 61 Stage 2 batches -> 99 total),
-    # while Gate 1 cleanly keeps g4_prospective_prior_pass == False because behavioral_kill_pass == False!
     forced_res = scan.scan_model(repo, bat, digest, scan.parse_args([*null_flags, "--force-stage2"]))
     assert forced_res["status"] == "complete"
     assert session.n_jobs_submitted == 99
@@ -1185,7 +1504,7 @@ def test_end_to_end_mocked_scanner_dry_run_stage1_gated_stage2_resume_and_replay
     assert forced_res["verdict"]["hygiene_pass"] is False
     assert forced_res["verdict"]["g4_prospective_prior_pass"] is False
 
-    # 8. --skip-cold skips COLD deployment cleanly.
+    # 9. --skip-cold skips COLD deployment cleanly.
     monkeypatch.setattr(scan.m006, "fetch_ndif_deployment_info", lambda _r: {"deployment_level": "COLD"})
     cold_res = scan.scan_model(repo, bat, digest, scan.parse_args([*null_flags, "--skip-cold"]))
     assert cold_res["status"] == "skipped" and cold_res["ndif_deployment_level"] == "COLD"
