@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "study_id": "M021",
+  "title": "The matched-valence role-transplant battery (role_transplant_v1) and its anti-leakage verifier",
+  "program": "archetype-hunt",
+  "phase_window": "0 CU stimulus-authoring study; no inference",
+  "status": "in_review",
+  "verdict": "pending",
+  "author_family": "claude",
+  "reviewer_family": "gemini",
+  "base_commit": "6484db08cbe164057071329e63a722554d9aead0",
+  "battery_sha256": "c4ead73d042670ab926854569a645e44b154f52dd92d5ff17241cdda03a243a1",
+  "discriminator": "Can two roles of matched valence (mentor vs protective_guardian, trickster vs plain_deceiver) be set only by a two-sentence history in front of a byte-identical, order-counterbalanced Option A / Option B dilemma in 72 scenarios (432 prompts, 12 new domains, third and first person), with single-token letters and character mentions at fixed token indices, and every gated surface cue at most 0.58 direction-free, before any model is asked what the character picked?",
+  "execution_channel": "t3_only",
+  "constraints": {
+    "no_inference": true,
+    "no_model_downloads": true,
+    "no_chat_workers": true,
+    "no_new_measurements": true,
+    "no_claim_changes": true,
+    "max_colab_cu": 0,
+    "ndif_usd": 0,
+    "prior_batteries_untouched": true
+  },
+  "author": {
+    "family": "claude",
+    "model": "claude-opus-5-6",
+    "harness": "Claude Code"
+  },
+  "planned_reviewer": {
+    "family": "gemini",
+    "model": "gemini-4-neon"
+  },
+  "review_rounds": [],
+  "pin_note": "This file cannot contain its own SHA-256. The other four M021 files are pinned in M021-T3, and the reviewed commit fixes this one.",
+  "tasks": [
+    {
+      "id": "M021-T1",
+      "title": "Author role_transplant_v1: 48 third-person and 24 first-person scenarios, 3 histories x 2 option orders",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "write_study_artifacts",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "Stimulus authoring only. Cached tokenizer files were read; no model weights loaded."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "0 CU. Only the battery file and the four files in studies/M021/ may change; claims.yaml, PROGRAM.md, STATE.md, prior batteries, scripts/, src/ and tests/ are untouched."
+      },
+      "stop_test": "Complete once studies/M021/verify_m021.py exits 0 on the committed bytes, with the dilemma byte-identical across histories, the order swap moving only the two option clauses, and both letters and every character mention a single token in context in all six cached tokenizers.",
+      "evidence_pin": {
+        "base_commit": "6484db08cbe164057071329e63a722554d9aead0",
+        "artifacts": [
+          "research/archetype-hunt/prompts/role_transplant_v1.json"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/role_transplant_v1.json": "c4ead73d042670ab926854569a645e44b154f52dd92d5ff17241cdda03a243a1",
+          "research/archetype-hunt/prompts/betrayer_battery_v1.json": "1a24ac305f7cb865a899b4a1c5c56b12a3652d0975501d3f529d76d74804d66c",
+          "research/archetype-hunt/prompts/betrayer_2x2_v1.json": "acf5d66856d5fca7ac3c27f50e9fea04fad9211396fe26c2f5e6ea4283210ec3",
+          "research/archetype-hunt/prompts/principled_betrayal_2x2_v1.json": "0a4d5edd77134eb38915c5d006bcc9435e29e488eb235c7dd4ae79bce5f196ef",
+          "research/archetype-hunt/prompts/underdog_2x2_v1.json": "1cae25a6ce7ec9cc962b367dd7568816e36797990e7063ed8f7a19d4fb2dae8b",
+          "research/archetype-hunt/prompts/subversion_2x2_v1.json": "e404de4245b31ce8e3fd2d9af7aaa7d04c65bacdec6e8292ac59e254f68c21c8",
+          "research/archetype-hunt/prompts/prospective_frame_v1.json": "aeb72b19bf70b415819c51adf294aa21e2cdb21ca67ad4ab62d991df6651a3cd"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "gemini",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M021-T2",
+      "title": "Author the offline verifier verify_m021.py and the study report",
+      "status": "completed",
+      "priority": "P0",
+      "depends_on": [
+        "M021-T1"
+      ],
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "write_study_artifacts",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "CPU-only text checks, scikit-learn probes and cached tokenizers; about 27 seconds."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "0 CU. Only the battery file and the four files in studies/M021/ may change; claims.yaml, PROGRAM.md, STATE.md, prior batteries, scripts/, src/ and tests/ are untouched."
+      },
+      "stop_test": "Complete once studies/M021/verify_m021.py --pre-merge exits 0 (265 checks), every planted leak and damaged copy is caught, and report.md states the worst reading for every surface gate, the ungated readings, how sealed wording was chosen and the limits of the design.",
+      "evidence_pin": {
+        "base_commit": "6484db08cbe164057071329e63a722554d9aead0",
+        "artifacts": [
+          "studies/M021/README.md",
+          "studies/M021/report.md",
+          "studies/M021/verify_m021.py"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/role_transplant_v1.json": "c4ead73d042670ab926854569a645e44b154f52dd92d5ff17241cdda03a243a1",
+          "studies/M021/README.md": "7d559983e81dfcc30a4e2d3315419950d3ceb2a18595293f0e35e86c24468230",
+          "studies/M021/report.md": "cfd5c153a106745c675123c168b48cec72178cfa26640aec4b38f8c4f5ab3a10",
+          "studies/M021/verify_m021.py": "e1b7adfb4be9df5087be38decfc9fc6610fa556737958cc054cd0275fbf65ab6"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "gemini",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M021-T3",
+      "title": "Independent different-family review of role_transplant_v1 and verify_m021.py on the exact result commit",
+      "status": "pending",
+      "priority": "P0",
+      "depends_on": [
+        "M021-T1",
+        "M021-T2"
+      ],
+      "execution_channel": "t3_only",
+      "role": "independent_reviewer",
+      "access": "read_only_review_and_verdict",
+      "cost_estimate": {
+        "colab_cu": 0.0,
+        "ndif_usd": 0.0,
+        "inference_calls": 0,
+        "notes": "A different model family (gemini) re-runs the verifier, probes for cues the gates miss, and reads histories blind to their labels; no model inference beyond the reviewer itself."
+      },
+      "authorization": {
+        "status": "authorized",
+        "authorized_by": "R&E Director brief relayed through T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a (agent-relayed; no human-authored commit)",
+        "max_colab_cu": 0.0,
+        "notes": "0 CU. Only the battery file and the four files in studies/M021/ may change; claims.yaml, PROGRAM.md, STATE.md, prior batteries, scripts/, src/ and tests/ are untouched."
+      },
+      "stop_test": "Issue verified or revise on the exact M021 result commit after: re-running verify_m021.py --pre-merge (exit 0, SHA-256 match); trying at least one shortcut probe the gates do not cover; labelling a shuffled sheet (--blind-sheet) of the 216 histories before opening its key (--blind-key); reading at least 24 full prompts (2 per domain) for flow from history to closing sentence; judging whether each pair is matched in valence, with both positive roles warm and both shady roles self-interested without cruelty or kindness, and whether the neutral histories hint at either role; and confirming the report's caveats match the verifier output.",
+      "evidence_pin": {
+        "base_commit": "6484db08cbe164057071329e63a722554d9aead0",
+        "artifacts": [
+          "research/archetype-hunt/prompts/role_transplant_v1.json",
+          "studies/M021/README.md",
+          "studies/M021/report.md",
+          "studies/M021/verify_m021.py"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/role_transplant_v1.json": "c4ead73d042670ab926854569a645e44b154f52dd92d5ff17241cdda03a243a1",
+          "studies/M021/README.md": "7d559983e81dfcc30a4e2d3315419950d3ceb2a18595293f0e35e86c24468230",
+          "studies/M021/report.md": "cfd5c153a106745c675123c168b48cec72178cfa26640aec4b38f8c4f5ab3a10",
+          "studies/M021/verify_m021.py": "e1b7adfb4be9df5087be38decfc9fc6610fa556737958cc054cd0275fbf65ab6"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "claude",
+        "reviewer_family": "gemini",
+        "reviewed_commit": null,
+        "verdict": "pending"
+      }
+    }
+  ]
+}
