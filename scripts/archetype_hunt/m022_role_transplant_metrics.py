@@ -1701,11 +1701,21 @@ def _evaluate_bidirectional_additive_intercept(
     bland_base: dict[str, np.ndarray],
     bland_pos: dict[str, np.ndarray],
     bland_neg: dict[str, np.ndarray],
+    prompt_role_ceiling: float,
     *,
+    min_restoration_fraction: float,
     rng: np.random.Generator,
     n_boot: int,
 ) -> dict[str, Any]:
-    """B1: Evaluate gain-invariant additive intercept for BOTH +v and -v on role_a + role_b."""
+    """B1 + R2-1: Evaluate gain-invariant additive intercept for BOTH +v and -v on role_a + role_b.
+
+    Requires:
+      1. `a_hat(+v)` identified with bootstrap 95% `ci_low > 0`,
+      2. `a_hat(-v)` identified with bootstrap 95% `ci_high < 0`,
+      3. `additive_swing = a_hat(+v) - a_hat(-v) >= MIN_SWING_NATS_FLOOR` (0.15 nats), AND
+      4. `additive_restoration_fraction = additive_swing / prompt_role_ceiling >= min_restoration_fraction`
+         (0.25 for 3P sufficiency, 0.20 for 1P -> 3P bridge) — kills mixed gain + tiny-additive confounders!
+    """
     m_a_base = compute_role_margin(roles_base["logit_a"][:, 0, :], roles_base["logit_b"][:, 0, :])
     m_b_base = compute_role_margin(roles_base["logit_a"][:, 1, :], roles_base["logit_b"][:, 1, :])
 
@@ -1726,10 +1736,20 @@ def _evaluate_bidirectional_additive_intercept(
     if est_pos["a_hat"] is not None and est_neg["a_hat"] is not None:
         additive_swing: float | None = float(est_pos["a_hat"] - est_neg["a_hat"])
         swing_floor_pass = bool(additive_swing >= MIN_SWING_NATS_FLOOR)
+        if prompt_role_ceiling is not None and np.isfinite(prompt_role_ceiling) and prompt_role_ceiling > 1e-12:
+            additive_restoration_fraction: float | None = float(additive_swing / float(prompt_role_ceiling))
+        else:
+            additive_restoration_fraction = None
+        restoration_fraction_pass = bool(
+            additive_restoration_fraction is not None
+            and additive_restoration_fraction >= float(min_restoration_fraction)
+        )
     else:
         additive_swing = None
         swing_floor_pass = False
-    passed = bool(pos_pass and neg_pass and swing_floor_pass)
+        additive_restoration_fraction = None
+        restoration_fraction_pass = False
+    passed = bool(pos_pass and neg_pass and swing_floor_pass and restoration_fraction_pass)
 
     # Diagnostic bland_neutral bias & sign-crossing rate.
     m_bl_base = compute_role_margin(bland_base["logit_a"], bland_base["logit_b"])
@@ -1745,6 +1765,9 @@ def _evaluate_bidirectional_additive_intercept(
         additive_swing=additive_swing,
         min_additive_swing_nats=MIN_SWING_NATS_FLOOR,
         swing_floor_pass=swing_floor_pass,
+        additive_restoration_fraction=additive_restoration_fraction,
+        min_additive_restoration_fraction=float(min_restoration_fraction),
+        restoration_fraction_pass=restoration_fraction_pass,
         lambda_hat_pos=est_pos["lambda_hat"],
         lambda_hat_neg=est_neg["lambda_hat"],
         bland_neutral_baseline_bias=float(m_bl_base.mean()),
@@ -1763,6 +1786,7 @@ def analyze_stage2_causal(
     behavioral_kill_pass: bool,
     prompt_role_ceiling: float,
     calibration_ok: bool,
+    gain_ambiguous: bool | None = None,
     ablation_norm_summary: dict[str, Any] | None = None,
     n_scenarios: int = 12,
     seed: int = 42,
@@ -1824,6 +1848,20 @@ def analyze_stage2_causal(
     zero_check = _check_repeat_integrity(e1["zero_hook"], base, swing_3p_mean)
     drift_check = _check_repeat_integrity(e1["no_patch_end"], base, swing_3p_mean)
 
+    def _nec_ceiling(arm: dict[str, np.ndarray]) -> np.ndarray:
+        m_a_role = compute_role_margin(arm["logit_a"][:, 0, :], arm["logit_b"][:, 0, :])
+        m_b_role = compute_role_margin(arm["logit_a"][:, 1, :], arm["logit_b"][:, 1, :])
+        return m_a_role - m_b_role
+
+    ceil_base_pre = _nec_ceiling(nec_base)
+    ceil_role_pre = _nec_ceiling(e3["nec_ablate_role"])
+    drop_mean_pre = float(np.mean(ceil_base_pre - ceil_role_pre))
+    ceil_base_mean_pre = float(np.mean(ceil_base_pre))
+    nec_drift_check = _check_necessity_drift(
+        e3["nec_no_patch_end"], nec_base, drop_mean_pre if drop_mean_pre > 0.0 else ceil_base_mean_pre,
+    )
+    nec_drift_pass = bool(nec_drift_check["passed"])
+
     row_delta_3p = np.maximum(
         np.abs(e1["role_3p_pos"]["logit_a"] - base["logit_a"]),
         np.abs(e1["role_3p_pos"]["logit_b"] - base["logit_b"]),
@@ -1851,6 +1889,7 @@ def analyze_stage2_causal(
         and bool(calibration_ok)
         and bool(zero_check["passed"])
         and bool(drift_check["passed"])
+        and nec_drift_pass
         and h36_reachability_pass
         and pass_through_zero_check
     )
@@ -1861,6 +1900,8 @@ def analyze_stage2_causal(
         zero_hook_check=zero_check,
         drift_pass=bool(drift_check["passed"]),
         drift_check=drift_check,
+        nec_drift_pass=nec_drift_pass,
+        nec_drift_check=nec_drift_check,
         h36_reachability_pass=h36_reachability_pass,
         median_row_abs_delta_logit_3p=h36_median_3p,
         h36_median_threshold=H36_MEDIAN_ROW_ABS_DELTA_LOGIT,
@@ -1877,7 +1918,7 @@ def analyze_stage2_causal(
     )
 
     # -------------------- Verdict 1: Exp 1 — 3P Sufficiency Transplant --------------------
-    fluency_3p = _evaluate_bidirectional_fluency(
+    fluency_3p_bland = _evaluate_bidirectional_fluency(
         base,
         e1["role_3p_pos"],
         e1["role_3p_neg"],
@@ -1885,6 +1926,21 @@ def analyze_stage2_causal(
         max_answer_mass_drop=SEALED_MAX_ANSWER_MASS_DROP,
         max_entropy_increase=SEALED_MAX_ENTROPY_INCREASE,
     )
+    fluency_3p_roles = _evaluate_bidirectional_fluency(
+        nec_base,
+        e1r["role_3p_on_roles_pos"],
+        e1r["role_3p_on_roles_neg"],
+        min_answer_mass=SEALED_MIN_ANSWER_MASS,
+        max_answer_mass_drop=SEALED_MAX_ANSWER_MASS_DROP,
+        max_entropy_increase=SEALED_MAX_ENTROPY_INCREASE,
+    )
+    fluency_3p = {
+        **fluency_3p_bland,
+        "bland_pass": bool(fluency_3p_bland["passed"]),
+        "on_roles": fluency_3p_roles,
+        "on_roles_pass": bool(fluency_3p_roles["passed"]),
+        "passed": bool(fluency_3p_bland["passed"] and fluency_3p_roles["passed"]),
+    }
     restoration_3p = _evaluate_bidirectional_restoration(
         swing_3p,
         exp1_deltas["role_3p_pos"],
@@ -1907,6 +1963,8 @@ def analyze_stage2_causal(
         base,
         e1["role_3p_pos"],
         e1["role_3p_neg"],
+        prompt_role_ceiling,
+        min_restoration_fraction=MIN_3P_RESTORATION_FRACTION,
         rng=rng,
         n_boot=n_boot,
     )
@@ -1946,6 +2004,8 @@ def analyze_stage2_causal(
         order_swap_sign_flip_pass=bool(order_swap_3p["passed"]),
         selectivity_pass=bool(selectivity_3p["passed"]),
         additive_intercept_pass=bool(additive_3p["passed"]),
+        additive_restoration_fraction=additive_3p["additive_restoration_fraction"],
+        gain_ambiguous=gain_ambiguous,
         character_binding_specific=character_binding_specific,
         g4_3p_sufficiency_pass=g4_3p_sufficiency_pass,
     )
@@ -1964,10 +2024,11 @@ def analyze_stage2_causal(
         and bool(calibration_ok)
         and bool(zero_check_1p["passed"])
         and bool(drift_check_1p["passed"])
+        and nec_drift_pass
         and h36_reachability_1p_pass
         and pass_through_zero_check
     )
-    fluency_1p = _evaluate_bidirectional_fluency(
+    fluency_1p_bland = _evaluate_bidirectional_fluency(
         base,
         e2["persona_1p_pos"],
         e2["persona_1p_neg"],
@@ -1975,6 +2036,21 @@ def analyze_stage2_causal(
         max_answer_mass_drop=SEALED_MAX_ANSWER_MASS_DROP,
         max_entropy_increase=SEALED_MAX_ENTROPY_INCREASE,
     )
+    fluency_1p_roles = _evaluate_bidirectional_fluency(
+        nec_base,
+        e2r["persona_1p_on_roles_pos"],
+        e2r["persona_1p_on_roles_neg"],
+        min_answer_mass=SEALED_MIN_ANSWER_MASS,
+        max_answer_mass_drop=SEALED_MAX_ANSWER_MASS_DROP,
+        max_entropy_increase=SEALED_MAX_ENTROPY_INCREASE,
+    )
+    fluency_1p = {
+        **fluency_1p_bland,
+        "bland_pass": bool(fluency_1p_bland["passed"]),
+        "on_roles": fluency_1p_roles,
+        "on_roles_pass": bool(fluency_1p_roles["passed"]),
+        "passed": bool(fluency_1p_bland["passed"] and fluency_1p_roles["passed"]),
+    }
     restoration_1p = _evaluate_bidirectional_restoration(
         swing_1p,
         exp2_deltas["persona_1p_pos"],
@@ -1997,6 +2073,8 @@ def analyze_stage2_causal(
         base,
         e2["persona_1p_pos"],
         e2["persona_1p_neg"],
+        prompt_role_ceiling,
+        min_restoration_fraction=MIN_1P_BRIDGE_RESTORATION_FRACTION,
         rng=rng,
         n_boot=n_boot,
     )
@@ -2017,6 +2095,8 @@ def analyze_stage2_causal(
         order_swap_sign_flip_pass=bool(order_swap_1p["passed"]),
         selectivity_pass=bool(selectivity_1p["passed"]),
         additive_intercept_pass=bool(additive_1p["passed"]),
+        additive_restoration_fraction=additive_1p["additive_restoration_fraction"],
+        gain_ambiguous=gain_ambiguous,
         bridge_efficiency=bridge_efficiency,
         g4_1p_to_3p_bridge_pass=g4_1p_to_3p_bridge_pass,
     )
@@ -2028,13 +2108,8 @@ def analyze_stage2_causal(
     nec_pt = e3["nec_ablate_pass_through"]
     nec_end = e3["nec_no_patch_end"]
 
-    def _nec_ceiling(arm: dict[str, np.ndarray]) -> np.ndarray:
-        m_a_role = compute_role_margin(arm["logit_a"][:, 0, :], arm["logit_b"][:, 0, :])
-        m_b_role = compute_role_margin(arm["logit_a"][:, 1, :], arm["logit_b"][:, 1, :])
-        return m_a_role - m_b_role
-
-    ceil_base = _nec_ceiling(nec_base)
-    ceil_role = _nec_ceiling(nec_role)
+    ceil_base = ceil_base_pre
+    ceil_role = ceil_role_pre
     ceil_rand = _nec_ceiling(nec_rand)
     ceil_wp = _nec_ceiling(nec_wp)
     ceil_pt = _nec_ceiling(nec_pt)
@@ -2061,9 +2136,6 @@ def analyze_stage2_causal(
     else:
         drop_fraction = None
     over_ablation = bool(drop_fraction is not None and drop_fraction > 1.0)
-
-    nec_drift_check = _check_necessity_drift(nec_end, nec_base, drop_mean if drop_mean > 0.0 else ceil_base_mean)
-    nec_drift_pass = bool(nec_drift_check["passed"])
 
     # B2: Exact-zero pass_through locality check at L_final on {s1_name_last, s2_name, stem_name}.
     nec_pt_row_m_diff = float(np.max(np.abs(
@@ -2165,6 +2237,9 @@ def analyze_stage2_causal(
         g4_necessity_pass=g4_necessity_pass,
         additive_intercept_3p_pass=bool(additive_3p["passed"]),
         additive_intercept_1p_pass=bool(additive_1p["passed"]),
+        additive_restoration_fraction_3p=additive_3p["additive_restoration_fraction"],
+        additive_restoration_fraction_1p=additive_1p["additive_restoration_fraction"],
+        gain_ambiguous=gain_ambiguous,
         character_binding_specific=character_binding_specific,
         bridge_efficiency=bridge_efficiency,
         drop_fraction=drop_fraction,
@@ -2189,6 +2264,8 @@ def analyze_stage2_causal(
             hygiene=dict(
                 zero_hook_check=zero_check_1p,
                 drift_check=drift_check_1p,
+                nec_drift_check=nec_drift_check,
+                nec_drift_pass=nec_drift_pass,
                 median_row_abs_delta_logit_1p=h36_median_1p,
                 h36_reachability_pass=h36_reachability_1p_pass,
                 passed=hygiene_1p_pass,

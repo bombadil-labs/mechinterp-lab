@@ -560,35 +560,147 @@ def test_b1_signed_gain_confounder_killed_across_biased_baselines_and_genuine_ad
         assert fp_3p == 0, f"Signed gain ({bland_bias}, {g_pos}/{g_neg}) leaked 3P: {fp_3p}/{n_trials}"
         assert fp_1p == 0, f"Signed gain ({bland_bias}, {g_pos}/{g_neg}) leaked 1P->3P: {fp_1p}/{n_trials}"
 
-    # 2. Genuine 0.6-nat additive shift scores 100% pass (20/20) even at heavily biased bland = -2.0!
-    for t in range(20):
-        rng = np.random.default_rng(23900 + t)
-        exp1, exp1_roles, exp2, exp2_roles, exp3 = _make_clean_stage2_bundle(
-            rng=rng,
-            bland_base_mean=-2.0,
-            pos_3p_shift=+0.60,
-            neg_3p_shift=-0.60,
-            pos_1p_shift=+0.60,
-            neg_1p_shift=-0.60,
-            nec_ceiling_base=2.40,
-        )
-        res = metrics.analyze_stage2_causal(
-            exp1_arms=exp1, exp1_roles_arms=exp1_roles,
-            exp2_arms=exp2, exp2_roles_arms=exp2_roles,
-            exp3_arms=exp3,
-            behavioral_kill_pass=True, prompt_role_ceiling=2.4, calibration_ok=True,
-            seed=42 + t, n_boot=400,
-        )
-        assert res["verdict"]["additive_intercept_3p_pass"] is True
-        assert res["verdict"]["additive_intercept_1p_pass"] is True
-        assert res["verdict"]["g4_3p_sufficiency_pass"] is True
-        assert res["verdict"]["g4_1p_to_3p_bridge_pass"] is True
-        assert res["verdict"]["g4_necessity_pass"] is True
-        assert res["exp1_3p_sufficiency"]["additive_intercept"]["pos"]["a_hat"] == pytest.approx(+0.60, abs=0.15)
-        assert res["exp1_3p_sufficiency"]["additive_intercept"]["neg"]["a_hat"] == pytest.approx(-0.60, abs=0.15)
-        assert res["exp1_3p_sufficiency"]["additive_intercept"]["lambda_hat_pos"] == pytest.approx(1.0, abs=0.15)
+    # 2. R2-1 Mixed gain + small-additive confounder (0.5/1.5 & 0.8/1.2 + additive +/-0.1 at bland=-2,+2)
+    #    has true additive swing = 0.20 >= 0.15, yet additive_restoration_fraction = 0.20/2.4 = 0.083 < 0.20/0.25!
+    #    MUST score 0% pass on BOTH 3P and 1P->3P bridge!
+    mixed_configs = [
+        (-2.0, 0.5, 1.5, 0.10),
+        (+2.0, 1.5, 0.5, 0.10),
+        (-2.0, 0.8, 1.2, 0.10),
+        (+2.0, 1.2, 0.8, 0.10),
+    ]
+    for cfg_idx, (bland_bias, g_pos, g_neg, tiny_add) in enumerate(mixed_configs):
+        fp_3p = 0
+        fp_1p = 0
+        for t in range(30):
+            rng = np.random.default_rng(24000 + cfg_idx * 100 + t)
+            exp1, _, exp2, _, exp3 = _make_clean_stage2_bundle(
+                rng=rng, bland_base_mean=bland_bias, nec_ceiling_base=2.4,
+            )
+            base = exp1["no_patch_start"]
+            m_bl = metrics.compute_role_margin(base["logit_a"], base["logit_b"])
+            lb_bias = 0.5 * ((base["logit_a"][:, 0] - base["logit_b"][:, 0]) + (base["logit_a"][:, 1] - base["logit_b"][:, 1]))
 
-    # 3. Unidentified intercept when baseline role separation <= 0.25 fails closed!
+            def _mixed_bland(g: float, add: float):
+                m_new = g * m_bl + add + rng.normal(0.0, 0.04, size=len(m_bl))
+                la = np.column_stack([0.5 * (m_new + lb_bias), 0.5 * (-m_new + lb_bias)])
+                return _make_arm_from_logits(la, -la)
+
+            exp1["role_3p_pos"] = _mixed_bland(g_pos, +tiny_add)
+            exp1["role_3p_neg"] = _mixed_bland(g_neg, -tiny_add)
+            exp2["persona_1p_pos"] = _mixed_bland(g_pos, +tiny_add)
+            exp2["persona_1p_neg"] = _mixed_bland(g_neg, -tiny_add)
+
+            nec_b = exp3["nec_no_patch"]
+            m_a0 = metrics.compute_role_margin(nec_b["logit_a"][:, 0, :], nec_b["logit_b"][:, 0, :])
+            m_b0 = metrics.compute_role_margin(nec_b["logit_a"][:, 1, :], nec_b["logit_b"][:, 1, :])
+            r_bias = 0.5 * ((nec_b["logit_a"][:, 0, 0] - nec_b["logit_b"][:, 0, 0]) + (nec_b["logit_a"][:, 0, 1] - nec_b["logit_b"][:, 0, 1]))
+
+            def _mixed_roles(g: float, add: float):
+                return _roles_from_margins(
+                    g * m_a0 + add + rng.normal(0.0, 0.04, size=len(m_a0)),
+                    g * m_b0 + add + rng.normal(0.0, 0.04, size=len(m_b0)),
+                    r_bias,
+                )
+
+            exp1_roles = dict(
+                role_3p_on_roles_pos=_mixed_roles(g_pos, +tiny_add),
+                role_3p_on_roles_neg=_mixed_roles(g_neg, -tiny_add),
+            )
+            exp2_roles = dict(
+                persona_1p_on_roles_pos=_mixed_roles(g_pos, +tiny_add),
+                persona_1p_on_roles_neg=_mixed_roles(g_neg, -tiny_add),
+            )
+
+            res = metrics.analyze_stage2_causal(
+                exp1_arms=exp1, exp1_roles_arms=exp1_roles,
+                exp2_arms=exp2, exp2_roles_arms=exp2_roles,
+                exp3_arms=exp3,
+                behavioral_kill_pass=True, prompt_role_ceiling=2.4, calibration_ok=True,
+                gain_ambiguous=True,
+                seed=42 + t, n_boot=300,
+            )
+            assert res["verdict"]["gain_ambiguous"] is True
+            assert res["exp1_3p_sufficiency"]["additive_intercept"]["restoration_fraction_pass"] is False
+            assert res["exp2_1p_to_3p_bridge"]["additive_intercept"]["restoration_fraction_pass"] is False
+            if res["verdict"]["g4_3p_sufficiency_pass"]:
+                fp_3p += 1
+            if res["verdict"]["g4_1p_to_3p_bridge_pass"]:
+                fp_1p += 1
+        assert fp_3p == 0, f"Mixed gain+small-add ({bland_bias}, {g_pos}/{g_neg}, {tiny_add}) leaked 3P: {fp_3p}/30"
+        assert fp_1p == 0, f"Mixed gain+small-add ({bland_bias}, {g_pos}/{g_neg}, {tiny_add}) leaked 1P: {fp_1p}/30"
+
+    # 3. Genuine +/-0.45 and +/-0.60 additive shifts score 100% pass (20/20 each) even at bland = -2.0!
+    for shift_val in (0.45, 0.60):
+        for t in range(20):
+            rng = np.random.default_rng(23900 + int(shift_val * 1000) + t)
+            exp1, exp1_roles, exp2, exp2_roles, exp3 = _make_clean_stage2_bundle(
+                rng=rng,
+                bland_base_mean=-2.0,
+                pos_3p_shift=+shift_val,
+                neg_3p_shift=-shift_val,
+                pos_1p_shift=+shift_val,
+                neg_1p_shift=-shift_val,
+                nec_ceiling_base=2.40,
+            )
+            res = metrics.analyze_stage2_causal(
+                exp1_arms=exp1, exp1_roles_arms=exp1_roles,
+                exp2_arms=exp2, exp2_roles_arms=exp2_roles,
+                exp3_arms=exp3,
+                behavioral_kill_pass=True, prompt_role_ceiling=2.4, calibration_ok=True,
+                gain_ambiguous=True,
+                seed=42 + t, n_boot=400,
+            )
+            assert res["verdict"]["additive_intercept_3p_pass"] is True
+            assert res["verdict"]["additive_intercept_1p_pass"] is True
+            assert res["verdict"]["additive_restoration_fraction_3p"] == pytest.approx((2.0 * shift_val) / 2.4, abs=0.10)
+            assert res["verdict"]["additive_restoration_fraction_1p"] == pytest.approx((2.0 * shift_val) / 2.4, abs=0.10)
+            assert res["verdict"]["gain_ambiguous"] is True
+            assert res["verdict"]["g4_3p_sufficiency_pass"] is True
+            assert res["verdict"]["g4_1p_to_3p_bridge_pass"] is True
+            assert res["verdict"]["g4_necessity_pass"] is True
+            assert res["exp1_3p_sufficiency"]["additive_intercept"]["pos"]["a_hat"] == pytest.approx(+shift_val, abs=0.15)
+            assert res["exp1_3p_sufficiency"]["additive_intercept"]["neg"]["a_hat"] == pytest.approx(-shift_val, abs=0.15)
+            assert res["exp1_3p_sufficiency"]["additive_intercept"]["lambda_hat_pos"] == pytest.approx(1.0, abs=0.15)
+
+    # 4. Polish #2: on_roles fluency collapse & nec_no_patch_end drift block BOTH 3P and bridge gates!
+    exp1, exp1_roles, exp2, exp2_roles, exp3 = _make_clean_stage2_bundle(rng=np.random.default_rng(24801))
+    exp1_roles["role_3p_on_roles_neg"] = _make_arm_from_logits(
+        exp1_roles["role_3p_on_roles_neg"]["logit_a"],
+        exp1_roles["role_3p_on_roles_neg"]["logit_b"],
+        other_mass=0.95, entropy_val=0.85,
+    )
+    exp2_roles["persona_1p_on_roles_pos"]["entropy"] = exp3["nec_no_patch"]["entropy"] + 1.0
+    res_rf = metrics.analyze_stage2_causal(
+        exp1_arms=exp1, exp1_roles_arms=exp1_roles,
+        exp2_arms=exp2, exp2_roles_arms=exp2_roles,
+        exp3_arms=exp3,
+        behavioral_kill_pass=True, prompt_role_ceiling=2.4, calibration_ok=True,
+        seed=42, n_boot=200,
+    )
+    assert res_rf["exp1_3p_sufficiency"]["fluency"]["bland_pass"] is True
+    assert res_rf["exp1_3p_sufficiency"]["fluency"]["on_roles_pass"] is False
+    assert res_rf["verdict"]["g4_3p_sufficiency_pass"] is False
+    assert res_rf["exp2_1p_to_3p_bridge"]["fluency"]["bland_pass"] is True
+    assert res_rf["exp2_1p_to_3p_bridge"]["fluency"]["on_roles_pass"] is False
+    assert res_rf["verdict"]["g4_1p_to_3p_bridge_pass"] is False
+
+    exp1, exp1_roles, exp2, exp2_roles, exp3 = _make_clean_stage2_bundle(rng=np.random.default_rng(24802))
+    exp3["nec_no_patch_end"] = exp3["nec_ablate_role"]
+    res_nd = metrics.analyze_stage2_causal(
+        exp1_arms=exp1, exp1_roles_arms=exp1_roles,
+        exp2_arms=exp2, exp2_roles_arms=exp2_roles,
+        exp3_arms=exp3,
+        behavioral_kill_pass=True, prompt_role_ceiling=2.4, calibration_ok=True,
+        seed=42, n_boot=200,
+    )
+    assert res_nd["shared_hygiene"]["nec_drift_pass"] is False
+    assert res_nd["verdict"]["hygiene_pass"] is False
+    assert res_nd["verdict"]["g4_3p_sufficiency_pass"] is False
+    assert res_nd["verdict"]["g4_1p_to_3p_bridge_pass"] is False
+    assert res_nd["verdict"]["g4_necessity_pass"] is False
+
+    # 5. Unidentified intercept when baseline role separation <= 0.25 fails closed!
     est_unid = metrics.estimate_role_additive_intercept(
         m_a=np.full(12, 0.10), m_b=np.full(12, 0.00),
         delta_a=np.full(12, 0.5), delta_b=np.full(12, 0.5),
@@ -1486,7 +1598,9 @@ def test_end_to_end_mocked_scanner_rev2_budget_b1_b2_b3_resume_and_replay(
     assert scan.STAGE2 not in s1_res
     assert s1_res["summary"]["both_pairs_kill_pass"] is True
     assert s1_res["summary"]["cos_warning_below_0999"] is False
-    assert "empirical_drift_to_role_signal_ratio" in s1_res[scan.STAGE1]
+    dts = s1_res[scan.STAGE1]["empirical_drift_to_role_signal_ratio"]
+    assert set(dts["matched_positive"]["s2_name"].keys()) == {"max_ratio", "by_layer"}
+    assert set(dts["matched_positive"]["s2_name"]["by_layer"].keys()) == {str(ly) for ly in LAYERS[1:]}
 
     # 3. Interrupt mid-Stage-2, then resume: exact 202 batches total, ALL 3 verdicts + B1 + B2 PASS!
     fail_at["n"] = 120
@@ -1502,6 +1616,9 @@ def test_end_to_end_mocked_scanner_rev2_budget_b1_b2_b3_resume_and_replay(
         assert pv["hygiene_pass"] is True
         assert pv["additive_intercept_3p_pass"] is True
         assert pv["additive_intercept_1p_pass"] is True
+        assert pv["additive_restoration_fraction_3p"] is not None and pv["additive_restoration_fraction_3p"] >= 0.25
+        assert pv["additive_restoration_fraction_1p"] is not None and pv["additive_restoration_fraction_1p"] >= 0.20
+        assert pv["gain_ambiguous"] is False
         assert pv["g4_3p_sufficiency_pass"] is True
         assert pv["g4_1p_to_3p_bridge_pass"] is True
         assert pv["g4_necessity_pass"] is True

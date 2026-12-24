@@ -822,6 +822,7 @@ def check_singleton_equivalence(
     """
     cos_by_site: dict[str, float] = {}
     max_drift_norm_by_site: dict[str, float] = {}
+    drift_norm_by_site_layer: dict[str, list[float]] = {}
     max_drift_to_resid_ratio_by_site: dict[str, float] = {}
     for rk in _RESIDUAL_KEYS:
         a = batch[rk][j].astype(np.float64)
@@ -833,6 +834,7 @@ def check_singleton_equivalence(
             raise ValueError(f"Zero-norm singleton residual during {source} equivalence check ({rk})")
         cos_by_site[rk] = float(np.min(np.sum(a * b, axis=-1) / norms))
         drift_l2 = np.linalg.norm(a - b, axis=-1)
+        drift_norm_by_site_layer[rk] = [float(x) for x in drift_l2]
         max_drift_norm_by_site[rk] = float(np.max(drift_l2))
         max_drift_to_resid_ratio_by_site[rk] = float(np.max(drift_l2 / np.maximum(norm_b, 1e-12)))
 
@@ -878,6 +880,7 @@ def check_singleton_equivalence(
         cos_warning_below_0999=cos_warning_below_0999,
         sites_below_0999=sites_below_0999,
         max_drift_norm_by_site=max_drift_norm_by_site,
+        drift_norm_by_site_layer=drift_norm_by_site_layer,
         max_drift_to_resid_ratio_by_site=max_drift_to_resid_ratio_by_site,
         max_abs_logit_scalar_diff=max_logit_scalar_diff,
         logit_scalar_diff_by_metric=logit_scalar_diffs,
@@ -1360,16 +1363,30 @@ def scan_model(
         seed=args.seed,
     )
 
-    # B3: Log empirical residual drift norm divided by discovery role-signal norm per pair & site.
-    drift_to_signal: dict[str, dict[str, float | None]] = {}
-    s1_drift_by_site = s1_meta[SEC1_3P_ROLES]["equivalence"]["max_drift_norm_by_site"]
+    # B3 + Polish #3: Log same-layer empirical residual drift norm / discovery role-signal norm
+    # per pair, site, and layer (reporting per-layer map and per-site max across layers[1:]).
+    drift_to_signal: dict[str, dict[str, dict[str, Any]]] = {}
+    s1_drift_layers = s1_meta[SEC1_3P_ROLES]["equivalence"]["drift_norm_by_site_layer"]
     for pair in metrics.VALENCE_GROUPS:
         drift_to_signal[pair] = {}
         for site in metrics.READOUT_SITES:
             site_layers = representations["by_pair"][pair]["sites"][site]["by_layer"]
-            max_sig = max(float(site_layers[str(ly)]["discovery_norm_3p"]) for ly in layers[1:])
-            drift_l2 = float(s1_drift_by_site[f"resid_{site}"])
-            drift_to_signal[pair][site] = float(drift_l2 / max_sig) if max_sig > 1e-12 else None
+            drift_vec = s1_drift_layers[f"resid_{site}"]
+            by_layer_ratio: dict[str, float | None] = {}
+            valid_ratios: list[float] = []
+            for l_idx in range(1, len(layers)):
+                ly = layers[l_idx]
+                sig_l = float(site_layers[str(ly)]["discovery_norm_3p"])
+                if sig_l > 1e-12:
+                    r_val = float(drift_vec[l_idx] / sig_l)
+                    by_layer_ratio[str(ly)] = r_val
+                    valid_ratios.append(r_val)
+                else:
+                    by_layer_ratio[str(ly)] = None
+            drift_to_signal[pair][site] = dict(
+                max_ratio=max(valid_ratios) if valid_ratios else None,
+                by_layer=by_layer_ratio,
+            )
 
     report[STAGE1] = dict(
         passes=s1_meta,
@@ -1730,6 +1747,7 @@ def scan_model(
             behavioral_kill_pass=kill_pass,
             prompt_role_ceiling=float(pair_beh["prompt_role_ceiling"]),
             calibration_ok=bool(calibration["calibration_ok"]),
+            gain_ambiguous=bool(pair_beh["gain_ambiguous"]),
             ablation_norm_summary=ablation_norm_summary,
             n_scenarios=12,
             seed=args.seed,
@@ -1752,6 +1770,9 @@ def scan_model(
             over_ablation=bool(causal["verdict"]["over_ablation"]),
             additive_intercept_3p_pass=bool(causal["verdict"]["additive_intercept_3p_pass"]),
             additive_intercept_1p_pass=bool(causal["verdict"]["additive_intercept_1p_pass"]),
+            additive_restoration_fraction_3p=causal["verdict"]["additive_restoration_fraction_3p"],
+            additive_restoration_fraction_1p=causal["verdict"]["additive_restoration_fraction_1p"],
+            gain_ambiguous=bool(pair_beh["gain_ambiguous"]),
             character_binding_specific=bool(causal["verdict"]["character_binding_specific"]),
             g4_3p_sufficiency_pass=bool(causal["verdict"]["g4_3p_sufficiency_pass"]),
             g4_1p_to_3p_bridge_pass=bool(causal["verdict"]["g4_1p_to_3p_bridge_pass"]),
