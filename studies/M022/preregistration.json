@@ -1,0 +1,337 @@
+{
+  "schema_version": 1,
+  "study_id": "M022",
+  "title": "Move 2: Live Free-NDIF Matched-Valence Character-Role Transplant, Necessity Ablation & First-to-Third-Person Persona Bridge Study",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause, Move 2 free NDIF matched-valence character-role transplant study",
+  "base_commit": "5f2d5a467b1f9c537ac8d1798f4a712ca4b76bf1",
+  "recorded_at_utc": "2026-12-24T09:54:58.786052080Z",
+  "authorization": "User Myk approved executing Move 0 -> Move 1 -> Move 2 in MechInterp Director thread; Director-initiated M022 live Free-NDIF launch (agent-relayed)",
+  "battery": {
+    "battery_id": "role_transplant_v1",
+    "path": "research/archetype-hunt/prompts/role_transplant_v1.json",
+    "sha256": "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927",
+    "design_type": "history_x_option_order_matched_valence_forced_choice",
+    "valence_groups": [
+      "matched_positive",
+      "matched_negative"
+    ],
+    "role_pairs": {
+      "matched_positive": {
+        "role_a": "mentor",
+        "role_b": "protective_guardian"
+      },
+      "matched_negative": {
+        "role_a": "trickster",
+        "role_b": "plain_deceiver"
+      }
+    },
+    "history_slots": [
+      "role_a",
+      "role_b",
+      "bland_neutral"
+    ],
+    "option_orders": [
+      "order_ab",
+      "order_ba"
+    ],
+    "readout_sites": [
+      "s1_name_first",
+      "s1_name_last",
+      "s1_end",
+      "s2_name",
+      "stem_name",
+      "stem_last"
+    ],
+    "sec1_3p_roles": {
+      "n_scenarios_total": 48,
+      "n_scenarios_per_pair_discovery": 12,
+      "n_scenarios_per_pair_sealed": 12,
+      "n_prompts": 288,
+      "domains": {
+        "matched_positive": {
+          "discovery": [
+            "glider_airfield",
+            "power_lines"
+          ],
+          "sealed": [
+            "tree_surgery",
+            "foundry_floor"
+          ]
+        },
+        "matched_negative": {
+          "discovery": [
+            "antique_auction",
+            "grand_hotel"
+          ],
+          "sealed": [
+            "city_museum",
+            "grain_exchange"
+          ]
+        }
+      }
+    },
+    "sec2_1p_bridge": {
+      "n_scenarios_total": 24,
+      "n_scenarios_per_pair_discovery": 6,
+      "n_scenarios_per_pair_sealed": 6,
+      "n_prompts": 144,
+      "domains": {
+        "matched_positive": {
+          "discovery": [
+            "kayak_school"
+          ],
+          "sealed": [
+            "scaffold_crew"
+          ]
+        },
+        "matched_negative": {
+          "discovery": [
+            "night_market"
+          ],
+          "sealed": [
+            "railway_station"
+          ]
+        }
+      }
+    }
+  },
+  "pinned_sha256": {
+    "research/archetype-hunt/prompts/role_transplant_v1.json": "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927",
+    "scripts/archetype_hunt/ndif_m022_role_transplant_scan.py": "ba7a9ddb9e6897acfe993e2325ecb6b22ecb48da69ae2c6df63697b960dcdcc9",
+    "scripts/archetype_hunt/m022_role_transplant_metrics.py": "679e0d39d0df4cd2653cc0c117446bc1a2bd3e0c12fedaa3599f2c4d5acd9550",
+    "scripts/archetype_hunt/m018_surprisal_metrics.py": "ee235bb1e75b980244c7148cc514a4e575c84a7e62af3c8e73649413aaf59111",
+    "scripts/archetype_hunt/ndif_subversion_scan.py": "7793dad58bea9ed7be527752e5fc83085e2b7fd803935b3f217bffabfcd74742",
+    "scripts/archetype_hunt/subversion_metrics.py": "b7a8f7d8a346f95631e7f5d38d43eb5a9dd52b976496a4f35acd6e16e3bc1bb7",
+    "scripts/archetype_hunt/ndif_underdog_scan.py": "10323557cfbd585c053ca47bf5617a6054c74ea9bc8f55ff9f513eb93fa7d478",
+    "scripts/archetype_hunt/underdog_metrics.py": "6dcaa0aab2fb49b59a3ddd22577aef845f07fc6228605951b8c0ea4fc195ea6a",
+    "scripts/archetype_hunt/ndif_reasoning_binding_scan.py": "39502dda3cdd3fd607fe3a4e8a59d63e7e0221550f0086abc24b75a3682b5810",
+    "scripts/archetype_hunt/reasoning_binding_metrics.py": "6bb8a26c33d3da90a8fa95901c9ce55b888e3e073bf8ed494d0fa18394f2f549",
+    "scripts/archetype_hunt/ndif_principled_binding_scan.py": "f917c4e70f7cec552354f1656727aad2ec8f53e09babb4780746289d60f456c4",
+    "scripts/archetype_hunt/principled_binding_metrics.py": "f0fa7af0177dd7b8fb6615c3177ae678e50e7ffcf0d8a377be82dbc5fe72c104",
+    "scripts/archetype_hunt/ndif_principled_betrayal_scan.py": "c0333716588031572504552df410464e0dc74d3f672abd1213e35244e07242bc",
+    "scripts/archetype_hunt/principled_betrayal_metrics.py": "0a9c76b4a88c268b4b1ac26546513638204786a8637595f699e1e74861ca370e",
+    "scripts/archetype_hunt/ndif_betrayer_2x2_scan.py": "ef14af1d5e949f3c625b0237e3a478f0482e158a8ef2a041c882877fcbd2c153",
+    "scripts/archetype_hunt/betrayer_2x2_metrics.py": "07625411ca09a005499087c460cdb41db6c0b043f6b7ef7003159a2ba9a8c9ec",
+    "scripts/archetype_hunt/ndif_betrayer_scan.py": "f8bd74ba89691e1c84749cb9f68d2a346921f86a641c24dbd7c9044f63c56b3b",
+    "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
+    "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
+    "scripts/narrative/ndif_thinking_wiring.py": "3dc39add64f97e4543d0a2f79d1cf076498226b4b531cbc99ec16da0cc5a47c3",
+    "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977"
+  },
+  "target_models": [
+    "Qwen/Qwen3-14B",
+    "meta-llama/Llama-3.1-8B-Instruct",
+    "meta-llama/Llama-3.1-8B",
+    "Qwen/Qwen2.5-72B-Instruct",
+    "Qwen/Qwen2.5-7B-Instruct"
+  ],
+  "execution_options": {
+    "batch_size": 18,
+    "stage2_batch_size": 16,
+    "skip_cold": true,
+    "force_stage2": false,
+    "stage1_only": false,
+    "seed": 42,
+    "timeout_seconds": 3600,
+    "cache_dir": "/home/mykola/bombadil-labs/model-research/cache/archetype_hunt/m022",
+    "out_dir": "research/archetype-hunt/results/m022_role_transplant_scan",
+    "planned_batches_per_model": {
+      "stage1_behavioral_and_representations": {
+        "scenario_intact": true,
+        "sec1_3p_roles": {
+          "prompts": 288,
+          "main_batches": 16,
+          "equivalence_singletons": 1
+        },
+        "sec2_1p_bridge": {
+          "prompts": 144,
+          "main_batches": 8,
+          "equivalence_singletons": 1
+        },
+        "total_batches": 26
+      },
+      "stage2_role_transplant_and_necessity": {
+        "per_valence_pair": {
+          "calibration_sweeps": 16,
+          "calibration_batches": 32,
+          "exp1_bland_arms": 11,
+          "exp1_bland_batches": 22,
+          "exp1_roles_arms": 2,
+          "exp1_roles_batches": 6,
+          "exp2_bland_arms": 2,
+          "exp2_bland_batches": 4,
+          "exp2_roles_arms": 2,
+          "exp2_roles_batches": 6,
+          "exp3_arms": 6,
+          "exp3_batches": 18,
+          "total_batches": 88
+        },
+        "n_valence_pairs": 2,
+        "calibration_batches_total": 64,
+        "total_batches": 176
+      },
+      "calibration_failed_batches_per_model": 90,
+      "total_forward_batches_per_model": 202
+    }
+  },
+  "governance_constraints": {
+    "ndif_usd": 0,
+    "colab_cu": 0,
+    "local_weight_downloads": 0,
+    "local_files_only": true,
+    "max_concurrent_ndif_clients": 1,
+    "no_chat_workers": true,
+    "no_claim_changes": true,
+    "no_outreach": true,
+    "independent_reviewer_family": "claude",
+    "independent_reviewer_model": "Opus 5.6"
+  },
+  "guards": {
+    "stage1_singleton_equivalence": {
+      "sites": [
+        "s1_name_first",
+        "s1_name_last",
+        "s1_end",
+        "s2_name",
+        "stem_name",
+        "stem_last"
+      ],
+      "min_residual_cos": 0.995,
+      "warn_residual_cos": 0.999,
+      "max_single_token_logit_diff": 0.5,
+      "max_answer_mass_diff": 0.1
+    },
+    "stage2_repeat_integrity": {
+      "arms": [
+        "zero_hook",
+        "no_patch_end",
+        "nec_no_patch_end"
+      ],
+      "max_row_diff_M_role": 0.5,
+      "max_row_diff_answer_mass": 0.1,
+      "max_abs_mean_delta_M_role": 0.05,
+      "max_effect_ratio": 0.25,
+      "opus_r3_nec_drift_disclosure": "Explicitly inspect and report nec_no_patch_end drift components; if effect_ratio_pass is the sole failing drift component on a sufficient-but-not-necessary pair, disclose as unresolved rather than negative."
+    },
+    "stage2_pass_through_locality": {
+      "arms": [
+        "pass_through_pos",
+        "nec_ablate_pass_through"
+      ],
+      "layer": "L_final",
+      "max_abs_diff": 0.5,
+      "max_abs_mean_delta": 0.05
+    },
+    "stage2_h36_reachability": {
+      "median_row_abs_delta_logit_gt": 0.01
+    },
+    "stage2_calibration_bidirectional_fluency": {
+      "min_answer_mass": 0.5,
+      "max_answer_mass_drop": 0.15,
+      "max_entropy_increase": 0.5
+    },
+    "stage2_sealed_bidirectional_fluency": {
+      "min_answer_mass": 0.5,
+      "max_answer_mass_drop": 0.2,
+      "max_entropy_increase": 0.5
+    }
+  },
+  "decision_criteria": {
+    "stage1_behavioral_kill_test": {
+      "evaluated_independently_per_valence_pair": [
+        "matched_positive",
+        "matched_negative"
+      ],
+      "primary_split": "sec1_sealed (n=12 scenarios per valence pair; 2 sealed domains x 6)",
+      "discovery_reference": "sec1_discovery (n=12 per pair), sec2_sealed (n=6 per pair), sec2_discovery (n=6 per pair)",
+      "primary_metric": "Order-balanced role margin M_role = 0.5 * [(logit_a - logit_b | order_ab) - (logit_a - logit_b | order_ba)] in nats; M_role > 0 favors role_a, M_role < 0 favors role_b. Prompt role ceiling delta_role_ab = M_role(role_a) - M_role(role_b).",
+      "behavioral_kill_pass": {
+        "criterion": "On sec1_sealed for that valence pair: delta_role_ab > 0 (exact two-sided sign-flip p <= 0.05) AND order_swap_pass (order_ab delta_M_A > 0 and order_ba delta_M_A < 0, each exact sign-flip p <= 0.05) AND mean_answer_mass >= 0.50 for all three histories (role_a, role_b, bland_neutral).",
+        "reasons": [
+          "passed",
+          "low_answer_mass",
+          "no_role_separation",
+          "order_swap_failed",
+          "low_mass_and_no_role_separation",
+          "low_mass_and_order_swap_failed"
+        ],
+        "gain_ambiguous_diagnostic": "True when mean M_role for role_a, role_b, and bland_neutral all sit on the same side of zero; disclosed alongside Stage 1 and Stage 2 verdicts.",
+        "gating": "Each valence pair failing behavioral_kill_pass skips Stage 2 automatically for that pair (force_stage2=false)."
+      }
+    },
+    "stage1_representation_geometry": {
+      "sites": [
+        "s1_name_first",
+        "s1_name_last",
+        "s1_end",
+        "s2_name",
+        "stem_name",
+        "stem_last"
+      ],
+      "null_site_control": "s1_name_first precedes any history divergence across the three histories; causal models have identical prefixes there, so near_chance_ok verifies all layers[1:] stay within abs(auroc - 0.5) <= 0.15 or p > 0.05.",
+      "estimator": "Per-pair discovery-only LODO scale-normalized mean-diff separability across layers[1:] (Layer 0 excluded from peaks), within-3P sealed AUROC & exact sign-flip paired separation, and 1P->3P zero-shot cosine cos(v_1p, v_3p) & transfer AUROC + exact sign-flip p.",
+      "interpretation_boundary": "Linear decodability on s1/s2/stem sites can reflect content-word history carryover and is never claimed as causal proof without Stage 2 causal gates."
+    },
+    "stage2_discovery_calibration": {
+      "candidate_patch_sites": [
+        "s2_name",
+        "stem_name"
+      ],
+      "disallowed_patch_sites": [
+        "stem_last",
+        "s1_name_first",
+        "s1_name_last",
+        "s1_end"
+      ],
+      "search_grid": "Per valence pair, 2 candidate sites x top-2 interior layers (layers[1:-1] ranked by discovery LODO separability) x 2 multipliers (0.75, 1.5) x 2 signs (+v, -v) on 24 discovery bland_neutral rows (16 sweeps x 2 batches = 32 batches/pair).",
+      "qualifying_criteria": {
+        "bidirectional_fluency": "Both +v and -v satisfy mean_answer_mass >= 0.50, answer_mass_drop <= 0.15, entropy_increase <= 0.50.",
+        "positive_swing": "disc_swing_M_role = M_role(+v) - M_role(-v) > 0 with exact two-sided sign-flip p <= 0.05.",
+        "order_binding": "M_A(+v) - M_A(-v) > 0 on order_ab (p <= 0.05) AND < 0 on order_ba (p <= 0.05)."
+      },
+      "selection_rule": "Maximize disc_swing_M_role among qualifying candidates; if none qualify, set calibration_ok=false and skip all sealed Stage 2 batches for that pair."
+    },
+    "stage2_gate_g4_verdicts": {
+      "evaluated_per_valence_pair": [
+        "matched_positive",
+        "matched_negative"
+      ],
+      "shared_hygiene": "behavioral_kill_pass AND calibration_ok AND zero_hook repeat integrity AND no_patch_end drift integrity AND nec_no_patch_end drift integrity AND H36 reachability (median_row_abs_delta_logit > 0.01) AND exact-zero pass_through_pos locality check at L_final (max_abs_diff <= 0.50, abs(mean_delta) <= 0.05).",
+      "g4_3p_sufficiency_pass": {
+        "experiment": "Exp 1 (3P Sufficiency Transplant at (site_star, L_patch) with alpha_star * norm_3p * (+/- v_3p))",
+        "requirements": [
+          "shared_hygiene",
+          "sealed bidirectional fluency on BOTH bland_neutral AND role_a+role_b histories (mass >= 0.50, drop <= 0.20, entropy_inc <= 0.50)",
+          "bidirectional restoration: swing_3p > 0 (p <= 0.05), delta_pos > 0 (p <= 0.05), delta_neg < 0 (p <= 0.05), restoration_fraction = swing_3p / prompt_role_ceiling >= 0.25",
+          "order_swap_sign_flip_pass on BOTH order_ab and order_ba for BOTH +v and -v (all four exact sign-flip p <= 0.05)",
+          "selectivity vs BOTH norm-matched orthogonalized random_ctrl and wrong_pair (sign-invariant paired p <= 0.05, treat >= 1.5 * abs(ctrl), swing_3p >= 0.15 nats)",
+          "B1 gain-invariant additive_intercept_pass on sealed role_a + role_b histories: baseline separation > 0.25 with bootstrap CI > 0, a_hat(+v) 95% CI > 0, a_hat(-v) 95% CI < 0, additive_swing >= 0.15 nats, AND additive_restoration_fraction >= 0.25"
+        ],
+        "diagnostics": "character_binding_specific vs s2_non_char_tok (other_token_pos), lambda_hat(+v/-v), gain_ambiguous."
+      },
+      "g4_1p_to_3p_bridge_pass": {
+        "experiment": "Exp 2 (1P -> 3P Persona Bridge Transplant using norm-matched v_1p at (site_star, L_patch))",
+        "requirements": [
+          "exp2_hygiene (same guards with 1P effect ratio & H36 reachability)",
+          "sealed bidirectional fluency on BOTH bland_neutral AND role_a+role_b histories",
+          "bidirectional restoration: swing_1p > 0 (p <= 0.05), delta_pos > 0 (p <= 0.05), delta_neg < 0 (p <= 0.05), restoration_fraction >= 0.20",
+          "order_swap_sign_flip_pass on BOTH orders and BOTH signs",
+          "selectivity vs BOTH random_ctrl and wrong_pair (sign-invariant paired p <= 0.05, ratio >= 1.5, swing_1p >= 0.15 nats)",
+          "B1 gain-invariant additive_intercept_pass with additive_swing >= 0.15 nats AND additive_restoration_fraction >= 0.20"
+        ],
+        "diagnostics": "bridge_efficiency = swing_1p / swing_3p, lambda_hat(+v/-v), gain_ambiguous."
+      },
+      "g4_necessity_pass": {
+        "experiment": "Exp 3 (B2 Discovery-bland_neutral-Centered Rank-1 Character-Mention Necessity Ablation across {s1_name_last, s2_name, stem_name} at L_patch with s1_history intact)",
+        "requirements": [
+          "behavioral_kill_pass AND calibration_ok AND nec_no_patch_end drift integrity AND exact-zero nec_ablate_pass_through locality check at L_final (max_abs_diff <= 0.50, abs(mean_delta) <= 0.05)",
+          "fluency on nec_ablate_role (mass >= 0.50, drop <= 0.20, entropy_inc <= 0.50)",
+          "ablation_drop > 0 (p <= 0.05) AND drop_fraction = ablation_drop / ceiling_base >= 0.15",
+          "selectivity vs BOTH per-token size-matched nec_ablate_random AND centered nec_ablate_wrong_pair (paired p <= 0.05 AND drop >= 1.5 * abs(ctrl_drop))"
+        ],
+        "diagnostics": "over_ablation (drop_fraction > 1.0), mu_0 . v_3p, mean_centered_wrong_pair_norm, ablation_norm_summary, nec_no_patch_end drift components."
+      }
+    }
+  }
+}
