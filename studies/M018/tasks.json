@@ -163,11 +163,11 @@
           "research/archetype-hunt/results/m018_surprisal_scan/Qwen__Qwen2.5-72B-Instruct.json": "423979d9fe7d61e61653db11621641ad8d2864ef89979d71dbb727898305b39a",
           "research/archetype-hunt/results/m018_surprisal_scan/meta-llama__Llama-3.1-8B-Instruct.json": "5d58684f89ff0f5068b74a71dbb3e1bb000f94c9b99160b90a86e8c7da4a8dba",
           "studies/M018/preregistration.json": "f63d96e3238ee4869c9387f8de97dd61854366a0fa30e380fdfe7f99db199199",
-          "studies/M018/tables.py": "e2cb0d645cd24dd1bd590a579fdbd82d89b3a47ac5d0e82784e5176fc7b33389",
-          "studies/M018/verify.py": "5c59be7cdf5bf0d909ac35a4c715f99928d8406d2fdfec6813727a13aaf7386c",
-          "studies/M018/test_audit.py": "0a740d7f228778e9e8152c92066e213ddcce4596ac090a944baa6e9521fbce1d",
-          "studies/M018/README.md": "b6fbe86a352b3b1df0db7cf55e4240452ac7d8b7fa20642570207fdb7c6cab06",
-          "studies/M018/report.md": "caf4be1d7cfdda9cdba17857f52a70fca36911034b38df8c1680e511ef716e7e"
+          "studies/M018/tables.py": "e45a6eadecd0a70115786b9f43ab4fb6f8e98580a7da5e0be2415f9649530888",
+          "studies/M018/verify.py": "146c64e0b0919fa1a3045056b73944c34a969ee7f30634f94c24530f5603e433",
+          "studies/M018/test_audit.py": "c553eff4c099f773fc9cc3546f962375364a076b155a486840f9a24133ac28f2",
+          "studies/M018/README.md": "8b01befd5797648205d43e2adfe58f0ca9598b73b0d6f4b6fc9a514b9445115b",
+          "studies/M018/report.md": "63ce5a41241b1c19d440cb1d1d03bbd3712d5544b61dc1f38cc54b297baa88a1"
         }
       },
       "independent_review": {
@@ -225,11 +225,11 @@
           "research/archetype-hunt/results/m018_surprisal_scan/Qwen__Qwen2.5-72B-Instruct.json": "423979d9fe7d61e61653db11621641ad8d2864ef89979d71dbb727898305b39a",
           "research/archetype-hunt/results/m018_surprisal_scan/meta-llama__Llama-3.1-8B-Instruct.json": "5d58684f89ff0f5068b74a71dbb3e1bb000f94c9b99160b90a86e8c7da4a8dba",
           "studies/M018/preregistration.json": "f63d96e3238ee4869c9387f8de97dd61854366a0fa30e380fdfe7f99db199199",
-          "studies/M018/tables.py": "e2cb0d645cd24dd1bd590a579fdbd82d89b3a47ac5d0e82784e5176fc7b33389",
-          "studies/M018/verify.py": "5c59be7cdf5bf0d909ac35a4c715f99928d8406d2fdfec6813727a13aaf7386c",
-          "studies/M018/test_audit.py": "0a740d7f228778e9e8152c92066e213ddcce4596ac090a944baa6e9521fbce1d",
-          "studies/M018/README.md": "b6fbe86a352b3b1df0db7cf55e4240452ac7d8b7fa20642570207fdb7c6cab06",
-          "studies/M018/report.md": "caf4be1d7cfdda9cdba17857f52a70fca36911034b38df8c1680e511ef716e7e"
+          "studies/M018/tables.py": "e45a6eadecd0a70115786b9f43ab4fb6f8e98580a7da5e0be2415f9649530888",
+          "studies/M018/verify.py": "146c64e0b0919fa1a3045056b73944c34a969ee7f30634f94c24530f5603e433",
+          "studies/M018/test_audit.py": "c553eff4c099f773fc9cc3546f962375364a076b155a486840f9a24133ac28f2",
+          "studies/M018/README.md": "8b01befd5797648205d43e2adfe58f0ca9598b73b0d6f4b6fc9a514b9445115b",
+          "studies/M018/report.md": "63ce5a41241b1c19d440cb1d1d03bbd3712d5544b61dc1f38cc54b297baa88a1"
         }
       },
       "independent_review": {
@@ -256,6 +256,20 @@
         "B3: Disclose that the s3 entropy rise is diffuse across s3 (not concentrated on swapped name tokens and not evidence of flatter winner odds) and disclose the M016 s1 style + scene-content confound (two-finalist cup final vs. single-archer vignette, no neutral s1 arm).",
         "B4: Report Llama-3.1-8B Base story_last status ratios (1.176 and transferred 1.098, opposite direction to its 0.630 parity shrinkage) alongside s2_last (0.454) and drop the selective directional-alignment claim.",
         "P1-P5: Note M017 shrinkage coverage gap and Qwen3-14B 0.688 as re-extraction (not independent replication), note Qwen2.5-7B-Instruct's 13 cached M012 shards exist locally, make verify.py verify_preregistration fail closed when git show fails, cite Opus 5.6 Round-3 PR #114 (19cb781) for the ~4.4% false-overcorrection rate, and mention modest story_last AUCs."
+      ]
+    },
+    {
+      "round": 2,
+      "task_id": "M018-T3",
+      "reviewer_family": "claude",
+      "reviewer_model": "Opus 5.6",
+      "reviewed_commit": "b95295edad515a4e8debcfeeec54a0aeb603ef8e",
+      "verdict": "revise",
+      "confirmed": "All B1, B2, B4, and P1-P3/P5 fixes verified cleanly; research/ results JSONs and studies/M018/preregistration.json remain 100% byte-identical to ef6630a8.",
+      "requested_changes": [
+        "R2-1: Replace 'two-finalist cup final vs. single-archer vignette' with 'a two-contestant event bulletin vs. a folkloric vignette about a lone competitor' (archery is 4/16 discovery-only; sealed is 4 fencing_open + 4 sheepdog_trials).",
+        "R2-2: State accurately that s3_mean_entropy starts at the first differing token (_post_prefix_s3_spans, the first name token) and excludes the shared pre-name opening clause; the excluded opening clause also shows a large entropy rise under fable (outside s3_mean_entropy), and within s3_mean_entropy the rise appears across both the first name token and the rest of the s3 predicate, so the whole-vocabulary entropy jump is not specific to the outcome and is not evidence of flatter winner odds (which M_prosp measures directly).",
+        "NP1-NP3: Attribute the ~4.4% false-overcorrection rate to the independent Opus 5.6 Round-3 M018 engine audit review thread for PR #114 (19cb781); note Qwen3-14B's preregistered exact paired sign-flip test (p=20/256=0.0781) governs over the parametric t-95% CI [-1.159, -0.003]; and describe Qwen3-14B's sealed -0.581 shift as a nonsignificant point shift toward the favorite (noting discovery goes the opposite direction at +0.179)."
       ]
     }
   ]

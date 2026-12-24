@@ -75,6 +75,8 @@ def test_governance_pending_review_and_caveat_honesty():
     assert manifest["status"] == "in_review"
     assert manifest["review_rounds"][0]["verdict"] == "revise"
     assert manifest["review_rounds"][0]["reviewed_commit"] == "ef6630a84b9efd30369fa4d119bc64715f25177e"
+    assert manifest["review_rounds"][1]["verdict"] == "revise"
+    assert manifest["review_rounds"][1]["reviewed_commit"] == "b95295edad515a4e8debcfeeec54a0aeb603ef8e"
     t3 = next(t for t in manifest["tasks"] if t["id"] == "M018-T3")
     assert t3["status"] == "pending"
     assert t3["independent_review"]["verdict"] == "pending"
@@ -87,6 +89,14 @@ def test_governance_pending_review_and_caveat_honesty():
         assert "{n_" not in text and "{m_" not in text
         assert "cleanly rejected" not in text.lower()
         assert "upper bound" not in text.lower()
+        assert "single-archer" not in text.lower()
+        assert "unnamed archer" not in text.lower()
+        assert "two-contestant event bulletin" in text
+        assert "folkloric vignette about a lone competitor" in text
+        assert "excludes the shared pre-name opening clause" in text
+        assert "review thread for PR #114" in text
+        assert "exact paired sign-flip test governs" in text
+        assert "nonsignificant point shift" in text
         assert "not reducible to a linear effect of summed S3 NLL" in text
         assert "crossing precondition failed in 3/3 models" in text
         assert "19cb781" in text

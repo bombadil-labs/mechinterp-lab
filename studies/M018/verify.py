@@ -283,15 +283,16 @@ def verify_manifest(index: dict[str, Any]) -> None:
     assert [t["depends_on"] for t in tasks] == [[], ["M018-T1"], ["M018-T2"]]
 
     rounds = manifest.get("review_rounds", [])
-    assert len(rounds) == 1
-    r1 = rounds[0]
-    assert (
-        r1["round"], r1["task_id"], r1["reviewer_family"], r1["reviewer_model"],
-        r1["reviewed_commit"], r1["verdict"],
-    ) == (
-        1, "M018-T3", "claude", "Opus 5.6",
-        "ef6630a84b9efd30369fa4d119bc64715f25177e", "revise",
-    )
+    expected_rounds = [
+        (1, "M018-T3", "claude", "Opus 5.6", "ef6630a84b9efd30369fa4d119bc64715f25177e", "revise"),
+        (2, "M018-T3", "claude", "Opus 5.6", "b95295edad515a4e8debcfeeec54a0aeb603ef8e", "revise"),
+    ]
+    assert len(rounds) == len(expected_rounds)
+    for row, expected in zip(rounds, expected_rounds, strict=True):
+        assert (
+            row["round"], row["task_id"], row["reviewer_family"], row["reviewer_model"],
+            row["reviewed_commit"], row["verdict"],
+        ) == expected
 
     for task in tasks:
         assert task["authorization"]["authorized_by"] == AUTHORIZATION_STRING

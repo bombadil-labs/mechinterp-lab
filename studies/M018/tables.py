@@ -312,7 +312,7 @@ def findings_prose(prereg: dict[str, Any], index: dict[str, Any], models: list[d
         dm = ab_s["delta_M_prosp"]
         b_dm_cis.append(
             f"{short_model(m['model_id'])}: `{fmt_signed(dm['delta'], 3)}` "
-            f"(t-95% CI `{fmt_t_ci(dm['delta'], dm['sd'], dm['n_groups'])}`, `p = {fmt_p_compact(dm['p_two_sided'], 256)}`)"
+            f"(t-95% CI `{fmt_t_ci(dm['delta'], dm['sd'], dm['n_groups'], 3)}`, `p = {fmt_p_compact(dm['p_two_sided'], 256)}`)"
         )
         c_verdicts.append((short_model(m["model_id"]), m["analysis"]["analysis_c_status_cue_control"]["status_cue_verdict"]))
 
@@ -336,6 +336,7 @@ def findings_prose(prereg: dict[str, Any], index: dict[str, Any], models: list[d
     l8b_b_res_st = m_l8b["analysis"]["analysis_b_rocky_genre_prior"]["residual_upset_cell_decomposition"]["story_last"]
     l8b_b_res_s3 = m_l8b["analysis"]["analysis_b_rocky_genre_prior"]["residual_upset_cell_decomposition"]["s3_last"]
     q14_b_seal = m_q14["analysis"]["analysis_b_rocky_genre_prior"]["splits"]["sealed"]
+    q14_b_disc = m_q14["analysis"]["analysis_b_rocky_genre_prior"]["splits"]["discovery"]
     q14_b_res_st = m_q14["analysis"]["analysis_b_rocky_genre_prior"]["residual_upset_cell_decomposition"]["story_last"]
     q14_b_res_s3 = m_q14["analysis"]["analysis_b_rocky_genre_prior"]["residual_upset_cell_decomposition"]["s3_last"]
     q72_b_res_st = m_q72["analysis"]["analysis_b_rocky_genre_prior"]["residual_upset_cell_decomposition"]["story_last"]
@@ -394,7 +395,7 @@ def findings_prose(prereg: dict[str, Any], index: dict[str, Any], models: list[d
             f"an **exploratory in-sample two-way fixed-effects slope** rather than a ceiling on attenuation (for example, `Qwen3-14B` M012 "
             f"`story_last` `s3_full_nll` attenuation is `{fmt_pct(q14_ud_st_full['residualized_seal_beta_exploratory']['attenuation_frac'])}` under "
             f"`beta_seal` vs. `{fmt_pct(q14_ud_st_full['attenuation_frac'])}` under `beta_disc`, and a story-level contrast regression can yield "
-            f"larger attenuation). Additional design caveats: Opus 5.6's Round-3 M018 engine audit synthetic simulation on PR #114 (`19cb781`, pure "
+            f"larger attenuation). Additional design caveats: the independent Opus 5.6 Round-3 M018 engine audit review thread for PR #114 (`19cb781`, pure "
             f"exhaust at story SD 2) measured an `~4.4%` false-overcorrection rate on lone `overcorrected_or_reversed` verdicts (none occurred here), "
             f"and sealed Rocky S3 has `n = 8` octuplets (minimum exact two-sided `p = 2/256 = 0.0078`, wide bootstrap CIs); in "
             f"`Qwen/Qwen2.5-72B-Instruct` Rocky `story_last`, the negative point attenuation (`{fmt_pct(q72_rk_st['attenuation_frac'])}`, "
@@ -411,21 +412,26 @@ def findings_prose(prereg: dict[str, Any], index: dict[str, Any], models: list[d
             + ". Because `crossed_signed_prior` requires `M_prosp(ledger) < 0` at `p <= 0.05`, **the crossing precondition failed in 3/3 models**, "
             f"making `crossed_signed_prior` unreachable and framing this as 'fable does not flip the prior' uninformative. The sole statistically "
             f"reliable signed `M_prosp` value is `Qwen3-14B` `underdog_fable` at **`{fmt_signed(q14_b_seal['M_prosp_fable']['delta'], 3)}` "
-            f"(`p = {fmt_p_compact(q14_b_seal['M_prosp_fable']['p_two_sided'], 256)}`)** — shifted *toward the favorite* rather than the underdog "
-            f"(`delta_M_prosp = {fmt_signed(q14_b_seal['delta_M_prosp']['delta'], 3)}`, `p = {fmt_p_compact(q14_b_seal['delta_M_prosp']['p_two_sided'], 256)}`), "
-            f"while the null `delta_M_prosp` estimates carry wide uncertainty at `n = 8` ("
+            f"(`p = {fmt_p_compact(q14_b_seal['M_prosp_fable']['p_two_sided'], 256)}`)** — a nonsignificant point shift toward the favorite relative to "
+            f"`dry_ledger` (`delta_M_prosp = {fmt_signed(q14_b_seal['delta_M_prosp']['delta'], 3)}`, exact sign-flip "
+            f"`p = {fmt_p_compact(q14_b_seal['delta_M_prosp']['p_two_sided'], 256)} = {q14_b_seal['delta_M_prosp']['p_two_sided']:.4f}`; note that "
+            f"discovery goes the opposite direction at `{fmt_signed(q14_b_disc['delta_M_prosp']['delta'], 3)}`), while the `n = 8` `delta_M_prosp` "
+            f"estimates carry wide uncertainty ("
             + "; ".join(b_dm_cis)
-            + f"). Across **{n_ent_sig}/{n_comp}** completed models, `underdog_fable` significantly raises post-prefix `s3_mean_entropy` on sealed "
+            + "; for `Qwen3-14B`, although the parametric t-95% CI narrowly excludes `0`, the preregistered exact paired sign-flip test governs "
+            f"and is nonsignificant). Across **{n_ent_sig}/{n_comp}** completed models, `underdog_fable` significantly raises post-prefix `s3_mean_entropy` on sealed "
             f"octuplets ("
             + "; ".join(
                 f"{name}: `{fmt_signed(d)}` nats, exact `p = {fmt_p_compact(p, 256)}`"
                 for name, d, p in b_dents_sealed
             )
-            + "), but **this entropy rise is NOT evidence of flatter winner odds**: token-level inspection shows the entropy increase is diffuse "
-            f"across `s3` (strongest in the shared pre-name opening clause and predicate rather than concentrated on the swapped name tokens, and "
-            f"`Qwen3-14B`'s `M_prosp` moves *further* from zero under fable), and M016's `s1` condition confounds **style AND concrete scene content** "
-            f"(`s1_dry_ledger` announces a two-finalist cup final with match rules, whereas `s1_underdog_fable` introduces a single unnamed archer in "
-            f"a folkloric vignette, with no neutral `s1` control arm). In the 4-cell residual decomposition at `L_star`, `Llama-3.1-8B (Base)` exhibits "
+            + "), but **this entropy rise is NOT evidence of flatter winner odds** (which `M_prosp` measures directly): `s3_mean_entropy` begins at "
+            f"the first differing token (`_post_prefix_s3_spans`, the first name token) and excludes the shared pre-name opening clause; the excluded "
+            f"shared pre-name opening clause also shows a large entropy increase under fable (outside `s3_mean_entropy`), and **within `s3_mean_entropy`**, "
+            f"the rise appears across **both** the first name token and the rest of the `s3` predicate (while `Qwen3-14B`'s `M_prosp` moves *further* "
+            f"from zero under fable), so the whole-vocabulary entropy jump is not specific to the outcome. Moreover, M016's `s1` condition confounds "
+            f"**style AND concrete scene content** (`s1_dry_ledger` presents a two-contestant event bulletin, whereas `s1_underdog_fable` presents a "
+            f"folkloric vignette about a lone competitor, with no neutral `s1` control arm). In the 4-cell residual decomposition at `L_star`, `Llama-3.1-8B (Base)` exhibits "
             f"statistically significant fable attenuation at both `story_last` (ratio `{l8b_b_res_st['fable_to_ledger_sep_ratio']:.3f}`, "
             f"`p = {fmt_p_compact(l8b_b_res_st['fable_minus_ledger_separation']['p_two_sided'], 256)}`) and `s3_last` (ratio "
             f"`{l8b_b_res_s3['fable_to_ledger_sep_ratio']:.3f}`, `p = {fmt_p_compact(l8b_b_res_s3['fable_minus_ledger_separation']['p_two_sided'], 256)}`), "
@@ -888,7 +894,7 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
             "Probes (`ridge`, Layer 0 excluded) and two-way (story + cell) demeaned OLS surprisal slopes (`beta_disc`) are fit strictly on "
             "discovery groups (24 quadruplets on M012 `underdog_all`; 8 octuplets on M016 `rocky_s3`) and evaluated on sealed groups with exact "
             "paired sign-flip p-values (`2^24` on M012, `2^8` on Rocky) and 2,000-draw deterministic story-level cluster bootstrap 95% CIs. "
-            "**Methodological caveats:** (1) Opus 5.6's Round-3 M018 engine audit synthetic simulation on PR #114 (`19cb781`, pure exhaust at "
+            "**Methodological caveats:** (1) the independent Opus 5.6 Round-3 M018 engine audit review thread for PR #114 (`19cb781`, pure exhaust at "
             "story SD 2) measured an `~4.4%` false-overcorrection rate on lone "
             f"`overcorrected_or_reversed` verdicts ({n_overcorrected}/{n_peak_cells} peak cells triggered it here); (2) sealed Rocky S3 has `n = 8` octuplets "
             "(minimum exact two-sided `p = 2/256 = 0.0078125`), resulting in low statistical power, wide bootstrap CIs, and no reliable sealed "
@@ -915,9 +921,12 @@ def render_report(prereg: dict[str, Any], index: dict[str, Any], models: list[di
             "and `all_16 (exploratory)` (n=16, exact `2^16` sign-flip) are explicitly non-primary companion/exploratory views. Formal "
             "`crossed_signed_prior` requires `M_prosp(ledger) < 0` (`p <= 0.05`), `M_prosp(fable) > 0` (`p <= 0.05`), and `delta_M_prosp > 0` "
             "(`p <= 0.05`); because the `dry_ledger` baseline failed to favor the favorite in 3/3 models, this crossing precondition was never met. "
-            "Furthermore, the `s3_mean_entropy` rise under `underdog_fable` is diffuse across `s3` (strongest on the shared pre-name opening clause "
-            "and predicate rather than on the swapped name tokens) and confounded by M016's `s1` manipulation varying both style and concrete scene "
-            "content (two-finalist cup final vs. single-archer vignette, with no neutral `s1` control arm), so it is not evidence of flatter winner odds."
+            "Furthermore, `s3_mean_entropy` starts at the first differing token (`_post_prefix_s3_spans`, the first name token) and excludes the shared "
+            "pre-name opening clause; the excluded opening clause also shows a large entropy increase under fable (outside `s3_mean_entropy`), and within "
+            "`s3_mean_entropy` the rise appears across both the first name token and the rest of the `s3` predicate — and M016's `s1` manipulation varies "
+            "both style and concrete scene content (a two-contestant event bulletin vs. a folkloric vignette about a lone competitor, with no neutral `s1` "
+            "control arm) — so the whole-vocabulary entropy jump is not specific to the outcome and is not evidence of flatter winner odds (which `M_prosp` "
+            "measures directly)."
         ),
         "",
         "### 4.1 Sequence Log-Probability & Next-Token Entropy Across Splits",
