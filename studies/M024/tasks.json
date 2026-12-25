@@ -4,8 +4,8 @@
   "title": "Readout-Window Signed Causal Attention-Head Tournament & Sparse-vs-Distributed Discriminator Live Free-NDIF Study",
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause, Move 4 free NDIF readout-window signed causal attention-head tournament study",
-  "status": "in_progress",
-  "verdict": "pending",
+  "status": "completed",
+  "verdict": "verified",
   "base_commit": "5ace1b837821ace23823cea5146f1ab8b2a31853",
   "preregistration_commit": "fefac96c74df19d83cc677c6353cef604c24e162",
   "preregistration_sha256": "bab0af188173a4007762d7d5e893aaed75f166fd969f3b64bbceb155daa61159",
@@ -84,7 +84,8 @@
         "author_family": "gemini",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "0318be1d4c23ad07e187543bd75d4e632da9ed87"
       }
     },
     {
@@ -128,11 +129,11 @@
           "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen2.5-72B-Instruct.json": "51dcf67c692d04da8d079a6641c386309664f286f3a35befbe9b4f2962233755",
           "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen3-14B.json": "88e8e7194f9fdc69ff819c4584385e51dc42501df683e7c703f465ff03558bb6",
           "studies/M024/preregistration.json": "bab0af188173a4007762d7d5e893aaed75f166fd969f3b64bbceb155daa61159",
-          "studies/M024/tables.py": "fcdffbd67ab08b483ce4c76aafcaaf217f1a616b54f39e76084f105f2ccce5bc",
-          "studies/M024/verify.py": "e7f94f7cabda731b63a2e8701f642853069686f2122277c5b8b69ba355e5c065",
-          "studies/M024/test_audit.py": "5411fa2277d26cf4ff5e12f399d437bed9d4746a9a4f33d1cf3040ec687df186",
-          "studies/M024/README.md": "a7ccc7bfd6e118407aea7dd7558af9bdfe1e47095e13a03efc206652a97a475e",
-          "studies/M024/report.md": "c7a5799f453ed6d1d0dc7d614597a01aabd875ffb1ba71823d0e32a86aba6e36"
+          "studies/M024/tables.py": "e7e2d081878ee4ffc8c7f5095cda416c33210783f9f32ae69f458456f2ed6063",
+          "studies/M024/verify.py": "ed4999128dfa048256536e290f36ca9a71b5a14ecee70c24236642cbab40ef03",
+          "studies/M024/test_audit.py": "cfc1d88896020ca3aea9d23104dac661649e406f100aa184dd3f1c19085185c2",
+          "studies/M024/README.md": "b1219acb9a6d79e418a776c189e1ce0321a3bf58e8b69e2437552d638127fb85",
+          "studies/M024/report.md": "8378f992a066908f43b3a9f1512f02ddf219e9390926663b27225da165d9a198"
         }
       },
       "independent_review": {
@@ -140,13 +141,14 @@
         "author_family": "gemini",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "0318be1d4c23ad07e187543bd75d4e632da9ed87"
       }
     },
     {
       "id": "M024-T3",
       "title": "Independent cross-family audit of exact M024 result commit and read-only private shards",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "execution_channel": "t3_only",
       "role": "independent_reviewer",
@@ -184,11 +186,11 @@
           "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen2.5-72B-Instruct.json": "51dcf67c692d04da8d079a6641c386309664f286f3a35befbe9b4f2962233755",
           "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen3-14B.json": "88e8e7194f9fdc69ff819c4584385e51dc42501df683e7c703f465ff03558bb6",
           "studies/M024/preregistration.json": "bab0af188173a4007762d7d5e893aaed75f166fd969f3b64bbceb155daa61159",
-          "studies/M024/tables.py": "fcdffbd67ab08b483ce4c76aafcaaf217f1a616b54f39e76084f105f2ccce5bc",
-          "studies/M024/verify.py": "e7f94f7cabda731b63a2e8701f642853069686f2122277c5b8b69ba355e5c065",
-          "studies/M024/test_audit.py": "5411fa2277d26cf4ff5e12f399d437bed9d4746a9a4f33d1cf3040ec687df186",
-          "studies/M024/README.md": "a7ccc7bfd6e118407aea7dd7558af9bdfe1e47095e13a03efc206652a97a475e",
-          "studies/M024/report.md": "c7a5799f453ed6d1d0dc7d614597a01aabd875ffb1ba71823d0e32a86aba6e36"
+          "studies/M024/tables.py": "e7e2d081878ee4ffc8c7f5095cda416c33210783f9f32ae69f458456f2ed6063",
+          "studies/M024/verify.py": "ed4999128dfa048256536e290f36ca9a71b5a14ecee70c24236642cbab40ef03",
+          "studies/M024/test_audit.py": "cfc1d88896020ca3aea9d23104dac661649e406f100aa184dd3f1c19085185c2",
+          "studies/M024/README.md": "b1219acb9a6d79e418a776c189e1ce0321a3bf58e8b69e2437552d638127fb85",
+          "studies/M024/report.md": "8378f992a066908f43b3a9f1512f02ddf219e9390926663b27225da165d9a198"
         }
       },
       "independent_review": {
@@ -196,7 +198,22 @@
         "author_family": "gemini",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "0318be1d4c23ad07e187543bd75d4e632da9ed87",
+        "rounds": [
+          {
+            "round": 1,
+            "commit": "c3f2c8dd7d0577e5be8f94d8ee597519c6d2b6fb",
+            "verdict": "revise",
+            "note": "5 prose/verifier blocking fixes (B1-B5) + 7 polishes (N1-N7); data and both labels held"
+          },
+          {
+            "round": 2,
+            "commit": "0318be1d4c23ad07e187543bd75d4e632da9ed87",
+            "verdict": "verified",
+            "note": "All B1-B5 & N1-N7 resolved; 2076/2076 model_summaries and 206/206 audit_diagnostics leaf mutations caught"
+          }
+        ]
       }
     }
   ]
