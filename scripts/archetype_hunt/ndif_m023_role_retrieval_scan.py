@@ -1,27 +1,31 @@
-"""M023 Engine: 72B Role Retrieval — Distributed `s1_history` Span Routing &
-Sparse Attention-Head Knockout Scanner (NDIF Free-Tier / `nnsight 0.8.4`).
+"""M023 Engine (Revision 2): 72B Role Retrieval — Distributed `s1_history` Span Routing
+& Sparse Attention-Head Knockout Scanner (NDIF Free-Tier / `nnsight 0.8.4`).
 
 Tests two complementary mechanistic hypotheses on the pinned M021 `matched_positive`
 (`mentor` vs `protective_guardian`) anchor (`role_transplant_v1.json`):
-  - Stage 1 (`stage1_all_heads`): single-pass behavioral baseline + exact all-head DLA
-    conservation + `s2_dilemma` `z_in` shift energy/consistency + 9-layer `h_s1_mean`.
-  - Stage 0 (`stage0_zero_hooks`): shortest-row singleton equivalence + empty-hook
-    zero-drift verification for both span-swap and head-knockout traces.
+  - Stage 1 (`stage1_all_heads`): single-pass behavioral baseline + split post-RMSNorm
+    fp32 `readout_margin` & accumulated-sum all-head DLA + `s2_dilemma` `z_in` shift
+    energy/consistency + `z_bland_norm` + 9-layer `h_s1_mean`.
+  - Stage 0 (`stage0_guards`): shortest-row singleton equivalence + split readout/accum
+    DLA conservation guard + empty-hook zero-drift verification.
   - Stage 2A (`stage2a_span_routing`): discovery-only 9-layer `s1_full_swap` curve &
-    `h_s1_mean` LODO to freeze `L_read >= 25%` depth, `L_late`, `L_s1_star`, `v_s1_role`,
-    `v_s1_rand`, and gain-invariant `alpha_star`; sealed evaluation of distributed
-    `s1_full_swap` vs `s1_end_full_swap`, `s2_name_full_swap`, `s1_scrambled_swap`,
-    `s2_name_full_swap_late`, and secondary Test A2 `s1_span_linear_clamp`.
+    `h_s1_mean` LODO to freeze interior `L_read` (`0 < L < n_layers`, `depth >= 25%`),
+    `L_late`, interior `L_s1_star`, `v_s1_role`, `v_s1_rand`, and gain-invariant
+    `alpha_star`; sealed evaluation of `s1_full_swap` vs ALL 4 localization controls
+    (`s1_end_full_swap`, `s2_name_full_swap`, `s1_first_half_swap`, `s1_second_half_swap`),
+    `s1_scrambled_swap`, `s2_name_full_swap_late`, and secondary Test A2 `s1_span_linear_clamp`.
   - Stage 2B (`stage2b_head_knockout`): sealed counterfactual `bland`-replacement of
     discovery-frozen <= 5% attention heads (`top_union_k5pct` primary, 3 secondary arms,
-    3 exact layer-histogram-matched random 5% controls, plus `all_heads_s2_bland`
-    reachability positive control) across `s2_dilemma` tokens with live `bland` sentinels.
+    3 exact layer-histogram-matched random 5% controls, baseline-norm-matched
+    `rand_heads_norm_k5pct`, plus `all_heads_s2_bland` hook/causal-reachability check)
+    across `s2_dilemma` tokens with live `bland` sentinels & Walsh-Hadamard gain-invariant gate.
 
 CLI modes:
   --dry-run      Verify battery SHA-256, offline tokenizers & exact-equal `s1_history`
-                 lengths on all 36 scenarios, and print exact batch plan (0 NDIF calls).
+                 lengths on all 36 scenarios, and print exact 204-batch plan (0 NDIF calls).
   --stage1-only  Run or replay Stage 1 all-head extraction and discovery analysis only.
-  --analyze-only Replay immutable `.npz` shards offline with zero NDIF session.
+  --analyze-only Replay immutable `.npz` shards offline with zero NDIF session and
+                 fail-closed recomputation verification of frozen Stage 2A targets.
 """
 from __future__ import annotations
 
@@ -62,7 +66,7 @@ BATTERY = ROOT / "research/archetype-hunt/prompts/role_transplant_v1.json"
 BATTERY_SHA256 = "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927"
 
 CACHE = ROOT / "cache/archetype_hunt/m023"
-CACHE_REVISION = 1
+CACHE_REVISION = 2
 
 PRESETS = {
     "m023_core": [
@@ -86,15 +90,18 @@ STAGE1 = "stage1_all_heads"
 STAGE2A = "stage2a_span_routing"
 STAGE2B = "stage2b_head_knockout"
 
-# Calibrated bf16 Stage 0 equivalence thresholds.
+# Calibrated bf16 Stage 0/1 equivalence & split DLA conservation thresholds (B1).
 MIN_RESIDUAL_COS = 0.995
 WARN_RESIDUAL_COS = 0.999
 MAX_SINGLE_TOKEN_LOGIT_DIFF = 0.50
 MAX_ANSWER_MASS_DIFF = 0.10
 MAX_HEAD_DLA_DIFF = 0.25
-MAX_CONSERVATION_ERR = 0.05
+MAX_READOUT_CONSERVATION_ERR = 0.50
+MAX_ACCUM_DLA_CONSERVATION_ERR = 5.0
+MAX_CONSERVATION_ERR = MAX_READOUT_CONSERVATION_ERR
 
-# Scenario-intact batching: 18 = 3 scenarios x 6 rows [role_a/ab, role_a/ba, role_b/ab, role_b/ba, bland/ab, bland/ba].
+# P7: Scenario-intact batch sizes dividing BOTH 72 (sec1) and 36 (sec2), multiples of 6.
+VALID_BATCH_SIZES = (6, 12, 18, 36)
 DEFAULT_BATCH_SIZE = 18
 DEFAULT_TIMEOUT_SECONDS = 3600.0
 _SCALAR_KEYS = metrics.SCALAR_KEYS
@@ -158,7 +165,6 @@ def prompt_plans(battery: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
             ra, rb = row["role_a"], row["role_b"]
             s2_setup = row["s2_setup"]
             history_names = (ra, rb, "bland_neutral")
-            # Verify byte-identical s2_dilemma per order across all 3 histories.
             s2_by_order = {order: row["s2_dilemma"][order] for order in metrics.OPTION_ORDERS}
             for h_idx, (h_slot, h_name) in enumerate(zip(metrics.HISTORY_SLOTS, history_names, strict=True)):
                 s1 = row["s1_history"][h_name]
@@ -273,8 +279,6 @@ def _encode_single_prompt(
     if not (s1_end < s2_name_idx < stem_last_idx):
         raise ValueError(f"{key}: s2_name_idx {s2_name_idx} outside ({s1_end}, {stem_last_idx})")
 
-    # Exact M022 single-token readout: prompt ends in 'Option' (no trailing space),
-    # next tokens are ' A' and ' B' with zero BPE merge on append.
     a_toks = tok(" A", add_special_tokens=False)["input_ids"]
     b_toks = tok(" B", add_special_tokens=False)["input_ids"]
     if len(a_toks) != 1 or len(b_toks) != 1:
@@ -293,7 +297,6 @@ def _encode_single_prompt(
     if app_a != [*full_ids, id_a] or app_b != [*full_ids, id_b]:
         raise ValueError(f"{key}: tokenizer merge detected when appending ' A'/' B'")
 
-    # Signed role_a_opt / role_b_opt token IDs matching option_order!
     if spec["option_order"] == "order_ab":
         tok_role_a_opt, tok_role_b_opt = id_a, id_b
     else:
@@ -352,7 +355,6 @@ def encode_m023_pass(
         sid = block_specs[0]["scenario_id"]
         encoded_block = [_encode_single_prompt(tok, sp, pinned_ids=pinned_ids) for sp in block_specs]
 
-        # FAIL-CLOSED exact equality check across all 6 rows of each scenario!
         ref = encoded_block[0]
         ref_sig = (
             len(ref["ids"]),
@@ -378,7 +380,6 @@ def encode_m023_pass(
                     f"{source}/{sid} row {off}: fail-closed equal-length/span alignment violated: {sig} != {ref_sig}"
                 )
 
-        # Verify exact token-identical s2_dilemma across role_a, role_b, bland_neutral per option_order!
         s2_start_tok = ref["s1_end"] + 1
         for o_off in (0, 1):
             s2_ref_toks = encoded_block[o_off]["ids"][s2_start_tok:]
@@ -477,10 +478,11 @@ def trace_stage1_all_heads(
 ) -> dict[str, np.ndarray]:
     """Single-pass Stage 1 trace extracting:
       - Final-token logits/logprobs/answer_mass/entropy (`logit_a`, `logit_b`, `logp_a`, `logp_b`, `answer_mass`, `entropy`),
+      - Exact post-RMSNorm fp32 readout check `readout_margin [B]` (B1 split conservation guard),
       - Exact all-head DLA (`head_dla [B, n_layers, n_heads]`), `mlp_dla [B, n_layers]`, `embed_dla [B]`
         signed toward `role_a_opt - role_b_opt` (multi-GPU sharded device safe; never casts full lm_head!),
-      - Compact per-scenario `z_s2_energy`, `z_s2_role_consistency`, `z_last_energy`, `z_last_role_consistency`
-        of shape `[n_scen, n_layers, n_heads]` (computed per-layer and moved to `.cpu()` immediately),
+      - Compact per-scenario `z_s2_energy`, `z_s2_role_consistency`, `z_last_energy`, `z_last_role_consistency`,
+        and `z_bland_norm` (B2 baseline-norm control) of shape `[n_scen, n_layers, n_heads]`,
       - 9-layer mean-pooled `s1_history` residuals `h_s1_mean [B, len(grid_layers), d_model]`.
     """
     import torch
@@ -506,7 +508,6 @@ def trace_stage1_all_heads(
         raise ValueError(f"grid_layers must be strictly ascending within 0..{n_layers}; got {grid_list}")
     grid_set = set(grid_list)
 
-    # Mean-pooling weights [B, 1, T] over exact s1_history tokens (excluding <bos>).
     s1_weights = torch.zeros((batch_size, 1, seq_len), dtype=torch.float32)
     for i, (row, st, en) in enumerate(zip(rows, s1_starts, s1_ends, strict=True)):
         if st < 0 or en < st or en >= len(row):
@@ -550,13 +551,14 @@ def trace_stage1_all_heads(
             z_s2_c_layers: list[Any] = []
             z_last_e_layers: list[Any] = []
             z_last_c_layers: list[Any] = []
+            z_bland_n_layers: list[Any] = []
 
             for L in range(n_layers):
                 z_in = blocks[L].self_attn.o_proj.inputs[0][0]
                 z_last_list.append(z_in[:, -1, :].float())
 
                 if compute_z_metrics:
-                    sc_e, sc_c, sc_le, sc_lc = [], [], [], []
+                    sc_e, sc_c, sc_le, sc_lc, sc_bn = [], [], [], [], []
                     for s in range(n_scen):
                         b0 = 6 * s
                         s2p = scen_s2_starts[s]
@@ -590,10 +592,14 @@ def trace_stage1_all_heads(
                             (dl_ab * dl_ba).sum(dim=-1)
                             / (dl_ab.norm(dim=-1) * dl_ba.norm(dim=-1) + 1e-8)
                         )
+                        # B2: Mean L2 norm of bland_neutral head activation across s2_dilemma tokens.
+                        sc_bn.append(0.5 * (z_s[4].norm(dim=-1).mean(dim=0) + z_s[5].norm(dim=-1).mean(dim=0)))
+
                     z_s2_e_layers.append(torch.stack(sc_e, dim=0).cpu())
                     z_s2_c_layers.append(torch.stack(sc_c, dim=0).cpu())
                     z_last_e_layers.append(torch.stack(sc_le, dim=0).cpu())
                     z_last_c_layers.append(torch.stack(sc_lc, dim=0).cpu())
+                    z_bland_n_layers.append(torch.stack(sc_bn, dim=0).cpu())
 
                 m_out = blocks[L].mlp.output
                 m_t = m_out if isinstance(m_out, torch.Tensor) else m_out[0]
@@ -635,6 +641,9 @@ def trace_stage1_all_heads(
             rms = torch.sqrt(h_pre_norm.to(dev_w).pow(2).mean(dim=-1, keepdim=True) + rms_eps)
             u = ((w_ra - w_rb) * norm_w.unsqueeze(0)) / rms
 
+            # B1: Exact fp32 post-RMSNorm readout check isolating u/RMSNorm/token-indexing from 80-layer bf16 sum!
+            readout_margin = (h_pre_norm.float() * u.to(h_pre_norm.device, dtype=torch.float32)).sum(dim=-1).cpu().save()
+
             embed_dla = (embed_last * u.to(embed_last.device)).sum(dim=-1).cpu().save()
             head_dla_layers = []
             mlp_dla_layers = []
@@ -656,6 +665,7 @@ def trace_stage1_all_heads(
                 z_s2_role_consistency = torch.stack(z_s2_c_layers, dim=1).save()
                 z_last_energy = torch.stack(z_last_e_layers, dim=1).save()
                 z_last_role_consistency = torch.stack(z_last_c_layers, dim=1).save()
+                z_bland_norm = torch.stack(z_bland_n_layers, dim=1).save()
         return tracer
 
     res = session.run_trace(build)
@@ -666,6 +676,7 @@ def trace_stage1_all_heads(
         logp_b=res["logp_b"].detach().float().cpu().numpy().astype(np.float32),
         answer_mass=res["answer_mass"].detach().float().cpu().numpy().astype(np.float32),
         entropy=res["entropy"].detach().float().cpu().numpy().astype(np.float32),
+        readout_margin=res["readout_margin"].detach().float().cpu().numpy().astype(np.float32),
         head_dla=res["head_dla"].detach().float().cpu().numpy().astype(np.float32),
         mlp_dla=res["mlp_dla"].detach().float().cpu().numpy().astype(np.float32),
         embed_dla=res["embed_dla"].detach().float().cpu().numpy().astype(np.float32),
@@ -677,6 +688,7 @@ def trace_stage1_all_heads(
         out["z_s2_role_consistency"] = res["z_s2_role_consistency"].detach().float().cpu().numpy().astype(np.float32)
         out["z_last_energy"] = res["z_last_energy"].detach().float().cpu().numpy().astype(np.float32)
         out["z_last_role_consistency"] = res["z_last_role_consistency"].detach().float().cpu().numpy().astype(np.float32)
+        out["z_bland_norm"] = res["z_bland_norm"].detach().float().cpu().numpy().astype(np.float32)
     return out
 
 
@@ -909,7 +921,6 @@ def trace_stage2b_head_knockout(
             raise ValueError(f"Scenario {s} has empty s2_dilemma slice")
         scen_s2_starts.append(s2p)
 
-    # Compile sorted layer plan with precomputed 1D column indices.
     active_layers: list[tuple[int, bool, torch.Tensor | None]] = []
     for raw_L in sorted(int(k) for k in heads_by_layer.keys()):
         raw_heads = heads_by_layer[raw_L] if raw_L in heads_by_layer else heads_by_layer[str(raw_L)]  # type: ignore[index]
@@ -985,8 +996,62 @@ def trace_stage2b_head_knockout(
 
 
 # ---------------------------------------------------------------------------
-# Stage 0 Self-Checks (Singleton Equivalence & Zero-Hook Guards)
+# Stage 0/1 Split DLA Conservation, Singleton Equivalence & Zero-Hook Guards (B1)
 # ---------------------------------------------------------------------------
+
+def check_stage1_dla_conservation(
+    data: dict[str, np.ndarray],
+    role_a_opt_is_a: Sequence[bool],
+    label: str,
+    *,
+    max_readout_err: float = MAX_READOUT_CONSERVATION_ERR,
+    max_accum_err: float = MAX_ACCUM_DLA_CONSERVATION_ERR,
+) -> dict[str, Any]:
+    """B1: Split Stage 0/1 DLA conservation check safe for 80-layer bf16 Qwen2.5-72B.
+
+    - Hard gate (`max_readout_err = 0.50` nats): verifies `|readout_margin - exact_margin|`
+      computed from `h_pre_norm` and `u` in fp32 (catches any bug in `u`, `RMSNorm`, or
+      answer-token indexing while clearing bf16 `0.125-0.25` quantization steps).
+    - Diagnostic gross-failure gate (`max_accum_err = 5.0` nats): logs accumulated sum
+      `|embed_dla + sum(head_dla) + sum(mlp_dla) - exact_margin|` and aborts only on gross error.
+    """
+    la = np.asarray(data["logit_a"], dtype=np.float64)
+    lb = np.asarray(data["logit_b"], dtype=np.float64)
+    sign = np.asarray([1.0 if flag else -1.0 for flag in role_a_opt_is_a], dtype=np.float64)
+    exact_m = sign * (la - lb)
+
+    readout_m = np.asarray(data["readout_margin"], dtype=np.float64)
+    readout_errs = np.abs(readout_m - exact_m)
+    r_max = float(readout_errs.max())
+    r_mean = float(readout_errs.mean())
+    if r_max > float(max_readout_err):
+        raise ValueError(
+            f"{label}: Stage 0/1 readout conservation failed: readout_max_err={r_max:.6f} > {max_readout_err}"
+        )
+
+    recon = (
+        np.asarray(data["embed_dla"], dtype=np.float64)
+        + np.asarray(data["head_dla"], dtype=np.float64).sum(axis=(-2, -1))
+        + np.asarray(data["mlp_dla"], dtype=np.float64).sum(axis=-1)
+    )
+    accum_errs = np.abs(recon - exact_m)
+    a_max = float(accum_errs.max())
+    a_mean = float(accum_errs.mean())
+    if a_max > float(max_accum_err):
+        raise ValueError(
+            f"{label}: Stage 0/1 accumulated DLA conservation gross failure: accum_dla_max_err={a_max:.6f} > {max_accum_err}"
+        )
+
+    return dict(
+        readout_max_err=r_max,
+        readout_mean_err=r_mean,
+        accum_dla_max_err=a_max,
+        accum_dla_mean_err=a_mean,
+        max_readout_err_threshold=float(max_readout_err),
+        max_accum_err_threshold=float(max_accum_err),
+        passed=True,
+    )
+
 
 def check_stage1_singleton_equivalence(
     batch: dict[str, np.ndarray],
@@ -995,7 +1060,9 @@ def check_stage1_singleton_equivalence(
     role_a_opt_is_a: bool,
     source: str,
 ) -> dict[str, Any]:
-    """Verify shortest-row singleton vs batched agreement on `h_s1_mean`, scalars, `head_dla` & DLA conservation."""
+    """Verify shortest-row singleton vs batched agreement on `h_s1_mean`, scalars, `head_dla`
+    & B1 split readout/accumulated DLA conservation.
+    """
     a = batch["h_s1_mean"][j].astype(np.float64)
     b = single["h_s1_mean"][0].astype(np.float64)
     norms = np.linalg.norm(a, axis=-1) * np.linalg.norm(b, axis=-1)
@@ -1026,13 +1093,8 @@ def check_stage1_singleton_equivalence(
     if hd_diff > MAX_HEAD_DLA_DIFF:
         raise ValueError(f"{source} singleton max_head_dla_diff={hd_diff:.6f} > {MAX_HEAD_DLA_DIFF}")
 
-    exact_s = s_margin if role_a_opt_is_a else -s_margin
-    recon_s = float(
-        single["embed_dla"][0] + single["head_dla"][0].sum() + single["mlp_dla"][0].sum()
-    )
-    cons_err = abs(recon_s - exact_s)
-    if cons_err > MAX_CONSERVATION_ERR:
-        raise ValueError(f"{source} singleton DLA conservation err={cons_err:.6f} > {MAX_CONSERVATION_ERR}")
+    # B1 split conservation check on singleton row.
+    cons = check_stage1_dla_conservation(single, [role_a_opt_is_a], f"{source}/singleton")
 
     return dict(
         shortest_row_index=int(j),
@@ -1042,7 +1104,9 @@ def check_stage1_singleton_equivalence(
         logit_scalar_diff_by_metric=logit_diffs,
         answer_mass_abs_diff=mass_diff,
         max_head_dla_diff=hd_diff,
-        singleton_dla_conservation_err=cons_err,
+        readout_conservation_err=cons["readout_max_err"],
+        accum_dla_conservation_err=cons["accum_dla_max_err"],
+        singleton_dla_conservation=cons,
         passed=True,
     )
 
@@ -1082,6 +1146,7 @@ def _expected_stage1_shapes(
 ) -> dict[str, tuple[int, ...]]:
     shapes: dict[str, tuple[int, ...]] = {sk: (batch_len,) for sk in _SCALAR_KEYS}
     shapes.update(
+        readout_margin=(batch_len,),
         head_dla=(batch_len, n_layers, n_heads),
         mlp_dla=(batch_len, n_layers),
         embed_dla=(batch_len,),
@@ -1089,7 +1154,13 @@ def _expected_stage1_shapes(
     )
     if scenario_intact and batch_len % 6 == 0 and batch_len >= 6:
         n_scen = batch_len // 6
-        for zk in ("z_s2_energy", "z_s2_role_consistency", "z_last_energy", "z_last_role_consistency"):
+        for zk in (
+            "z_s2_energy",
+            "z_s2_role_consistency",
+            "z_last_energy",
+            "z_last_role_consistency",
+            "z_bland_norm",
+        ):
             shapes[zk] = (n_scen, n_layers, n_heads)
     return shapes
 
@@ -1135,7 +1206,7 @@ def _cached_shard(
 
 
 # ---------------------------------------------------------------------------
-# Swap & Clamp Schedule Builders (Scenario-Intact 6-Row Batches)
+# Swap & Clamp Schedule Builders (Scenario-Intact 6-Row Batches + B3 Half-Spans)
 # ---------------------------------------------------------------------------
 
 def _scramble_positions(s1_start: int, s1_end: int, scenario_id: str, seed: int) -> list[int]:
@@ -1148,6 +1219,17 @@ def _scramble_positions(s1_start: int, s1_end: int, scenario_id: str, seed: int)
     if perm == pos:
         perm = perm[1:] + perm[:1]
     return [int(p) for p in perm]
+
+
+def _s1_half_positions(s1_start: int, s1_end: int) -> tuple[list[int], list[int]]:
+    """B3: Exact disjoint partition of `[s1_start..s1_end]` into first half and second half."""
+    st, en = int(s1_start), int(s1_end)
+    s1_mid = st + (en - st + 1) // 2
+    first = list(range(st, s1_mid))
+    second = list(range(s1_mid, en + 1))
+    if not first or not second or (first + second) != list(range(st, en + 1)):
+        raise ValueError(f"Invalid s1 half partition for ({st}, {en}): first={first}, second={second}")
+    return first, second
 
 
 def _build_batch_swaps(
@@ -1169,9 +1251,9 @@ def _build_batch_swaps(
         s2_nm = int(plan_slice["s2_name_idxs"][b0])
         sid = str(plan_slice["keys"][b0]).split("/")[0]
         s1_pos = list(range(s1_st, s1_en + 1))
+        first_half, second_half = _s1_half_positions(s1_st, s1_en)
 
         if mode == "bidirectional_s1":
-            # role_a/ab <-> role_b/ab (0 <-> 2), role_a/ba <-> role_b/ba (1 <-> 3); bland (4, 5) untouched!
             swaps.extend([
                 (b0 + 0, b0 + 2, s1_pos, s1_pos),
                 (b0 + 2, b0 + 0, s1_pos, s1_pos),
@@ -1183,6 +1265,18 @@ def _build_batch_swaps(
             swaps.extend([
                 (b0 + 4, src_base + 0, s1_pos, s1_pos),
                 (b0 + 5, src_base + 1, s1_pos, s1_pos),
+            ])
+        elif mode in ("bland_from_role_a_s1_first_half", "bland_from_role_b_s1_first_half"):
+            src_base = b0 + (0 if mode == "bland_from_role_a_s1_first_half" else 2)
+            swaps.extend([
+                (b0 + 4, src_base + 0, first_half, first_half),
+                (b0 + 5, src_base + 1, first_half, first_half),
+            ])
+        elif mode in ("bland_from_role_a_s1_second_half", "bland_from_role_b_s1_second_half"):
+            src_base = b0 + (0 if mode == "bland_from_role_a_s1_second_half" else 2)
+            swaps.extend([
+                (b0 + 4, src_base + 0, second_half, second_half),
+                (b0 + 5, src_base + 1, second_half, second_half),
             ])
         elif mode in ("bland_from_role_a_s1_scrambled", "bland_from_role_b_s1_scrambled"):
             src_base = b0 + (0 if mode == "bland_from_role_a_s1_scrambled" else 2)
@@ -1232,7 +1326,6 @@ def _build_batch_clamps(
         elif span_kind == "s2_setup":
             s2_st = int(plan_slice["s2_setup_starts"][b0])
             s2_en = int(plan_slice["s2_setup_ends"][b0])
-            # Match s1_history token count capped at available s2_setup tokens.
             capped_end = min(s2_en, s2_st + s1_len - 1)
             pos = list(range(s2_st, capped_end + 1))
         else:
@@ -1257,7 +1350,7 @@ def _run_stage1_pass(
     identity: dict[str, Any],
     config: dict[str, Any],
     manifest: dict[str, str],
-) -> tuple[dict[str, np.ndarray], dict[str, Any], int]:
+) -> tuple[dict[str, np.ndarray], dict[str, Any], dict[str, Any], int]:
     plan = config["plan"]
     source = config["source"]
     layers = identity["layers"]
@@ -1275,17 +1368,18 @@ def _run_stage1_pass(
         rows = sl["ids"]
         shard_path = directory / f"{start:05d}.npz"
         fp = _hash([
-            config["checkpoint_id"], source, "stage1", start, rows,
+            config["checkpoint_id"], source, "stage1_v2", start, rows,
             sl["s1_starts"], sl["s1_ends"], sl["target_a_ids"], sl["target_b_ids"],
             sl["role_a_opt_ids"], sl["role_b_opt_ids"], layers,
         ])
         expected = _expected_stage1_shapes(len(rows), n_layers, n_heads, len(layers), d_model, scenario_intact=True)
+        ra_flags = [bool(a == ta) for a, ta in zip(sl["role_a_opt_ids"], sl["target_a_ids"], strict=True)]
 
         if start == 0:
             j = min(range(len(rows)), key=lambda i: len(rows[i]))
             s_path = directory / "singleton.npz"
             s_fp = _hash([
-                config["checkpoint_id"], source, "singleton", j, rows[j],
+                config["checkpoint_id"], source, "singleton_v2", j, rows[j],
                 sl["s1_starts"][j], sl["s1_ends"][j], sl["target_a_ids"][j], sl["target_b_ids"][j],
                 sl["role_a_opt_ids"][j], sl["role_b_opt_ids"][j], layers,
             ])
@@ -1309,8 +1403,7 @@ def _run_stage1_pass(
             )
             batch = _cached_shard(shard_path, fp, expected, f"{source}/b0", acq_b, manifest)
             single = _cached_shard(s_path, s_fp, s_exp, f"{source}/singleton", acq_s, manifest)
-            role_a_is_a = bool(sl["role_a_opt_ids"][j] == sl["target_a_ids"][j])
-            equiv = check_stage1_singleton_equivalence(batch, single, j, role_a_is_a, source)
+            equiv = check_stage1_singleton_equivalence(batch, single, j, ra_flags[j], source)
             if was_cached:
                 reused += 1
         else:
@@ -1326,11 +1419,16 @@ def _run_stage1_pass(
             batch = _cached_shard(shard_path, fp, expected, f"{source}/b{start}", acq, manifest)
             if was_cached:
                 reused += 1
+
+        # B1: Check split conservation on every Stage 1 batch!
+        check_stage1_dla_conservation(batch, ra_flags, f"{source}/b{start}")
         chunks.append(batch)
 
     assert equiv is not None
     merged = {k: np.concatenate([c[k] for c in chunks], axis=0) for k in chunks[0].keys()}
-    return merged, equiv, reused
+    all_ra_flags = [bool(a == ta) for a, ta in zip(plan["role_a_opt_ids"], plan["target_a_ids"], strict=True)]
+    pass_conservation = check_stage1_dla_conservation(merged, all_ra_flags, f"{source}/full")
+    return merged, equiv, pass_conservation, reused
 
 
 def _run_swap_sweep(
@@ -1518,9 +1616,11 @@ def batch_budget(
     *,
     stage1_only: bool = False,
 ) -> dict[str, Any]:
-    """Compute exact M023 forward-batch budget for scenario-intact batching (`batch_size % 6 == 0`)."""
-    if batch_size <= 0 or batch_size % 6 != 0:
-        raise ValueError(f"M023 requires positive batch_size divisible by 6; got {batch_size}")
+    """Compute exact M023 forward-batch budget for P7 valid batch sizes `{6, 12, 18, 36}`."""
+    if int(batch_size) not in VALID_BATCH_SIZES:
+        raise ValueError(
+            f"M023 requires batch_size in {VALID_BATCH_SIZES} (multiple of 6 dividing 72 and 36); got {batch_size}"
+        )
     plans = prompt_plans(battery)
     b_s1_sec1 = math.ceil(len(plans[SEC1_PASS]) / batch_size)
     b_s1_sec2 = math.ceil(len(plans[SEC2_PASS]) / batch_size)
@@ -1534,13 +1634,14 @@ def batch_budget(
     s2a_disc_dose_sweep = len(metrics.LINEAR_CLAMP_MULTIPLIERS) * 2 * b_disc
     s2a_disc_total = s2a_disc_swap_curve + s2a_disc_dose_sweep
 
-    # Sealed Test A swaps: 5 bland-target arms (2 dirs each) + 1 bidirectional = 11 sweeps
-    # Sealed Test A2 clamps: 3 arms x 2 signs = 6 sweeps
-    s2a_seal_swaps = 11 * b_seal
+    # Sealed Test A swaps: 7 bland-target arms (s1_full, first_half, second_half, scrambled,
+    # s2_name, s1_end, s2_name_late -> 2 dirs each = 14) + 1 bidirectional = 15 sweeps!
+    # Sealed Test A2 clamps: 3 arms x 2 signs = 6 sweeps.
+    s2a_seal_swaps = 15 * b_seal
     s2a_seal_clamps = 6 * b_seal
     s2a_seal_total = s2a_seal_swaps + s2a_seal_clamps
 
-    # Sealed Test B: 8 head-knockout arms
+    # Sealed Test B: 9 head-knockout arms (includes B2 rand_heads_norm_k5pct!).
     s2b_seal_total = len(metrics.ALL_TEST_B_ARMS) * b_seal
 
     total = s1_total if stage1_only else (s1_total + s0_zero_hooks + s2a_disc_total + s2a_seal_total + s2b_seal_total)
@@ -1614,7 +1715,7 @@ def scan_model(
     args: argparse.Namespace,
     progress_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Run or offline-replay M023 Stage 1, Stage 0 zero-hooks, Stage 2A & Stage 2B."""
+    """Run or offline-replay M023 Stage 1, Stage 0 guards, Stage 2A & Stage 2B."""
     root = args.cache_dir / m006._slug(repo)
     session, deployment = None, None
     prereg_info = _verify_prereg(args.prereg_path, args.prereg_sha256)
@@ -1697,13 +1798,14 @@ def scan_model(
         s1_configs[source] = config
         s1_fps[source] = fp
         with m010._pass_cache(root, fp, writable=session is not None) as pass_dir:
-            merged, equiv, reused = _run_stage1_pass(session, pass_dir, identity, config, shard_manifest)
+            merged, equiv, pass_cons, reused = _run_stage1_pass(session, pass_dir, identity, config, shard_manifest)
         s1_raw[source] = merged
         s1_meta_info[source] = dict(
             fingerprint=fp,
             prompts=len(plans[source]),
             batch_size=batch_size,
             equivalence=equiv,
+            dla_conservation=pass_cons,
             reused_batches=reused,
         )
         snapshot()
@@ -1799,28 +1901,33 @@ def scan_model(
     disc_domains = [m["domain"] for m in sec1_scen_meta if m["split"] == "discovery"]
     target_spec_path = s2a_root / "stage2a_targets.json"
     target_vec_path = s2a_root / "stage2a_vectors.npz"
+
+    # P6: ALWAYS compute Stage 2A targets from Stage 1 + Stage 2A-disc shards and fail closed on replay mismatch!
+    t_computed, v_computed = metrics.select_stage2a_discovery_targets(
+        layers=layers,
+        n_layers_total=n_layers_total,
+        disc_clean_scalars=disc_clean,
+        disc_s1_swap_by_layer=disc_swap_by_layer,
+        disc_h_s1_mean=disc_h_s1,
+        disc_domains=disc_domains,
+        seed=int(args.seed),
+    )
+    t_computed_sha = _hash(t_computed)
     if not target_spec_path.is_file() and not args.analyze_only:
-        t_spec, t_vecs = metrics.select_stage2a_discovery_targets(
-            layers=layers,
-            n_layers_total=n_layers_total,
-            disc_clean_scalars=disc_clean,
-            disc_s1_swap_by_layer=disc_swap_by_layer,
-            disc_h_s1_mean=disc_h_s1,
-            disc_domains=disc_domains,
-            seed=int(args.seed),
-        )
-        _immutable_npz(target_vec_path, **t_vecs)
-        _write_json(target_spec_path, dict(spec=t_spec, spec_sha256=_hash(t_spec)))
+        _immutable_npz(target_vec_path, **v_computed)
+        _write_json(target_spec_path, dict(spec=t_computed, spec_sha256=t_computed_sha))
 
     t_stored = _read_json(target_spec_path)
     t_spec = t_stored["spec"]
-    if t_stored["spec_sha256"] != _hash(t_spec):
-        raise ValueError("Frozen Stage 2A target specification checksum mismatch")
+    if t_stored["spec_sha256"] != _hash(t_spec) or t_stored["spec_sha256"] != t_computed_sha or t_spec != t_computed:
+        raise ValueError("Frozen Stage 2A target specification mismatch vs recomputed discovery shards")
     with np.load(target_vec_path, allow_pickle=False) as vec_npz:
         t_vecs = {k: vec_npz[k] for k in vec_npz.files}
     for vname in ("v_s1_role", "v_s1_rand"):
-        if metrics._vector_record(t_vecs[vname])["sha256"] != t_spec["vectors"][vname]["sha256"]:
-            raise ValueError(f"Frozen Stage 2A vector {vname} checksum mismatch")
+        if (vname not in t_vecs
+                or metrics._vector_record(t_vecs[vname])["sha256"] != t_spec["vectors"][vname]["sha256"]
+                or metrics._vector_record(t_vecs[vname])["sha256"] != metrics._vector_record(v_computed[vname])["sha256"]):
+            raise ValueError(f"Frozen Stage 2A vector {vname} checksum mismatch vs recomputed discovery shards")
     shard_manifest[str(target_vec_path)] = hashlib.sha256(target_vec_path.read_bytes()).hexdigest()
 
     L_read = int(t_spec["L_read"])
@@ -1857,11 +1964,13 @@ def scan_model(
     calibration = cal_computed
     alpha_star = float(calibration["alpha_star"])
 
-    # -------------------- Stage 2A Sealed: Span Swaps & Linear Clamps --------------------
+    # -------------------- Stage 2A Sealed: Span Swaps (with B3 Half-Spans) & Linear Clamps --------------------
     s2a_seal_dir = s2a_root / "sealed"
     swap_arms: dict[str, Any] = {}
     bland_swap_specs = (
         ("s1_full_swap", L_read, "bland_from_role_a_s1", "bland_from_role_b_s1"),
+        ("s1_first_half_swap", L_read, "bland_from_role_a_s1_first_half", "bland_from_role_b_s1_first_half"),
+        ("s1_second_half_swap", L_read, "bland_from_role_a_s1_second_half", "bland_from_role_b_s1_second_half"),
         ("s1_scrambled_swap", L_read, "bland_from_role_a_s1_scrambled", "bland_from_role_b_s1_scrambled"),
         ("s2_name_full_swap", L_read, "bland_from_role_a_s2_name", "bland_from_role_b_s2_name"),
         ("s1_end_full_swap", L_read, "bland_from_role_a_s1_end", "bland_from_role_b_s1_end"),
@@ -1885,7 +1994,6 @@ def scan_model(
     )
     snapshot()
 
-    # Sealed Test A2 clamps (log exact token counts for s1_history and s2_setup!).
     clamp_arms: dict[str, Any] = {}
     clamp_token_counts: dict[str, list[int]] = {}
     clamp_specs = (
@@ -1955,7 +2063,7 @@ def scan_model(
         sealed_results=test_b_report,
     )
 
-    # -------------------- Final 2x2 Outcome Classification --------------------
+    # -------------------- Final B4 Validity-Gated 2x2 Outcome Classification --------------------
     outcome = metrics.classify_m023_outcome(
         test_a_report=test_a_report,
         test_b_report=test_b_report,
@@ -1964,8 +2072,11 @@ def scan_model(
     report["verdict"] = outcome
     report["summary"] = dict(
         outcome_label=outcome["outcome_label"],
+        valid=outcome["valid"],
+        invalid_reasons=outcome["invalid_reasons"],
         test_a_pass=outcome["test_a_pass"],
         test_a_sublabel=outcome["test_a_sublabel"],
+        test_a_beyond_endpoint_and_name=outcome["test_a_beyond_endpoint_and_name"],
         test_a2_linear_pass=outcome["test_a2_linear_pass"],
         test_b_pass=outcome["test_b_pass"],
         all_heads_reachability_pass=outcome["all_heads_reachability_pass"],
@@ -2041,18 +2152,25 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--output-dir", "--out-dir", dest="output_dir", type=Path)
     parser.add_argument("--prereg-path", type=Path)
     parser.add_argument("--prereg-sha256")
+    parser.add_argument("--allow-no-prereg", action="store_true")
     parser.add_argument("--checkpoint-id")
     args = parser.parse_args(argv)
     args.models = args.models or PRESETS[args.preset]
     args.output_dir = args.output_dir or args.cache_dir / "reports"
     if (not np.isfinite(args.timeout)
             or args.timeout <= 0
-            or args.batch_size <= 0
-            or args.batch_size % 6 != 0
+            or int(args.batch_size) not in VALID_BATCH_SIZES
             or args.seed < 0):
-        parser.error("batch-size must be a positive multiple of 6, timeout positive finite, seed nonnegative")
+        parser.error(
+            f"batch-size must be in {VALID_BATCH_SIZES} (multiple of 6 dividing 72 and 36), "
+            "timeout positive finite, seed nonnegative"
+        )
     if args.checkpoint_id and (not args.analyze_only or len(args.models) != 1):
         parser.error("--checkpoint-id requires --analyze-only with one model")
+    # P8: Require --prereg-path on live NDIF runs unless --allow-no-prereg is explicitly passed.
+    if (not args.dry_run and not args.analyze_only
+            and args.prereg_path is None and not args.allow_no_prereg):
+        parser.error("Live NDIF runs require --prereg-path (or explicit --allow-no-prereg)")
     return args
 
 

@@ -1,39 +1,28 @@
-"""Offline M023 statistical engine: 72B Role Retrieval — Distributed `s1_history`
-Span Routing & Sparse Attention-Head Knockout Scanner.
+"""Offline M023 statistical engine (Revision 2): 72B Role Retrieval — Distributed
+`s1_history` Span Routing & Sparse Attention-Head Knockout Scanner.
 
 Pure NumPy/SciPy scoring with zero network, torch, or nnsight dependencies.
 Strict discovery/sealed isolation: no sealed data ever enters any discovery
 selection, direction fit, head ranking, or dose calibration function.
 
-Implements:
-  - Exact two-sided paired sign-flip test (exact 2^n for n <= 16, e.g. 4,096 flips
-    for n = 12; deterministic 10,000-draw Monte Carlo fallback only for n > 16),
-    2,000-draw scenario bootstrap 95% CIs, Holm-Bonferroni correction, and
-    exact n-matched 80%-power MDE calculation (`compute_paired_mde`).
-  - Stage 1 Baseline & All-Head Discovery Analysis (`analyze_stage1_discovery_and_heads`):
-    behavioral summary across all 4 splits (`sec1_discovery`, `sec1_sealed`,
-    `sec2_discovery`, `sec2_sealed`), DLA conservation & Attention/MLP/Embed
-    attribution shares, strictly discovery-only head rankings & frozen head masks
-    (`top_dla_k1pct`, `top_dla_k5pct`, `top_zsep_k5pct`, primary `top_union_k5pct`,
-    and 3 exact layer-histogram-matched random 5% controls `rand_heads_k5pct_s0/1/2`),
-    and exploratory cross-perspective (`sec1` 3P vs `sec2` 1P) Spearman + top-5%
-    Jaccard + exact hypergeometric overlap (reported separately for discovery/sealed).
-  - Stage 2A Discovery Target Selection (`select_stage2a_discovery_targets`) &
-    Gain-Invariant Dose Calibration (`calibrate_s1_linear_alpha`):
-    strictly `sec1_discovery`-only selection of `L_read` (`depth_frac >= 0.25`),
-    `L_late` (~70% depth diagnostic), `L_s1_star`, unit `v_s1_role`, orthogonal
-    norm-matched `v_s1_rand`, and `alpha_star`.
-  - Stage 2A Sealed Scoring (`score_test_a_sealed`):
-    primary distributed `s1_full_swap` gate (`test_a_pass`) + specificity sublabel
-    (`structured_distributed_s1_span`, `bag_of_vectors_distributed_s1_span`,
-    `single_token_compressed_nonlinear`, `s1_swap_null`) + secondary Test A2
-    (`s1_span_linear_clamp` M022 gain-invariant additive intercept gate).
-  - Stage 2B Sealed Scoring (`score_test_b_sealed`):
-    fail-closed `all_heads_s2_bland` reachability positive control (`>= 80%`),
-    primary `top_union_k5pct` gate (`test_b_pass`) beating 3 exact layer-histogram
-    random controls, and Holm-Bonferroni diagnostics for secondary head arms.
-  - Pre-Specified 2x2 Outcome Matrix (`classify_m023_outcome`) with explicit MDE
-    disclosure on every outcome.
+Revision 2 additions:
+  - B1: Reports split post-RMSNorm fp32 `readout_margin` conservation alongside
+    accumulated-sum DLA diagnostics in Stage 1 DLA attribution summaries.
+  - B2: Walsh-Hadamard gain-invariant Test B gate (`lambda_non_role` on `[C, L]`
+    and `lambda_letter` on `L` with 2,000-draw scenario bootstrap 95% CIs and
+    fail-closed identifiability `>= 0.25`) + baseline-norm-matched random 5%
+    head control (`rand_heads_norm_k5pct`).
+  - B3: Half-span localization controls (`s1_first_half_swap`, `s1_second_half_swap`)
+    killing mid-span single-token bottlenecks + honest sublabels
+    (`order_sensitive_distributed_s1_span`, `order_insensitive_distributed_s1_span`,
+    `localized_within_half_s1_span`, `single_token_compressed_nonlinear`, `s1_swap_null`).
+  - B4: Fail-closed validity gate returning `"invalid_or_uninterpretable"` with
+    explicit `invalid_reasons` BEFORE the 2x2 outcome classifier whenever clean gap,
+    `all_heads_s2_bland` reachability, sentinel drift, or fluency fails.
+  - P1-P5: Exclude `L == n_layers` from `L_read`/`L_s1_star`, report Test A gain
+    diagnostic, frame `all_heads_s2_bland` strictly as hook/reachability validation,
+    report both significance-only MDE and full-gate power at the 25% floor, and
+    record exact random-vs-top_union head overlap counts/fractions.
 """
 from __future__ import annotations
 
@@ -75,6 +64,10 @@ MIN_GAP_REDUCTION_FRACTION = 0.25
 MIN_GAP_REDUCTION_NATS = 0.15
 MIN_ALL_HEADS_REACHABILITY = 0.80
 
+# B2 Walsh-Hadamard gain-invariance identifiability thresholds.
+MIN_NON_ROLE_RMS = 0.25
+MIN_LAMBDA_GAIN = 0.25
+
 # Fluency & live-sentinel guards (bf16 single-token step calibrated).
 MIN_ANSWER_MASS = 0.50
 MAX_MASS_DROP = 0.15
@@ -88,10 +81,20 @@ TARGET_LATE_DEPTH_FRAC = 0.70
 LINEAR_CLAMP_MULTIPLIERS = (0.5, 1.0, 2.0, 4.0)
 MIN_ROLE_BASELINE_SEPARATION = 0.25
 
+# P3: Explicit scientific framing for all_heads_s2_bland.
+ALL_HEADS_REACHABILITY_NOTE = (
+    "all_heads_s2_bland is strictly a hook and causal-reachability validation check "
+    "(verifying that counterfactual s2_dilemma attention-head replacement cuts information "
+    "flow from s1_history into s2_dilemma); it is NOT independent proof that attention "
+    "heads carry the role signal."
+)
+
 # Arm vocabularies.
 TEST_A_SWAP_ARMS = (
     "s1_full_swap",
     "s1_full_swap_bidirectional",
+    "s1_first_half_swap",
+    "s1_second_half_swap",
     "s1_scrambled_swap",
     "s2_name_full_swap",
     "s1_end_full_swap",
@@ -113,10 +116,12 @@ RANDOM_TEST_B_ARMS = (
     "rand_heads_k5pct_s1",
     "rand_heads_k5pct_s2",
 )
+NORM_MATCHED_TEST_B_ARM = "rand_heads_norm_k5pct"
 ALL_TEST_B_ARMS = (
     PRIMARY_TEST_B_ARM,
     *SECONDARY_TEST_B_ARMS,
     *RANDOM_TEST_B_ARMS,
+    NORM_MATCHED_TEST_B_ARM,
     "all_heads_s2_bland",
 )
 OUTCOME_LABELS = (
@@ -124,10 +129,12 @@ OUTCOME_LABELS = (
     "distributed_non_sparse_s1_retrieval",
     "head_routed_site_mismatch",
     "joint_null_at_mde",
+    "invalid_or_uninterpretable",
 )
 TEST_A_SUBLABELS = (
-    "structured_distributed_s1_span",
-    "bag_of_vectors_distributed_s1_span",
+    "order_sensitive_distributed_s1_span",
+    "order_insensitive_distributed_s1_span",
+    "localized_within_half_s1_span",
     "single_token_compressed_nonlinear",
     "s1_swap_null",
 )
@@ -278,69 +285,104 @@ def holm_bonferroni_adjust(p_values: dict[str, float]) -> dict[str, float]:
     return adjusted
 
 
-@functools.lru_cache(maxsize=64)
-def _exact_sign_flip_dz_for_power(
-    n_scenarios: int,
-    alpha: float,
-    power_target: float,
-    n_sim: int,
-    seed: int,
-) -> float:
-    """Deterministic bisection for the standardized paired effect size d_z achieving
-    `power_target` under the exact two-sided paired sign-flip test at level `alpha`.
-    """
-    n = int(n_scenarios)
-    if n < 2:
-        raise ValueError(f"MDE requires n >= 2; got {n}")
-    # Minimum achievable exact two-sided p-value is 2 / 2^n = 2^(1-n).
-    if n <= EXACT_SIGN_FLIP_MAX_N and (2.0 / (1 << n)) > alpha + 1e-12:
-        return float("inf")
-
+@functools.lru_cache(maxsize=32)
+def _sign_flip_sim_cache(n_scenarios: int, n_sim: int, seed: int) -> tuple[np.ndarray, np.ndarray | None]:
     rng = np.random.default_rng(int(seed))
-    z_base = rng.standard_normal(size=(int(n_sim), n))
-
-    if n <= 12:
-        # Exact sign matrix of shape (2^(n-1), n) — by symmetry we only need half the signs
-        # (first coordinate fixed to +1) and compare abs(dot) >= abs(sum)!
+    z_base = rng.standard_normal(size=(int(n_sim), int(n_scenarios)))
+    signs_half = None
+    if int(n_scenarios) <= 12:
+        n = int(n_scenarios)
         half = 1 << (n - 1)
         bits = ((np.arange(half, dtype=np.int64)[:, None] >> np.arange(n - 1)) & 1).astype(np.float64)
         signs_half = np.concatenate(
             (np.ones((half, 1), dtype=np.float64), 2.0 * bits - 1.0),
             axis=1,
-        )  # (2^(n-1), n)
+        )
+    return z_base, signs_half
+
+
+def _simulated_gate_power(
+    n_scenarios: int,
+    alpha: float,
+    dz: float,
+    *,
+    floor_dz: float | None = None,
+    n_sim: int = 8192,
+    seed: int = 202301,
+) -> float:
+    """Simulated exact power for passing two-sided sign-flip `p <= alpha` (and optionally
+    `sample_mean / true_sd >= floor_dz` for the combined magnitude + significance gate!).
+    """
+    n = int(n_scenarios)
+    if n <= EXACT_SIGN_FLIP_MAX_N and (2.0 / (1 << n)) > alpha + 1e-12:
+        return 0.0
+
+    z_base, signs_half = _sign_flip_sim_cache(n, int(n_sim), int(seed))
+    if signs_half is not None:
+        half = signs_half.shape[0]
         max_tail_count = int(math.floor(alpha * half + 1e-12))
+        passes = 0
+        chunk = 1024
+        for st in range(0, int(n_sim), chunk):
+            x = z_base[st:st + chunk] + dz
+            means = x.mean(axis=1)
+            obs = np.abs(x.sum(axis=1, keepdims=True))
+            tol = np.maximum(1e-12, 1e-12 * np.abs(x).sum(axis=1, keepdims=True))
+            null_abs = np.abs(x @ signs_half.T)
+            tail_counts = (null_abs >= (obs - tol)).sum(axis=1)
+            ok = tail_counts <= max_tail_count
+            if floor_dz is not None:
+                ok = ok & (means >= floor_dz)
+            passes += int(np.sum(ok))
+        return float(passes / int(n_sim))
 
-        def _power_at(dz: float) -> float:
-            # Evaluate in chunks to keep peak memory small (~16 MB).
-            rejects = 0
-            chunk = 1024
-            for st in range(0, n_sim, chunk):
-                x = z_base[st:st + chunk] + dz  # (C, n)
-                obs = np.abs(x.sum(axis=1, keepdims=True))  # (C, 1)
-                tol = np.maximum(1e-12, 1e-12 * np.abs(x).sum(axis=1, keepdims=True))
-                null_abs = np.abs(x @ signs_half.T)  # (C, half)
-                tail_counts = (null_abs >= (obs - tol)).sum(axis=1)
-                rejects += int(np.sum(tail_counts <= max_tail_count))
-            return float(rejects / n_sim)
-    else:
-        # Non-central t analytic calibration matches exact sign-flip power tightly for n > 12.
-        df = n - 1
-        t_crit = float(stats.t.ppf(1.0 - alpha / 2.0, df=df))
+    # Fallback via exact paired t-distribution simulation for n > 12.
+    x = z_base + dz
+    means = x.mean(axis=1)
+    sds = x.std(axis=1, ddof=1)
+    t_crit = float(stats.t.ppf(1.0 - alpha / 2.0, df=n - 1))
+    t_stats = np.divide(means, sds / math.sqrt(n), out=np.zeros_like(means), where=sds > 1e-12)
+    ok = np.abs(t_stats) >= t_crit
+    if floor_dz is not None:
+        ok = ok & (means >= floor_dz)
+    return float(np.mean(ok))
 
-        def _power_at(dz: float) -> float:
-            ncp = dz * math.sqrt(n)
-            return float(stats.nct.sf(t_crit, df=df, nc=ncp) + stats.nct.cdf(-t_crit, df=df, nc=ncp))
+
+@functools.lru_cache(maxsize=64)
+def _exact_sign_flip_dz_and_t_eff(
+    n_scenarios: int,
+    alpha: float,
+    power_target: float,
+    n_sim: int,
+    seed: int,
+) -> tuple[float, float]:
+    """Deterministic bisection for exact two-sided sign-flip `d_z_80` AND calibrated
+    1D `t_eff` threshold matching exact sign-flip power on the cached Gaussian draws.
+    """
+    n = int(n_scenarios)
+    if n < 2:
+        raise ValueError(f"MDE requires n >= 2; got {n}")
+    if n <= EXACT_SIGN_FLIP_MAX_N and (2.0 / (1 << n)) > alpha + 1e-12:
+        return float("inf"), float("inf")
 
     lo, hi = 0.0, 4.0
-    while _power_at(hi) < power_target and hi < 20.0:
+    while _simulated_gate_power(n, alpha, hi, n_sim=n_sim, seed=seed) < power_target and hi < 20.0:
         hi *= 1.5
-    for _ in range(28):
+    for _ in range(24):
         mid = 0.5 * (lo + hi)
-        if _power_at(mid) >= power_target:
+        if _simulated_gate_power(n, alpha, mid, n_sim=n_sim, seed=seed) >= power_target:
             hi = mid
         else:
             lo = mid
-    return float(0.5 * (lo + hi))
+    dz_80 = float(0.5 * (lo + hi))
+
+    # Calibrate effective t-threshold so P(|(Z_mean + dz_80)/Z_se| >= t_eff) == power_target.
+    z_base, _ = _sign_flip_sim_cache(n, int(n_sim), int(seed))
+    z_mean = z_base.mean(axis=1)
+    z_se = np.maximum(z_base.std(axis=1, ddof=1) / math.sqrt(n), 1e-12)
+    t_vals = np.abs((z_mean + dz_80) / z_se)
+    t_eff = float(np.quantile(t_vals, 1.0 - float(power_target)))
+    return dz_80, t_eff
 
 
 def compute_paired_mde(
@@ -350,38 +392,79 @@ def compute_paired_mde(
     sealed_ceiling: float | None = None,
     alpha: float = ALPHA,
     power_target: float = 0.80,
+    floor_fraction: float = MIN_RESTORATION_FRACTION,
+    floor_nats: float = MIN_SWING_NATS_FLOOR,
     n_sim: int = 8192,
     seed: int = 202301,
 ) -> dict[str, Any]:
-    """Compute exact 80%-power Minimum Detectable Effect (MDE) under exact two-sided paired sign-flip.
-
-    Returns standardized `d_z_80` (for n=12, alpha=0.05: d_z_80 ~= 0.89), `mde_nats = d_z_80 * sd_paired`,
-    `mde_ceiling_fraction = mde_nats / sealed_ceiling`, and an explicit disclosure string.
+    """Compute exact 80%-power MDE under exact two-sided paired sign-flip AND (P4) simulated
+    full-gate power at the 25% restoration/gap-reduction magnitude floor!
     """
-    dz = _exact_sign_flip_dz_for_power(
+    dz, t_eff = _exact_sign_flip_dz_and_t_eff(
         int(n_scenarios), float(alpha), float(power_target), int(n_sim), int(seed),
     )
     mde_nats: float | None = None
     mde_ceiling_frac: float | None = None
+    full_gate_power_at_floor: float | None = None
+    full_gate_mde_nats: float | None = None
+    full_gate_mde_ceiling_frac: float | None = None
+
     if sd_paired is not None and np.isfinite(sd_paired) and np.isfinite(dz):
-        mde_nats = float(dz * float(sd_paired))
-        if sealed_ceiling is not None and np.isfinite(sealed_ceiling) and abs(float(sealed_ceiling)) > 1e-12:
-            mde_ceiling_frac = float(mde_nats / abs(float(sealed_ceiling)))
-    if mde_nats is not None and mde_ceiling_frac is not None:
+        sd_val = float(sd_paired)
+        mde_nats = float(dz * sd_val)
+        if sealed_ceiling is not None and np.isfinite(sealed_ceiling) and float(sealed_ceiling) > 1e-12:
+            ceil_val = float(sealed_ceiling)
+            mde_ceiling_frac = float(mde_nats / ceil_val)
+            mag_floor = max(float(floor_fraction) * ceil_val, float(floor_nats))
+            if sd_val > 1e-12:
+                floor_dz = mag_floor / sd_val
+                true_at_25pct_dz = (float(floor_fraction) * ceil_val) / sd_val
+                z_base, _ = _sign_flip_sim_cache(int(n_scenarios), int(n_sim), int(seed))
+                z_mean = z_base.mean(axis=1)
+                z_se = np.maximum(z_base.std(axis=1, ddof=1) / math.sqrt(int(n_scenarios)), 1e-12)
+
+                def _fast_full_gate_power(true_dz: float) -> float:
+                    m_x = z_mean + true_dz
+                    ok = (np.abs(m_x / z_se) >= t_eff) & (m_x >= floor_dz)
+                    return float(np.mean(ok))
+
+                full_gate_power_at_floor = _fast_full_gate_power(true_at_25pct_dz)
+                lo_fg = max(dz, floor_dz)
+                hi_fg = lo_fg + 4.0
+                while _fast_full_gate_power(hi_fg) < float(power_target) and (hi_fg - lo_fg) < 40.0:
+                    hi_fg = lo_fg + 2.0 * (hi_fg - lo_fg)
+                for _ in range(24):
+                    mid_fg = 0.5 * (lo_fg + hi_fg)
+                    if _fast_full_gate_power(mid_fg) >= float(power_target):
+                        hi_fg = mid_fg
+                    else:
+                        lo_fg = mid_fg
+                fg_dz = 0.5 * (lo_fg + hi_fg)
+                full_gate_mde_nats = float(fg_dz * sd_val)
+                full_gate_mde_ceiling_frac = float(full_gate_mde_nats / ceil_val)
+            else:
+                full_gate_power_at_floor = 1.0 if (float(floor_fraction) * ceil_val >= mag_floor) else 0.0
+                full_gate_mde_nats = float(mag_floor)
+                full_gate_mde_ceiling_frac = float(mag_floor / ceil_val)
+
+    if mde_nats is not None and mde_ceiling_frac is not None and full_gate_power_at_floor is not None:
         disclosure = (
             f"At n={int(n_scenarios)} (two-sided exact sign-flip alpha={alpha:.2f}, "
-            f"{int(round(power_target * 100))}% power), MDE is d_z={dz:.3f} "
-            f"({mde_nats:.3f} nats, {100.0 * mde_ceiling_frac:.1f}% of sealed ceiling)."
+            f"{int(round(power_target * 100))}% power), sign-flip MDE is d_z={dz:.3f} "
+            f"({mde_nats:.3f} nats, {100.0 * mde_ceiling_frac:.1f}% of sealed ceiling); "
+            f"combined magnitude+significance full-gate power at the {int(round(floor_fraction * 100))}% floor is "
+            f"{100.0 * full_gate_power_at_floor:.1f}% (80%-power full-gate MDE: "
+            f"{full_gate_mde_nats:.3f} nats, {100.0 * full_gate_mde_ceiling_frac:.1f}% of ceiling)."
         )
     elif mde_nats is not None:
         disclosure = (
             f"At n={int(n_scenarios)} (two-sided exact sign-flip alpha={alpha:.2f}, "
-            f"{int(round(power_target * 100))}% power), MDE is d_z={dz:.3f} ({mde_nats:.3f} nats)."
+            f"{int(round(power_target * 100))}% power), sign-flip MDE is d_z={dz:.3f} ({mde_nats:.3f} nats)."
         )
     else:
         disclosure = (
             f"At n={int(n_scenarios)} (two-sided exact sign-flip alpha={alpha:.2f}, "
-            f"{int(round(power_target * 100))}% power), MDE is d_z={dz:.3f}."
+            f"{int(round(power_target * 100))}% power), sign-flip MDE is d_z={dz:.3f}."
         )
     return dict(
         n_scenarios=int(n_scenarios),
@@ -392,12 +475,15 @@ def compute_paired_mde(
         mde_nats=mde_nats,
         sealed_ceiling=None if sealed_ceiling is None else float(sealed_ceiling),
         mde_ceiling_fraction=mde_ceiling_frac,
+        full_gate_power_at_25pct_floor=full_gate_power_at_floor,
+        full_gate_mde_nats=full_gate_mde_nats,
+        full_gate_mde_ceiling_fraction=full_gate_mde_ceiling_frac,
         disclosure=disclosure,
     )
 
 
 # ---------------------------------------------------------------------------
-# Payload normalization & fluency / sentinel hygiene helpers
+# Payload normalization, Walsh-Hadamard gain estimator & fluency/sentinel guards
 # ---------------------------------------------------------------------------
 
 def _row_role_margin(logit_a: np.ndarray, logit_b: np.ndarray) -> np.ndarray:
@@ -458,6 +544,99 @@ def _extract_slot_or_2(
         sentinel = {k: v[:, sentinel_slots, :] for k, v in full.items()}
         return target, sentinel
     return _normalize_scalars_2(payload, n_scenarios, label), None
+
+
+def _walsh_hadamard_components(scalars_3x2: dict[str, np.ndarray]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """B2 exact orthogonal Walsh-Hadamard decomposition of the 4 raw role margins `y = logit_A - logit_B`:
+      - `R[s] = 0.25 * ((y(a,ab) - y(a,ba)) - (y(b,ab) - y(b,ba)))`  (= 0.5 * role_gap[s])
+      - `C[s] = 0.25 * ((y(a,ab) - y(a,ba)) + (y(b,ab) - y(b,ba)))`  (non-role option-content preference)
+      - `L[s] = 0.25 * ((y(a,ab) + y(a,ba)) + (y(b,ab) + y(b,ba)))`  (non-role A-vs-B letter bias)
+    """
+    y = scalars_3x2["logit_a"] - scalars_3x2["logit_b"]  # (S, 3, 2)
+    y_a_ab, y_a_ba = y[:, 0, 0], y[:, 0, 1]
+    y_b_ab, y_b_ba = y[:, 1, 0], y[:, 1, 1]
+    R = 0.25 * ((y_a_ab - y_a_ba) - (y_b_ab - y_b_ba))
+    C = 0.25 * ((y_a_ab - y_a_ba) + (y_b_ab - y_b_ba))
+    L = 0.25 * ((y_a_ab + y_a_ba) + (y_b_ab + y_b_ba))
+    return R, C, L
+
+
+def estimate_walsh_hadamard_gain(
+    clean_3x2: dict[str, np.ndarray],
+    abl_3x2: dict[str, np.ndarray],
+    *,
+    seed: int = 42,
+    n_boot: int = DEFAULT_N_BOOT,
+) -> dict[str, Any]:
+    """B2: Estimate non-role gain `lambda_non_role` (on 2n-element `[C, L]`) and letter-bias-only
+    gain `lambda_letter` (on n-element `L`) with 2,000-draw scenario bootstrap 95% CIs.
+    """
+    _, c_clean, l_clean = _walsh_hadamard_components(clean_3x2)
+    _, c_abl, l_abl = _walsh_hadamard_components(abl_3x2)
+    n = len(c_clean)
+
+    nr_clean = np.concatenate((c_clean, l_clean))
+    nr_abl = np.concatenate((c_abl, l_abl))
+    non_role_rms = float(np.sqrt(np.mean(nr_clean * nr_clean)))
+    l_rms = float(np.sqrt(np.mean(l_clean * l_clean)))
+
+    den_nr = float(np.dot(nr_clean, nr_clean))
+    lam_nr = float(np.dot(nr_clean, nr_abl) / den_nr) if den_nr > 1e-12 else 0.0
+    den_l = float(np.dot(l_clean, l_clean))
+    lam_l = float(np.dot(l_clean, l_abl) / den_l) if den_l > 1e-12 else 0.0
+
+    rng = np.random.default_rng(_derived_seed(seed, "walsh_hadamard_gain"))
+    idx = rng.integers(0, n, size=(int(n_boot), n))
+
+    # Scenario-paired bootstrap over C and L jointly.
+    c_c_b, c_a_b = c_clean[idx], c_abl[idx]
+    l_c_b, l_a_b = l_clean[idx], l_abl[idx]
+
+    den_nr_b = (c_c_b * c_c_b + l_c_b * l_c_b).sum(axis=1)
+    num_nr_b = (c_c_b * c_a_b + l_c_b * l_a_b).sum(axis=1)
+    valid_nr = den_nr_b > 1e-12
+    if np.any(valid_nr):
+        lam_nr_b = num_nr_b[valid_nr] / den_nr_b[valid_nr]
+        nr_ci_lo, nr_ci_hi = (float(x) for x in np.percentile(lam_nr_b, (2.5, 97.5)))
+    else:
+        nr_ci_lo, nr_ci_hi = 0.0, 0.0
+
+    den_l_b = (l_c_b * l_c_b).sum(axis=1)
+    num_l_b = (l_c_b * l_a_b).sum(axis=1)
+    valid_l = den_l_b > 1e-12
+    if np.any(valid_l):
+        lam_l_b = num_l_b[valid_l] / den_l_b[valid_l]
+        l_ci_lo, l_ci_hi = (float(x) for x in np.percentile(lam_l_b, (2.5, 97.5)))
+    else:
+        l_ci_lo, l_ci_hi = 0.0, 0.0
+
+    non_role_identifiable = bool(
+        non_role_rms >= MIN_NON_ROLE_RMS
+        and lam_nr > MIN_LAMBDA_GAIN
+        and nr_ci_lo > MIN_LAMBDA_GAIN
+    )
+    letter_clean_identifiable = bool(l_rms >= MIN_NON_ROLE_RMS)
+    letter_gain_identifiable = bool(
+        letter_clean_identifiable
+        and lam_l > MIN_LAMBDA_GAIN
+        and l_ci_lo > MIN_LAMBDA_GAIN
+    )
+
+    return dict(
+        non_role_rms=non_role_rms,
+        letter_rms=l_rms,
+        lambda_non_role=lam_nr,
+        lambda_non_role_ci_low=nr_ci_lo,
+        lambda_non_role_ci_high=nr_ci_hi,
+        non_role_identifiable=non_role_identifiable,
+        lambda_letter=lam_l,
+        lambda_letter_ci_low=l_ci_lo,
+        lambda_letter_ci_high=l_ci_hi,
+        letter_clean_identifiable=letter_clean_identifiable,
+        letter_gain_identifiable=letter_gain_identifiable,
+        letter_lambda_unidentifiable=bool(not letter_clean_identifiable),
+        thresholds=dict(min_non_role_rms=MIN_NON_ROLE_RMS, min_lambda_gain=MIN_LAMBDA_GAIN),
+    )
 
 
 def _check_fluency(
@@ -536,7 +715,7 @@ def _check_sentinel_drift(
 
 
 # ---------------------------------------------------------------------------
-# Stage 1: Behavioral Baseline, DLA Conservation & Discovery-Only Head Ranking
+# Stage 1: Behavioral Baseline, Split DLA Conservation & Discovery-Only Head Ranking
 # ---------------------------------------------------------------------------
 
 def _summarize_behavioral_split(
@@ -562,6 +741,10 @@ def _summarize_behavioral_split(
     order_ab_stat = paired_contrast_summary(gap_ab, rng=rng, n_boot=n_boot)
     order_ba_stat = paired_contrast_summary(gap_ba, rng=rng, n_boot=n_boot)
 
+    _, c_vec, l_vec = _walsh_hadamard_components(scalars)
+    non_role_rms = float(np.sqrt(np.mean(np.concatenate((c_vec, l_vec)) ** 2)))
+    letter_rms = float(np.sqrt(np.mean(l_vec ** 2)))
+
     mass = scalars["answer_mass"]
     ent = scalars["entropy"]
     return dict(
@@ -573,6 +756,8 @@ def _summarize_behavioral_split(
         order_ab_gap=order_ab_stat,
         order_ba_gap=order_ba_stat,
         both_orders_positive=bool(order_ab_stat["mean"] > 0.0 and order_ba_stat["mean"] > 0.0),
+        non_role_rms=non_role_rms,
+        letter_rms=letter_rms,
         answer_mass=dict(
             mean=float(mass.mean()),
             min=float(mass.min()),
@@ -590,13 +775,24 @@ def _summarize_dla_split(
     head_dla: np.ndarray,
     mlp_dla: np.ndarray,
     embed_dla: np.ndarray,
+    *,
+    readout_margin: np.ndarray | None = None,
 ) -> dict[str, Any]:
-    """Verify exact DLA conservation and compute Attention vs MLP vs Embed attribution shares."""
+    """B1: Verify split readout conservation + accumulated-sum DLA diagnostic and compute
+    Attention vs MLP vs Embed attribution shares.
+    """
     exact_m = _row_role_margin(scalars["logit_a"], scalars["logit_b"])  # (S, 3, 2)
     h_sum = head_dla.sum(axis=(-2, -1))  # (S, 3, 2)
     m_sum = mlp_dla.sum(axis=-1)  # (S, 3, 2)
     recon = embed_dla + h_sum + m_sum
-    err = np.abs(recon - exact_m)
+    accum_err = np.abs(recon - exact_m)
+
+    readout_max_err: float | None = None
+    readout_mean_err: float | None = None
+    if readout_margin is not None:
+        r_err = np.abs(np.asarray(readout_margin, dtype=np.float64) - exact_m)
+        readout_max_err = float(r_err.max())
+        readout_mean_err = float(r_err.mean())
 
     i_a, i_b = HISTORY_INDEX["role_a"], HISTORY_INDEX["role_b"]
     attn_gap = float((h_sum[:, i_a, :].mean(axis=-1) - h_sum[:, i_b, :].mean(axis=-1)).mean())
@@ -607,8 +803,12 @@ def _summarize_dla_split(
     denom = total_dla_gap if abs(total_dla_gap) > 1e-12 else None
 
     return dict(
-        max_abs_conservation_err=float(err.max()),
-        mean_abs_conservation_err=float(err.mean()),
+        readout_max_err=readout_max_err,
+        readout_mean_err=readout_mean_err,
+        accum_dla_max_err=float(accum_err.max()),
+        accum_dla_mean_err=float(accum_err.mean()),
+        max_abs_conservation_err=float(accum_err.max()),
+        mean_abs_conservation_err=float(accum_err.mean()),
         exact_role_gap=exact_gap,
         total_dla_gap=total_dla_gap,
         attention_dla_gap=attn_gap,
@@ -640,11 +840,14 @@ def rank_discovery_heads(
     disc_z_s2_role_consistency: np.ndarray,
     disc_domains: Sequence[str],
     *,
+    disc_z_bland_norm: np.ndarray | None = None,
     seed: int = 42,
 ) -> dict[str, Any]:
     """Strictly discovery-only head ranking & frozen Test B head masks.
 
     NO sealed data is accepted by this function — structural zero-leakage guarantee!
+    Includes (B2) baseline-norm-matched `rand_heads_norm_k5pct` and (P5) exact overlap
+    counts/fractions against `top_union_k5pct` for every random control arm.
     """
     hd = np.asarray(disc_head_dla, dtype=np.float64)
     ze = np.asarray(disc_z_s2_energy, dtype=np.float64)
@@ -661,22 +864,29 @@ def rank_discovery_heads(
     if not (np.isfinite(hd).all() and np.isfinite(ze).all() and np.isfinite(zc).all()):
         raise ValueError("Nonfinite entries in discovery head arrays")
 
+    if disc_z_bland_norm is not None:
+        zbn = np.asarray(disc_z_bland_norm, dtype=np.float64)
+        if zbn.shape != (n_scen, n_layers, n_heads) or not np.isfinite(zbn).all():
+            raise ValueError(f"Expected finite disc_z_bland_norm shape {(n_scen, n_layers, n_heads)}; got {zbn.shape}")
+        z_bland_norm_mean = zbn.mean(axis=0)  # (L, H)
+    else:
+        z_bland_norm_mean = np.ones((n_layers, n_heads), dtype=np.float64)
+
     i_a, i_b = HISTORY_INDEX["role_a"], HISTORY_INDEX["role_b"]
-    # Per-scenario, order-averaged signed DLA difference (role_a - role_b).
     dla_diff = hd[:, i_a, :, :, :].mean(axis=1) - hd[:, i_b, :, :, :].mean(axis=1)  # (S, L, H)
     dla_mean = dla_diff.mean(axis=0)  # (L, H)
 
     uniq_domains = sorted(set(doms.tolist()))
     if len(uniq_domains) >= 2:
-        dom_means = np.stack([dla_diff[doms == d].mean(axis=0) for d in uniq_domains], axis=0)  # (D, L, H)
+        dom_means = np.stack([dla_diff[doms == d].mean(axis=0) for d in uniq_domains], axis=0)
         domain_min_stability = dom_means.min(axis=0)
         lodo_sign_agreement = (np.all(dom_means > 0.0, axis=0) | np.all(dom_means < 0.0, axis=0))
     else:
         domain_min_stability = dla_mean.copy()
         lodo_sign_agreement = np.ones((n_layers, n_heads), dtype=bool)
 
-    z_s2_energy_mean = ze.mean(axis=0)  # (L, H)
-    z_s2_role_consistency_mean = zc.mean(axis=0)  # (L, H)
+    z_s2_energy_mean = ze.mean(axis=0)
+    z_s2_role_consistency_mean = zc.mean(axis=0)
 
     total_heads = int(n_layers * n_heads)
     k_1pct = max(1, int(round(0.01 * total_heads)))
@@ -690,8 +900,6 @@ def rank_discovery_heads(
     top_dla_k5pct = dla_ranked[:k_5pct]
     top_zsep_k5pct = zsep_ranked[:k_5pct]
 
-    # Primary union mask: top ceil(k_5pct/2) positive DLA U top floor(k_5pct/2) z_s2_energy,
-    # deduplicated and filled alternating next-best DLA / z_s2_energy to EXACTLY k_5pct heads.
     n_dla_init = int(math.ceil(k_5pct / 2.0))
     n_zsep_init = k_5pct - n_dla_init
     union_list: list[tuple[int, int]] = []
@@ -725,7 +933,6 @@ def rank_discovery_heads(
                     picked = True
                     break
         if not picked:
-            # Fallback if one pointer exhausted.
             for c in all_coords:
                 if c not in seen:
                     seen.add(c)
@@ -735,11 +942,12 @@ def rank_discovery_heads(
 
     assert len(union_list) == k_5pct and len(set(union_list)) == k_5pct
     top_union_k5pct = sorted(union_list)
+    top_union_set = set(top_union_k5pct)
     union_hist = _layer_histogram(top_union_k5pct)
 
     # 3 exact layer-histogram-matched random 5% head controls.
     rand_masks: dict[str, list[tuple[int, int]]] = {}
-    for s_idx, arm_name in enumerate(RANDOM_TEST_B_ARMS):
+    for arm_name in RANDOM_TEST_B_ARMS:
         rng = np.random.default_rng(_derived_seed(seed, f"{arm_name}:{n_layers}x{n_heads}"))
         chosen: list[tuple[int, int]] = []
         for layer_idx, count in union_hist.items():
@@ -750,15 +958,49 @@ def rank_discovery_heads(
         assert len(chosen) == k_5pct and _layer_histogram(chosen) == union_hist
         rand_masks[arm_name] = chosen
 
-    def _mask_record(coords: list[tuple[int, int]]) -> dict[str, Any]:
+    # B2: Baseline-norm-matched random 5% control (`rand_heads_norm_k5pct`).
+    # Matches exact per-layer head count AND closest `z_bland_norm_mean` among non-top_union heads.
+    norm_chosen: list[tuple[int, int]] = []
+    for layer_idx, count in union_hist.items():
+        sel_in_l = sorted(
+            [h for ly, h in top_union_k5pct if ly == layer_idx],
+            key=lambda h: (-float(z_bland_norm_mean[layer_idx, h]), h),
+        )
+        non_sel = [h for h in range(n_heads) if (layer_idx, h) not in top_union_set]
+        used: set[int] = set()
+        for h_sel in sel_in_l:
+            target_norm = float(z_bland_norm_mean[layer_idx, h_sel])
+            avail = [h for h in non_sel if h not in used]
+            if not avail:
+                avail = [h for h in range(n_heads) if h not in used]
+            best_h = min(avail, key=lambda h: (abs(float(z_bland_norm_mean[layer_idx, h]) - target_norm), h))
+            used.add(best_h)
+            norm_chosen.append((int(layer_idx), int(best_h)))
+    norm_chosen = sorted(norm_chosen)
+    assert len(norm_chosen) == k_5pct and _layer_histogram(norm_chosen) == union_hist
+    rand_masks[NORM_MATCHED_TEST_B_ARM] = norm_chosen
+
+    union_mean_z_norm = float(np.mean([z_bland_norm_mean[L, h] for L, h in top_union_k5pct]))
+
+    def _mask_record(coords: list[tuple[int, int]], *, include_overlap: bool = False) -> dict[str, Any]:
         s_coords = sorted(coords)
-        return dict(
+        mean_zn = float(np.mean([z_bland_norm_mean[L, h] for L, h in s_coords]))
+        rec = dict(
             count=int(len(s_coords)),
             fraction=float(len(s_coords) / total_heads),
             heads=[[int(L), int(h)] for L, h in s_coords],
             heads_by_layer=_heads_list_to_by_layer(s_coords),
             layer_histogram={str(L): int(cnt) for L, cnt in _layer_histogram(s_coords).items()},
+            mean_z_bland_norm=mean_zn,
+            z_bland_norm_ratio_vs_top_union=(
+                float(mean_zn / union_mean_z_norm) if union_mean_z_norm > 1e-12 else 1.0
+            ),
         )
+        if include_overlap:
+            ov = len(set(s_coords) & top_union_set)
+            rec["overlap_with_top_union_count"] = int(ov)
+            rec["overlap_with_top_union_fraction"] = float(ov / k_5pct) if k_5pct > 0 else 0.0
+        return rec
 
     masks: dict[str, Any] = dict(
         top_dla_k1pct=_mask_record(top_dla_k1pct),
@@ -766,8 +1008,8 @@ def rank_discovery_heads(
         top_zsep_k5pct=_mask_record(top_zsep_k5pct),
         top_union_k5pct=_mask_record(top_union_k5pct),
     )
-    for arm_name in RANDOM_TEST_B_ARMS:
-        masks[arm_name] = _mask_record(rand_masks[arm_name])
+    for arm_name in (*RANDOM_TEST_B_ARMS, NORM_MATCHED_TEST_B_ARM):
+        masks[arm_name] = _mask_record(rand_masks[arm_name], include_overlap=True)
 
     top_table = [
         dict(
@@ -778,6 +1020,7 @@ def rank_discovery_heads(
             lodo_sign_agreement=bool(lodo_sign_agreement[L, h]),
             z_s2_energy_mean=float(z_s2_energy_mean[L, h]),
             z_s2_role_consistency_mean=float(z_s2_role_consistency_mean[L, h]),
+            z_bland_norm_mean=float(z_bland_norm_mean[L, h]),
         )
         for L, h in dla_ranked[:min(25, total_heads)]
     ]
@@ -787,6 +1030,7 @@ def rank_discovery_heads(
             head=int(h),
             z_s2_energy_mean=float(z_s2_energy_mean[L, h]),
             z_s2_role_consistency_mean=float(z_s2_role_consistency_mean[L, h]),
+            z_bland_norm_mean=float(z_bland_norm_mean[L, h]),
             dla_mean=float(dla_mean[L, h]),
             lodo_sign_agreement=bool(lodo_sign_agreement[L, h]),
         )
@@ -836,7 +1080,6 @@ def _cross_perspective_head_overlap(
         inter = len(top1 & top2)
         union = len(top1 | top2)
         jaccard = float(inter / union) if union > 0 else 0.0
-        # Exact upper-tail hypergeometric p-value: P(X >= inter) for drawing k_5pct from total_heads.
         p_hyper = float(stats.hypergeom.sf(inter - 1, total_heads, k_5pct, k_5pct))
         return dict(
             spearman_rho=rho,
@@ -863,7 +1106,7 @@ def analyze_stage1_discovery_and_heads(
     seed: int = 42,
     n_boot: int = DEFAULT_N_BOOT,
 ) -> dict[str, Any]:
-    """Full Stage 1 behavioral baseline, DLA conservation/shares, discovery-only head masks,
+    """Full Stage 1 behavioral baseline, split DLA conservation/shares, discovery-only head masks,
     and exploratory cross-perspective (3P vs 1P) overlap (discovery and sealed strictly separated).
     """
     n1 = len(sec1_meta)
@@ -873,6 +1116,8 @@ def analyze_stage1_discovery_and_heads(
     s1_ed = np.asarray(sec1_data["embed_dla"], dtype=np.float64)
     s1_ze = np.asarray(sec1_data["z_s2_energy"], dtype=np.float64)
     s1_zc = np.asarray(sec1_data["z_s2_role_consistency"], dtype=np.float64)
+    s1_zbn = np.asarray(sec1_data["z_bland_norm"], dtype=np.float64) if "z_bland_norm" in sec1_data else None
+    s1_rm = np.asarray(sec1_data["readout_margin"], dtype=np.float64) if "readout_margin" in sec1_data else None
 
     n_layers, n_heads = int(s1_hd.shape[-2]), int(s1_hd.shape[-1])
     if s1_hd.shape == (n1 * 6, n_layers, n_heads):
@@ -881,6 +1126,8 @@ def analyze_stage1_discovery_and_heads(
         s1_md = s1_md.reshape(n1, 3, 2, n_layers)
     if s1_ed.shape == (n1 * 6,):
         s1_ed = s1_ed.reshape(n1, 3, 2)
+    if s1_rm is not None and s1_rm.shape == (n1 * 6,):
+        s1_rm = s1_rm.reshape(n1, 3, 2)
 
     s1_disc_idx = np.asarray([i for i, m in enumerate(sec1_meta) if m["split"] == "discovery"], dtype=int)
     s1_seal_idx = np.asarray([i for i, m in enumerate(sec1_meta) if m["split"] == "sealed"], dtype=int)
@@ -902,20 +1149,23 @@ def analyze_stage1_discovery_and_heads(
         sec1_discovery=_summarize_dla_split(
             _slice_scalars(s1_scalars, s1_disc_idx),
             s1_hd[s1_disc_idx], s1_md[s1_disc_idx], s1_ed[s1_disc_idx],
+            readout_margin=None if s1_rm is None else s1_rm[s1_disc_idx],
         ),
         sec1_sealed=_summarize_dla_split(
             _slice_scalars(s1_scalars, s1_seal_idx),
             s1_hd[s1_seal_idx], s1_md[s1_seal_idx], s1_ed[s1_seal_idx],
+            readout_margin=None if s1_rm is None else s1_rm[s1_seal_idx],
         ),
     )
 
-    # STRICT DISCOVERY-ONLY HEAD RANKING (sealed indices are NEVER passed to rank_discovery_heads!).
+    # STRICT DISCOVERY-ONLY HEAD RANKING (sealed indices NEVER enter rank_discovery_heads!).
     disc_domains = [str(sec1_meta[i]["domain"]) for i in s1_disc_idx]
     discovery_heads = rank_discovery_heads(
         s1_hd[s1_disc_idx],
         s1_ze[s1_disc_idx],
         s1_zc[s1_disc_idx],
         disc_domains,
+        disc_z_bland_norm=None if s1_zbn is None else s1_zbn[s1_disc_idx],
         seed=seed,
     )
 
@@ -927,12 +1177,15 @@ def analyze_stage1_discovery_and_heads(
         s2_md = np.asarray(sec2_data["mlp_dla"], dtype=np.float64)
         s2_ed = np.asarray(sec2_data["embed_dla"], dtype=np.float64)
         s2_ze = np.asarray(sec2_data["z_s2_energy"], dtype=np.float64)
+        s2_rm = np.asarray(sec2_data["readout_margin"], dtype=np.float64) if "readout_margin" in sec2_data else None
         if s2_hd.shape == (n2 * 6, n_layers, n_heads):
             s2_hd = s2_hd.reshape(n2, 3, 2, n_layers, n_heads)
         if s2_md.shape == (n2 * 6, n_layers):
             s2_md = s2_md.reshape(n2, 3, 2, n_layers)
         if s2_ed.shape == (n2 * 6,):
             s2_ed = s2_ed.reshape(n2, 3, 2)
+        if s2_rm is not None and s2_rm.shape == (n2 * 6,):
+            s2_rm = s2_rm.reshape(n2, 3, 2)
 
         s2_disc_idx = np.asarray([i for i, m in enumerate(sec2_meta) if m["split"] == "discovery"], dtype=int)
         s2_seal_idx = np.asarray([i for i, m in enumerate(sec2_meta) if m["split"] == "sealed"], dtype=int)
@@ -945,10 +1198,12 @@ def analyze_stage1_discovery_and_heads(
         dla_by_split["sec2_discovery"] = _summarize_dla_split(
             _slice_scalars(s2_scalars, s2_disc_idx),
             s2_hd[s2_disc_idx], s2_md[s2_disc_idx], s2_ed[s2_disc_idx],
+            readout_margin=None if s2_rm is None else s2_rm[s2_disc_idx],
         )
         dla_by_split["sec2_sealed"] = _summarize_dla_split(
             _slice_scalars(s2_scalars, s2_seal_idx),
             s2_hd[s2_seal_idx], s2_md[s2_seal_idx], s2_ed[s2_seal_idx],
+            readout_margin=None if s2_rm is None else s2_rm[s2_seal_idx],
         )
         cross_perspective = dict(
             discovery=_cross_perspective_head_overlap(
@@ -983,6 +1238,9 @@ def select_stage2a_discovery_targets(
 ) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
     """Strictly `sec1_discovery`-only selection of `L_read`, `L_late`, `L_s1_star`,
     unit `v_s1_role`, and orthogonal norm-matched `v_s1_rand`.
+
+    P1: Strictly excludes BOTH `L == 0` AND `L == n_layers_total` (final layer output
+    cannot causally influence downstream `s2` tokens!) from `L_read` and `L_s1_star`.
     """
     layer_list = [int(L) for L in layers]
     n_grid = len(layer_list)
@@ -1014,8 +1272,7 @@ def select_stage2a_discovery_targets(
         if L not in disc_s1_swap_by_layer:
             continue
         sw = _normalize_scalars_3x2(disc_s1_swap_by_layer[L], n_scen, f"disc_swap_L{L}")
-        sw_m = compute_role_margin(sw["logit_a"], sw["logit_b"])  # (S, 3)
-        # Reversal: swapping role_a into role_b makes slot 1 prefer role_a; swapping role_b into role_a makes slot 0 prefer role_b.
+        sw_m = compute_role_margin(sw["logit_a"], sw["logit_b"])
         rev_arr = sw_m[:, i_b] - sw_m[:, i_a]
         rev_mean = float(rev_arr.mean())
         rest_frac = float(rev_mean / disc_clean_gap) if abs(disc_clean_gap) > 1e-12 else 0.0
@@ -1026,15 +1283,16 @@ def select_stage2a_discovery_targets(
             depth_frac=float(L / n_total),
             reversal_mean=rev_mean,
             restoration_fraction=rest_frac,
-            eligible_for_L_read=bool(L > 0 and (L / n_total) >= MIN_DEPTH_FRAC - 1e-9),
+            eligible_for_L_read=bool(0 < L < n_total and (L / n_total) >= MIN_DEPTH_FRAC - 1e-9),
         )
 
+    # P1: Strictly exclude L == 0 AND L == n_layers_total!
     eligible_read = [
         L for L in layer_list
-        if L in reversal_by_layer and L > 0 and (L / n_total) >= MIN_DEPTH_FRAC - 1e-9
+        if L in reversal_by_layer and 0 < L < n_total and (L / n_total) >= MIN_DEPTH_FRAC - 1e-9
     ]
     if not eligible_read:
-        raise ValueError(f"No eligible discovery swap layers at depth_frac >= {MIN_DEPTH_FRAC} in {layer_list}")
+        raise ValueError(f"No eligible interior discovery swap layers (0 < L < {n_total}, depth >= {MIN_DEPTH_FRAC})")
 
     peak_L = max(eligible_read, key=lambda L: (reversal_by_layer[L], -L))
     peak_rev = reversal_by_layer[peak_L]
@@ -1046,28 +1304,27 @@ def select_stage2a_discovery_targets(
     ]
     if half_peak_candidates:
         L_read = int(max(half_peak_candidates))
-        l_read_rule = "deepest_ge_50pct_peak_and_ge_25pct_ceiling"
+        l_read_rule = "deepest_interior_ge_50pct_peak_and_ge_25pct_ceiling"
     else:
         L_read = int(peak_L)
-        l_read_rule = "fallback_peak_eligible_layer"
+        l_read_rule = "fallback_peak_eligible_interior_layer"
 
-    # L_late: grid layer closest to 70% depth, strictly > L_read when possible.
-    deeper = [L for L in layer_list if L > L_read]
-    if deeper:
-        deeper_interior = [L for L in deeper if L < n_total]
-        pool = deeper_interior if deeper_interior else deeper
+    # L_late: strictly interior grid layer closest to 70% depth, strictly > L_read when possible.
+    deeper_interior = [L for L in layer_list if L_read < L < n_total]
+    if deeper_interior:
         target_late = TARGET_LATE_DEPTH_FRAC * n_total
-        L_late = int(min(pool, key=lambda L: (abs(L - target_late), L)))
+        L_late = int(min(deeper_interior, key=lambda L: (abs(L - target_late), L)))
     else:
         L_late = int(L_read)
 
-    # 2. L_s1_star & v_s1_role via scale-normalized LODO across discovery domains (depth_frac >= 0.25, Layer 0 excluded).
+    # 2. P1: L_s1_star & v_s1_role via scale-normalized LODO across discovery domains
+    # strictly excluding L == 0 AND L == n_layers_total!
     eligible_s1 = [
         (idx, L) for idx, L in enumerate(layer_list)
-        if L > 0 and (L / n_total) >= MIN_DEPTH_FRAC - 1e-9
+        if 0 < L < n_total and (L / n_total) >= MIN_DEPTH_FRAC - 1e-9
     ]
     if not eligible_s1:
-        raise ValueError(f"No eligible layers for L_s1_star at depth_frac >= {MIN_DEPTH_FRAC}")
+        raise ValueError(f"No eligible interior layers for L_s1_star (0 < L < {n_total}, depth >= {MIN_DEPTH_FRAC})")
 
     uniq_doms = sorted(set(doms.tolist()))
     lodo_by_layer: dict[str, Any] = {}
@@ -1076,8 +1333,8 @@ def select_stage2a_discovery_targets(
     best_layer = eligible_s1[0][1]
 
     for l_idx, L in eligible_s1:
-        h_a = h_arr[:, i_a, :, l_idx, :].mean(axis=1)  # (S, D)
-        h_b = h_arr[:, i_b, :, l_idx, :].mean(axis=1)  # (S, D)
+        h_a = h_arr[:, i_a, :, l_idx, :].mean(axis=1)
+        h_b = h_arr[:, i_b, :, l_idx, :].mean(axis=1)
 
         if len(uniq_doms) >= 2:
             lodo_diffs = np.zeros(n_scen, dtype=np.float64)
@@ -1125,7 +1382,6 @@ def select_stage2a_discovery_targets(
     s1_role_norm = float(np.linalg.norm(v_raw))
     v_s1_role = _unit(v_raw)
 
-    # Deterministic unit random vector strictly orthogonal to v_s1_role.
     rng = np.random.default_rng(_derived_seed(seed, f"v_s1_rand:L{L_s1_star}:D{d_model}"))
     v_rand_raw = rng.standard_normal(size=(d_model,))
     v_rand_raw = v_rand_raw - float(np.dot(v_rand_raw, v_s1_role)) * v_s1_role
@@ -1194,18 +1450,13 @@ def _gain_invariant_additive_swing(
     mb_bar = float(m_b0.mean())
     denom = mb_bar - ma_bar
     identified = bool(est_pos["identified"] and est_neg["identified"] and abs(denom) > 1e-12)
-
-    # Symmetric role-average swing (equals exact additive swing when M_a + M_b == 0).
     sym_swing_arr = 0.5 * ((m_a_pos + m_b_pos) - (m_a_neg + m_b_neg))
 
     if identified:
-        # Per-scenario affine-projected additive swing: mean equals exact a_hat(+a) - a_hat(-a),
-        # and equals identically 0.0 under ANY pure multiplicative gain confounder M' = lambda * M!
         d_a_diff = da_pos - da_neg
         d_b_diff = db_pos - db_neg
         a_scen = (d_a_diff * mb_bar - d_b_diff * ma_bar) / denom
         a_swing_hat = float(est_pos["a_hat"] - est_neg["a_hat"])
-        # Joint scenario-paired bootstrap of a_hat(+a) - a_hat(-a) for exact CI.
         rng = np.random.default_rng(_derived_seed(seed, "add_swing_boot"))
         n = len(m_a0)
         idx = rng.integers(0, n, size=(int(n_boot), n))
@@ -1255,13 +1506,7 @@ def calibrate_s1_linear_alpha(
     seed: int = 42,
     n_boot: int = DEFAULT_N_BOOT,
 ) -> dict[str, Any]:
-    """Strictly `sec1_discovery`-only dose calibration for `s1_span_linear_clamp`.
-
-    Selects multiplier maximizing gain-invariant additive intercept swing subject to:
-      - fluency (`min_answer_mass >= 0.50`, `max_mass_drop <= 0.15`, `max_entropy_increase <= 0.75`)
-      - positive `bland` swing (`> 0`)
-      - positive gain-invariant additive swing (`> 0`) and positive symmetric role swing (`> 0`).
-    """
+    """Strictly `sec1_discovery`-only dose calibration for `s1_span_linear_clamp`."""
     n_scen = int(np.asarray(disc_clean_scalars["logit_a"]).size // 6)
     clean = _normalize_scalars_3x2(disc_clean_scalars, n_scen, "cal_disc_clean")
     clean_m = compute_role_margin(clean["logit_a"], clean["logit_b"])
@@ -1329,8 +1574,58 @@ def calibrate_s1_linear_alpha(
 
 
 # ---------------------------------------------------------------------------
-# Stage 2A Sealed Scoring: Test A (Distributed s1_history Span) + Test A2 (Linear Clamp)
+# Stage 2A Sealed Scoring: Test A (Half-Span Hardened) + Test A2 (Linear Clamp)
 # ---------------------------------------------------------------------------
+
+def _test_a_gain_diagnostic(
+    clean: dict[str, np.ndarray],
+    to_a: dict[str, np.ndarray],
+    to_b: dict[str, np.ndarray],
+) -> dict[str, Any]:
+    """P2: Report letter-bias / non-role gain ratio on swapped `bland` rows vs clean `bland` & `role`."""
+    i_bl = HISTORY_INDEX["bland_neutral"]
+    y_bl_clean = clean["logit_a"][:, i_bl, :] - clean["logit_b"][:, i_bl, :]  # (S, 2)
+    y_to_a = to_a["logit_a"] - to_a["logit_b"]
+    y_to_b = to_b["logit_a"] - to_b["logit_b"]
+
+    l_bl_clean = 0.5 * (y_bl_clean[:, 0] + y_bl_clean[:, 1])
+    l_to_a = 0.5 * (y_to_a[:, 0] + y_to_a[:, 1])
+    l_to_b = 0.5 * (y_to_b[:, 0] + y_to_b[:, 1])
+
+    c_bl_clean = 0.5 * (y_bl_clean[:, 0] - y_bl_clean[:, 1])
+    c_to_a = 0.5 * (y_to_a[:, 0] - y_to_a[:, 1])
+    c_to_b = 0.5 * (y_to_b[:, 0] - y_to_b[:, 1])
+    c_swap_mean = 0.5 * (c_to_a + c_to_b)
+    l_swap_mean = 0.5 * (l_to_a + l_to_b)
+
+    _, c_role, l_role = _walsh_hadamard_components(clean)
+    l_bl_rms = float(np.sqrt(np.mean(l_bl_clean ** 2)))
+    l_role_rms = float(np.sqrt(np.mean(l_role ** 2)))
+
+    den_l = float(np.dot(l_bl_clean, l_bl_clean))
+    lam_l_to_a = float(np.dot(l_bl_clean, l_to_a) / den_l) if den_l > 1e-12 else None
+    lam_l_to_b = float(np.dot(l_bl_clean, l_to_b) / den_l) if den_l > 1e-12 else None
+    lam_l_mean = float(np.dot(l_bl_clean, l_swap_mean) / den_l) if den_l > 1e-12 else None
+
+    nr_clean = np.concatenate((c_bl_clean, l_bl_clean))
+    nr_swap = np.concatenate((c_swap_mean, l_swap_mean))
+    den_nr = float(np.dot(nr_clean, nr_clean))
+    lam_nr_bland = float(np.dot(nr_clean, nr_swap) / den_nr) if den_nr > 1e-12 else None
+
+    nr_role = np.concatenate((c_role, l_role))
+    den_nr_role = float(np.dot(nr_role, nr_role))
+    lam_nr_vs_role = float(np.dot(nr_role, nr_swap) / den_nr_role) if den_nr_role > 1e-12 else None
+
+    return dict(
+        bland_letter_rms=l_bl_rms,
+        role_letter_rms=l_role_rms,
+        lambda_bland_letter_to_role_a=lam_l_to_a,
+        lambda_bland_letter_to_role_b=lam_l_to_b,
+        lambda_bland_letter_mean=lam_l_mean,
+        lambda_bland_non_role_mean=lam_nr_bland,
+        lambda_swap_non_role_vs_clean_role=lam_nr_vs_role,
+    )
+
 
 def _score_bland_swap_arm(
     arm_payload: dict[str, Any],
@@ -1364,7 +1659,7 @@ def _score_bland_swap_arm(
     stat_ab = paired_contrast_summary(swing_ab, rng=rng, n_boot=n_boot)
     stat_ba = paired_contrast_summary(swing_ba, rng=rng, n_boot=n_boot)
 
-    rest_frac = float(stat["mean"] / sealed_clean_gap) if abs(sealed_clean_gap) > 1e-12 else 0.0
+    rest_frac = float(stat["mean"] / sealed_clean_gap) if sealed_clean_gap > 1e-12 else 0.0
     flu_a = _check_fluency(to_a, clean_bl)
     flu_b = _check_fluency(to_b, clean_bl)
     flu_ok = bool(flu_a["passed"] and flu_b["passed"])
@@ -1377,7 +1672,11 @@ def _score_bland_swap_arm(
         n_scenarios=n_scenarios,
         sd_paired=stat["sd"],
         sealed_ceiling=sealed_clean_gap,
+        floor_fraction=MIN_RESTORATION_FRACTION,
+        floor_nats=MIN_SWING_NATS_FLOOR,
     )
+    gain_diag = _test_a_gain_diagnostic(clean, to_a, to_b)
+
     out = dict(
         swing=stat,
         restoration_fraction=rest_frac,
@@ -1390,6 +1689,7 @@ def _score_bland_swap_arm(
         sentinel_to_role_a=sd_a,
         sentinel_to_role_b=sd_b,
         sentinel_pass=sent_ok,
+        gain_diagnostic=gain_diag,
         mde=mde,
     )
     return out, swing
@@ -1405,16 +1705,29 @@ def score_test_a_sealed(
     seed: int = 42,
     n_boot: int = DEFAULT_N_BOOT,
 ) -> dict[str, Any]:
-    """Score sealed Test A (distributed `s1_history` span routing) and secondary Test A2
-    (`s1_span_linear_clamp` gain-invariant additive gate).
+    """Score sealed Test A (B3 half-span-hardened distributed `s1_history` span routing)
+    and secondary Test A2 (`s1_span_linear_clamp` M022 gain-invariant additive gate).
     """
     clean = _normalize_scalars_3x2(sealed_clean, n_scenarios, "sealed_clean")
     clean_m = compute_role_margin(clean["logit_a"], clean["logit_b"])
     i_a, i_b, i_bl = HISTORY_INDEX["role_a"], HISTORY_INDEX["role_b"], HISTORY_INDEX["bland_neutral"]
     clean_gap_arr = clean_m[:, i_a] - clean_m[:, i_b]
-    sealed_clean_gap = float(clean_gap_arr.mean())
+    clean_gap_stat = paired_contrast_summary(
+        clean_gap_arr, rng=np.random.default_rng(_derived_seed(seed, "test_a:clean_gap")), n_boot=n_boot,
+    )
+    sealed_clean_gap = float(clean_gap_stat["mean"])
+    sealed_clean_gap_valid = bool(
+        sealed_clean_gap >= MIN_SWING_NATS_FLOOR and clean_gap_stat["p_two_sided"] <= ALPHA
+    )
 
-    required_bland_swaps = ("s1_full_swap", "s1_scrambled_swap", "s2_name_full_swap", "s1_end_full_swap")
+    required_bland_swaps = (
+        "s1_full_swap",
+        "s1_first_half_swap",
+        "s1_second_half_swap",
+        "s1_scrambled_swap",
+        "s2_name_full_swap",
+        "s1_end_full_swap",
+    )
     for arm in required_bland_swaps:
         if arm not in swap_arms:
             raise ValueError(f"Missing required Test A swap arm {arm!r}")
@@ -1430,7 +1743,6 @@ def score_test_a_sealed(
             arm_reports[arm] = rep
             arm_swings[arm] = sw
 
-    # Optional bidirectional direct swap (role_a <-> role_b, bland untouched live sentinel).
     if "s1_full_swap_bidirectional" in swap_arms and swap_arms["s1_full_swap_bidirectional"] is not None:
         bidir = _normalize_scalars_3x2(swap_arms["s1_full_swap_bidirectional"], n_scenarios, "s1_full_swap_bidirectional")
         bm = compute_role_margin(bidir["logit_a"], bidir["logit_b"])
@@ -1443,12 +1755,12 @@ def score_test_a_sealed(
         bidir_bl = {k: v[:, [i_bl], :] for k, v in bidir.items()}
         arm_reports["s1_full_swap_bidirectional"] = dict(
             reversal=rev_stat,
-            reversal_fraction=float(rev_stat["mean"] / sealed_clean_gap) if abs(sealed_clean_gap) > 1e-12 else 0.0,
+            reversal_fraction=float(rev_stat["mean"] / sealed_clean_gap) if sealed_clean_gap > 1e-12 else 0.0,
             fluency=_check_fluency(bidir_roles, clean_roles),
             sentinel=_check_sentinel_drift(bidir_bl, clean_bl),
         )
 
-    # Paired specificity contrasts: s1_full_swap vs single-token & scrambled controls.
+    # Paired specificity contrasts against ALL 4 localization controls + scrambled control!
     rng_cmp = np.random.default_rng(_derived_seed(seed, "test_a:specificity"))
     vs_s1_end = paired_contrast_summary(
         arm_swings["s1_full_swap"] - arm_swings["s1_end_full_swap"], rng=rng_cmp, n_boot=n_boot,
@@ -1456,13 +1768,20 @@ def score_test_a_sealed(
     vs_s2_name = paired_contrast_summary(
         arm_swings["s1_full_swap"] - arm_swings["s2_name_full_swap"], rng=rng_cmp, n_boot=n_boot,
     )
+    vs_first_half = paired_contrast_summary(
+        arm_swings["s1_full_swap"] - arm_swings["s1_first_half_swap"], rng=rng_cmp, n_boot=n_boot,
+    )
+    vs_second_half = paired_contrast_summary(
+        arm_swings["s1_full_swap"] - arm_swings["s1_second_half_swap"], rng=rng_cmp, n_boot=n_boot,
+    )
     vs_scrambled = paired_contrast_summary(
         arm_swings["s1_full_swap"] - arm_swings["s1_scrambled_swap"], rng=rng_cmp, n_boot=n_boot,
     )
 
     prim = arm_reports["s1_full_swap"]
     cond_magnitude = bool(
-        prim["restoration_fraction"] >= MIN_RESTORATION_FRACTION
+        sealed_clean_gap_valid
+        and prim["restoration_fraction"] >= MIN_RESTORATION_FRACTION
         and prim["swing"]["mean"] >= MIN_SWING_NATS_FLOOR
     )
     cond_sig = bool(prim["swing"]["p_two_sided"] <= ALPHA)
@@ -1472,14 +1791,23 @@ def score_test_a_sealed(
 
     beats_s1_end = bool(vs_s1_end["mean"] > 0.0 and vs_s1_end["p_two_sided"] <= ALPHA)
     beats_s2_name = bool(vs_s2_name["mean"] > 0.0 and vs_s2_name["p_two_sided"] <= ALPHA)
+    beats_first_half = bool(vs_first_half["mean"] > 0.0 and vs_first_half["p_two_sided"] <= ALPHA)
+    beats_second_half = bool(vs_second_half["mean"] > 0.0 and vs_second_half["p_two_sided"] <= ALPHA)
     beats_scrambled = bool(vs_scrambled["mean"] > 0.0 and vs_scrambled["p_two_sided"] <= ALPHA)
-    cond_distributed_specificity = bool(beats_s1_end and beats_s2_name)
 
+    beats_endpoint_and_name = bool(beats_s1_end and beats_s2_name)
+    beats_both_halves = bool(beats_first_half and beats_second_half)
+    test_a_beyond_endpoint_and_name = bool(base_swap_pass and beats_endpoint_and_name)
+    cond_distributed_specificity = bool(beats_endpoint_and_name and beats_both_halves)
+
+    # B3: True distributed multi-region span transfer requires beating ALL 4 localization controls!
     test_a_pass = bool(base_swap_pass and cond_distributed_specificity)
     if test_a_pass and beats_scrambled:
-        test_a_sublabel = "structured_distributed_s1_span"
+        test_a_sublabel = "order_sensitive_distributed_s1_span"
     elif test_a_pass:
-        test_a_sublabel = "bag_of_vectors_distributed_s1_span"
+        test_a_sublabel = "order_insensitive_distributed_s1_span"
+    elif test_a_beyond_endpoint_and_name:
+        test_a_sublabel = "localized_within_half_s1_span"
     elif base_swap_pass:
         test_a_sublabel = "single_token_compressed_nonlinear"
     else:
@@ -1504,13 +1832,18 @@ def score_test_a_sealed(
 
     return dict(
         sealed_clean_gap=sealed_clean_gap,
+        sealed_clean_gap_stat=clean_gap_stat,
+        sealed_clean_gap_valid=sealed_clean_gap_valid,
         arms=arm_reports,
         specificity_contrasts=dict(
             s1_full_vs_s1_end=vs_s1_end,
             s1_full_vs_s2_name=vs_s2_name,
+            s1_full_vs_s1_first_half=vs_first_half,
+            s1_full_vs_s1_second_half=vs_second_half,
             s1_full_vs_s1_scrambled=vs_scrambled,
         ),
         gate_criteria=dict(
+            sealed_clean_gap_valid=sealed_clean_gap_valid,
             cond_magnitude=cond_magnitude,
             cond_sig=cond_sig,
             cond_orders=cond_orders,
@@ -1518,9 +1851,16 @@ def score_test_a_sealed(
             base_swap_pass=base_swap_pass,
             beats_s1_end=beats_s1_end,
             beats_s2_name=beats_s2_name,
+            beats_first_half=beats_first_half,
+            beats_second_half=beats_second_half,
+            beats_both_halves=beats_both_halves,
             beats_scrambled=beats_scrambled,
             cond_distributed_specificity=cond_distributed_specificity,
         ),
+        primary_fluency_pass=bool(prim["fluency_pass"]),
+        primary_sentinel_pass=bool(prim["sentinel_pass"]),
+        gain_diagnostic=prim["gain_diagnostic"],
+        test_a_beyond_endpoint_and_name=test_a_beyond_endpoint_and_name,
         test_a_pass=test_a_pass,
         test_a_sublabel=test_a_sublabel,
         mde=prim["mde"],
@@ -1563,7 +1903,7 @@ def _score_test_a2_linear_clamp(
     add_swing = add_est["additive_swing"]
     add_rest_frac = (
         float(add_swing / sealed_clean_gap)
-        if add_swing is not None and abs(sealed_clean_gap) > 1e-12
+        if add_swing is not None and sealed_clean_gap > 1e-12
         else None
     )
 
@@ -1576,7 +1916,6 @@ def _score_test_a2_linear_clamp(
     bland_ab_stat = paired_contrast_summary(bland_ab, rng=rng, n_boot=n_boot)
     bland_ba_stat = paired_contrast_summary(bland_ba, rng=rng, n_boot=n_boot)
 
-    # Controls: s1_span_random_clamp & s2_setup_wrong_span_clamp (accept (S,3,2) or (S,2)).
     rand_arm = clamp_arms.get("s1_span_random_clamp")
     wrong_arm = clamp_arms.get("s2_setup_wrong_span_clamp")
     vs_rand_stat = None
@@ -1609,7 +1948,6 @@ def _score_test_a2_linear_clamp(
     flu_bl_neg = _check_fluency({k: v[:, i_bl, :] for k, v in lin_neg.items()}, clean_bl)
     flu_ok = bool(flu_pos["passed"] and flu_neg["passed"] and flu_bl_pos["passed"] and flu_bl_neg["passed"])
 
-    # Optional explicit sentinel check if caller supplies sentinel rows on lin_pos/lin_neg.
     lin_sent_ok = True
     if "sentinel_pos" in lin and "sentinel_clean" in lin:
         lin_sent_ok = bool(
@@ -1648,6 +1986,8 @@ def _score_test_a2_linear_clamp(
         n_scenarios=n_scenarios,
         sd_paired=add_est["sd"] if add_est["sd"] is not None else bland_stat["sd"],
         sealed_ceiling=sealed_clean_gap,
+        floor_fraction=MIN_RESTORATION_FRACTION,
+        floor_nats=MIN_SWING_NATS_FLOOR,
     )
     return dict(
         evaluated=True,
@@ -1678,7 +2018,7 @@ def _score_test_a2_linear_clamp(
 
 
 # ---------------------------------------------------------------------------
-# Stage 2B Sealed Scoring: Sparse Attention-Head Knockout
+# Stage 2B Sealed Scoring: Walsh-Hadamard Gain-Invariant Head Knockout
 # ---------------------------------------------------------------------------
 
 def score_test_b_sealed(
@@ -1689,8 +2029,13 @@ def score_test_b_sealed(
     seed: int = 42,
     n_boot: int = DEFAULT_N_BOOT,
 ) -> dict[str, Any]:
-    """Score Stage 2B counterfactual `bland` head knockout on `sec1_sealed`."""
-    for req in (PRIMARY_TEST_B_ARM, *RANDOM_TEST_B_ARMS, "all_heads_s2_bland"):
+    """Score Stage 2B counterfactual `bland` head knockout on `sec1_sealed` with:
+      - B2 Walsh-Hadamard gain-invariant estimator (`lambda_non_role` & `lambda_letter`),
+      - B2 baseline-norm-matched random 5% control (`rand_heads_norm_k5pct`),
+      - B4 fail-closed positive clean-gap requirement on `all_heads_s2_bland` reachability.
+    """
+    required = (PRIMARY_TEST_B_ARM, *RANDOM_TEST_B_ARMS, NORM_MATCHED_TEST_B_ARM, "all_heads_s2_bland")
+    for req in required:
         if req not in arms:
             raise ValueError(f"Missing required Test B arm {req!r}")
 
@@ -1702,13 +2047,20 @@ def score_test_b_sealed(
     clean_gap = clean_m[:, i_a] - clean_m[:, i_b]
     clean_gap_ab = clean_rm[:, i_a, 0] - clean_rm[:, i_b, 0]
     clean_gap_ba = clean_rm[:, i_a, 1] - clean_rm[:, i_b, 1]
-    mean_clean_gap = float(clean_gap.mean())
+    clean_gap_stat = paired_contrast_summary(
+        clean_gap, rng=np.random.default_rng(_derived_seed(seed, "test_b:clean_gap")), n_boot=n_boot,
+    )
+    mean_clean_gap = float(clean_gap_stat["mean"])
+    sealed_clean_gap_valid = bool(
+        mean_clean_gap >= MIN_SWING_NATS_FLOOR and clean_gap_stat["p_two_sided"] <= ALPHA
+    )
 
     clean_roles = {k: v[:, [i_a, i_b], :] for k, v in clean.items()}
     clean_bl = {k: v[:, [i_bl], :] for k, v in clean.items()}
 
     arm_reports: dict[str, Any] = {}
     delta_gaps: dict[str, np.ndarray] = {}
+    gain_adj_delta_gaps: dict[str, np.ndarray] = {}
 
     for arm_name, payload in arms.items():
         norm = _normalize_scalars_3x2(payload, n_scenarios, f"test_b.{arm_name}")
@@ -1725,7 +2077,29 @@ def score_test_b_sealed(
         d_stat = paired_contrast_summary(d_gap, rng=rng, n_boot=n_boot)
         ab_stat = paired_contrast_summary(d_gap_ab, rng=rng, n_boot=n_boot)
         ba_stat = paired_contrast_summary(d_gap_ba, rng=rng, n_boot=n_boot)
-        red_frac = float(d_stat["mean"] / mean_clean_gap) if abs(mean_clean_gap) > 1e-12 else 0.0
+        red_frac = float(d_stat["mean"] / mean_clean_gap) if mean_clean_gap > 1e-12 else 0.0
+
+        # B2 Walsh-Hadamard gain estimation.
+        wh = estimate_walsh_hadamard_gain(clean, norm, seed=_derived_seed(seed, f"wh:{arm_name}"), n_boot=n_boot)
+        lam_nr = float(wh["lambda_non_role"])
+        lam_l = float(wh["lambda_letter"])
+        ga_gap = clean_gap - ablated_gap / max(lam_nr, MIN_LAMBDA_GAIN)
+        gain_adj_delta_gaps[arm_name] = ga_gap
+        ga_stat = paired_contrast_summary(ga_gap, rng=rng, n_boot=n_boot)
+        ga_frac = float(ga_stat["mean"] / mean_clean_gap) if mean_clean_gap > 1e-12 else 0.0
+
+        if wh["letter_gain_identifiable"]:
+            ga_l_gap = clean_gap - ablated_gap / lam_l
+            ga_l_frac = float(ga_l_gap.mean() / mean_clean_gap) if mean_clean_gap > 1e-12 else 0.0
+            letter_gain_ok = bool(ga_l_frac >= MIN_GAP_REDUCTION_FRACTION)
+        elif wh["letter_clean_identifiable"]:
+            # Clean letter bias WAS identifiable (>= 0.25 RMS), yet ablation crushed lambda_letter <= 0.25 -> fail closed!
+            ga_l_frac = None
+            letter_gain_ok = False
+        else:
+            # Clean letter bias was near-zero (< 0.25 RMS); log unidentifiable and rely on lambda_non_role.
+            ga_l_frac = None
+            letter_gain_ok = True
 
         arm_roles = {k: v[:, [i_a, i_b], :] for k, v in norm.items()}
         arm_bl = {k: v[:, [i_bl], :] for k, v in norm.items()}
@@ -1735,6 +2109,8 @@ def score_test_b_sealed(
             n_scenarios=n_scenarios,
             sd_paired=d_stat["sd"],
             sealed_ceiling=mean_clean_gap,
+            floor_fraction=MIN_GAP_REDUCTION_FRACTION,
+            floor_nats=MIN_GAP_REDUCTION_NATS,
         )
         arm_reports[arm_name] = dict(
             delta_gap=d_stat,
@@ -1743,6 +2119,11 @@ def score_test_b_sealed(
             delta_gap_ab=ab_stat,
             delta_gap_ba=ba_stat,
             both_orders_positive=bool(ab_stat["mean"] > 0.0 and ba_stat["mean"] > 0.0),
+            walsh_hadamard_gain=wh,
+            gain_adj_delta_gap=ga_stat,
+            gain_adj_reduction_fraction=ga_frac,
+            gain_adj_letter_reduction_fraction=ga_l_frac,
+            letter_gain_pass=letter_gain_ok,
             fluency=flu,
             fluency_pass=bool(flu["passed"]),
             sentinel=sent,
@@ -1750,18 +2131,27 @@ def score_test_b_sealed(
             mde=mde,
         )
 
-    # 1. Fail-closed positive reachability control (`all_heads_s2_bland`).
+    # 1. Fail-closed positive reachability control (`all_heads_s2_bland`) — requires valid positive clean gap!
     reach_rep = arm_reports["all_heads_s2_bland"]
     all_heads_reachability_pass = bool(
-        reach_rep["gap_reduction_fraction"] >= MIN_ALL_HEADS_REACHABILITY
+        sealed_clean_gap_valid
+        and reach_rep["gap_reduction_fraction"] >= MIN_ALL_HEADS_REACHABILITY
         and reach_rep["sentinel_pass"]
     )
 
-    # 2. Random-control distribution (3 exact layer-histogram-matched random 5% arms).
-    rand_stack = np.stack([delta_gaps[r] for r in RANDOM_TEST_B_ARMS], axis=0)  # (3, S)
-    rand_mean_per_scen = rand_stack.mean(axis=0)  # (S,)
+    # 2. Random-control distributions (3 layer-histogram controls + B2 norm-matched control).
+    rand_stack = np.stack([delta_gaps[r] for r in RANDOM_TEST_B_ARMS], axis=0)
+    rand_mean_per_scen = rand_stack.mean(axis=0)
     rand_arm_means = {r: float(delta_gaps[r].mean()) for r in RANDOM_TEST_B_ARMS}
     max_rand_mean = max(rand_arm_means.values())
+
+    ga_rand_stack = np.stack([gain_adj_delta_gaps[r] for r in RANDOM_TEST_B_ARMS], axis=0)
+    ga_rand_mean_per_scen = ga_rand_stack.mean(axis=0)
+    ga_rand_arm_means = {r: float(gain_adj_delta_gaps[r].mean()) for r in RANDOM_TEST_B_ARMS}
+    ga_max_rand_mean = max(ga_rand_arm_means.values())
+
+    norm_d_gap = delta_gaps[NORM_MATCHED_TEST_B_ARM]
+    norm_ga_gap = gain_adj_delta_gaps[NORM_MATCHED_TEST_B_ARM]
 
     # 3. Primary arm (`top_union_k5pct`).
     prim = arm_reports[PRIMARY_TEST_B_ARM]
@@ -1769,23 +2159,60 @@ def score_test_b_sealed(
     prim_vs_rand = paired_contrast_summary(
         delta_gaps[PRIMARY_TEST_B_ARM] - rand_mean_per_scen, rng=rng_p, n_boot=n_boot,
     )
+    prim_vs_rand_ga = paired_contrast_summary(
+        gain_adj_delta_gaps[PRIMARY_TEST_B_ARM] - ga_rand_mean_per_scen, rng=rng_p, n_boot=n_boot,
+    )
+    prim_vs_norm = paired_contrast_summary(
+        delta_gaps[PRIMARY_TEST_B_ARM] - norm_d_gap, rng=rng_p, n_boot=n_boot,
+    )
+    prim_vs_norm_ga = paired_contrast_summary(
+        gain_adj_delta_gaps[PRIMARY_TEST_B_ARM] - norm_ga_gap, rng=rng_p, n_boot=n_boot,
+    )
 
     cond_reach = all_heads_reachability_pass
-    cond_magnitude = bool(
-        prim["gap_reduction_fraction"] >= MIN_GAP_REDUCTION_FRACTION
+    cond_raw_mag = bool(
+        sealed_clean_gap_valid
+        and prim["gap_reduction_fraction"] >= MIN_GAP_REDUCTION_FRACTION
         and prim["delta_gap"]["mean"] >= MIN_GAP_REDUCTION_NATS
         and prim["delta_gap"]["p_two_sided"] <= ALPHA
     )
     cond_orders = bool(prim["both_orders_positive"])
-    cond_vs_rand = bool(
+    cond_gain_inv = bool(
+        prim["walsh_hadamard_gain"]["non_role_identifiable"]
+        and prim["gain_adj_reduction_fraction"] >= MIN_GAP_REDUCTION_FRACTION
+        and prim["gain_adj_delta_gap"]["mean"] >= MIN_GAP_REDUCTION_NATS
+        and prim["gain_adj_delta_gap"]["p_two_sided"] <= ALPHA
+        and prim["letter_gain_pass"]
+    )
+    cond_vs_rand_raw = bool(
         prim_vs_rand["mean"] > 0.0
         and prim_vs_rand["p_two_sided"] <= ALPHA
         and prim["delta_gap"]["mean"] > max_rand_mean
     )
+    cond_vs_rand_ga = bool(
+        prim_vs_rand_ga["mean"] > 0.0
+        and prim_vs_rand_ga["p_two_sided"] <= ALPHA
+        and prim["gain_adj_delta_gap"]["mean"] > ga_max_rand_mean
+    )
+    cond_vs_norm = bool(
+        prim_vs_norm["mean"] > 0.0
+        and prim_vs_norm["p_two_sided"] <= ALPHA
+        and prim_vs_norm_ga["mean"] > 0.0
+        and prim_vs_norm_ga["p_two_sided"] <= ALPHA
+    )
+    cond_vs_random_controls = bool(cond_vs_rand_raw and cond_vs_rand_ga and cond_vs_norm)
     cond_hygiene = bool(prim["fluency_pass"] and prim["sentinel_pass"])
-    test_b_pass = bool(cond_reach and cond_magnitude and cond_orders and cond_vs_rand and cond_hygiene)
 
-    # 4. Secondary arms (strictly diagnostic, Holm-Bonferroni corrected across the 3 secondary arms).
+    test_b_pass = bool(
+        cond_reach
+        and cond_raw_mag
+        and cond_orders
+        and cond_gain_inv
+        and cond_vs_random_controls
+        and cond_hygiene
+    )
+
+    # 4. Secondary arms (diagnostic only, Holm-Bonferroni corrected across the 3 secondary arms).
     sec_present = [a for a in SECONDARY_TEST_B_ARMS if a in arm_reports]
     sec_p_raw: dict[str, float] = {}
     sec_vs_rand_p_raw: dict[str, float] = {}
@@ -1808,6 +2235,7 @@ def score_test_b_sealed(
         secondary_diagnostics[a] = dict(
             delta_gap_mean=float(rep["delta_gap"]["mean"]),
             gap_reduction_fraction=float(rep["gap_reduction_fraction"]),
+            gain_adj_reduction_fraction=float(rep["gain_adj_reduction_fraction"]),
             p_raw=sec_p_raw[a],
             p_holm=sec_p_holm[a],
             vs_rand_mean=sec_vs_rand_stats[a],
@@ -1821,6 +2249,9 @@ def score_test_b_sealed(
                 and rep["delta_gap"]["mean"] >= MIN_GAP_REDUCTION_NATS
                 and sec_p_holm[a] <= ALPHA
                 and rep["both_orders_positive"]
+                and rep["walsh_hadamard_gain"]["non_role_identifiable"]
+                and rep["gain_adj_reduction_fraction"] >= MIN_GAP_REDUCTION_FRACTION
+                and rep["letter_gain_pass"]
                 and sec_vs_rand_stats[a]["mean"] > 0.0
                 and sec_vs_rand_p_holm[a] <= ALPHA
                 and rep["delta_gap"]["mean"] > max_rand_mean
@@ -1831,20 +2262,37 @@ def score_test_b_sealed(
 
     return dict(
         sealed_clean_gap=mean_clean_gap,
+        sealed_clean_gap_stat=clean_gap_stat,
+        sealed_clean_gap_valid=sealed_clean_gap_valid,
         primary_arm=PRIMARY_TEST_B_ARM,
         arms=arm_reports,
         random_controls=dict(
             arm_means=rand_arm_means,
             max_random_mean=max_rand_mean,
             pooled_random_mean=float(rand_mean_per_scen.mean()),
+            gain_adj_arm_means=ga_rand_arm_means,
+            gain_adj_max_random_mean=ga_max_rand_mean,
+            norm_matched_arm_mean=float(norm_d_gap.mean()),
+            norm_matched_gain_adj_mean=float(norm_ga_gap.mean()),
         ),
         primary_vs_random=prim_vs_rand,
+        primary_vs_random_gain_adj=prim_vs_rand_ga,
+        primary_vs_norm_matched=prim_vs_norm,
+        primary_vs_norm_matched_gain_adj=prim_vs_norm_ga,
         all_heads_reachability_pass=all_heads_reachability_pass,
+        all_heads_reachability_note=ALL_HEADS_REACHABILITY_NOTE,
+        primary_fluency_pass=bool(prim["fluency_pass"]),
+        primary_sentinel_pass=bool(prim["sentinel_pass"]),
         gate_criteria=dict(
+            sealed_clean_gap_valid=sealed_clean_gap_valid,
             all_heads_reachability_pass=cond_reach,
-            cond_magnitude_and_sig=cond_magnitude,
+            cond_magnitude_and_sig=cond_raw_mag,
             cond_orders=cond_orders,
-            cond_vs_random_controls=cond_vs_rand,
+            cond_gain_invariant=cond_gain_inv,
+            cond_vs_random_raw=cond_vs_rand_raw,
+            cond_vs_random_gain_adj=cond_vs_rand_ga,
+            cond_vs_norm_matched=cond_vs_norm,
+            cond_vs_random_controls=cond_vs_random_controls,
             cond_hygiene=cond_hygiene,
         ),
         test_b_pass=test_b_pass,
@@ -1854,7 +2302,7 @@ def score_test_b_sealed(
 
 
 # ---------------------------------------------------------------------------
-# Pre-Specified 2x2 Outcome Classification Matrix
+# B4 Fail-Closed Validity Gate + Pre-Specified 2x2 Outcome Matrix
 # ---------------------------------------------------------------------------
 
 def classify_m023_outcome(
@@ -1863,18 +2311,53 @@ def classify_m023_outcome(
     test_b_report: dict[str, Any],
     stage1_dla_sealed: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Classify M023 result into the pre-registered 2x2 outcome matrix with explicit MDE disclosure."""
-    a_pass = bool(test_a_report["test_a_pass"])
-    b_pass = bool(test_b_report["test_b_pass"])
+    """Classify M023 result into the pre-registered 2x2 outcome matrix with B4 fail-closed
+    validity gating and P4 explicit sign-flip + full-gate MDE disclosure.
+    """
+    invalid_reasons: list[str] = []
 
-    if a_pass and b_pass:
-        label = "sparse_head_mediated_s1_retrieval"
-    elif a_pass and not b_pass:
-        label = "distributed_non_sparse_s1_retrieval"
-    elif (not a_pass) and b_pass:
-        label = "head_routed_site_mismatch"
+    a_clean_valid = bool(test_a_report.get("sealed_clean_gap_valid", True))
+    b_clean_valid = bool(test_b_report.get("sealed_clean_gap_valid", True))
+    if not (a_clean_valid and b_clean_valid):
+        invalid_reasons.append("sealed_clean_gap_not_positive_significant_above_floor")
+
+    reach_ok = bool(test_b_report["all_heads_reachability_pass"])
+    if not reach_ok:
+        invalid_reasons.append("all_heads_reachability_failed")
+
+    a_sent_ok = bool(test_a_report.get("primary_sentinel_pass", test_a_report["arms"]["s1_full_swap"]["sentinel_pass"]))
+    b_sent_ok = bool(test_b_report.get("primary_sentinel_pass", test_b_report["arms"][PRIMARY_TEST_B_ARM]["sentinel_pass"]))
+    if not a_sent_ok:
+        invalid_reasons.append("test_a_primary_sentinel_drift_failed")
+    if not b_sent_ok:
+        invalid_reasons.append("test_b_primary_sentinel_drift_failed")
+
+    a_flu_ok = bool(test_a_report.get("primary_fluency_pass", test_a_report["arms"]["s1_full_swap"]["fluency_pass"]))
+    b_flu_ok = bool(test_b_report.get("primary_fluency_pass", test_b_report["arms"][PRIMARY_TEST_B_ARM]["fluency_pass"]))
+    if not a_flu_ok:
+        invalid_reasons.append("test_a_primary_fluency_failed")
+    if not b_flu_ok:
+        invalid_reasons.append("test_b_primary_fluency_failed")
+
+    raw_a_pass = bool(test_a_report["test_a_pass"])
+    raw_b_pass = bool(test_b_report["test_b_pass"])
+    valid = len(invalid_reasons) == 0
+
+    if not valid:
+        label = "invalid_or_uninterpretable"
+        a_pass = False
+        b_pass = False
     else:
-        label = "joint_null_at_mde"
+        a_pass = raw_a_pass
+        b_pass = raw_b_pass
+        if a_pass and b_pass:
+            label = "sparse_head_mediated_s1_retrieval"
+        elif a_pass and not b_pass:
+            label = "distributed_non_sparse_s1_retrieval"
+        elif (not a_pass) and b_pass:
+            label = "head_routed_site_mismatch"
+        else:
+            label = "joint_null_at_mde"
 
     mde_a = test_a_report["mde"]
     mde_b = test_b_report["mde"]
@@ -1888,11 +2371,13 @@ def classify_m023_outcome(
             attention_dla_gap=stage1_dla_sealed.get("attention_dla_gap"),
             mlp_dla_gap=stage1_dla_sealed.get("mlp_dla_gap"),
             embed_dla_gap=stage1_dla_sealed.get("embed_dla_gap"),
+            readout_max_err=stage1_dla_sealed.get("readout_max_err"),
+            accum_dla_max_err=stage1_dla_sealed.get("accum_dla_max_err"),
             max_abs_conservation_err=stage1_dla_sealed.get("max_abs_conservation_err"),
         )
 
     mde_summary_text = (
-        f"MDE disclosure (n={mde_a['n_scenarios']}, d_z_80={mde_a['d_z_80']:.3f}): "
+        f"MDE disclosure (n={mde_a['n_scenarios']}, sign-flip d_z_80={mde_a['d_z_80']:.3f}): "
         f"Test A {mde_a['disclosure']} | Test B {mde_b['disclosure']}"
     )
     mde_disclosure = dict(
@@ -1900,18 +2385,28 @@ def classify_m023_outcome(
         d_z_80=float(mde_a["d_z_80"]),
         test_a_mde_nats=mde_a["mde_nats"],
         test_a_mde_ceiling_fraction=mde_a["mde_ceiling_fraction"],
+        test_a_full_gate_power_at_25pct_floor=mde_a.get("full_gate_power_at_25pct_floor"),
+        test_a_full_gate_mde_nats=mde_a.get("full_gate_mde_nats"),
         test_b_mde_nats=mde_b["mde_nats"],
         test_b_mde_ceiling_fraction=mde_b["mde_ceiling_fraction"],
+        test_b_full_gate_power_at_25pct_floor=mde_b.get("full_gate_power_at_25pct_floor"),
+        test_b_full_gate_mde_nats=mde_b.get("full_gate_mde_nats"),
         summary_text=mde_summary_text,
     )
 
     return dict(
         outcome_label=label,
+        valid=valid,
+        invalid_reasons=invalid_reasons,
         test_a_pass=a_pass,
         test_b_pass=b_pass,
+        raw_test_a_pass=raw_a_pass,
+        raw_test_b_pass=raw_b_pass,
         test_a_sublabel=str(test_a_report["test_a_sublabel"]),
-        test_a2_linear_pass=bool(test_a_report.get("test_a2_linear_pass", False)),
-        all_heads_reachability_pass=bool(test_b_report["all_heads_reachability_pass"]),
+        test_a_beyond_endpoint_and_name=bool(test_a_report.get("test_a_beyond_endpoint_and_name", False)),
+        test_a2_linear_pass=bool(test_a_report.get("test_a2_linear_pass", False)) if valid else False,
+        all_heads_reachability_pass=reach_ok,
+        all_heads_reachability_note=ALL_HEADS_REACHABILITY_NOTE,
         attention_vs_mlp_dla_share=attn_vs_mlp,
         mde_disclosure=mde_disclosure,
         mde_disclosure_text=mde_summary_text,
