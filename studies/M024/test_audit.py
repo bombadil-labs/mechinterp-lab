@@ -105,13 +105,14 @@ def test_b5_scale_summary_leaf_tamper_detection():
             verify.verify_public_diagnostics(bad, models)
 
 
-def test_governance_pending_review_and_b1_b5_n1_n7_disclosures():
+def test_governance_verified_review_and_b1_b5_n1_n7_disclosures():
     manifest = json.loads((HERE / "tasks.json").read_text(encoding="utf-8"))
-    assert manifest["verdict"] == "pending"
-    assert manifest["status"] == "in_progress"
+    assert manifest["verdict"] == "verified"
+    assert manifest["status"] == "completed"
     t3 = next(t for t in manifest["tasks"] if t["id"] == "M024-T3")
-    assert t3["status"] == "pending"
-    assert t3["independent_review"]["verdict"] == "pending"
+    assert t3["status"] == "completed"
+    assert t3["independent_review"]["verdict"] == "verified"
+    assert t3["independent_review"]["reviewed_commit"] == "0318be1d4c23ad07e187543bd75d4e632da9ed87"
     assert t3["independent_review"]["author_family"] == "gemini"
     assert t3["independent_review"]["reviewer_family"] == "claude"
     assert t3["independent_review"]["reviewer_model"] == "Opus 5.6"

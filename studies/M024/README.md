@@ -1,7 +1,7 @@
 # M024 — Readout-Window Signed Causal Attention-Head Tournament & Sparse-vs-Distributed Discriminator Live Free-NDIF Study
 
 - **Program:** `archetype-hunt` (Phase 9 pause, Move 4 free NDIF readout-window signed causal attention-head tournament study)
-- **Status:** `in_progress` (`M024-T1` and `M024-T2` completed; `M024-T3` independent cross-family audit by **Claude Opus 5.6** `pending` Round 2 re-check; overall verdict `pending`)
+- **Status:** `completed` (`M024-T3` independent cross-family audit by **Claude Opus 5.6** `verified` across 2 rounds at exact commit `0318be1d4c23ad07e187543bd75d4e632da9ed87`, PR #131; overall verdict `verified`)
 - **Base commit (`main`):** `5ace1b837821ace23823cea5146f1ab8b2a31853`
 - **Frozen preregistration commit (pushed before `--dry-run` and all live NDIF calls):** `fefac96c74df19d83cc677c6353cef604c24e162` (`studies/M024/preregistration.json`, SHA-256 `bab0af188173a4007762d7d5e893aaed75f166fd969f3b64bbceb155daa61159`, recorded `2026-12-25T17:32:05Z` <= committed `2026-12-25T17:32:57Z` <= pushed `2026-12-25T17:32:59.165037340Z`)
 - **Pinned battery:** `research/archetype-hunt/prompts/role_transplant_v1.json` (SHA-256 `553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927`)
@@ -96,5 +96,5 @@ M024 froze model-architecture readout windows and head masks **before any M024 s
 
 - Complete Stage 0/1 guards (including batched vs singleton logits on 1 shortest row per pass), behavioral baselines, `stem_last` layer energy concentration, Round 2.1/2.2/2.3 discovery curves & per-chunk p-values, frozen-mask Hungarian matching & overlap diagnostics, all-9-arm Stage 3 sealed results, individual random-arm contrasts, per-scenario/domain consistency, MDE/power tables, and full 6-invocation serial provenance: [report.md](report.md)
 - Frozen pre-run preregistration (`fefac96c74df19d83cc677c6353cef604c24e162`, untouched): [preregistration.json](preregistration.json)
-- Task graph & SHA-256 pins (`M024-T3` pending Claude Opus 5.6 audit): [tasks.json](tasks.json)
+- Task graph & SHA-256 pins (`M024-T3` verified by Claude Opus 5.6 on `0318be1d`): [tasks.json](tasks.json)
 - Offline audit verifier: `python studies/M024/verify.py` (and `--cache /home/mykola/bombadil-labs/model-research/cache/archetype_hunt/m024` for exact `--analyze-only` shard replay and complete shard-derived diagnostic verification)
