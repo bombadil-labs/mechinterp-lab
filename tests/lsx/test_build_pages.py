@@ -162,6 +162,9 @@ def test_build_pages_renders_two_layer_site_and_valid_links(tmp_path: pathlib.Pa
         text = page.read_text()
         assert "TECHNICAL CLAIMS LEDGER" in text
     assert "Historical folder research/shame-axis/" in (out / "shame-axis" / "index.html").read_text()
+    assert "Overturned by shortcut-resistant-rotation-dose-response-and-active-ingredient" in (
+        out / "shame-axis" / "index.html"
+    ).read_text()
     assert "Historical folder research/shame-axis/" in index_html
 
     # Verify flat Lab Notebook + elevated Model Circuit Catalog taxonomy on / and /papers/
@@ -351,10 +354,15 @@ def test_build_pages_renders_two_layer_site_and_valid_links(tmp_path: pathlib.Pa
         "Goldilocks",
         "Adversarial Audit Transparency",
         "Holm-Bonferroni",
+        "Correction &amp; Phase 7 Supersession Notice (2026-12-25)",
+        "../phase7-wrapup/index.html",
     ):
         assert needle in p6_story, f"Expected {needle!r} in phase6-wrapup story"
     p6_tech = (out / "papers" / "phase6-wrapup" / "technical" / "index.html").read_text()
     for needle in (
+        "Correction &amp; Phase 7 Supersession Notice (2026-12-25)",
+        "../../phase7-wrapup/technical/index.html",
+        "shortcut-resistant-rotation-dose-response-and-active-ingredient",
         "e715f2fb",
         "f9551ba1",
         "2bd4ba58",

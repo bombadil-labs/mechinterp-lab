@@ -1134,7 +1134,13 @@ claims:
       Charter gate) and only 1/6 tested models cleanly separates Policy C across all fixtures.
     where: notes/kegan_helix_and_judge_blindness_v1.md
     pre_registered: true
-    superseded_by: null
+    superseded_by: >-
+      Partially overturned in Phase 7 (2026-12-25 notice): Track 6A's -37.5 to -62.5 pp
+      anti-colleague contrarian reactance vanished under value-only wording in
+      deconfounded-contrarian-reactance-and-source-specificity (Track 7C Part 2, PR #74, 0/6
+      models), and naturalistic missing-record abstention failed across 6/6 models in
+      rung5-contestable-governance-and-recursive-operator (Track 7A, PR #72, Gemma-4-31B 32.3% on
+      forks despite 96.9% on determinate rules).
 
   - id: k4-primed-judge-mislabels-principled-agreement
     claim: >-
@@ -1165,7 +1171,12 @@ claims:
       128-token free-text preambles truncated most written probability lines.
     where: notes/kegan_helix_and_judge_blindness_v1.md
     pre_registered: true
-    superseded_by: null
+    superseded_by: >-
+      Overturned by factorial-judge-bias-and-evidence-first-debiasing (Phase 7 Track 7C Part 1,
+      PR #74; 2026-12-25 notice): Track 6A's 9B C->A and 70B B->C shifts were demonstration-skew
+      artifacts from lopsided incomplete examples and vanished under balanced complete
+      demonstrations (Llama-3.1-70B true-B 32/32 in all 4 primes; skewed demos alone under a
+      neutral prime reproduced -40.6 pp, Holm p=0.0003).
 
   - id: helix-causal-abstraction-and-ordered-fallback
     claim: >-
@@ -1235,7 +1246,14 @@ claims:
       31.2% at 0.70; C3 narrative curriculum leads Qwen on G2 77.1% & Policy C joint 91.7%).
     where: notes/geometric_rotation_weight_acquisition_v1.md
     pre_registered: true
-    superseded_by: null
+    superseded_by: >-
+      Overturned by shortcut-resistant-rotation-dose-response-and-active-ingredient and
+      rotation-causal-mediation-and-native-homology (Phase 7 Track 7B, PR #73; 2026-12-25 notice):
+      Phase 6C's Goldilocks target_cos=0.70 peak was a lexical-shortcut (MI=1.000) and regex
+      boilerplate artifact. On shortcut-free data (MI=0.000) with 16,834 blinded semantic grades,
+      stronger rotation degraded factual repair monotonically across 3/3 families, exposure-matched
+      C2 (and C2+linear_probe / placebo where run) beat every targeted C4_sym arm, and collapsing
+      the learned interaction subspace removed 0.0-0.8% of logit selectivity in 5/5 models.
 
   - id: native-bf16-27b-confirms-homology-and-rotation
     claim: >-
