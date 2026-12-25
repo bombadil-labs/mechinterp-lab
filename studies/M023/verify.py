@@ -304,8 +304,8 @@ def verify_public_audit_diagnostics(index: dict[str, Any], models: list[dict[str
 def verify_manifest(index: dict[str, Any]) -> None:
     manifest = json.loads(TASKS_PATH.read_text(encoding="utf-8"))
     assert manifest["study_id"] == "M023"
-    assert manifest["status"] == "in_review"
-    assert manifest["verdict"] == "pending"
+    assert manifest["status"] == "completed"
+    assert manifest["verdict"] == "verified"
     assert manifest["base_commit"] == index["base_commit"]
     assert manifest["preregistration_commit"] == index["preregistration_commit"]
     assert manifest["preregistration_sha256"] == index["preregistration_sha256"]
@@ -318,7 +318,7 @@ def verify_manifest(index: dict[str, Any]) -> None:
 
     tasks = manifest["tasks"]
     assert [t["id"] for t in tasks] == ["M023-T1", "M023-T2", "M023-T3"]
-    assert [t["status"] for t in tasks] == ["completed", "completed", "pending"]
+    assert [t["status"] for t in tasks] == ["completed", "completed", "completed"]
     assert [t["depends_on"] for t in tasks] == [[], ["M023-T1"], ["M023-T2"]]
 
     for task in tasks:
@@ -328,7 +328,8 @@ def verify_manifest(index: dict[str, Any]) -> None:
         assert rev["author_family"] == "gemini"
         assert rev["reviewer_family"] == "claude"
         assert rev["reviewer_model"] == "Opus 5.6"
-        assert rev["verdict"] == "pending"
+        assert rev["verdict"] == "verified"
+        assert rev["reviewed_commit"] == "2f311a2a2558b857943826aa16b48c89e0723d53"
         pin = task["evidence_pin"]
         assert pin["base_commit"] == index["base_commit"]
         assert set(pin["artifacts"]) == set(pin["sha256"].keys())
@@ -582,7 +583,7 @@ def verify(cache: Path | None = None) -> list[str]:
     checks.append(f"GFM table pipe integrity ({n_readme} README, {n_report} report tables; zero unescaped pipes)")
 
     verify_manifest(index)
-    checks.append("tasks.json manifest (M023-T3 pending Claude Opus 5.6 audit, exact SHA-256 pins)")
+    checks.append("tasks.json manifest (M023-T3 verified by Claude Opus 5.6 on 2f311a2a, exact SHA-256 pins)")
 
     if cache is not None:
         checks.extend(verify_private_cache(cache, index, models))

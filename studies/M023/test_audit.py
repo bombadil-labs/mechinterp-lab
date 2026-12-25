@@ -81,13 +81,14 @@ def test_tamper_detection_stage0_stage1_stage2a_stage2b_and_verdict():
         verify.verify_model_result(bad_v, bat_sha, prereg_sha)
 
 
-def test_governance_pending_review_and_b1_b8_p1_p7_disclosures():
+def test_governance_verified_review_and_b1_b8_p1_p7_disclosures():
     manifest = json.loads((HERE / "tasks.json").read_text(encoding="utf-8"))
-    assert manifest["verdict"] == "pending"
-    assert manifest["status"] == "in_review"
+    assert manifest["verdict"] == "verified"
+    assert manifest["status"] == "completed"
     t3 = next(t for t in manifest["tasks"] if t["id"] == "M023-T3")
-    assert t3["status"] == "pending"
-    assert t3["independent_review"]["verdict"] == "pending"
+    assert t3["status"] == "completed"
+    assert t3["independent_review"]["verdict"] == "verified"
+    assert t3["independent_review"]["reviewed_commit"] == "2f311a2a2558b857943826aa16b48c89e0723d53"
     assert t3["independent_review"]["author_family"] == "gemini"
     assert t3["independent_review"]["reviewer_family"] == "claude"
     assert t3["independent_review"]["reviewer_model"] == "Opus 5.6"
