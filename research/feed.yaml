@@ -364,7 +364,13 @@ posts:
       Geiger rule swaps with selective C-to-A deduplication knockouts while refuting circuit-level
       C-to-B fallback; and Goldilocks 46-to-55-degree geometric-rotation training breaking the
       real-error accountability wall across families alongside our Paper Bet 2 flagship draft.
+      [Update 2026-12-25: Phase 7 (PRs #71-#74) later overturned Track 6C's Goldilocks
+      angle-rotation advantage (Track 7B: lexical-shortcut and regex-grading artifact), Track 6A's
+      K4-primed judge blindness (Track 7C: lopsided demonstrations), and Track 6A's anti-colleague
+      contrarian reactance (Track 7C: prompt wording); see Phase 7 Wrap-Up.]
     links:
+      - label: "Phase 7 Wrap-Up (Superseding Controls)"
+        url: "papers/phase7-wrapup/"
       - label: "Phase 6 Interactive Field Guide"
         url: "papers/phase6-wrapup/"
       - label: "Phase 6 Technical Reference"
@@ -400,8 +406,12 @@ posts:
       in a Goldilocks ~54-degree band rather than over-rotated to 90 degrees. Both claims are
       narrowed honestly: Policy C joint scores stay below 80% on 8B/9B, and Qwen2.5-14B performs
       better on error ownership and Policy C under the two-stage narrative curriculum than under
-      heavy rotation.
+      heavy rotation. [Update 2026-12-25: Phase 7 Track 7B (PR #73) later falsified the Goldilocks
+      angle-rotation advantage once wording shortcuts and regex boilerplate grading were removed;
+      see Phase 7 Wrap-Up.]
     links:
+      - label: "Phase 7 Wrap-Up (Falsification)"
+        url: "papers/phase7-wrapup/"
       - label: "Track 6C Research Note (GitHub)"
         url: "https://github.com/bombadil-labs/mechinterp-lab/blob/main/research/shame-axis/notes/geometric_rotation_weight_acquisition_v1.md"
       - label: "Track 6C Pre-Registration (GitHub)"
