@@ -73,6 +73,102 @@ def test_withdrawn_with_superseded_by_passes(tmp_path):
     assert cc.check_line(d)[0] == []
 
 
+def test_structured_bidirectional_supersession_passes_same_line_and_cross_line(tmp_path):
+    d1 = write(
+        tmp_path,
+        [
+            {
+                **BASE,
+                "id": "earlier-claim",
+                "status": "narrowed",
+                "superseded_by": {
+                    "claims": ["later-claim", "other-line/cross-later"],
+                    "note": "Overturned under stricter controls.",
+                },
+            },
+            {
+                **BASE,
+                "id": "later-claim",
+                "status": "falsified",
+                "overturns": ["earlier-claim"],
+            },
+        ],
+        line="alpha",
+    )
+    d2 = write(
+        tmp_path,
+        [
+            {
+                **BASE,
+                "id": "cross-later",
+                "status": "falsified",
+                "overturns": ["alpha/earlier-claim"],
+            }
+        ],
+        line="other-line",
+    )
+    assert cc.check_line(d1)[0] == []
+    assert cc.check_line(d2)[0] == []
+
+
+def test_one_way_overturns_without_backlink_fails(tmp_path):
+    d = write(
+        tmp_path,
+        [
+            {**BASE, "id": "earlier-claim", "status": "narrowed", "superseded_by": None},
+            {**BASE, "id": "later-claim", "status": "falsified", "overturns": ["earlier-claim"]},
+        ],
+    )
+    errs, _, _ = cc.check_line(d)
+    assert any("does not link back" in e for e in errs)
+
+
+def test_one_way_superseded_by_claims_without_overturns_fails(tmp_path):
+    d = write(
+        tmp_path,
+        [
+            {
+                **BASE,
+                "id": "earlier-claim",
+                "status": "narrowed",
+                "superseded_by": {"claims": ["later-claim"], "note": "Overturned later."},
+            },
+            {**BASE, "id": "later-claim", "status": "falsified"},
+        ],
+    )
+    errs, _, _ = cc.check_line(d)
+    assert any("does not list" in e and "`overturns`" in e for e in errs)
+
+
+def test_unknown_and_self_claim_references_fail(tmp_path):
+    d = write(
+        tmp_path,
+        [
+            {
+                **BASE,
+                "id": "self-ref",
+                "status": "narrowed",
+                "superseded_by": {"claims": ["self-ref", "missing-id"], "note": "Bad refs."},
+                "overturns": ["self-ref", "ghost-line/nope"],
+            }
+        ],
+    )
+    errs, _, _ = cc.check_line(d)
+    assert any("cannot reference itself" in e for e in errs)
+    assert any("references unknown claim 'missing-id'" in e for e in errs)
+    assert any("references unknown claim 'ghost-line/nope'" in e for e in errs)
+
+
+def test_malformed_structured_superseded_by_fails(tmp_path):
+    d = write(
+        tmp_path,
+        [{**BASE, "status": "narrowed", "superseded_by": {"claims": [], "note": ""}}],
+    )
+    errs, _, _ = cc.check_line(d)
+    assert any("non-empty `claims`" in e for e in errs)
+    assert any("non-empty `note`" in e for e in errs)
+
+
 def test_duplicate_ids_fail(tmp_path):
     d = write(tmp_path, [BASE, {**BASE, "claim": "A different assertion entirely here."}])
     assert any("duplicate id" in e for e in cc.check_line(d)[0])

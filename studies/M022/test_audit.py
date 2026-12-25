@@ -103,15 +103,18 @@ def test_opus_r3_nec_no_patch_end_disclosure_rule():
     assert tables._nec_drift_disclosure(fake_clean).startswith("pass")
 
 
-def test_governance_pending_review_and_honesty_disclosures():
+def test_governance_verified_review_and_honesty_disclosures():
     manifest = json.loads((HERE / "tasks.json").read_text(encoding="utf-8"))
-    assert manifest["verdict"] == "pending"
-    assert manifest["status"] == "in_review"
+    assert manifest["verdict"] == "verified"
+    assert manifest["status"] == "completed"
     assert manifest["review_rounds"][0]["verdict"] == "revise"
     assert manifest["review_rounds"][0]["reviewed_commit"] == "d0fb18de3314ef847386581b64da90c3389d89b6"
+    assert manifest["review_rounds"][1]["verdict"] == "verified"
+    assert manifest["review_rounds"][1]["reviewed_commit"] == "04c6761ad0306aea5bace6ab82fdc80589a4824f"
     t3 = next(t for t in manifest["tasks"] if t["id"] == "M022-T3")
-    assert t3["status"] == "pending"
-    assert t3["independent_review"]["verdict"] == "pending"
+    assert t3["status"] == "completed"
+    assert t3["independent_review"]["verdict"] == "verified"
+    assert t3["independent_review"]["reviewed_commit"] == "04c6761ad0306aea5bace6ab82fdc80589a4824f"
     assert t3["independent_review"]["reviewer_family"] == "claude"
     assert t3["independent_review"]["reviewer_model"] == "Opus 5.6"
     assert t3["authorization"]["authorized_by"] == verify.AUTHORIZATION_STRING

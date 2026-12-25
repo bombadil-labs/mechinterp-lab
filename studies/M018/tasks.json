@@ -4,8 +4,8 @@
   "title": "Move 0: Live Free-NDIF Prediction-Error Exhaust & Fable Attenuation Diagnostic",
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause, Move 0 free NDIF diagnostic",
-  "status": "in_review",
-  "verdict": "pending",
+  "status": "completed",
+  "verdict": "verified",
   "base_commit": "bf11b13561a849fd450c3fa2b60e4228bc81515a",
   "preregistration_commit": "30f4f109b67e495b181ccef6684a7a045491ddf0",
   "preregistration_sha256": "f63d96e3238ee4869c9387f8de97dd61854366a0fa30e380fdfe7f99db199199",
@@ -113,7 +113,8 @@
         "author_family": "gemini",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "63234d56a1ee2d76925897cb1475739972272cfe"
       }
     },
     {
@@ -164,8 +165,8 @@
           "research/archetype-hunt/results/m018_surprisal_scan/meta-llama__Llama-3.1-8B-Instruct.json": "5d58684f89ff0f5068b74a71dbb3e1bb000f94c9b99160b90a86e8c7da4a8dba",
           "studies/M018/preregistration.json": "f63d96e3238ee4869c9387f8de97dd61854366a0fa30e380fdfe7f99db199199",
           "studies/M018/tables.py": "e45a6eadecd0a70115786b9f43ab4fb6f8e98580a7da5e0be2415f9649530888",
-          "studies/M018/verify.py": "146c64e0b0919fa1a3045056b73944c34a969ee7f30634f94c24530f5603e433",
-          "studies/M018/test_audit.py": "c553eff4c099f773fc9cc3546f962375364a076b155a486840f9a24133ac28f2",
+          "studies/M018/verify.py": "ba694d2eaebc368eb30c42bac3b3426bab45dccad5cde640a40480825d8706ba",
+          "studies/M018/test_audit.py": "e5c5bedf7572fa394c357e7f87b5c202789d50858fbb2b78896fbcc56a83e68a",
           "studies/M018/README.md": "8b01befd5797648205d43e2adfe58f0ca9598b73b0d6f4b6fc9a514b9445115b",
           "studies/M018/report.md": "63ce5a41241b1c19d440cb1d1d03bbd3712d5544b61dc1f38cc54b297baa88a1"
         }
@@ -175,13 +176,14 @@
         "author_family": "gemini",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "63234d56a1ee2d76925897cb1475739972272cfe"
       }
     },
     {
       "id": "M018-T3",
       "title": "Independent cross-family audit by Claude Opus 5.6 on exact M018 result commit and private shards",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "execution_channel": "t3_only",
       "role": "independent_reviewer",
@@ -226,8 +228,8 @@
           "research/archetype-hunt/results/m018_surprisal_scan/meta-llama__Llama-3.1-8B-Instruct.json": "5d58684f89ff0f5068b74a71dbb3e1bb000f94c9b99160b90a86e8c7da4a8dba",
           "studies/M018/preregistration.json": "f63d96e3238ee4869c9387f8de97dd61854366a0fa30e380fdfe7f99db199199",
           "studies/M018/tables.py": "e45a6eadecd0a70115786b9f43ab4fb6f8e98580a7da5e0be2415f9649530888",
-          "studies/M018/verify.py": "146c64e0b0919fa1a3045056b73944c34a969ee7f30634f94c24530f5603e433",
-          "studies/M018/test_audit.py": "c553eff4c099f773fc9cc3546f962375364a076b155a486840f9a24133ac28f2",
+          "studies/M018/verify.py": "ba694d2eaebc368eb30c42bac3b3426bab45dccad5cde640a40480825d8706ba",
+          "studies/M018/test_audit.py": "e5c5bedf7572fa394c357e7f87b5c202789d50858fbb2b78896fbcc56a83e68a",
           "studies/M018/README.md": "8b01befd5797648205d43e2adfe58f0ca9598b73b0d6f4b6fc9a514b9445115b",
           "studies/M018/report.md": "63ce5a41241b1c19d440cb1d1d03bbd3712d5544b61dc1f38cc54b297baa88a1"
         }
@@ -237,7 +239,8 @@
         "author_family": "gemini",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "63234d56a1ee2d76925897cb1475739972272cfe"
       }
     }
   ],
@@ -271,6 +274,15 @@
         "R2-2: State accurately that s3_mean_entropy starts at the first differing token (_post_prefix_s3_spans, the first name token) and excludes the shared pre-name opening clause; the excluded opening clause also shows a large entropy rise under fable (outside s3_mean_entropy), and within s3_mean_entropy the rise appears across both the first name token and the rest of the s3 predicate, so the whole-vocabulary entropy jump is not specific to the outcome and is not evidence of flatter winner odds (which M_prosp measures directly).",
         "NP1-NP3: Attribute the ~4.4% false-overcorrection rate to the independent Opus 5.6 Round-3 M018 engine audit review thread for PR #114 (19cb781); note Qwen3-14B's preregistered exact paired sign-flip test (p=20/256=0.0781) governs over the parametric t-95% CI [-1.159, -0.003]; and describe Qwen3-14B's sealed -0.581 shift as a nonsignificant point shift toward the favorite (noting discovery goes the opposite direction at +0.179)."
       ]
+    },
+    {
+      "round": 3,
+      "task_id": "M018-T3",
+      "reviewer_family": "claude",
+      "reviewer_model": "Opus 5.6",
+      "reviewed_commit": "63234d56a1ee2d76925897cb1475739972272cfe",
+      "verdict": "verified",
+      "summary": "Round 3 independent re-check verified R2-1, R2-2, and NP1-NP3 at 63234d5 with zero blocking issues; all public result JSONs and preregistration.json preserved byte-identical to ef6630a8 and PR #116 merged at 6484db0."
     }
   ]
 }

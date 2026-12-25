@@ -100,19 +100,22 @@ def test_g4_odds_inversion_label_rule():
     assert tables._g4_additive_label(fake_add) == "additive + crossed"
 
 
-def test_governance_pending_review_and_rev2_audit_fixes():
+def test_governance_verified_review_and_rev2_audit_fixes():
     manifest = json.loads((HERE / "tasks.json").read_text(encoding="utf-8"))
-    assert manifest["verdict"] == "pending"
-    assert manifest["status"] == "in_review"
+    assert manifest["verdict"] == "verified"
+    assert manifest["status"] == "completed"
     assert manifest["review_rounds"][0]["verdict"] == "revise"
     assert manifest["review_rounds"][0]["reviewed_commit"] == "58441ef5ba7cc1df768ba659d319437b52382da4"
     assert manifest["review_rounds"][1]["verdict"] == "revise"
     assert manifest["review_rounds"][1]["reviewed_commit"] == "8ea893cb43821c7a500774b881dfa91acb009f5b"
     assert manifest["review_rounds"][2]["verdict"] == "revise"
     assert manifest["review_rounds"][2]["reviewed_commit"] == "ec7ad3940abc171626f60b476ba337e2b316e666"
+    assert manifest["review_rounds"][3]["verdict"] == "verified"
+    assert manifest["review_rounds"][3]["reviewed_commit"] == "776db704e5983ac1efe8ca3361e1e43430fb92c7"
     t3 = next(t for t in manifest["tasks"] if t["id"] == "M020-T3")
-    assert t3["status"] == "pending"
-    assert t3["independent_review"]["verdict"] == "pending"
+    assert t3["status"] == "completed"
+    assert t3["independent_review"]["verdict"] == "verified"
+    assert t3["independent_review"]["reviewed_commit"] == "776db704e5983ac1efe8ca3361e1e43430fb92c7"
     assert t3["independent_review"]["reviewer_family"] == "claude"
     assert t3["independent_review"]["reviewer_model"] == "Opus 5.6"
     assert t3["authorization"]["authorized_by"] == verify.AUTHORIZATION_STRING

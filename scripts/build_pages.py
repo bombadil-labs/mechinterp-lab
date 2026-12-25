@@ -32,7 +32,7 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from check_claims import resolve_where  # noqa: E402
+from check_claims import parse_claim_ref, resolve_where  # noqa: E402
 from sitegen.catalog import render_catalog  # noqa: E402
 from sitegen.feed import render_feed_page, render_home_feed_section  # noqa: E402
 from sitegen.papers import PAPERS  # noqa: E402
@@ -170,6 +170,20 @@ def meter(term: int, tot: int, w: int = 240) -> str:
     )
 
 
+def _claim_ref_link(current_line: str, raw_ref: str) -> str:
+    parsed = parse_claim_ref(current_line, raw_ref)
+    if parsed is None:
+        return f"<code>{E(raw_ref)}</code>"
+    target_line, target_id = parsed
+    href = (
+        f"#claim-{target_id}"
+        if target_line == current_line
+        else f"../{target_line}/index.html#claim-{target_id}"
+    )
+    label = target_id if target_line == current_line else f"{target_line}/{target_id}"
+    return f'<a href="{E(href)}"><code>{E(label)}</code></a>'
+
+
 def claims_table(claims: list[dict], anchors: dict[str, str], line: str) -> str:
     rows = []
     for c in claims:
@@ -178,15 +192,29 @@ def claims_table(claims: list[dict], anchors: dict[str, str], line: str) -> str:
         href = anchors.get(c["id"]) or evidence_href(line, c.get("where", ""))
         cls = ' class="wd"' if c["status"] == "withdrawn" else ""
         pre = '<span class="pre">pre-reg</span>' if c.get("pre_registered") else ""
-        sup = (
-            f'<div class="ev" style="margin-top:5px">&rarr; {E(c["superseded_by"])}</div>'
-            if c.get("superseded_by")
-            else ""
-        )
+        raw_sup = c.get("superseded_by")
+        if isinstance(raw_sup, dict):
+            links = ", ".join(_claim_ref_link(line, r) for r in raw_sup.get("claims") or [])
+            note = E(raw_sup.get("note", ""))
+            sup = (
+                f'<div class="ev" style="margin-top:5px">&rarr; Superseded by {links}: {note}</div>'
+                if links
+                else f'<div class="ev" style="margin-top:5px">&rarr; {note}</div>'
+            )
+        elif raw_sup:
+            sup = f'<div class="ev" style="margin-top:5px">&rarr; {E(raw_sup)}</div>'
+        else:
+            sup = ""
+        raw_ov = c.get("overturns") or []
+        if raw_ov:
+            ov_links = ", ".join(_claim_ref_link(line, r) for r in raw_ov)
+            ov = f'<div class="ev" style="margin-top:5px">&larr; Overturns {ov_links}</div>'
+        else:
+            ov = ""
         rows.append(
-            f'<li{cls}><svg viewBox="0 0 18 18" width="18" height="18" style="margin-top:2px" '
+            f'<li id="claim-{E(c["id"])}"{cls}><svg viewBox="0 0 18 18" width="18" height="18" style="margin-top:2px" '
             f'role="img" aria-label="{lab}">{g}</svg>'
-            f'<span><a href="{E(href)}">{E(c["claim"])}</a> {pre}{sup}</span>'
+            f'<span><a href="{E(href)}">{E(c["claim"])}</a> {pre}{sup}{ov}</span>'
             f'<span class="ev">{E(c.get("evidence", ""))}</span>'
             f'<span class="st"><span class="lab" style="color:{col};font-size:10px">{lab}</span>'
             f'<span class="m" style="font-size:9.5px;color:var(--mut);letter-spacing:.08em">'
