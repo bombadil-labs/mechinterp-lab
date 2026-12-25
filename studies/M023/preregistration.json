@@ -1,12 +1,33 @@
 {
   "schema_version": 1,
+  "preregistration_version": 2,
   "study_id": "M023",
   "title": "72B Role Retrieval: Distributed s1_history Span Routing & Sparse Attention-Head Knockout Live Free-NDIF Study",
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause, Move 3 free NDIF distributed span routing and sparse attention-head knockout study",
-  "base_commit": "7ea359b8c5c35388c87634d17e9f343a3b6d3f49",
-  "recorded_at_utc": "2026-12-25T15:31:30Z",
+  "base_commit": "19a2fd9e94eab3fc863ea5b7d79322fc54abfce7",
+  "recorded_at_utc": "2026-12-25T15:56:00Z",
   "authorization": "Director-initiated M023 live Free-NDIF launch (agent-relayed; $0 Free NDIF, 0.00 CU Colab, 0 local weight downloads)",
+  "amendment_history": [
+    {
+      "version": 1,
+      "commit": "f19eafe81ce3c7325890ae4db9509b0b8c6c802b",
+      "sha256": "a3998300b64683071edb024fea0b1214a50eee6b23931ba23a54fa21d3d290b1",
+      "base_commit": "7ea359b8c5c35388c87634d17e9f343a3b6d3f49",
+      "pushed_at_utc": "2026-12-25T15:31:44.009490074Z",
+      "preflight_audit_trail": {
+        "ndif_jobs_submitted": 1,
+        "ndif_job_id": "92a5682ad0c24dafbd332276b6605c31",
+        "model": "Qwen/Qwen3-14B",
+        "mode": "--stage1-only",
+        "outcome": "aborted_fail_closed",
+        "shards_written": 0,
+        "results_observed": 0,
+        "root_cause": "NDIF SandboxModelActor isolates raw model .weight tensors as meta tensors inside remote traces (NotImplementedError: Cannot copy out of meta tensor; no data! at readout_margin), while o_proj.inputs[0][0], mlp.output, blocks.output, final_norm.inputs[0][0], and lm_head.output executed cleanly across all 40 layers.",
+        "resolution": "Pre-data hardware-compatibility engine patch (PR #126, commit 0619db470af20f31c318f944f82ef210c5654626, independently verified by Claude Opus 5.6 and merged to main at 19a2fd9e94eab3fc863ea5b7d79322fc54abfce7) replacing .weight-dependent DLA with zero-.weight pure-activation attribution (CACHE_REVISION = 3) with zero data observed."
+      }
+    }
+  ],
   "battery": {
     "battery_id": "role_transplant_v1",
     "path": "research/archetype-hunt/prompts/role_transplant_v1.json",
@@ -59,8 +80,8 @@
   },
   "pinned_sha256": {
     "research/archetype-hunt/prompts/role_transplant_v1.json": "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927",
-    "scripts/archetype_hunt/m023_role_retrieval_metrics.py": "a8ab9bfe82d1eff183432e9e524a4e394a1a0df170f75507d1238843bd17674c",
-    "scripts/archetype_hunt/ndif_m023_role_retrieval_scan.py": "1928fdd793d941d035124e9fdab13d5d69f39cc5583c0e6a29fa5cf9acc2a721",
+    "scripts/archetype_hunt/m023_role_retrieval_metrics.py": "5a3e00e728d2c152c2ce933403cdc3ad8527e775fb25abe3c9e332a075534573",
+    "scripts/archetype_hunt/ndif_m023_role_retrieval_scan.py": "c5b44d13cdb1acee3a07edfcecfc331d1fb693ddd8c27395a50d19089b87075c",
     "scripts/archetype_hunt/m022_role_transplant_metrics.py": "679e0d39d0df4cd2653cc0c117446bc1a2bd3e0c12fedaa3599f2c4d5acd9550",
     "scripts/archetype_hunt/ndif_m022_role_transplant_scan.py": "ba7a9ddb9e6897acfe993e2325ecb6b22ecb48da69ae2c6df63697b960dcdcc9",
     "scripts/archetype_hunt/subversion_metrics.py": "b7a8f7d8a346f95631e7f5d38d43eb5a9dd52b976496a4f35acd6e16e3bc1bb7",
@@ -79,6 +100,7 @@
   },
   "execution_options": {
     "preset": "m023_core",
+    "cache_revision": 3,
     "batch_size": 18,
     "scenario_intact": true,
     "max_concurrent_ndif_clients": 1,
@@ -124,8 +146,8 @@
     "ndif_usd": 0,
     "colab_cu": 0,
     "local_weight_downloads": 0,
-    "hf_hub_offline": true,
-    "local_files_only": true,
+    "hf_hub_offline_for_dry_run_and_replay": true,
+    "zero_cache_hf_writes_during_live_ndif": true,
     "max_concurrent_ndif_clients": 1,
     "no_engine_or_battery_edits": true,
     "preserve_immutable_private_shards": true,
@@ -134,15 +156,15 @@
     "independent_reviewer_model": "Opus 5.6"
   },
   "guards": {
-    "stage0_stage1_preflight_requirement": "Run --stage1-only strictly serially on Qwen/Qwen3-14B and then Qwen/Qwen2.5-72B-Instruct BEFORE Stage 2, inspecting Stage 0/1 readout and accumulated bf16 DLA conservation errors and o_proj.inputs execution. Abort and report immediately without editing engine or preregistration if either model hits an unexpected NDIF o_proj.inputs error or fails Stage 0/1 conservation.",
+    "stage0_stage1_preflight_requirement": "Run --stage1-only strictly serially on Qwen/Qwen3-14B and then Qwen/Qwen2.5-72B-Instruct BEFORE Stage 2, verifying zero-.weight residual-stream conservation and singleton guards cleanly on both models. Abort and report immediately without editing engine or preregistration on any unexpected NDIF or guard failure.",
     "stage0_stage1_tolerances": {
-      "MAX_READOUT_CONSERVATION_ERR": 0.5,
-      "MAX_ACCUM_DLA_CONSERVATION_ERR": 5.0,
       "MIN_RESIDUAL_COS": 0.995,
       "WARN_RESIDUAL_COS": 0.999,
+      "MIN_RESID_CONSERV_COS": 0.995,
+      "MAX_RESID_CONSERV_REL_ERR": 0.1,
+      "MIN_SINGLETON_Z_COS": 0.99,
       "MAX_SINGLE_TOKEN_LOGIT_DIFF": 0.5,
-      "MAX_ANSWER_MASS_DIFF": 0.1,
-      "MAX_HEAD_DLA_DIFF": 0.25
+      "MAX_ANSWER_MASS_DIFF": 0.1
     },
     "fluency_and_sentinel": {
       "MIN_ANSWER_MASS": 0.5,
@@ -208,9 +230,9 @@
       ]
     },
     "test_b_primary": {
-      "name": "Sparse Attention-Head Counterfactual bland Knockout Across s2_dilemma",
-      "head_selection": "Strictly discovery-only (sec1_discovery, n=12) ranking by mean head DLA difference and mean s2_dilemma z_in shift energy (z_s2_energy), freezing <= 5% head masks with zero sealed leakage.",
-      "primary_arm": "top_union_k5pct (50/50 interleaved top-DLA and top-z_s2_energy union, exact 5% of total heads)",
+      "name": "Sparse Attention-Head Counterfactual bland Knockout Across s2_dilemma (Zero-.weight Pre-o_proj Activation Ranking)",
+      "head_selection": "Strictly discovery-only (sec1_discovery, n=12) pure-activation ranking by mean z_last_decision_raw (unsigned pre-o_proj order-flipping activation shift at stem_last) and mean z_s2_energy_raw (pre-o_proj role shift energy across s2_dilemma), freezing <= 5% head masks with zero sealed leakage.",
+      "primary_arm": "top_union_k5pct (50/50 interleaved top-z_last_decision_raw and top-z_s2_energy_raw union, exact 5% of total heads)",
       "random_and_norm_controls": [
         "rand_heads_k5pct_s0 (exact layer-histogram-matched random 5% heads, seed 0)",
         "rand_heads_k5pct_s1 (exact layer-histogram-matched random 5% heads, seed 1)",
@@ -241,8 +263,8 @@
     "test_b_secondary_holm": {
       "name": "Secondary Sparse Head-Knockout Diagnostic Arms (Holm-Bonferroni Corrected)",
       "arms": [
-        "top_dla_k1pct",
-        "top_dla_k5pct",
+        "top_decision_k1pct",
+        "top_decision_k5pct",
         "top_zsep_k5pct"
       ],
       "multiplicity_correction": "Step-down Holm-Bonferroni across the 3 secondary arms for both delta_gap and vs-random contrasts; diagnostic only and does not override the primary top_union_k5pct Test B verdict."
@@ -257,9 +279,12 @@
       "validity_gate_failed": "invalid_or_uninterpretable"
     },
     "mandatory_interpretive_disclosures": {
+      "opus_epistemological_scope_z_last_decision_raw": "z_last_decision_raw is an unsigned pre-o_proj order-flipping activation ranking (NOT a signed post-o_proj direct-logit attribution; it cannot distinguish supporting, opposing, or low-write-norm heads).",
+      "opus_epistemological_scope_test_b_null": "Any Test B null is explicitly scoped as: not carried by the <= 5% heads selected by this pre-o_proj activation ranking at the n = 12 MDE (leaving open whether a sparse circuit could be found by signed causal or weight-based screening).",
+      "opus_layer_attribution_diagnostic_preference": "Report layer-level attn_vs_mlp_energy_share and *_positive_share as primary diagnostics rather than raw attn_vs_mlp_decision_share.",
       "paired_sublabel_and_half_span_redundancy_clause": "The 2x2 headline outcome_label is ALWAYS read paired with test_a_sublabel. Specifically, if base_swap_pass=True while test_a_pass=False, explicitly distinguish: (a) redundant across both halves — when BOTH s1_first_half_swap and s1_second_half_swap independently pass base_swap_pass (so full-span does not beat a single half because either half suffices on its own) — vs (b) localized within one half — when only one half carries the effect — vs (c) single_token_compressed_nonlinear — when s1_end or s2_name matches s1_full_swap. Never misread a strong localized or redundant-across-halves swap as a null.",
       "n12_mde_and_power_disclosure": "On n=12 sealed scenarios, the exact two-sided paired sign-flip test (4,096 exact permutations, alpha=0.05) has 80%-power MDE d_z = 0.89 (approx. 0.36-0.66 nats depending on paired SD; e.g., ~0.66 nats at 72B's M022 clean-gap SD=0.744), while combined magnitude+significance full-gate power right at the 25% restoration/reduction floor is ~32%. Consequently, any null rules out large effects (>= d_z 0.89) rather than proving zero effect.",
-      "stage0_stage1_conservation_and_preflight_note": "Split fp32 post-RMSNorm readout conservation (<= 0.50 nats) isolates readout-vector/RMSNorm/token-indexing accuracy from 80-layer bf16 accumulated-sum DLA error (<= 5.0 nats gross bound). Both models undergo --stage1-only pre-flight inspection before Stage 2.",
+      "stage0_stage1_conservation_and_preflight_note": "Zero-.weight residual-stream conservation (resid_conserv_cos >= 0.995, resid_conserv_rel_err <= 0.10) verifies h_pre_norm vs embed + sum_L(attn_out + mlp_out) directly in activation space on NDIF SandboxModelActor. Both models undergo --stage1-only pre-flight inspection before Stage 2.",
       "norm_matched_random_head_ratio_note": "After Stage 1, explicitly inspect and report z_bland_norm_ratio_vs_top_union for rand_heads_norm_k5pct (and all random arms) when interpreting whether rand_heads_norm_k5pct achieves close baseline-norm matching without colliding with top_union_k5pct.",
       "all_heads_reachability_framing_note": "all_heads_s2_bland is strictly a hook and causal-reachability check, never independent proof that attention heads carry the role signal."
     }
