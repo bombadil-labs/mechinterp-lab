@@ -126,7 +126,7 @@
     "date": "2026-12-12",
     "kind": "guide",
     "title": "Phase 6 Wrap-Up: The Helix & The Rotation — Principled Agreement, Judge Blindness, Causal Abstraction & Goldilocks Acquisition",
-    "summary": "All five Phase 6 deliverables synthesized in plain English — how Gemma-4-31B executes 100% principled agreement without contrarian rigidity, how anti-consensus priming blinds evaluators in two mirror-image ways, how native full-precision 27B closes our last quantization caveat alongside 9.2x causal rule swaps, and how Goldilocks 46-to-55-degree rotation training breaks the real-error accountability wall.",
+    "summary": "Phase 6 as reported on December 12, with a correction added December 25. Phase 7's stricter tests overturned three of its headline findings: that a middle-angle 'Goldilocks' rotation taught models to own real mistakes while resisting unfair blame, that praise for dissent blinded AI judges, and that models turned contrarian toward colleagues. Each traced back to wording, lopsided examples or keyword grading. The full-precision 27B replication and the rule-swap results were not overturned. See the Phase 7 wrap-up for what currently stands.",
     "questions": [
       "measurement"
     ],
