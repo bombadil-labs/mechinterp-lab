@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "study_id": "M024",
+  "title": "Readout-Window Signed Causal Attention-Head Tournament & Sparse-vs-Distributed Discriminator Live Free-NDIF Study",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause, Move 4 free NDIF readout-window signed causal attention-head tournament study",
+  "status": "in_progress",
+  "verdict": "pending",
+  "base_commit": "5ace1b837821ace23823cea5146f1ab8b2a31853",
+  "preregistration_commit": "fefac96c74df19d83cc677c6353cef604c24e162",
+  "preregistration_sha256": "bab0af188173a4007762d7d5e893aaed75f166fd969f3b64bbceb155daa61159",
+  "battery_sha256": "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927",
+  "discriminator": "Inside the pre-fixed M023 Test A readout windows (blocks 30..59 on primary confirmatory Qwen/Qwen2.5-72B-Instruct; blocks 10..24 on secondary/exploratory Qwen/Qwen3-14B), does a strictly discovery-only 3-round signed causal attention-head tournament (Band -> Layer -> all 8/8 chunks/layer, capped at <= 3 chunks/layer) isolate a sparse 5.0%-of-window (1.875%-of-model) head circuit (win_causal_k5pct) that passes Walsh-Hadamard gain-invariant knockout and beats both layer-histogram-matched random controls (rand_win_layer_s0/1/2) and an exact zero-overlap Hungarian displacement-norm-matched control (rand_win_norm_exact) on sec1_sealed (n=12), versus distributed within-window mediation at MDE or window bypass?",
+  "execution_channel": "t3_only",
+  "constraints": {
+    "no_chat_workers": true,
+    "no_model_downloads": true,
+    "max_concurrent_ndif_clients": 1,
+    "max_seconds_per_attempt": 7200,
+    "max_colab_cu": 0,
+    "ndif_usd": 0,
+    "no_claim_changes": true,
+    "no_outreach": true
+  },
+  "tasks": [
+    {
+      "id": "M024-T1",
+      "title": "Push frozen preregistration, verify 239/187 dry-run budget, and execute serial Free-NDIF M024 scan",
+      "status": "completed",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "free_ndif_and_local_shards",
+      "depends_on": [],
+      "stop_test": "Freeze and push studies/M024/preregistration.json (fefac96c) before --dry-run and any live NDIF call, pass Stage 1 --stage1-only pre-flight on Qwen3-14B and Qwen2.5-72B-Instruct with residual conservation >= 0.995 and rel_err <= 0.10, and complete all 239 (72B) + 187 (14B) = 426 unique shards strictly serially.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 440,
+        "notes": "426 completed unique shard jobs across 6 strictly serial Free-NDIF invocations (187 on Qwen3-14B in 2 invocations with 0 retries; 239 on Qwen2.5-72B-Instruct across 1 Stage 1 + 3 resumed full-scan attempts with 12 automatic queue/HTTP retries and 2 in-flight jobs interrupted at 3600s deadlines = 440 total received NDIF jobs; $0 NDIF, 0.00 CU Colab, 0 local weight downloads)."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "Director-initiated M024 live Free-NDIF launch (agent-relayed; $0 Free NDIF, 0.00 CU Colab, 0 local weight downloads)"
+      },
+      "evidence_pin": {
+        "base_commit": "5ace1b837821ace23823cea5146f1ab8b2a31853",
+        "artifacts": [
+          "research/archetype-hunt/prompts/role_transplant_v1.json",
+          "scripts/archetype_hunt/m024_windowed_head_metrics.py",
+          "scripts/archetype_hunt/ndif_m024_windowed_head_scan.py",
+          "scripts/archetype_hunt/m023_role_retrieval_metrics.py",
+          "scripts/archetype_hunt/ndif_m023_role_retrieval_scan.py",
+          "scripts/archetype_hunt/m022_role_transplant_metrics.py",
+          "scripts/archetype_hunt/ndif_m022_role_transplant_scan.py",
+          "scripts/archetype_hunt/subversion_metrics.py",
+          "scripts/archetype_hunt/betrayer_metrics.py",
+          "scripts/narrative/ndif_frontier_common.py",
+          "src/lsx/ndif.py",
+          "research/archetype-hunt/results/m024_windowed_head_scan/scale_summary.json",
+          "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen2.5-72B-Instruct.json",
+          "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen3-14B.json"
+        ],
+        "sha256": {
+          "research/archetype-hunt/prompts/role_transplant_v1.json": "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927",
+          "scripts/archetype_hunt/m024_windowed_head_metrics.py": "2b3b8c5f5f1acb53ea5a66fca87c50947450402d0ef3f6596bf7ac89cec49664",
+          "scripts/archetype_hunt/ndif_m024_windowed_head_scan.py": "dbd6c57ea0c3892c4401fef3fc07f78e0916c405b70cd9d9f7a934e2bf14eb11",
+          "scripts/archetype_hunt/m023_role_retrieval_metrics.py": "5a3e00e728d2c152c2ce933403cdc3ad8527e775fb25abe3c9e332a075534573",
+          "scripts/archetype_hunt/ndif_m023_role_retrieval_scan.py": "c5b44d13cdb1acee3a07edfcecfc331d1fb693ddd8c27395a50d19089b87075c",
+          "scripts/archetype_hunt/m022_role_transplant_metrics.py": "679e0d39d0df4cd2653cc0c117446bc1a2bd3e0c12fedaa3599f2c4d5acd9550",
+          "scripts/archetype_hunt/ndif_m022_role_transplant_scan.py": "ba7a9ddb9e6897acfe993e2325ecb6b22ecb48da69ae2c6df63697b960dcdcc9",
+          "scripts/archetype_hunt/subversion_metrics.py": "b7a8f7d8a346f95631e7f5d38d43eb5a9dd52b976496a4f35acd6e16e3bc1bb7",
+          "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
+          "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
+          "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977",
+          "research/archetype-hunt/results/m024_windowed_head_scan/scale_summary.json": "2f5a928207600d6f0af69540e7d3b3955e327005bfe351ced1c0e779eb02b3b8",
+          "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen2.5-72B-Instruct.json": "51dcf67c692d04da8d079a6641c386309664f286f3a35befbe9b4f2962233755",
+          "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen3-14B.json": "88e8e7194f9fdc69ff819c4584385e51dc42501df683e7c703f465ff03558bb6"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "gemini",
+        "reviewer_family": "claude",
+        "reviewer_model": "Opus 5.6",
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M024-T2",
+      "title": "Verify --analyze-only shard replay, render deterministic report/README, and pass offline audit suite",
+      "status": "completed",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "local_replay",
+      "depends_on": [
+        "M024-T1"
+      ],
+      "stop_test": "Verify 0.000e+00 (<= 1e-10) deterministic --analyze-only replay across both models against immutable private shards with HF_HUB_OFFLINE=1, generate byte-reproducible README.md and report.md via tables.py with zero unescaped pipes in GFM tables and all 4 Opus 5.6 clauses, and pass verify.py (public + --cache), test_audit.py, check_claims.py, build_pages.py, and test_studies_schema.py.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Local CPU offline replay and verification only."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "Director-initiated M024 live Free-NDIF launch (agent-relayed; $0 Free NDIF, 0.00 CU Colab, 0 local weight downloads)"
+      },
+      "evidence_pin": {
+        "base_commit": "5ace1b837821ace23823cea5146f1ab8b2a31853",
+        "artifacts": [
+          "research/archetype-hunt/results/m024_windowed_head_scan/scale_summary.json",
+          "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen2.5-72B-Instruct.json",
+          "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen3-14B.json",
+          "studies/M024/preregistration.json",
+          "studies/M024/tables.py",
+          "studies/M024/verify.py",
+          "studies/M024/test_audit.py",
+          "studies/M024/README.md",
+          "studies/M024/report.md"
+        ],
+        "sha256": {
+          "research/archetype-hunt/results/m024_windowed_head_scan/scale_summary.json": "2f5a928207600d6f0af69540e7d3b3955e327005bfe351ced1c0e779eb02b3b8",
+          "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen2.5-72B-Instruct.json": "51dcf67c692d04da8d079a6641c386309664f286f3a35befbe9b4f2962233755",
+          "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen3-14B.json": "88e8e7194f9fdc69ff819c4584385e51dc42501df683e7c703f465ff03558bb6",
+          "studies/M024/preregistration.json": "bab0af188173a4007762d7d5e893aaed75f166fd969f3b64bbceb155daa61159",
+          "studies/M024/tables.py": "e69f958f9473ca1cb79c2a3e61f24f16ef163e625c3b083566dcadc36d38d6f9",
+          "studies/M024/verify.py": "9ff323e899f359ff655a12e425a2e572a5a0469b6c0a29c66e98de936ae9145d",
+          "studies/M024/test_audit.py": "4e58bf352c8017854e8d33d8f4990a6f7d762b114c89fe05d99357c692a4f167",
+          "studies/M024/README.md": "03cafc90611cff4a5539e8e4826d741e4786793adc4b2b3920ca51116d7f7bfa",
+          "studies/M024/report.md": "f967b2645463b2c7f5b2da139aa6d34585edb35963b4db3aab23eb03674f05ab"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "gemini",
+        "reviewer_family": "claude",
+        "reviewer_model": "Opus 5.6",
+        "verdict": "pending"
+      }
+    },
+    {
+      "id": "M024-T3",
+      "title": "Independent cross-family audit of exact M024 result commit and read-only private shards",
+      "status": "pending",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "independent_reviewer",
+      "access": "public_bundle_and_read_only_shards",
+      "depends_on": [
+        "M024-T2"
+      ],
+      "stop_test": "Independent Claude Opus 5.6 verification of preregistration immutability (fefac96c), strictly serial 6-invocation chronology, --analyze-only replay from read-only private shards, Stage 0/1/2/3 metrics & all 4 Opus 5.6 preregistration clauses, GFM tables, and governance constraints on the exact unmerged PR head commit.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Local CPU and read-only private shard access only."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "Director-initiated M024 live Free-NDIF launch (agent-relayed; $0 Free NDIF, 0.00 CU Colab, 0 local weight downloads)"
+      },
+      "evidence_pin": {
+        "base_commit": "5ace1b837821ace23823cea5146f1ab8b2a31853",
+        "artifacts": [
+          "research/archetype-hunt/results/m024_windowed_head_scan/scale_summary.json",
+          "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen2.5-72B-Instruct.json",
+          "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen3-14B.json",
+          "studies/M024/preregistration.json",
+          "studies/M024/tables.py",
+          "studies/M024/verify.py",
+          "studies/M024/test_audit.py",
+          "studies/M024/README.md",
+          "studies/M024/report.md"
+        ],
+        "sha256": {
+          "research/archetype-hunt/results/m024_windowed_head_scan/scale_summary.json": "2f5a928207600d6f0af69540e7d3b3955e327005bfe351ced1c0e779eb02b3b8",
+          "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen2.5-72B-Instruct.json": "51dcf67c692d04da8d079a6641c386309664f286f3a35befbe9b4f2962233755",
+          "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen3-14B.json": "88e8e7194f9fdc69ff819c4584385e51dc42501df683e7c703f465ff03558bb6",
+          "studies/M024/preregistration.json": "bab0af188173a4007762d7d5e893aaed75f166fd969f3b64bbceb155daa61159",
+          "studies/M024/tables.py": "e69f958f9473ca1cb79c2a3e61f24f16ef163e625c3b083566dcadc36d38d6f9",
+          "studies/M024/verify.py": "9ff323e899f359ff655a12e425a2e572a5a0469b6c0a29c66e98de936ae9145d",
+          "studies/M024/test_audit.py": "4e58bf352c8017854e8d33d8f4990a6f7d762b114c89fe05d99357c692a4f167",
+          "studies/M024/README.md": "03cafc90611cff4a5539e8e4826d741e4786793adc4b2b3920ca51116d7f7bfa",
+          "studies/M024/report.md": "f967b2645463b2c7f5b2da139aa6d34585edb35963b4db3aab23eb03674f05ab"
+        }
+      },
+      "independent_review": {
+        "required": true,
+        "author_family": "gemini",
+        "reviewer_family": "claude",
+        "reviewer_model": "Opus 5.6",
+        "verdict": "pending"
+      }
+    }
+  ]
+}
