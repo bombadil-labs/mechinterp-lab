@@ -4,8 +4,8 @@
   "title": "Move 1: Live Free-NDIF Prospective Frame-Prior Behavioral Kill Test & Downstream Causal Patching Study",
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause, Move 1 free NDIF prospective study",
-  "status": "in_review",
-  "verdict": "pending",
+  "status": "completed",
+  "verdict": "verified",
   "base_commit": "ae39433c190a54c8f20e0f66aed8d48e4f3df398",
   "preregistration_commit": "83b34ecbef4fc626bcf5f5691ac041bd9d6a0be5",
   "preregistration_sha256": "c3eab0053e2bbd670e17bd9aedbc31e48556f42c735efd8b3852b133d68013d3",
@@ -112,7 +112,8 @@
         "author_family": "gemini",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "776db704e5983ac1efe8ca3361e1e43430fb92c7"
       }
     },
     {
@@ -165,8 +166,8 @@
           "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B-Instruct.json": "098ef061af48c44b9bc9b3c8d6eba0e03c2befafa12716dd5d801a083d06fe08",
           "studies/M020/preregistration.json": "c3eab0053e2bbd670e17bd9aedbc31e48556f42c735efd8b3852b133d68013d3",
           "studies/M020/tables.py": "1171baabb819aab2a07d19e97da4147b4cf24f9424a3f53159e72aaeb22fb756",
-          "studies/M020/verify.py": "dead398cdbf2f8c92ff64cd180620e45d48f797ef4f6577b5f59c0aa834745f1",
-          "studies/M020/test_audit.py": "541e76cdff654d3a77c9af25e5b0e891a149a060dea701e0739f91ed63c09154",
+          "studies/M020/verify.py": "dcefae7877caf77d5d982640152276e263e6fc9cebbdfdcac13230b1d7156970",
+          "studies/M020/test_audit.py": "8255f6e2fed3704173fc8b0ccef3edb722b8188e703401b741927298bcb95b15",
           "studies/M020/README.md": "61ddb57f72eceec261dc8b4b1c36c905dd8535dbb8ba4bf42afa12bb1d58d03e",
           "studies/M020/report.md": "22e0c1cf215454d37b9a497390c3ac4dcfaf2b9ff7041d6797cb5501e99464b7"
         }
@@ -176,13 +177,14 @@
         "author_family": "gemini",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "776db704e5983ac1efe8ca3361e1e43430fb92c7"
       }
     },
     {
       "id": "M020-T3",
       "title": "Independent cross-family audit of exact M020 result commit and read-only private shards",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "execution_channel": "t3_only",
       "role": "independent_reviewer",
@@ -229,8 +231,8 @@
           "research/archetype-hunt/results/m020_prospective_scan/meta-llama__Llama-3.1-8B-Instruct.json": "098ef061af48c44b9bc9b3c8d6eba0e03c2befafa12716dd5d801a083d06fe08",
           "studies/M020/preregistration.json": "c3eab0053e2bbd670e17bd9aedbc31e48556f42c735efd8b3852b133d68013d3",
           "studies/M020/tables.py": "1171baabb819aab2a07d19e97da4147b4cf24f9424a3f53159e72aaeb22fb756",
-          "studies/M020/verify.py": "dead398cdbf2f8c92ff64cd180620e45d48f797ef4f6577b5f59c0aa834745f1",
-          "studies/M020/test_audit.py": "541e76cdff654d3a77c9af25e5b0e891a149a060dea701e0739f91ed63c09154",
+          "studies/M020/verify.py": "dcefae7877caf77d5d982640152276e263e6fc9cebbdfdcac13230b1d7156970",
+          "studies/M020/test_audit.py": "8255f6e2fed3704173fc8b0ccef3edb722b8188e703401b741927298bcb95b15",
           "studies/M020/README.md": "61ddb57f72eceec261dc8b4b1c36c905dd8535dbb8ba4bf42afa12bb1d58d03e",
           "studies/M020/report.md": "22e0c1cf215454d37b9a497390c3ac4dcfaf2b9ff7041d6797cb5501e99464b7"
         }
@@ -240,7 +242,8 @@
         "author_family": "gemini",
         "reviewer_family": "claude",
         "reviewer_model": "Opus 5.6",
-        "verdict": "pending"
+        "verdict": "verified",
+        "reviewed_commit": "776db704e5983ac1efe8ca3361e1e43430fb92c7"
       }
     }
   ],
@@ -290,6 +293,15 @@
       "requested_changes": [
         "R3-1: Replace 'clear the 0.25 tier-separation criterion' with 'clear the two-part identification rule (separation > 0.25 and bootstrap CI excluding zero)' and replace '(the other 9 suppress CIs under the 0.25 tier-separation floor)' with '(the other 9 are unidentified: 8 fall at or below the 0.25 tier-separation floor, and Qwen3-14B sec1_discovery, at +0.289, has a separation CI crossing zero)' across README.md, report.md, and PR #119 Finding 3."
       ]
+    },
+    {
+      "round": 4,
+      "task_id": "M020-T3",
+      "reviewer_family": "claude",
+      "reviewer_model": "Opus 5.6",
+      "reviewed_commit": "776db704e5983ac1efe8ca3361e1e43430fb92c7",
+      "verdict": "verified",
+      "summary": "Round 4 independent re-check verified R3-1 identification wording at 776db70 with zero blocking issues; all 7 result JSONs and preregistration.json preserved byte-identical to 58441ef5 and PR #119 merged at 87b36e0."
     }
   ]
 }

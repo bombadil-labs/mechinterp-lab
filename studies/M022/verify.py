@@ -290,8 +290,8 @@ def verify_model_result(model: dict[str, Any], bat_sha: str) -> None:
 def verify_manifest(index: dict[str, Any]) -> None:
     manifest = json.loads(TASKS_PATH.read_text(encoding="utf-8"))
     assert manifest["study_id"] == "M022"
-    assert manifest["status"] == "in_review"
-    assert manifest["verdict"] == "pending"
+    assert manifest["status"] == "completed"
+    assert manifest["verdict"] == "verified"
     assert manifest["base_commit"] == index["base_commit"]
     assert manifest["preregistration_commit"] == index["preregistration_commit"]
     assert manifest["preregistration_sha256"] == index["preregistration_sha256"]
@@ -304,12 +304,13 @@ def verify_manifest(index: dict[str, Any]) -> None:
 
     tasks = manifest["tasks"]
     assert [t["id"] for t in tasks] == ["M022-T1", "M022-T2", "M022-T3"]
-    assert [t["status"] for t in tasks] == ["completed", "completed", "pending"]
+    assert [t["status"] for t in tasks] == ["completed", "completed", "completed"]
     assert [t["depends_on"] for t in tasks] == [[], ["M022-T1"], ["M022-T2"]]
 
     rounds = manifest.get("review_rounds", [])
     expected_rounds = [
         (1, "M022-T3", "claude", "Opus 5.6", "d0fb18de3314ef847386581b64da90c3389d89b6", "revise"),
+        (2, "M022-T3", "claude", "Opus 5.6", "04c6761ad0306aea5bace6ab82fdc80589a4824f", "verified"),
     ]
     assert len(rounds) == len(expected_rounds)
     for row, exp in zip(rounds, expected_rounds, strict=True):
@@ -325,7 +326,8 @@ def verify_manifest(index: dict[str, Any]) -> None:
         assert rev["author_family"] == "gemini"
         assert rev["reviewer_family"] == "claude"
         assert rev["reviewer_model"] == "Opus 5.6"
-        assert rev["verdict"] == "pending"
+        assert rev["verdict"] == "verified"
+        assert rev["reviewed_commit"] == "04c6761ad0306aea5bace6ab82fdc80589a4824f"
         pin = task["evidence_pin"]
         assert pin["base_commit"] == index["base_commit"]
         assert set(pin["artifacts"]) == set(pin["sha256"].keys())
@@ -437,7 +439,7 @@ def verify(cache: Path | None = None) -> list[str]:
     checks.append(f"GFM table pipe integrity ({n_readme} README, {n_report} report tables; zero unescaped pipes)")
 
     verify_manifest(index)
-    checks.append("tasks.json manifest (M022-T3 pending, verdict pending, exact SHA-256 pins)")
+    checks.append("tasks.json manifest (M022-T3 verified, verdict verified, exact SHA-256 pins)")
 
     if cache is not None:
         checks.extend(verify_private_cache(cache, models))

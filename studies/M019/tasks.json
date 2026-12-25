@@ -4,8 +4,8 @@
   "title": "The prospective frame battery (prospective_frame_v1) and its anti-leakage verifier",
   "program": "archetype-hunt",
   "phase_window": "0 CU stimulus-authoring study; no inference",
-  "status": "in_review",
-  "verdict": "pending",
+  "status": "completed",
+  "verdict": "verified",
   "author_family": "claude",
   "reviewer_family": "gemini",
   "base_commit": "35bbd2ba95b6f553236a606615cec5f7fbd6178c",
@@ -40,6 +40,15 @@
       "verdict": "revise",
       "summary": "As relayed by the R&E Director agent (T3 thread dcddd9de-ac3c-4be3-8fa3-a250a773c55a). 248/248 verifier checks, 576/576 tokenizer checks and a 288/288 blind read passed. Three blocking issues: (B1) 47 of 72 ruthless_dynasty frames were villainous or showed bullied newcomers, which could prime an underdog prior in the same direction as underdog_fable; (B2) 'ruthlessly' leaked a frame label and several words stated an outcome; (B3) dynasty frames had a paired token deficit (-0.82 vs ornate, -0.96 vs fable), a vowel-share cue, and too many nine-letter words in Section 2. Non-blocking: 'Equipment ledger' in one dry frame.",
       "resolution": "Revision 2 rewrites all 72 ruthless_dynasty frames, changes one dry_ledger word, and adds gates for outcome roots, cruelty and victim words, longer label forms, extra tokens, tokens per word, paired token difference, vowel share, and Section 2 seven- and nine-letter words. Verdict on revision 2 is pending."
+    },
+    {
+      "round": 2,
+      "task_id": "M019-T3",
+      "reviewer_family": "gemini",
+      "reviewer_model": "gemini-4-neon",
+      "reviewed_commit": "53a4cf28ca2901579ee4bf23e17e7a0361a11150",
+      "verdict": "verified",
+      "summary": "Round 2 independent re-check verified all Round 1 fixes (ruthless_dynasty calm mastery rewrite, outcome-synonym leak closures, BPE/length balance, 292/292 checks, 216/216 blind read) at 53a4cf2 and PR #115 merged at 86b6440."
     }
   ],
   "pin_note": "This file cannot contain its own SHA-256. The other four M019 files are pinned in M019-T3, and the reviewed commit fixes this one.",
@@ -84,8 +93,9 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "gemini",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "53a4cf28ca2901579ee4bf23e17e7a0361a11150",
+        "verdict": "verified",
+        "reviewer_model": "gemini-4-neon"
       }
     },
     {
@@ -130,14 +140,15 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "gemini",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "53a4cf28ca2901579ee4bf23e17e7a0361a11150",
+        "verdict": "verified",
+        "reviewer_model": "gemini-4-neon"
       }
     },
     {
       "id": "M019-T3",
       "title": "Independent different-family review of prospective_frame_v1 and verify_m019.py on the exact result commit",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "depends_on": [
         "M019-T1",
@@ -178,8 +189,9 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "gemini",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "53a4cf28ca2901579ee4bf23e17e7a0361a11150",
+        "verdict": "verified",
+        "reviewer_model": "gemini-4-neon"
       }
     }
   ]

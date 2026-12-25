@@ -69,17 +69,20 @@ def test_preregistration_check_fails_closed_on_missing_commit():
         verify.verify_preregistration(prereg, bad_index)
 
 
-def test_governance_pending_review_and_caveat_honesty():
+def test_governance_verified_review_and_caveat_honesty():
     manifest = json.loads((HERE / "tasks.json").read_text(encoding="utf-8"))
-    assert manifest["verdict"] == "pending"
-    assert manifest["status"] == "in_review"
+    assert manifest["verdict"] == "verified"
+    assert manifest["status"] == "completed"
     assert manifest["review_rounds"][0]["verdict"] == "revise"
     assert manifest["review_rounds"][0]["reviewed_commit"] == "ef6630a84b9efd30369fa4d119bc64715f25177e"
     assert manifest["review_rounds"][1]["verdict"] == "revise"
     assert manifest["review_rounds"][1]["reviewed_commit"] == "b95295edad515a4e8debcfeeec54a0aeb603ef8e"
+    assert manifest["review_rounds"][2]["verdict"] == "verified"
+    assert manifest["review_rounds"][2]["reviewed_commit"] == "63234d56a1ee2d76925897cb1475739972272cfe"
     t3 = next(t for t in manifest["tasks"] if t["id"] == "M018-T3")
-    assert t3["status"] == "pending"
-    assert t3["independent_review"]["verdict"] == "pending"
+    assert t3["status"] == "completed"
+    assert t3["independent_review"]["verdict"] == "verified"
+    assert t3["independent_review"]["reviewed_commit"] == "63234d56a1ee2d76925897cb1475739972272cfe"
     assert t3["independent_review"]["reviewer_family"] == "claude"
     assert t3["authorization"]["authorized_by"] == verify.AUTHORIZATION_STRING
 

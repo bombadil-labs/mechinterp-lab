@@ -4,8 +4,8 @@
   "title": "The matched-valence role-transplant battery (role_transplant_v1) and its anti-leakage verifier",
   "program": "archetype-hunt",
   "phase_window": "0 CU stimulus-authoring study; no inference",
-  "status": "in_review",
-  "verdict": "pending",
+  "status": "completed",
+  "verdict": "verified",
   "author_family": "claude",
   "reviewer_family": "gemini",
   "base_commit": "6484db08cbe164057071329e63a722554d9aead0",
@@ -49,6 +49,15 @@
         "P4: update caveat 4 with option counts"
       ],
       "resolution": "All seven addressed in Revision 2; see the first section of report.md. Awaiting re-check in M021-T3."
+    },
+    {
+      "round": 2,
+      "task_id": "M021-T3",
+      "reviewer_family": "gemini",
+      "reviewer_model": "gemini-4-neon",
+      "reviewed_commit": "c546d3fa70c61fc6d36799cfa80ddc4b1a8b249d",
+      "verdict": "verified",
+      "summary": "Round 2 independent re-check verified B1-B3 and P1-P4 (0.500 stopwords-only AUROC across all pairs, realistic trickster hustles, 319/319 checks, 216/216 blind recovery) at c546d3f and PR #118 merged at 0f8361f."
     }
   ],
   "revision": 2,
@@ -95,8 +104,9 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "gemini",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "c546d3fa70c61fc6d36799cfa80ddc4b1a8b249d",
+        "verdict": "verified",
+        "reviewer_model": "gemini-4-neon"
       }
     },
     {
@@ -141,14 +151,15 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "gemini",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "c546d3fa70c61fc6d36799cfa80ddc4b1a8b249d",
+        "verdict": "verified",
+        "reviewer_model": "gemini-4-neon"
       }
     },
     {
       "id": "M021-T3",
       "title": "Independent different-family review of role_transplant_v1 and verify_m021.py on the exact result commit",
-      "status": "pending",
+      "status": "completed",
       "priority": "P0",
       "depends_on": [
         "M021-T1",
@@ -189,8 +200,9 @@
         "required": true,
         "author_family": "claude",
         "reviewer_family": "gemini",
-        "reviewed_commit": null,
-        "verdict": "pending"
+        "reviewed_commit": "c546d3fa70c61fc6d36799cfa80ddc4b1a8b249d",
+        "verdict": "verified",
+        "reviewer_model": "gemini-4-neon"
       }
     }
   ]

@@ -161,9 +161,15 @@ def test_build_pages_renders_two_layer_site_and_valid_links(tmp_path: pathlib.Pa
     for page in ledger_pages:
         text = page.read_text()
         assert "TECHNICAL CLAIMS LEDGER" in text
-    assert "Historical folder research/shame-axis/" in (out / "shame-axis" / "index.html").read_text()
-    assert "Overturned by shortcut-resistant-rotation-dose-response-and-active-ingredient" in (
-        out / "shame-axis" / "index.html"
+    shame_html = (out / "shame-axis" / "index.html").read_text()
+    assert "Historical folder research/shame-axis/" in shame_html
+    assert 'href="#claim-shortcut-resistant-rotation-dose-response-and-active-ingredient"' in shame_html
+    assert 'href="#claim-geometric-rotation-lora-breaks-accountability-pareto"' in shame_html
+    assert 'href="../shame-axis/index.html#claim-rung5-contestable-governance-and-recursive-operator"' in (
+        out / "narrative" / "index.html"
+    ).read_text()
+    assert 'href="../shame-axis/index.html#claim-catalog-survival-audit-ood-robustness"' in (
+        out / "relational-posture" / "index.html"
     ).read_text()
     assert "Historical folder research/shame-axis/" in index_html
 

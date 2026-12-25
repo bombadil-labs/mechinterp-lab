@@ -716,3 +716,136 @@ claims:
     where: studies/M017/report.md
     pre_registered: true
     superseded_by: null
+
+  - id: underdog-parity-is-linear-s3-surprisal-exhaust
+    claim: >-
+      Linear underdog and diegetic-upset residual parity on sealed M012 and M016 Rocky stories is
+      predominantly reducible to a linear effect of teacher-forced S3 summed negative
+      log-likelihood.
+    status: falsified
+    evidence: >-
+      M018 (verified on 63234d5, $0 NDIF, 3/5 complete: Qwen3-14B, Llama-3.1-8B Base,
+      Qwen2.5-72B-Instruct; Qwen2.5-7B-IT aborted on rocky_s3 entropy guard 0.0229 > 0.02;
+      Llama-3.1-8B-IT COLD-skipped): 30/30 peak cells classified as survives_surprisal_control
+      (0/30 overcorrected_or_reversed). On sealed M012 underdog stories (n=24 quadruplets, where
+      upsets raise s3_full_nll +1.15 to +1.81 nats), two-way story+cell demeaned discovery-slope
+      attenuation ranged from -4.2% to +4.1% across all 12 M012 cells (story_last AUCs
+      0.602-0.657). Caveats: 18/30 peak cells were Rocky cells lacking a reliable sealed NLL
+      contrast, two-way demeaning primarily probes within-cell lexical surprisal variation, and
+      the M017 overlap cross-check passed on Qwen3-14B (min cos 0.999703).
+    where: studies/M018/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: rocky-fable-flips-prospective-prior-or-weakens-status-cue
+    claim: >-
+      On sealed M016 Rocky stories, underdog_fable framing either flips prospective S3 sequence
+      log-probabilities across 50/50 relative to dry_ledger or attenuates pre-S3 status-cue
+      encoding at s2_last.
+    status: narrowed
+    evidence: >-
+      M018 (verified on 63234d5, $0 NDIF, 3/3 completed models): 0/3 achieved crossed_signed_prior
+      on sealed Rocky S3, but the crossing precondition failed in 3/3 because dry_ledger never
+      reliably favored the favorite (-0.396, +0.018, +0.396 nats), making crossing unreachable.
+      Underdog_fable raised post-prefix s3_mean_entropy (+0.253 to +0.364 nats, p <= 10/256)
+      diffusely across both the first name token and predicate rather than flattening winner odds,
+      and M016 s1 confounds style with concrete scene content. On Analysis C (s2_last), 0/3 fired
+      weaker_cue_detected, 1/3 passed parity_supported (Qwen2.5-72B ratio 1.344, CI [1.159,
+      1.669]), and 2/3 were inconclusive_or_not_detected (Qwen3-14B 0.971; Llama-3.1-8B Base
+      0.454 at s2_last reversing to 1.176/1.098 at story_last).
+    where: studies/M018/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: prospective-underdog-frame-shifts-winner-prediction-le14b
+    claim: >-
+      Holding explicit odds and story stem byte-identical on sealed M019 prospective competitions,
+      a one-sentence underdog_fable frame shifts next-token winner predictions toward the underdog
+      relative to a register-matched ornate_neutral frame and clears the Stage 1 behavioral kill
+      test in 8B-14B models.
+    status: falsified
+    evidence: >-
+      M020 (verified on 776db70, $0 NDIF, 3/6 complete: Qwen3-14B, Llama-3.1-8B Base,
+      Llama-3.1-8B-Instruct; Qwen2.5-72B aborted pre-write on s1_last cos 0.998848 < 0.999;
+      Llama-3.1-70B hit NDIF CANT_ACCOMMODATE; Qwen2.5-7B COLD): 0/3 passed the preregistered
+      Stage 1 behavioral kill test on sealed Section 1 (n=24, all low_mass_and_no_shift,
+      auto-skipping 183 Stage 2 batches). Register-matched fable_vs_ornate was not detected
+      (+0.119 p=0.0860, +0.047 p=0.0878, +0.020 p=0.6221; 0/24, 0/24, 1/24 crossed 50/50), while
+      prose register ornate_vs_ledger moved +0.381 (p=0.0101), +0.155 (p=0.0130), and +0.094
+      (p=0.1915). Frame-correlated information stayed linearly decodable at stem_last
+      (0.704-0.821) but was non-specific (cos(v_fable, v_dynasty)=+0.569..+0.578) and confounded
+      by s1 vocabulary (0.959/0.973 BoW). Scoped to 8B-14B single-sentence frames and low answer
+      mass (0.264-0.402).
+    where: studies/M020/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: prospective-underdog-frame-frontier-70b-and-g4
+    claim: >-
+      Frontier 70B-class models (Qwen2.5-72B-Instruct, Llama-3.1-70B-Instruct) pass the M019
+      prospective frame behavioral kill test and exhibit selective downstream causal patching
+      under Gate G4.
+    status: open
+    evidence: >-
+      M020 (verified on 776db70): 0/2 frontier 70B+ models completed Stage 1 (Qwen2.5-72B-Instruct
+      aborted pre-write on s1_last cos 0.998848 < 0.999; Llama-3.1-70B-Instruct failed NDIF
+      CANT_ACCOMMODATE), and 0/3 completed 8B-14B models qualified for Stage 2; frontier behavior
+      and Gate G4 patching remain untested.
+    where: studies/M020/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: matched-valence-role-behavior-unlocks-at-scale
+    claim: >-
+      Holding moral valence, function words, and dilemma text fixed on sealed M021 third-person
+      stories, models from 8B to 72B pass the behavioral role-separation kill test on both
+      matched-positive (mentor vs protective_guardian) and matched-negative (trickster vs
+      plain_deceiver) pairs.
+    status: narrowed
+    evidence: >-
+      M022 (verified on 04c6761, $0 NDIF, 4/5 complete across 168/168 live jobs with 0 errors:
+      Qwen2.5-72B-Instruct, Qwen3-14B, Llama-3.1-8B-Instruct, Llama-3.1-8B Base; Qwen2.5-7B
+      COLD-skipped): 2/8 sealed sec1 cells passed, both on matched_positive in larger Qwen models
+      -- Qwen2.5-72B-Instruct (+1.443 nats, CI [+1.036, +1.859], p=0.0005, roles_cross_zero=True,
+      gain_ambiguous=False on sealed, answer_mass 0.96-0.98) and Qwen3-14B (+0.995, p=0.0024,
+      gain_ambiguous=True). 0/4 passed on matched_negative (-0.021 to +0.167, p=0.078-0.884), 0/4
+      passed on Llama-3.1-8B Base/Instruct, and 0/8 passed on low-power first-person sec2 (n=6,
+      min attainable p=0.03125).
+    where: studies/M022/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: matched-valence-role-single-token-linear-transplant
+    claim: >-
+      On models clearing the M021 behavioral kill test, single-token additive linear patching
+      along discovery-fitted v_3p at s2_name or stem_name calibrates on bland_neutral discovery
+      dilemmas to transplant matched-positive character roles.
+    status: falsified
+    evidence: >-
+      M022 (verified on 04c6761, $0 NDIF): 0/2 Stage-1-passing models qualified across 16 fluent
+      calibration settings (answer_mass >= 0.954), auto-skipping sealed Stage 2. On the sole
+      informative calibration cell (Qwen2.5-72B-Instruct, discovery ceiling +0.906 p=0.0254;
+      Qwen3-14B discovery ceiling +0.438 p=0.0645 itself failed the gate), best (s2_name, L30,
+      +-1.5x spanning 3.0x discovery norm) shifted choices by only +0.0625 nats (6.9% of ceiling,
+      uncorrected p=0.0078, Bonferroni p=0.0625/0.1250, within 72B's 0.125 bf16 logit grid and
+      single-row drift), despite 0.993 sealed linear AUROC at s2_name (while behaviorally null
+      matched_negative still decoded at 0.903-0.979 at s1_end). Scoped strictly to single-token
+      additive linear patching; distributed or attention-mediated retrieval remains untested.
+    where: studies/M022/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: matched-valence-role-1p-bridge-and-necessity
+    claim: >-
+      In Qwen2.5-72B-Instruct, first-person and third-person matched-valence character roles
+      share a causally transferable persona state (Exp 2) and show localized necessity (Exp 3)
+      under M022 Gate G4.
+    status: open
+    evidence: >-
+      M022 (verified on 04c6761): both Exp 2 (1P->3P causal bridge) and Exp 3 (necessity
+      ablation) were auto-skipped after single-token discovery calibration failed 0/2 (0/8 sealed
+      Stage 2 executed), and first-person sec2 behavior was 0/8 under n=6 power; both remain
+      untested rather than refuted.
+    where: studies/M022/report.md
+    pre_registered: true
+    superseded_by: null

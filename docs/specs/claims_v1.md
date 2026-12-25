@@ -56,7 +56,8 @@ claims:
     evidence: h51 · gemma-2-9b-it, 84 layer-points, mean |Δ| 0.0006
     where: docs/EXPERIMENTS.md#hour-51        # required for every terminal status
     pre_registered: false
-    superseded_by: null                        # required when status is `withdrawn`
+    superseded_by: null                        # required when `withdrawn`; structured {claims, note} when overturned by later claim(s)
+    overturns: []                              # optional list of earlier claim IDs (or <line>/<id>) overturned by this claim
 ```
 
 - `id` — stable slug. A claim that changes status keeps its id; a claim that changes *meaning* gets
@@ -67,8 +68,12 @@ claims:
   cannot be marked answered without pointing at the answer.
 - `pre_registered` — `true` if the claim was written down before the measurement. Rendered, because
   a falsified pre-registration is worth more than a confirmed afterthought.
-- `superseded_by` — **required when `withdrawn`**: what replaced it, so a retraction is never a
-  dead end.
+- `superseded_by` — **required when `withdrawn`** (prose or structured), and used on any earlier
+  claim (`narrowed`, `holds`, etc.) overturned by a later claim. When linking to specific later
+  claims, use the structured form `{claims: [<id-or-line/id>, ...], note: "..."}`.
+- `overturns` — optional list of earlier claim IDs (`<id>` on the same line or `<line>/<id>` across
+  lines) that this claim overturns or partially overturns. Whenever claim B lists claim A in
+  `overturns`, claim A must link back to claim B in `superseded_by.claims` (and vice versa).
 
 ## What the validator enforces
 
@@ -79,6 +84,8 @@ claims:
 3. every terminal claim has a non-empty `where`;
 4. every `withdrawn` claim has a non-empty `superseded_by`;
 5. `claim` reads as an assertion, not a topic — it must contain a verb and end in a full stop;
-6. no claim is both `pre_registered: true` and missing from the line's log.
+6. no claim is both `pre_registered: true` and missing from the line's log;
+7. every claim reference in structured `superseded_by.claims` or `overturns` resolves to a real
+   claim (same line or `<line>/<id>`), is not a self-reference, and is reciprocated both ways.
 
 A build that cannot satisfy these fails rather than rendering a table with holes in it.

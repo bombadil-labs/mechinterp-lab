@@ -325,8 +325,8 @@ def verify_model_result(
 def verify_manifest(index: dict[str, Any]) -> None:
     manifest = json.loads(TASKS_PATH.read_text(encoding="utf-8"))
     assert manifest["study_id"] == "M020"
-    assert manifest["status"] == "in_review"
-    assert manifest["verdict"] == "pending"
+    assert manifest["status"] == "completed"
+    assert manifest["verdict"] == "verified"
     assert manifest["base_commit"] == index["base_commit"]
     assert manifest["preregistration_commit"] == index["preregistration_commit"]
     assert manifest["preregistration_sha256"] == index["preregistration_sha256"]
@@ -339,7 +339,7 @@ def verify_manifest(index: dict[str, Any]) -> None:
 
     tasks = manifest["tasks"]
     assert [t["id"] for t in tasks] == ["M020-T1", "M020-T2", "M020-T3"]
-    assert [t["status"] for t in tasks] == ["completed", "completed", "pending"]
+    assert [t["status"] for t in tasks] == ["completed", "completed", "completed"]
     assert [t["depends_on"] for t in tasks] == [[], ["M020-T1"], ["M020-T2"]]
 
     rounds = manifest.get("review_rounds", [])
@@ -347,6 +347,7 @@ def verify_manifest(index: dict[str, Any]) -> None:
         (1, "M020-T3", "claude", "Opus 5.6", "58441ef5ba7cc1df768ba659d319437b52382da4", "revise"),
         (2, "M020-T3", "claude", "Opus 5.6", "8ea893cb43821c7a500774b881dfa91acb009f5b", "revise"),
         (3, "M020-T3", "claude", "Opus 5.6", "ec7ad3940abc171626f60b476ba337e2b316e666", "revise"),
+        (4, "M020-T3", "claude", "Opus 5.6", "776db704e5983ac1efe8ca3361e1e43430fb92c7", "verified"),
     ]
     assert len(rounds) == len(expected_rounds)
     for row, exp in zip(rounds, expected_rounds, strict=True):
@@ -362,7 +363,8 @@ def verify_manifest(index: dict[str, Any]) -> None:
         assert rev["author_family"] == "gemini"
         assert rev["reviewer_family"] == "claude"
         assert rev["reviewer_model"] == "Opus 5.6"
-        assert rev["verdict"] == "pending"
+        assert rev["verdict"] == "verified"
+        assert rev["reviewed_commit"] == "776db704e5983ac1efe8ca3361e1e43430fb92c7"
         pin = task["evidence_pin"]
         assert pin["base_commit"] == index["base_commit"]
         assert set(pin["artifacts"]) == set(pin["sha256"].keys())

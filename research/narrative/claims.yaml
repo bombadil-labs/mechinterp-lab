@@ -832,4 +832,12 @@ claims:
       interchange battery).
     where: research/shame-axis/notes/kegan_helix_and_judge_blindness_v1.md
     pre_registered: true
-    superseded_by: null
+    superseded_by:
+      claims:
+        - shame-axis/rung5-contestable-governance-and-recursive-operator
+      note: >-
+        Partially overturned in Phase 7 Track 7A (PR #72; 2026-12-25 audit): removing codename
+        crutches and controlling for final answer identity dropped frozen R1->R5 transfer below
+        the 0.80 gate in 6/6 models (8B/9B null 0.534; 4/4 frontier models 0.591-0.729 still
+        above Layer-0 0.500), and raw 15-pair RSA sat below Layer-0 (+0.711 vs +0.959; partial-BoW
+        RSA still rebounded to +0.636 at 85% depth).
