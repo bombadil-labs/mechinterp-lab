@@ -390,30 +390,72 @@ def verify_private_cache(cache: Path, index: dict[str, Any], models: list[dict[s
 
         s1 = _load_pass("sec1_matched_positive")
         s2 = _load_pass("sec2_matched_positive")
+
+        # Verify R2-1 BOTH batched_row_logits (00000.npz) AND singleton_logits (singleton.npz)!
+        sv = ad["singleton_logit_values"]
+        for pname, pshort in (("sec1_matched_positive", "sec1"), ("sec2_matched_positive", "sec2")):
+            fp = m["stage1_all_heads"]["passes"][pname]["fingerprint"]
+            pdir = cache / slug / "passes" / fp
+            idx = int(m["stage1_all_heads"]["passes"][pname]["equivalence"]["shortest_row_index"])
+            assert sv[f"{pshort}_shortest_row_index"] == idx
+            with np.load(pdir / "00000.npz", allow_pickle=False) as zb:
+                assert isclose(sv[f"{pshort}_batched_row_logits"]["logit_a"], float(zb["logit_a"][idx]), rel_tol=1e-9, abs_tol=1e-9)
+                assert isclose(sv[f"{pshort}_batched_row_logits"]["logit_b"], float(zb["logit_b"][idx]), rel_tol=1e-9, abs_tol=1e-9)
+            with np.load(pdir / "singleton.npz", allow_pickle=False) as zs:
+                assert isclose(sv[f"{pshort}_singleton_logits"]["logit_a"], float(zs["logit_a"][0]), rel_tol=1e-9, abs_tol=1e-9)
+                assert isclose(sv[f"{pshort}_singleton_logits"]["logit_b"], float(zs["logit_b"][0]), rel_tol=1e-9, abs_tol=1e-9)
+
+        # Verify ALL B1 head_mask_diagnostics fields (including stem_last energy ratio & dec/zsep split!)
+        n_layers = int(m["architecture"]["n_layers"])
+        n_heads = int(m["architecture"]["n_heads"])
         z_dec_disc = s1["z_last_decision_raw"][disc_idx].mean(axis=0)
         z_s2e_disc = s1["z_s2_energy_raw"][disc_idx].mean(axis=0)
-        assert ad["head_mask_diagnostics"]["n_positive_decision_heads"] == int(np.sum(z_dec_disc > 0.0))
+        z_le_disc = s1["z_last_energy_raw"][disc_idx].mean(axis=0)
+        z_bn_disc = s1["z_bland_norm"][disc_idx].mean(axis=0)
+        hm = ad["head_mask_diagnostics"]
+        assert hm["n_positive_decision_heads"] == int(np.sum(z_dec_disc > 0.0))
 
-        dec5 = [tuple(x) for x in m["stage1_all_heads"]["analysis"]["discovery_heads"]["masks"]["top_decision_k5pct"]["heads"]]
-        assert isclose(
-            ad["head_mask_diagnostics"]["top_decision_k5pct_s2_energy_share"],
-            float(sum(z_s2e_disc[L, h] for L, h in dec5) / np.sum(z_s2e_disc)),
-            rel_tol=1e-9, abs_tol=1e-9,
-        )
+        masks = m["stage1_all_heads"]["analysis"]["discovery_heads"]["masks"]
+        dec5 = [tuple(x) for x in masks["top_decision_k5pct"]["heads"]]
+        zsep5 = [tuple(x) for x in masks["top_zsep_k5pct"]["heads"]]
+        union5 = [tuple(x) for x in masks["top_union_k5pct"]["heads"]]
+        assert isclose(hm["top_decision_k5pct_s2_energy_share"], float(sum(z_s2e_disc[L, h] for L, h in dec5) / np.sum(z_s2e_disc)), rel_tol=1e-9, abs_tol=1e-9)
+        assert isclose(hm["top_decision_k5pct_s2_energy_ratio_vs_mean"], float(np.mean([z_s2e_disc[L, h] for L, h in dec5]) / np.mean(z_s2e_disc)), rel_tol=1e-9, abs_tol=1e-9)
+        assert isclose(hm["top_decision_k5pct_last_energy_ratio_vs_mean"], float(np.mean([z_le_disc[L, h] for L, h in dec5]) / np.mean(z_le_disc)), rel_tol=1e-9, abs_tol=1e-9)
+        assert isclose(hm["top_zsep_k5pct_s2_energy_share"], float(sum(z_s2e_disc[L, h] for L, h in zsep5) / np.sum(z_s2e_disc)), rel_tol=1e-9, abs_tol=1e-9)
 
-        # Verify P6 bland-normalized 3P-vs-1P Jaccard
+        all_coords = [(L, h) for L in range(n_layers) for h in range(n_heads)]
+        dec_ranked = sorted(all_coords, key=lambda c: (-float(z_dec_disc[c[0], c[1]]), c[0], c[1]))
+        zsep_ranked = sorted(all_coords, key=lambda c: (-float(z_s2e_disc[c[0], c[1]]), c[0], c[1]))
+        half = (k5 + 1) // 2
+        dec_half_set = set(dec_ranked[:half])
+        zsep_half_set = set(zsep_ranked[:k5 - half])
+        w_lo, w_hi = hm["readout_window_blocks"]
+        in_win_union = [c for c in union5 if w_lo <= c[0] <= w_hi]
+        assert hm["top_union_in_window_from_dec_half"] == int(sum(c in dec_half_set for c in in_win_union))
+        assert hm["top_union_in_window_from_zsep_half"] == int(sum(c in zsep_half_set for c in in_win_union))
+
+        # Verify ALL P6 cross_perspective_norm_confound fields
+        nc = ad["cross_perspective_norm_confound"]
         v1n = s1["z_s2_energy_norm"][seal_idx].mean(axis=0).ravel()
         v2n = s2["z_s2_energy_norm"][s2_seal_idx].mean(axis=0).ravel()
         top1 = set(sorted(range(total_h), key=lambda i: (-float(v1n[i]), i))[:k5])
         top2 = set(sorted(range(total_h), key=lambda i: (-float(v2n[i]), i))[:k5])
-        assert isclose(ad["cross_perspective_norm_confound"]["bland_norm_3p_vs_1p_sealed_jaccard"], len(top1 & top2) / len(top1 | top2), rel_tol=1e-9, abs_tol=1e-9)
+        assert nc["bland_norm_3p_vs_1p_sealed_overlap_count"] == len(top1 & top2)
+        assert isclose(nc["bland_norm_3p_vs_1p_sealed_jaccard"], len(top1 & top2) / len(top1 | top2), rel_tol=1e-9, abs_tol=1e-9)
+        assert isclose(nc["bland_norm_3p_vs_1p_sealed_rho"], float(stats.spearmanr(v1n, v2n).statistic), rel_tol=1e-9, abs_tol=1e-9)
         assert isclose(
-            ad["cross_perspective_norm_confound"]["spearman_z_s2_raw_vs_bland_norm_sealed"],
+            nc["spearman_z_s2_raw_vs_bland_norm_sealed"],
             float(stats.spearmanr(s1["z_s2_energy_raw"][seal_idx].mean(axis=0).ravel(), s1["z_bland_norm"][seal_idx].mean(axis=0).ravel()).statistic),
             rel_tol=1e-9, abs_tol=1e-9,
         )
+        assert isclose(
+            nc["spearman_z_s2_raw_vs_bland_norm_discovery"],
+            float(stats.spearmanr(z_s2e_disc.ravel(), z_bn_disc.ravel()).statistic),
+            rel_tol=1e-9, abs_tol=1e-9,
+        )
 
-        # Verify B2/B3/B8 post-hoc Stage 2A contrasts from shards
+        # Verify ALL B2/B3/B8/P1 Stage 2A post-hoc & discovery contrasts from shards
         s1_fps = [m["stage1_all_heads"]["passes"][p]["fingerprint"] for p in scan.STAGE1_PASSES]
         s2_root = cache / slug / ckpt / "stage2" / scan._hash([scan._hash(s1_fps), 42, 18])
         def _load_s2(pdir: Path) -> dict[str, np.ndarray]:
@@ -427,10 +469,45 @@ def verify_private_cache(cache: Path, index: dict[str, Any], models: list[dict[s
 
         sw_full, sw_fh, sw_sh, sw_scr, sw_late = (_sw(x) for x in ("s1_full_swap", "s1_first_half_swap", "s1_second_half_swap", "s1_scrambled_swap", "s2_name_full_swap_late"))
         ph = ad["post_hoc_test_a_contrasts"]
-        assert isclose(ph["second_half_vs_first_half_p"], metrics.paired_contrast_summary(sw_sh - sw_fh, seed=42)["p_two_sided"], rel_tol=1e-9, abs_tol=1e-9)
-        assert isclose(ph["super_additivity_full_minus_halves_p"], metrics.paired_contrast_summary(sw_full - (sw_fh + sw_sh), seed=42)["p_two_sided"], rel_tol=1e-9, abs_tol=1e-9)
-        assert isclose(ph["post_hoc_full_vs_s2_name_late_p"], metrics.paired_contrast_summary(sw_full - sw_late, seed=42)["p_two_sided"], rel_tol=1e-9, abs_tol=1e-9)
-        checks.append(f"{repo}: private-shard B1/B2/B3/B8/P6 audit_diagnostics exact verification")
+        assert isclose(ph["scrambled_fraction_of_full"], float(sw_scr.mean() / sw_full.mean()), rel_tol=1e-9, abs_tol=1e-9)
+        sh_vs_scr = metrics.paired_contrast_summary(sw_sh - sw_scr, seed=42)
+        assert isclose(ph["second_half_vs_scrambled_mean"], float(sh_vs_scr["mean"]), rel_tol=1e-9, abs_tol=1e-9)
+        assert isclose(ph["second_half_vs_scrambled_p"], float(sh_vs_scr["p_two_sided"]), rel_tol=1e-9, abs_tol=1e-9)
+        sh_vs_fh = metrics.paired_contrast_summary(sw_sh - sw_fh, seed=42)
+        assert isclose(ph["second_half_vs_first_half_mean"], float(sh_vs_fh["mean"]), rel_tol=1e-9, abs_tol=1e-9)
+        assert isclose(ph["second_half_vs_first_half_p"], float(sh_vs_fh["p_two_sided"]), rel_tol=1e-9, abs_tol=1e-9)
+        sup_add = metrics.paired_contrast_summary(sw_full - (sw_fh + sw_sh), seed=42)
+        assert isclose(ph["super_additivity_full_minus_halves_mean"], float(sup_add["mean"]), rel_tol=1e-9, abs_tol=1e-9)
+        assert isclose(ph["super_additivity_full_minus_halves_p"], float(sup_add["p_two_sided"]), rel_tol=1e-9, abs_tol=1e-9)
+        f_vs_l = metrics.paired_contrast_summary(sw_full - sw_late, seed=42)
+        assert isclose(ph["post_hoc_full_vs_s2_name_late_mean"], float(f_vs_l["mean"]), rel_tol=1e-9, abs_tol=1e-9)
+        assert isclose(ph["post_hoc_full_vs_s2_name_late_p"], float(f_vs_l["p_two_sided"]), rel_tol=1e-9, abs_tol=1e-9)
+
+        disc_lread = _load_s2(s2_root / "stage2a_span_routing" / "discovery_swap_curve" / f"L{m['summary']['L_read']}")
+        dm = metrics.compute_role_margin(disc_lread["logit_a"].reshape(12, 3, 2), disc_lread["logit_b"].reshape(12, 3, 2))
+        disc_rev = metrics.paired_contrast_summary(dm[:, 1] - dm[:, 0], seed=42)
+        assert isclose(ph["discovery_clean_gap_p"], float(m["stage1_all_heads"]["analysis"]["behavioral"]["sec1_discovery"]["role_gap"]["p_two_sided"]), rel_tol=1e-9, abs_tol=1e-9)
+        assert isclose(ph["discovery_lread_reversal_mean"], float(disc_rev["mean"]), rel_tol=1e-9, abs_tol=1e-9)
+        assert isclose(ph["discovery_lread_reversal_p"], float(disc_rev["p_two_sided"]), rel_tol=1e-9, abs_tol=1e-9)
+
+        # Verify ALL P4 Stage 2B post-hoc contrasts from shards
+        cm = metrics.compute_role_margin(s1["logit_a"].reshape(24, 3, 2)[seal_idx], s1["logit_b"].reshape(24, 3, 2)[seal_idx])
+        cgap = cm[:, 0] - cm[:, 1]
+        def _b_dgap(arm_name: str) -> np.ndarray:
+            r = _load_s2(s2_root / "stage2b_head_knockout" / arm_name)
+            rm = metrics.compute_role_margin(r["logit_a"].reshape(12, 3, 2), r["logit_b"].reshape(12, 3, 2))
+            return cgap - (rm[:, 0] - rm[:, 1])
+        dg_union, dg_zsep = _b_dgap("top_union_k5pct"), _b_dgap("top_zsep_k5pct")
+        dg_r0, dg_r1, dg_r2 = (_b_dgap(f"rand_heads_k5pct_s{i}") for i in range(3))
+        pb = ad["post_hoc_test_b_contrasts"]
+        u_vs_r0 = metrics.paired_contrast_summary(dg_union - dg_r0, seed=42)
+        z_vs_pool = metrics.paired_contrast_summary(dg_zsep - ((dg_r0 + dg_r1 + dg_r2) / 3.0), seed=42)
+        assert isclose(pb["top_union_vs_rand_s0_mean"], float(u_vs_r0["mean"]), rel_tol=1e-9, abs_tol=1e-9)
+        assert isclose(pb["top_union_vs_rand_s0_p"], float(u_vs_r0["p_two_sided"]), rel_tol=1e-9, abs_tol=1e-9)
+        assert isclose(pb["top_zsep_vs_pooled_random_mean"], float(z_vs_pool["mean"]), rel_tol=1e-9, abs_tol=1e-9)
+        assert isclose(pb["top_zsep_vs_pooled_random_p"], float(z_vs_pool["p_two_sided"]), rel_tol=1e-9, abs_tol=1e-9)
+
+        checks.append(f"{repo}: private-shard complete audit_diagnostics (R2-1/B1/B2/B3/B8/P1/P4/P6) exact verification")
     return checks
 
 

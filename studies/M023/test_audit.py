@@ -130,8 +130,14 @@ def test_governance_pending_review_and_b1_b8_p1_p7_disclosures():
         assert "d_z = 0.887" in text
         assert "0.000e+00" in text
 
-    # Report-specific B6, B7, P1, P3, P4, P5, P6, P7 checks
+    # Report-specific B6/R2-1, B7, P1, P3, P4, P5, P6, P7 checks
     assert "two-step (two-ULP)" in report
+    assert "batched 28.875/29.000 vs singleton 29.125/29.250" in report
+    assert "batched 27.250/29.000 vs singleton 27.375/29.000" in report
+    assert "batched 23.750/25.500 vs singleton 23.625/25.375" in report
+    assert "batched 24.250/25.750 vs singleton 24.250/25.625" in report
+    assert "raw discovery bland swings still rising monotonically" in report
+    assert "-0.008, -0.081, -0.058, +0.184" in report and "-0.008, -0.081, -0.058, +0.184" in readme
     assert "15:33:49.175Z" in report and "15:36:02.450Z" in report
     assert "92a5682ad0c24dafbd332276b6605c31" in report
     assert "0.0776" in report and "0.0693" in report  # P1 14B discovery non-significance
