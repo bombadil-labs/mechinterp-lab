@@ -849,3 +849,71 @@ claims:
     where: studies/M022/report.md
     pre_registered: true
     superseded_by: null
+
+  - id: matched-valence-role-s1-span-routing
+    claim: >-
+      On sealed M021 matched_positive dilemmas (mentor vs protective_guardian), transplanting the
+      full s1_history residual span into bland_neutral at discovery-selected L_read >= 25% depth
+      restores >= 25% of the sealed role gap and strictly beats full d_model single-token swaps
+      (s1_end, s2_name), both half-spans, and token-order scrambling in Qwen2.5-72B-Instruct and
+      Qwen3-14B.
+    status: holds
+    evidence: >-
+      M023 (verified on 2f311a2, $0 NDIF, 408/408 v2 live jobs + 1 aborted v1 meta-weight
+      preflight, 0 retries, 0.0 offline replay diff, zero sentinel/zero-hook drift, residual
+      conservation min cos 0.999962/0.999988): 2/2 passed Test A as
+      order_sensitive_distributed_s1_span. Qwen2.5-72B-Instruct (L_read=L30, 37.5% depth) restored
+      +0.922 nats (63.9% of +1.443 sealed gap, p=0.0005), strictly beating full 8192-D s1_end
+      (+0.026 p=0.578), s2_name L30 (+0.010 p=0.797), diagnostic s2_name L60 (+0.005 p=1.000;
+      post-hoc diff +0.917 p=0.0005), first_half (+0.120 p=0.162), second_half (+0.648 p=0.0005),
+      and scrambled (+0.500 p=0.0005). Qwen3-14B (L_read=L10, 25% depth, weaker localization than
+      72B; discovery gap p=0.078) restored +1.005 nats (102.7% of +0.979 gap, p=0.0020), beating
+      all four localization controls and scrambled (+0.286 p=0.0479). Caveats: 54.2% (72B) and
+      28.5% (14B) of the full-swap effect survives scrambling, 72B is strongly second-half-weighted
+      (second minus first +0.529 p=0.0098), and full minus (first+second) super-additivity is a
+      non-significant point estimate (+0.154 p=0.0581 on 72B).
+    where: studies/M023/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: matched-valence-role-s1-rank1-linear-clamp
+    claim: >-
+      Uniformly adding discovery-mean 1-D v_s1_role across the s1_history span at L_s1_star up to
+      4.0x discovery norm passes M023 Test A2 gain-invariant additive and specificity gates on sealed
+      matched_positive dilemmas in Qwen2.5-72B-Instruct (L20) and Qwen3-14B (L15).
+    status: falsified
+    evidence: >-
+      M023 (verified on 2f311a2, $0 NDIF): 0/2 passed Test A2 under this discovery-mean direction,
+      layer, <=4.0x dose grid, and n=12 power. On Qwen2.5-72B-Instruct (L20, 4.0x), additive swing
+      was a near miss (+0.325 nats / 22.6% of ceiling, p=0.0200, just under the 25% floor) while
+      bland_swing (+0.068 p=0.3857) and random/wrong-span controls (p=0.4058 / 0.6387) failed. On
+      Qwen3-14B (L15, 4.0x), L_s1_star=L15 sat after L_read=L10 and failed specificity against
+      random (p=0.2148) and wrong-span (p=0.9551) clamps. On both models 4.0x sat at the upper edge
+      of the dose grid with raw discovery bland swings still rising monotonically (72B
+      gain-invariant score non-monotone across 0.5x-4.0x: -0.008, -0.081, -0.058, +0.184).
+    where: studies/M023/report.md
+    pre_registered: true
+    superseded_by: null
+
+  - id: matched-valence-role-sparse-head-knockout
+    claim: >-
+      Counterfactual bland-replacement of <=5% pre-o_proj activation-ranked attention heads
+      (top_union_k5pct) across s2_dilemma tokens collapses >=25% of the sealed matched_positive
+      role gap under Walsh-Hadamard gain-invariance in Qwen2.5-72B-Instruct and Qwen3-14B.
+    status: narrowed
+    evidence: >-
+      M023 (verified on 2f311a2, $0 NDIF): 0/2 passed Test B (top_union_k5pct delta_gap -0.083 nats
+      / -5.8% p=0.125 on 72B; -0.203 / -20.7% on 14B; Walsh-Hadamard lambda_non_role 1.049/1.053),
+      while all_heads_s2_bland verified 100.0% hook reachability on both models (expected by
+      construction). Narrowed because post-audit diagnostics show Test B is uninformative about
+      sparse heads inside the L30-L60 (72B) / L10-L25 (14B) readout window: signed
+      z_last_decision_raw was positive on only 6/5120 (72B) and 0/1600 (14B) heads (making the
+      decision half near-placebo at 0.42%/0.01% s2 energy), and raw z_s2_energy_raw concentrated
+      in post-readout late layers so top_union_k5pct placed only 5/256 (72B) and 5/80 (14B) heads
+      inside the readout window (while top_zsep_k5pct widened 72B gap by -0.536 nats p_holm=0.0015
+      vs pooled random -0.573 p=0.0005, without a norm-matched control). The frozen outcome label
+      distributed_non_sparse_s1_retrieval is a gate name, not evidence against sparse heads inside
+      the readout window.
+    where: studies/M023/report.md
+    pre_registered: true
+    superseded_by: null
