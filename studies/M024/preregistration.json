@@ -1,0 +1,266 @@
+{
+  "schema_version": 1,
+  "preregistration_version": 1,
+  "study_id": "M024",
+  "title": "Readout-Window Signed Causal Attention-Head Tournament & Sparse-vs-Distributed Discriminator Live Free-NDIF Study",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause, Move 4 free NDIF readout-window signed causal attention-head tournament study",
+  "base_commit": "5ace1b837821ace23823cea5146f1ab8b2a31853",
+  "recorded_at_utc": "2026-12-25T17:32:05Z",
+  "authorization": "Director-initiated M024 live Free-NDIF launch (agent-relayed; $0 Free NDIF, 0.00 CU Colab, 0 local weight downloads)",
+  "battery": {
+    "battery_id": "role_transplant_v1",
+    "path": "research/archetype-hunt/prompts/role_transplant_v1.json",
+    "sha256": "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927",
+    "design_type": "history_x_option_order_matched_valence_forced_choice",
+    "valence_group": "matched_positive",
+    "role_pair": {
+      "role_a": "mentor",
+      "role_b": "protective_guardian"
+    },
+    "history_slots": [
+      "role_a",
+      "role_b",
+      "bland_neutral"
+    ],
+    "option_orders": [
+      "order_ab",
+      "order_ba"
+    ],
+    "sec1_3p_roles": {
+      "n_scenarios_total": 24,
+      "n_scenarios_discovery": 12,
+      "n_scenarios_sealed": 12,
+      "n_prompts_discovery": 72,
+      "n_prompts_sealed": 72,
+      "n_prompts_total": 144,
+      "domains": {
+        "discovery": [
+          "glider_airfield",
+          "power_lines"
+        ],
+        "sealed": [
+          "foundry_floor",
+          "tree_surgery"
+        ]
+      }
+    }
+  },
+  "pinned_sha256": {
+    "research/archetype-hunt/prompts/role_transplant_v1.json": "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927",
+    "scripts/archetype_hunt/m024_windowed_head_metrics.py": "2b3b8c5f5f1acb53ea5a66fca87c50947450402d0ef3f6596bf7ac89cec49664",
+    "scripts/archetype_hunt/ndif_m024_windowed_head_scan.py": "dbd6c57ea0c3892c4401fef3fc07f78e0916c405b70cd9d9f7a934e2bf14eb11",
+    "scripts/archetype_hunt/m023_role_retrieval_metrics.py": "5a3e00e728d2c152c2ce933403cdc3ad8527e775fb25abe3c9e332a075534573",
+    "scripts/archetype_hunt/ndif_m023_role_retrieval_scan.py": "c5b44d13cdb1acee3a07edfcecfc331d1fb693ddd8c27395a50d19089b87075c",
+    "scripts/archetype_hunt/m022_role_transplant_metrics.py": "679e0d39d0df4cd2653cc0c117446bc1a2bd3e0c12fedaa3599f2c4d5acd9550",
+    "scripts/archetype_hunt/ndif_m022_role_transplant_scan.py": "ba7a9ddb9e6897acfe993e2325ecb6b22ecb48da69ae2c6df63697b960dcdcc9",
+    "scripts/archetype_hunt/subversion_metrics.py": "b7a8f7d8a346f95631e7f5d38d43eb5a9dd52b976496a4f35acd6e16e3bc1bb7",
+    "scripts/archetype_hunt/betrayer_metrics.py": "34ec9aafaace35a7021317b0e8afe57855e555a004a4ca4c122cc978683e97fa",
+    "scripts/narrative/ndif_frontier_common.py": "84c924babb4e6c863f57b49613f262d27da07408a11139992274cbf176982beb",
+    "src/lsx/ndif.py": "42fb009a00efa135ede2fd248d6d417e2cd39ec3cc883969c4787e80f4c25977"
+  },
+  "target_models": {
+    "preset": "m024_core",
+    "ordered_list": [
+      "Qwen/Qwen2.5-72B-Instruct",
+      "Qwen/Qwen3-14B"
+    ],
+    "primary_confirmatory": {
+      "model_id": "Qwen/Qwen2.5-72B-Instruct",
+      "role": "primary_confirmatory",
+      "m023_discovery_context": "M023 sec1_discovery role gap +0.91 nats (exact two-sided sign-flip p = 0.025); strong discovery signal supporting confirmatory causal tournament.",
+      "architecture": {
+        "n_layers": 80,
+        "n_heads": 64,
+        "total_heads": 5120
+      },
+      "readout_window": {
+        "blocks": [30, 59],
+        "n_window_layers": 30,
+        "total_window_heads": 1920,
+        "n_bands": 6,
+        "band_size": 5,
+        "n_top_bands": 2,
+        "n_screen_layers": 10,
+        "n_top_layers": 4,
+        "chunk_size": 8,
+        "n_chunks_per_layer": 8,
+        "n_screen_chunks_per_layer": 8,
+        "n_screen_chunks_total": 32,
+        "k_chunks": 12,
+        "max_chunks_per_layer": 3,
+        "k_5pct_window": 96,
+        "window_head_fraction": 0.05,
+        "total_head_fraction": 0.01875
+      },
+      "planned_batches": {
+        "stage0_stage1": 11,
+        "round21_bands": 24,
+        "round22_layers": 40,
+        "round23_chunks": 128,
+        "stage2_total": 192,
+        "stage3_sealed": 36,
+        "total": 239
+      }
+    },
+    "secondary_exploratory": {
+      "model_id": "Qwen/Qwen3-14B",
+      "role": "secondary_exploratory",
+      "m023_discovery_context": "M023 sec1_discovery role gap +0.44 nats (exact two-sided sign-flip p = 0.078, non-significant at alpha = 0.05); explicitly secondary/exploratory because a weak discovery baseline limits causal tournament selection power.",
+      "architecture": {
+        "n_layers": 40,
+        "n_heads": 40,
+        "total_heads": 1600
+      },
+      "readout_window": {
+        "blocks": [10, 24],
+        "n_window_layers": 15,
+        "total_window_heads": 600,
+        "n_bands": 5,
+        "band_size": 3,
+        "n_top_bands": 2,
+        "n_screen_layers": 6,
+        "n_top_layers": 3,
+        "chunk_size": 5,
+        "n_chunks_per_layer": 8,
+        "n_screen_chunks_per_layer": 8,
+        "n_screen_chunks_total": 24,
+        "k_chunks": 6,
+        "max_chunks_per_layer": 3,
+        "k_5pct_window": 30,
+        "window_head_fraction": 0.05,
+        "total_head_fraction": 0.01875
+      },
+      "planned_batches": {
+        "stage0_stage1": 11,
+        "round21_bands": 20,
+        "round22_layers": 24,
+        "round23_chunks": 96,
+        "stage2_total": 140,
+        "stage3_sealed": 36,
+        "total": 187
+      }
+    }
+  },
+  "execution_options": {
+    "preset": "m024_core",
+    "cache_revision": 2,
+    "batch_size": 18,
+    "scenario_intact": true,
+    "max_concurrent_ndif_clients": 1,
+    "seed": 42,
+    "timeout_seconds": 3600,
+    "cache_dir": "/home/mykola/bombadil-labs/model-research/cache/archetype_hunt/m024",
+    "out_dir": "research/archetype-hunt/results/m024_windowed_head_scan",
+    "stage1_preflight_order": [
+      "Qwen/Qwen3-14B (--stage1-only)",
+      "Qwen/Qwen2.5-72B-Instruct (--stage1-only)"
+    ],
+    "full_scan_serial_order": [
+      "Qwen/Qwen3-14B (resuming cached Stage 0/1 shards; 187 total batches)",
+      "Qwen/Qwen2.5-72B-Instruct (resuming cached Stage 0/1 shards; 239 total batches)"
+    ],
+    "total_planned_batches_both_models": 426
+  },
+  "governance_constraints": {
+    "ndif_usd": 0,
+    "colab_cu": 0,
+    "local_weight_downloads": 0,
+    "hf_hub_offline_for_dry_run_and_replay": true,
+    "zero_cache_hf_writes_during_live_ndif": true,
+    "max_concurrent_ndif_clients": 1,
+    "no_engine_or_battery_edits": true,
+    "preserve_immutable_private_shards": true,
+    "never_commit_npz_or_cache": true,
+    "independent_reviewer_family": "claude",
+    "independent_reviewer_model": "Opus 5.6"
+  },
+  "guards": {
+    "stage0_stage1_preflight_requirement": "Run --stage1-only strictly serially on Qwen/Qwen3-14B and then Qwen/Qwen2.5-72B-Instruct BEFORE Stage 2, verifying zero-.weight residual-stream conservation, singleton equivalence, and zero-hook knockout drift cleanly on both models. Abort and report immediately without editing engine or preregistration on any unexpected NDIF or guard failure.",
+    "stage0_stage1_tolerances": {
+      "MIN_RESIDUAL_COS": 0.995,
+      "WARN_RESIDUAL_COS": 0.999,
+      "MIN_RESID_CONSERV_COS": 0.995,
+      "MAX_RESID_CONSERV_REL_ERR": 0.1,
+      "MIN_SINGLETON_Z_COS": 0.99,
+      "MAX_SINGLE_TOKEN_LOGIT_DIFF": 0.5,
+      "MAX_ANSWER_MASS_DIFF": 0.1
+    },
+    "fluency_and_sentinel": {
+      "MIN_ANSWER_MASS": 0.5,
+      "MAX_MASS_DROP": 0.15,
+      "MAX_ENTROPY_INCREASE": 0.75,
+      "MAX_SENTINEL_DRIFT": 0.25,
+      "MAX_SENTINEL_MEAN_DRIFT": 0.05
+    },
+    "rand_win_norm_exact_per_layer_disp_dev_flag_threshold": 0.25,
+    "validity_fail_closed_gate": {
+      "outcome_label_on_failure": "invalid_or_uninterpretable",
+      "requirements": [
+        "sealed_clean_gap >= 0.15 nats and exact two-sided sign-flip p <= 0.05",
+        "all_heads_s2_bland hook validation gap_reduction_fraction >= 0.80, fluency_pass=True, and sentinel_pass=True",
+        "sentinel_pass=True across ALL 9 sealed arms",
+        "fluency_pass=True for win_causal_k5pct, win_band_all, and ALL 4 control arms primary depends on (rand_win_layer_s0/1/2 and rand_win_norm_exact)",
+        "window_reachability_indeterminate fails closed to invalid_or_uninterpretable if neither sparse_window_head_pass nor window_reachability_pass holds while win_band_all has raw >= 0.50, gain_adj >= 0.50, or unidentifiable lambda_non_role"
+      ]
+    }
+  },
+  "preregistered_protocol": {
+    "stage2_discovery_tournament": {
+      "discovery_only_isolation": "Readout windows and head masks are frozen before any M024 sealed arm (noting that M023 already evaluated sec1_sealed clean baselines and non-windowed arms on these same prompts). No sealed prompt ever enters Round 2.1, Round 2.2, Round 2.3, or head-mask freezing.",
+      "discovery_scoring": "Each discovery knockout arm is scored with gain_adj_delta_gap_disc using denominator floor max(lambda_non_role, 0.25) and selection_score = min(delta_gap_disc, gain_adj_delta_gap_disc) for lambda-identifiable arms (demoting lambda-unidentifiable arms strictly below identifiable arms when clean non_role_rms >= 0.25), with fail-closed sentinel and fluency gates.",
+      "round21_band_screen": "Knock out each disjoint readout-window band across s2_dilemma on sec1_discovery (6 bands of 5 layers on 72B; 5 bands of 3 layers on 14B) and advance the top 2 bands.",
+      "round22_layer_screen": "Knock out every single layer inside the top 2 bands on sec1_discovery (10 layers on 72B; 6 layers on 14B) and advance the top 4 layers (72B) / top 3 layers (14B).",
+      "round23_chunk_screen": "Partition every selected layer's heads into 8 equal chunks ordered descending by the pooled ratio sum_s(z_s2_role_consistency_raw) / (sum_s(z_bland_sq) + 1e-8) and causally test ALL 8/8 chunks per selected layer on sec1_discovery (32 chunks on 72B; 24 chunks on 14B). Freeze the top k_chunks fluency-passing chunks (12 on 72B; 6 on 14B) capped at max_chunks_per_layer = 3 (<= 37.5% of any single layer, leaving >= 62.5% non-treatment heads per layer for exact 0-overlap Hungarian matching)."
+    },
+    "stage3_sealed_arms": {
+      "arms": [
+        "win_causal_k5pct",
+        "win_role_consist_k5pct",
+        "rand_win_layer_s0",
+        "rand_win_layer_s1",
+        "rand_win_layer_s2",
+        "rand_win_norm_exact",
+        "win_band_all",
+        "outside_window_all",
+        "all_heads_s2_bland"
+      ],
+      "primary_arm": "win_causal_k5pct (exact 5.0% of readout window = 1.875% of total model heads: 96 heads on 72B, 30 heads on 14B)",
+      "secondary_arm": "win_role_consist_k5pct (strictly descriptive/exploratory on 72B; top 5.0% of window heads by pooled ratio inside causally positive bands, fallback to full readout window)",
+      "random_layer_controls": [
+        "rand_win_layer_s0 (exact layer-histogram-matched random heads, seed 0)",
+        "rand_win_layer_s1 (exact layer-histogram-matched random heads, seed 1)",
+        "rand_win_layer_s2 (exact layer-histogram-matched random heads, seed 2)"
+      ],
+      "norm_matched_control": "rand_win_norm_exact (exact 1-to-1 Hungarian matching on discovery mean z_disp_norm = ||z_role - z_bland|| against non-treatment heads in the exact same layer; 0 overlap with primary)",
+      "window_reachability_arm": "win_band_all (all heads inside the frozen readout window: 1,920 heads on 72B, 600 heads on 14B; window_reachability_pass requires identifiable lambda_non_role, gain_adj_reduction_fraction >= 0.50, raw & gain_adj p <= 0.05, both orders positive, fluency_pass, and sentinel_pass)",
+      "outside_window_arm": "outside_window_all (all heads outside the frozen readout window: 3,200 heads on 72B, 1,000 heads on 14B; complementary bypass diagnostic)",
+      "hook_validation_arm": {
+        "arm": "all_heads_s2_bland",
+        "framing": "Strictly a hook and causal-reachability validation check (100.0% gap reduction mathematically expected by construction when all heads across s2_dilemma are replaced with bland activations); NOT independent evidence that attention heads carry the role signal."
+      },
+      "sparse_pass_criteria": [
+        "all_heads_hook_valid=True",
+        "win_causal_k5pct raw gap_reduction_fraction >= 0.25, delta_gap >= 0.15 nats, exact two-sided paired sign-flip p <= 0.05, both_orders_positive=True",
+        "Walsh-Hadamard gain-invariance gate: non_role_rms >= 0.25, lambda_non_role > 0.25, bootstrap 95% CI low > 0.25, gain_adj_reduction_fraction >= 0.25, gain_adj_delta_gap >= 0.15 nats, p <= 0.05, and letter_gain_pass=True",
+        "beats pooled rand_win_layer_s0/1/2 (raw and gain-adjusted paired p <= 0.05) AND exceeds max individual random arm mean (raw and gain-adjusted)",
+        "beats rand_win_norm_exact (raw and gain-adjusted paired p <= 0.05)",
+        "fluency_pass=True on primary and all 4 control arms, and sentinel_pass=True across all 9 sealed arms"
+      ]
+    }
+  },
+  "outcome_matrix_and_disclosures": {
+    "outcome_labels": {
+      "valid=True, sparse_window_head_pass=True": "sparse_readout_head_circuit",
+      "valid=True, sparse_window_head_pass=False, window_reachability_pass=True": "distributed_within_readout_window_at_mde",
+      "valid=True, sparse_window_head_pass=False, window_reachability_pass=False, window_bypass_confirmed=True": "window_bypass_or_diffuse_across_depth",
+      "validity_gate_failed_or_window_reachability_indeterminate": "invalid_or_uninterpretable"
+    },
+    "mandatory_opus_56_preregistration_clauses": {
+      "clause_1_frozen_before_m024_sealed": "Readout windows and head masks are frozen before any M024 sealed arm (noting that M023 already evaluated sec1_sealed clean baselines and non-windowed arms on these same prompts).",
+      "clause_2_pooled_ratio_and_secondary_arm_scope": "Round 2.3's within-layer ordering metric is referred to strictly as the pooled ratio sum_s(z_s2_role_consistency_raw) / (sum_s(z_bland_sq) + 1e-8) (NOT claimed to be 'outlier-proof'). The primary arm win_causal_k5pct is protected against numerator-concentration bias because ALL 8/8 chunks per selected layer are tested causally on sec1_discovery, whereas the secondary arm win_role_consist_k5pct is strictly descriptive/exploratory on Qwen/Qwen2.5-72B-Instruct due to single-scenario numerator concentration in z_s2_role_consistency_raw.",
+      "clause_3_hungarian_per_layer_disp_norm_flag": "Pre-register an explicit Hungarian rand_win_norm_exact per-layer z_disp_norm absolute ratio deviation flag threshold of > 25% (> 0.25 deviation from 1.0), logged and disclosed alongside overall z_disp_norm_ratio_vs_primary, overall and per-layer z_bland_norm_ratio_vs_primary, and exact rand_win_layer_s0/1/2 overlap counts and fractions with win_causal_k5pct.",
+      "clause_4_discovery_flattening_and_n12_mde_power": "Moderate discovery logit flattening (lambda = 0.28-0.50) can modestly reduce discovery selection power without risking a false sparse claim because Stage 3 sealed Walsh-Hadamard gating rejects pure flattening (0/16 false positives). On n = 12 sealed scenarios, the exact two-sided paired sign-flip test (4,096 exact permutations, alpha = 0.05) has 80%-power MDE d_z_80 = 0.887 (exact nats depending on paired SD), while combined magnitude-plus-significance full-gate power right at the 25% reduction floor is ~32% (exact per-model value computed from sealed SD); therefore a distributed_within_readout_window_at_mde outcome rules out large sparse effects (>= d_z_80 = 0.887) rather than proving zero sparse contribution. Any invalid run or indeterminate win_band_all outcome (window_reachability_indeterminate) fails closed to invalid_or_uninterpretable."
+    }
+  }
+}
