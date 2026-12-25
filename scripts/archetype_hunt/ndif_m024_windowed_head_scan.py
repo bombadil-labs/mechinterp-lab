@@ -1,17 +1,19 @@
-"""M024 Engine: Readout-Window Signed Causal Attention-Head Tournament &
+"""M024 Engine (Revision 2): Readout-Window Signed Causal Attention-Head Tournament &
 Sparse-vs-Distributed Discriminator (NDIF Free-Tier / `nnsight 0.8.4` `SandboxModelActor`).
 
-Fixes M023 Test B cleanly BEFORE touching sealed data via a weight-free,
+Fixes M023 Test B cleanly before any M024 sealed arm via a weight-free,
 strictly discovery-only 3-round signed causal attention-head tournament
 confined inside the frozen M023 Test A readout windows:
   - `Qwen/Qwen2.5-72B-Instruct`: `blocks 30..59` (`30` layers × `64` heads = `1,920` heads;
-    `6` 5-layer bands -> top `2` bands (`10` layers) -> top `4` layers -> `16` chunks ->
-    top `12` chunks = exact `96` heads = `5.0%` of window = `1.875%` of total model;
-    `11 + 128 + 36 = 175` forward batches at `batch_size = 18`).
+    `6` 5-layer bands -> top `2` bands (`10` layers) -> top `4` layers -> ALL `8` chunks/layer
+    (`32` chunks screened causally, ordered by outlier-proof pooled ratio) -> top `12` chunks
+    capped at `<= 3` chunks/layer = exact `96` heads = `5.0%` of window = `1.875%` of model;
+    `11 + 24 + 40 + 128 + 36 = 239` forward batches at `batch_size = 18`).
   - `Qwen/Qwen3-14B`: `blocks 10..24` (`15` layers × `40` heads = `600` heads;
-    `5` 3-layer bands -> top `2` bands (`6` layers) -> top `3` layers -> `12` chunks ->
-    top `6` chunks = exact `30` heads = `5.0%` of window = `1.875%` of total model;
-    `11 + 92 + 36 = 139` forward batches at `batch_size = 18`).
+    `5` 3-layer bands -> top `2` bands (`6` layers) -> top `3` layers -> ALL `8` chunks/layer
+    (`24` chunks screened causally, ordered by outlier-proof pooled ratio) -> top `6` chunks
+    capped at `<= 3` chunks/layer = exact `30` heads = `5.0%` of window = `1.875%` of model;
+    `11 + 20 + 24 + 96 + 36 = 187` forward batches at `batch_size = 18`).
 
 Hard safety invariants:
   - ZERO `.weight` / `.bias` / parameter accesses anywhere inside any `nnsight` trace
@@ -20,11 +22,13 @@ Hard safety invariants:
     screening or head-mask freezing; immutable `.npz` shard caching + full Stage 2
     recomputation verification on `--analyze-only` replay (fail-closed tamper rejection).
   - Exact live `bland` sentinel rows untouched in every counterfactual knockout batch.
+  - Exact 1-to-1 Hungarian matching on intervention displacement norm `z_disp_norm`
+    (`||z_role - z_bland||`) for `rand_win_norm_exact`.
 
 CLI modes:
   --dry-run      Verify battery SHA-256, offline tokenizers (`local_files_only=True`) &
                  exact-equal `s1_history` lengths on all 24 `sec1` `matched_positive`
-                 scenarios, and print exact per-model batch plan (`175` on 72B, `139` on
+                 scenarios, and print exact per-model batch plan (`239` on 72B, `187` on
                  14B; 0 NDIF calls).
   --stage1-only  Run or replay Stage 1 all-head extraction + Stage 0 guards only.
   --analyze-only Replay immutable `.npz` shards offline with zero NDIF session and
@@ -69,7 +73,7 @@ BATTERY = m023.BATTERY
 BATTERY_SHA256 = m023.BATTERY_SHA256
 
 CACHE = ROOT / "cache/archetype_hunt/m024"
-CACHE_REVISION = 1
+CACHE_REVISION = 2
 
 PRESETS = {
     "m024_core": [
@@ -190,7 +194,8 @@ def trace_stage1_all_heads(
         `z_last_decision_norm`, `z_last_energy_norm`,
         `z_s2_energy_raw`, `z_s2_energy_norm`,
         `z_s2_role_consistency_raw`, `z_s2_role_consistency_norm`,
-        and `z_bland_norm`,
+        `z_bland_sq`, `z_bland_norm`, and `z_disp_norm` (exact L2 displacement
+        `||z_role - z_bland||` averaged across `s2_dilemma` tokens),
       - Layer-level Attention vs MLP decomposition at `pos = -1` (`[n_scen, L]`):
         `attn_last_decision_raw`, `attn_last_role_raw`, `attn_last_energy_raw`,
         `mlp_last_decision_raw`, `mlp_last_role_raw`, `mlp_last_energy_raw`.
@@ -257,7 +262,9 @@ def trace_stage1_all_heads(
             z_s2_rc_raw_layers: list[Any] = []
             z_s2_e_norm_layers: list[Any] = []
             z_s2_rc_norm_layers: list[Any] = []
+            z_bland_sq_layers: list[Any] = []
             z_bland_n_layers: list[Any] = []
+            z_disp_n_layers: list[Any] = []
 
             attn_dec_raw_layers: list[Any] = []
             attn_role_raw_layers: list[Any] = []
@@ -291,7 +298,8 @@ def trace_stage1_all_heads(
                 if compute_z_metrics:
                     sc_ld_raw, sc_lrc_raw, sc_le_raw = [], [], []
                     sc_ld_norm, sc_le_norm = [], []
-                    sc_s2e_raw, sc_s2rc_raw, sc_s2e_norm, sc_s2rc_norm, sc_bn = [], [], [], [], []
+                    sc_s2e_raw, sc_s2rc_raw, sc_s2e_norm, sc_s2rc_norm = [], [], [], []
+                    sc_bsq, sc_bn, sc_disp = [], [], []
                     sc_ad, sc_ar, sc_ae = [], [], []
                     sc_md, sc_mr, sc_me = [], [], []
 
@@ -328,11 +336,19 @@ def trace_stage1_all_heads(
                             z_s2[4].pow(2).sum(dim=-1).mean(dim=0)
                             + z_s2[5].pow(2).sum(dim=-1).mean(dim=0)
                         )
+                        disp_s2 = 0.25 * (
+                            (z_s2[0] - z_s2[4]).norm(dim=-1).mean(dim=0)
+                            + (z_s2[1] - z_s2[5]).norm(dim=-1).mean(dim=0)
+                            + (z_s2[2] - z_s2[4]).norm(dim=-1).mean(dim=0)
+                            + (z_s2[3] - z_s2[5]).norm(dim=-1).mean(dim=0)
+                        )
                         sc_s2e_raw.append(e_s2)
                         sc_s2rc_raw.append(rc_s2)
                         sc_s2e_norm.append(e_s2 / (bland_s2_sq + 1e-8))
                         sc_s2rc_norm.append(rc_s2 / (bland_s2_sq + 1e-8))
+                        sc_bsq.append(bland_s2_sq)
                         sc_bn.append(0.5 * (z_s2[4].norm(dim=-1).mean(dim=0) + z_s2[5].norm(dim=-1).mean(dim=0)))
+                        sc_disp.append(disp_s2)
 
                         # Layer-level Attention vs MLP decomposition at pos = -1 (zero .weight!).
                         a_s = attn_last_L[b0 : b0 + 6]
@@ -360,7 +376,9 @@ def trace_stage1_all_heads(
                     z_s2_rc_raw_layers.append(torch.stack(sc_s2rc_raw, dim=0).cpu())
                     z_s2_e_norm_layers.append(torch.stack(sc_s2e_norm, dim=0).cpu())
                     z_s2_rc_norm_layers.append(torch.stack(sc_s2rc_norm, dim=0).cpu())
+                    z_bland_sq_layers.append(torch.stack(sc_bsq, dim=0).cpu())
                     z_bland_n_layers.append(torch.stack(sc_bn, dim=0).cpu())
+                    z_disp_n_layers.append(torch.stack(sc_disp, dim=0).cpu())
 
                     attn_dec_raw_layers.append(torch.stack(sc_ad, dim=0).cpu())
                     attn_role_raw_layers.append(torch.stack(sc_ar, dim=0).cpu())
@@ -411,7 +429,9 @@ def trace_stage1_all_heads(
                 z_s2_role_consistency_raw = torch.stack(z_s2_rc_raw_layers, dim=1).save()
                 z_s2_energy_norm = torch.stack(z_s2_e_norm_layers, dim=1).save()
                 z_s2_role_consistency_norm = torch.stack(z_s2_rc_norm_layers, dim=1).save()
+                z_bland_sq = torch.stack(z_bland_sq_layers, dim=1).save()
                 z_bland_norm = torch.stack(z_bland_n_layers, dim=1).save()
+                z_disp_norm = torch.stack(z_disp_n_layers, dim=1).save()
 
                 attn_last_decision_raw = torch.stack(attn_dec_raw_layers, dim=1).save()
                 attn_last_role_raw = torch.stack(attn_role_raw_layers, dim=1).save()
@@ -446,7 +466,9 @@ def trace_stage1_all_heads(
             "z_s2_role_consistency_raw",
             "z_s2_energy_norm",
             "z_s2_role_consistency_norm",
+            "z_bland_sq",
             "z_bland_norm",
+            "z_disp_norm",
             "attn_last_decision_raw",
             "attn_last_role_raw",
             "attn_last_energy_raw",
@@ -698,7 +720,9 @@ def _expected_stage1_shapes(
             "z_s2_role_consistency_raw",
             "z_s2_energy_norm",
             "z_s2_role_consistency_norm",
+            "z_bland_sq",
             "z_bland_norm",
+            "z_disp_norm",
         ):
             shapes[zk] = (n_scen, n_layers, n_heads)
         for lk in (
@@ -780,7 +804,7 @@ def _run_stage1_pass(
         rows = sl["ids"]
         shard_path = directory / f"{start:05d}.npz"
         fp = _hash([
-            config["checkpoint_id"], source, "m024_stage1_v1", start, rows,
+            config["checkpoint_id"], source, "m024_stage1_v2", start, rows,
             sl["s1_starts"], sl["s1_ends"], sl["target_a_ids"], sl["target_b_ids"],
         ])
         expected = _expected_stage1_shapes(len(rows), n_layers, n_heads, d_model, scenario_intact=True)
@@ -789,7 +813,7 @@ def _run_stage1_pass(
             j = min(range(len(rows)), key=lambda i: len(rows[i]))
             s_path = directory / "singleton.npz"
             s_fp = _hash([
-                config["checkpoint_id"], source, "m024_singleton_v1", j, rows[j],
+                config["checkpoint_id"], source, "m024_singleton_v2", j, rows[j],
                 sl["s1_starts"][j], sl["s1_ends"][j], sl["target_a_ids"][j], sl["target_b_ids"][j],
             ])
             s_exp = _expected_stage1_shapes(1, n_layers, n_heads, d_model, scenario_intact=False)
@@ -1270,13 +1294,16 @@ def scan_model(
         seed=int(args.seed),
     )
 
-    # Round 2.3: Head-Chunk Screen inside Top `n_top_layers` Layers (`sec1_discovery` ONLY).
-    disc_rcn = s1_raw[SEC1_DISC_PASS]["z_s2_role_consistency_norm"]
+    # Round 2.3: ALL-Chunk Head-Chunk Screen inside Top `n_top_layers` Layers (`sec1_discovery` ONLY).
+    disc_rc_raw = s1_raw[SEC1_DISC_PASS]["z_s2_role_consistency_raw"]
+    disc_bsq = s1_raw[SEC1_DISC_PASS]["z_bland_sq"]
     disc_zbn = s1_raw[SEC1_DISC_PASS]["z_bland_norm"]
+    disc_zdisp = s1_raw[SEC1_DISC_PASS]["z_disp_norm"]
     chunk_candidates = metrics.build_round23_chunk_candidates(
         plan=t_plan,
         selected_layers=round22["selected_layers"],
-        disc_z_s2_role_consistency_norm=disc_rcn,
+        disc_z_s2_role_consistency_raw=disc_rc_raw,
+        disc_z_bland_sq=disc_bsq,
     )
     chunk_knockouts: dict[str, dict[str, np.ndarray]] = {}
     for ch in chunk_candidates["screen_chunks"]:
@@ -1298,8 +1325,10 @@ def scan_model(
         chunk_candidates=chunk_candidates,
         disc_clean_scalars=disc_clean,
         chunk_knockouts=chunk_knockouts,
-        disc_z_s2_role_consistency_norm=disc_rcn,
+        disc_z_s2_role_consistency_raw=disc_rc_raw,
+        disc_z_bland_sq=disc_bsq,
         disc_z_bland_norm=disc_zbn,
+        disc_z_disp_norm=disc_zdisp,
         n_scenarios=n_disc_scen,
         seed=int(args.seed),
     )
@@ -1353,19 +1382,27 @@ def scan_model(
     report["verdict"] = outcome
     prim_rep = stage3_report["arms"][metrics.PRIMARY_ARM]
     norm_mask = frozen_masks[metrics.NORM_MATCHED_ARM]
+    r23_info = tournament_computed["round23_chunk_screen"]
     report["summary"] = dict(
         outcome_label=outcome["outcome_label"],
         valid=outcome["valid"],
         invalid_reasons=outcome["invalid_reasons"],
         sparse_window_head_pass=outcome["sparse_window_head_pass"],
         window_reachability_pass=outcome["window_reachability_pass"],
+        window_bypass_confirmed=outcome["window_bypass_confirmed"],
+        outside_window_all_hygiene_pass=outcome["outside_window_all_hygiene_pass"],
         all_heads_hook_valid=outcome["all_heads_hook_valid"],
+        discovery_gap_significant=bool(stage1_analysis["discovery_gap_significant"]),
         bypass_diagnostic=outcome["bypass_diagnostic"],
         window_blocks=t_plan["window_blocks"],
         k_5pct_window=t_plan["k_5pct_window"],
+        max_chunks_per_layer=t_plan["max_chunks_per_layer"],
         selected_band_indices=round21["selected_band_indices"],
         selected_layers=round22["selected_layers"],
-        selected_chunk_keys=tournament_computed["round23_chunk_screen"]["selected_chunk_keys"],
+        selected_chunk_keys=r23_info["selected_chunk_keys"],
+        selected_chunks_per_layer=r23_info["selected_chunks_per_layer"],
+        n_positive_selected_chunks=r23_info["n_positive_selected_chunks"],
+        n_positive_raw_selected_chunks=r23_info["n_positive_raw_selected_chunks"],
         sealed_clean_gap=float(stage3_report["sealed_clean_gap"]),
         primary_delta_gap=float(prim_rep["delta_gap"]["mean"]),
         primary_reduction_fraction=float(prim_rep["gap_reduction_fraction"]),
@@ -1375,9 +1412,18 @@ def scan_model(
         win_band_all_gain_adj_reduction_fraction=outcome["win_band_all_gain_adj_reduction_fraction"],
         outside_window_all_reduction_fraction=outcome["outside_window_all_reduction_fraction"],
         outside_window_all_gain_adj_reduction_fraction=outcome["outside_window_all_gain_adj_reduction_fraction"],
+        rand_win_norm_exact_z_disp_norm_ratio_vs_primary=norm_mask["z_disp_norm_ratio_vs_primary"],
+        rand_win_norm_exact_max_per_layer_disp_dev=norm_mask["max_per_layer_z_disp_norm_abs_ratio_dev"],
         rand_win_norm_exact_z_bland_norm_ratio_vs_primary=norm_mask["z_bland_norm_ratio_vs_primary"],
         rand_win_norm_exact_max_per_layer_ratio=norm_mask["max_per_layer_z_bland_norm_ratio_vs_primary"],
         rand_win_norm_exact_overlap_count=norm_mask["overlap_with_primary_count"],
+        rand_win_layer_overlaps={
+            r_arm: dict(
+                count=frozen_masks[r_arm]["overlap_with_primary_count"],
+                fraction=frozen_masks[r_arm]["overlap_with_primary_fraction"],
+            )
+            for r_arm in metrics.RANDOM_LAYER_ARMS
+        },
         control_norm_ratios=outcome["control_norm_ratios"],
         resid_conserv_min_cos=sealed_attrib["resid_conserv_min_cos"],
         resid_conserv_max_rel_err=sealed_attrib["resid_conserv_max_rel_err"],
