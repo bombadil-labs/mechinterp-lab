@@ -13,6 +13,9 @@ import sys
 from tempfile import TemporaryDirectory
 from typing import Any
 
+import numpy as np
+from scipy import stats
+
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(HERE)]
@@ -268,6 +271,36 @@ def verify_model_result(model: dict[str, Any], bat_sha: str, prereg_sha: str) ->
     assert model["summary"]["test_b_pass"] is model["verdict"]["test_b_pass"]
 
 
+def verify_public_audit_diagnostics(index: dict[str, Any], models: list[dict[str, Any]]) -> None:
+    """Verify public-JSON-derivable fields of audit_diagnostics (B1 window counts, B5 concentration)."""
+    for m in models:
+        repo = m["model_id"]
+        ad = index["audit_diagnostics"][repo]
+        n_layers = int(m["architecture"]["n_layers"])
+        w_lo, w_hi = (30, 59) if n_layers == 80 else (10, 24)
+        hm = ad["head_mask_diagnostics"]
+        masks = m["stage1_all_heads"]["analysis"]["discovery_heads"]["masks"]
+        union5 = [tuple(x) for x in masks["top_union_k5pct"]["heads"]]
+        zsep5 = [tuple(x) for x in masks["top_zsep_k5pct"]["heads"]]
+        dec5 = [tuple(x) for x in masks["top_decision_k5pct"]["heads"]]
+        assert hm["readout_window_blocks"] == [w_lo, w_hi]
+        assert hm["top_union_in_window_count"] == sum(w_lo <= L <= w_hi for L, _ in union5)
+        assert hm["top_union_before_window_count"] == sum(L < w_lo for L, _ in union5)
+        assert hm["top_union_after_window_count"] == sum(L > w_hi for L, _ in union5)
+        assert hm["top_zsep_in_window_count"] == sum(w_lo <= L <= w_hi for L, _ in zsep5)
+        assert hm["top_zsep_after_window_count"] == sum(L > w_hi for L, _ in zsep5)
+        assert hm["top_decision_in_window_count"] == sum(w_lo <= L <= w_hi for L, _ in dec5)
+
+        es = m["stage1_all_heads"]["analysis"]["activation_attribution"]["sec1_sealed"]["attn_vs_mlp_energy_share"]
+        e_attn = np.array(es["by_layer"]["attention"], dtype=np.float64)
+        e_mlp = np.array(es["by_layer"]["mlp"], dtype=np.float64)
+        tot = float(e_attn.sum() + e_mlp.sum())
+        lc = ad["layer_energy_concentration"]
+        assert isclose(lc["final_mlp_share_of_total"], float(e_mlp[-1] / tot), rel_tol=1e-10, abs_tol=1e-10)
+        assert isclose(lc["last5_total_share_of_total"], float((e_attn[-5:].sum() + e_mlp[-5:].sum()) / tot), rel_tol=1e-10, abs_tol=1e-10)
+        assert isclose(lc["excl_last5_attention_share"], float(e_attn[:-5].sum() / (e_attn[:-5].sum() + e_mlp[:-5].sum())), rel_tol=1e-10, abs_tol=1e-10)
+
+
 def verify_manifest(index: dict[str, Any]) -> None:
     manifest = json.loads(TASKS_PATH.read_text(encoding="utf-8"))
     assert manifest["study_id"] == "M023"
@@ -303,7 +336,7 @@ def verify_manifest(index: dict[str, Any]) -> None:
             assert sha(ROOT / rel) == digest(expected_sha), f"SHA-256 mismatch on {rel}"
 
 
-def verify_private_cache(cache: Path, models: list[dict[str, Any]]) -> list[str]:
+def verify_private_cache(cache: Path, index: dict[str, Any], models: list[dict[str, Any]]) -> list[str]:
     checks = []
     repos = [m["model_id"] for m in models]
     with TemporaryDirectory() as tmp:
@@ -330,6 +363,74 @@ def verify_private_cache(cache: Path, models: list[dict[str, Any]]) -> list[str]
                 tol=1e-10,
             )
             checks.append(f"{repo}: private-shard --analyze-only exact replay (1e-10)")
+
+    # Recompute shard-derived B1/B2/B3/B8/P4/P6 audit_diagnostics directly from private shards!
+    battery, _ = scan.load_battery()
+    plans = scan.prompt_plans(battery)
+    sec1_meta = scan.scenario_meta_from_specs(plans[scan.SEC1_PASS])
+    sec2_meta = scan.scenario_meta_from_specs(plans[scan.SEC2_PASS])
+    disc_idx = np.array([i for i, mm in enumerate(sec1_meta) if mm["split"] == "discovery"])
+    seal_idx = np.array([i for i, mm in enumerate(sec1_meta) if mm["split"] == "sealed"])
+    s2_seal_idx = np.array([i for i, mm in enumerate(sec2_meta) if mm["split"] == "sealed"])
+
+    for m in models:
+        repo = m["model_id"]
+        slug = repo.replace("/", "__")
+        ckpt = m["checkpoint_id"]
+        ad = index["audit_diagnostics"][repo]
+        k5 = int(m["stage1_all_heads"]["analysis"]["discovery_heads"]["k_5pct"])
+        total_h = int(m["stage1_all_heads"]["analysis"]["discovery_heads"]["total_heads"])
+
+        def _load_pass(pass_name: str) -> dict[str, np.ndarray]:
+            fp = m["stage1_all_heads"]["passes"][pass_name]["fingerprint"]
+            pdir = cache / slug / "passes" / fp
+            files = sorted(f for f in pdir.glob("*.npz") if f.name != "singleton.npz")
+            chunks = [{k: z[k] for k in z.files if k not in ("fingerprint", "output_sha256")} for f in files for z in [np.load(f, allow_pickle=False)]]
+            return {k: np.concatenate([c[k] for c in chunks], axis=0) for k in chunks[0]}
+
+        s1 = _load_pass("sec1_matched_positive")
+        s2 = _load_pass("sec2_matched_positive")
+        z_dec_disc = s1["z_last_decision_raw"][disc_idx].mean(axis=0)
+        z_s2e_disc = s1["z_s2_energy_raw"][disc_idx].mean(axis=0)
+        assert ad["head_mask_diagnostics"]["n_positive_decision_heads"] == int(np.sum(z_dec_disc > 0.0))
+
+        dec5 = [tuple(x) for x in m["stage1_all_heads"]["analysis"]["discovery_heads"]["masks"]["top_decision_k5pct"]["heads"]]
+        assert isclose(
+            ad["head_mask_diagnostics"]["top_decision_k5pct_s2_energy_share"],
+            float(sum(z_s2e_disc[L, h] for L, h in dec5) / np.sum(z_s2e_disc)),
+            rel_tol=1e-9, abs_tol=1e-9,
+        )
+
+        # Verify P6 bland-normalized 3P-vs-1P Jaccard
+        v1n = s1["z_s2_energy_norm"][seal_idx].mean(axis=0).ravel()
+        v2n = s2["z_s2_energy_norm"][s2_seal_idx].mean(axis=0).ravel()
+        top1 = set(sorted(range(total_h), key=lambda i: (-float(v1n[i]), i))[:k5])
+        top2 = set(sorted(range(total_h), key=lambda i: (-float(v2n[i]), i))[:k5])
+        assert isclose(ad["cross_perspective_norm_confound"]["bland_norm_3p_vs_1p_sealed_jaccard"], len(top1 & top2) / len(top1 | top2), rel_tol=1e-9, abs_tol=1e-9)
+        assert isclose(
+            ad["cross_perspective_norm_confound"]["spearman_z_s2_raw_vs_bland_norm_sealed"],
+            float(stats.spearmanr(s1["z_s2_energy_raw"][seal_idx].mean(axis=0).ravel(), s1["z_bland_norm"][seal_idx].mean(axis=0).ravel()).statistic),
+            rel_tol=1e-9, abs_tol=1e-9,
+        )
+
+        # Verify B2/B3/B8 post-hoc Stage 2A contrasts from shards
+        s1_fps = [m["stage1_all_heads"]["passes"][p]["fingerprint"] for p in scan.STAGE1_PASSES]
+        s2_root = cache / slug / ckpt / "stage2" / scan._hash([scan._hash(s1_fps), 42, 18])
+        def _load_s2(pdir: Path) -> dict[str, np.ndarray]:
+            files = sorted(pdir.glob("*.npz"))
+            chunks = [{k: z[k] for k in z.files if k not in ("fingerprint", "output_sha256")} for f in files for z in [np.load(f, allow_pickle=False)]]
+            return {k: np.concatenate([c[k] for c in chunks], axis=0) for k in chunks[0]}
+        def _sw(arm: str) -> np.ndarray:
+            a = _load_s2(s2_root / "stage2a_span_routing" / "sealed" / arm / "to_role_a")
+            b = _load_s2(s2_root / "stage2a_span_routing" / "sealed" / arm / "to_role_b")
+            return metrics.compute_role_margin(a["logit_a"].reshape(12, 3, 2)[:, 2, :], a["logit_b"].reshape(12, 3, 2)[:, 2, :]) - metrics.compute_role_margin(b["logit_a"].reshape(12, 3, 2)[:, 2, :], b["logit_b"].reshape(12, 3, 2)[:, 2, :])
+
+        sw_full, sw_fh, sw_sh, sw_scr, sw_late = (_sw(x) for x in ("s1_full_swap", "s1_first_half_swap", "s1_second_half_swap", "s1_scrambled_swap", "s2_name_full_swap_late"))
+        ph = ad["post_hoc_test_a_contrasts"]
+        assert isclose(ph["second_half_vs_first_half_p"], metrics.paired_contrast_summary(sw_sh - sw_fh, seed=42)["p_two_sided"], rel_tol=1e-9, abs_tol=1e-9)
+        assert isclose(ph["super_additivity_full_minus_halves_p"], metrics.paired_contrast_summary(sw_full - (sw_fh + sw_sh), seed=42)["p_two_sided"], rel_tol=1e-9, abs_tol=1e-9)
+        assert isclose(ph["post_hoc_full_vs_s2_name_late_p"], metrics.paired_contrast_summary(sw_full - sw_late, seed=42)["p_two_sided"], rel_tol=1e-9, abs_tol=1e-9)
+        checks.append(f"{repo}: private-shard B1/B2/B3/B8/P6 audit_diagnostics exact verification")
     return checks
 
 
@@ -349,22 +450,26 @@ def verify(cache: Path | None = None) -> list[str]:
 
     dry = index["dry_run"]
     invs = index["invocations"]
-    v1_inv = invs[0]
-    v2_invs = invs[1:]
-    assert timestamp(index["preregistration_v1_pushed_at_utc"]) < timestamp(v1_inv["started_at"])
-    assert timestamp(v1_inv["finished_at"]) < timestamp(index["preregistration_pushed_at_utc"])
+    v1_invs = [iv for iv in invs if iv["phase"].startswith("v1_")]
+    v2_invs = [iv for iv in invs if iv["phase"].startswith("v2_")]
+    assert len(v1_invs) == 3 and len(v2_invs) == 4
+    assert timestamp(index["preregistration_v1_pushed_at_utc"]) < timestamp(v1_invs[0]["started_at"])
+    for prev, nxt in zip(v1_invs, v1_invs[1:]):
+        assert timestamp(prev["finished_at"]) < timestamp(nxt["started_at"]), "v1 pre-flight chronology violated"
+    assert timestamp(v1_invs[-1]["finished_at"]) < timestamp(index["preregistration_pushed_at_utc"])
     assert timestamp(index["preregistration_pushed_at_utc"]) < timestamp(dry["started_at"])
     assert timestamp(dry["started_at"]) <= timestamp(dry["finished_at"]) < timestamp(v2_invs[0]["started_at"])
     for prev, nxt in zip(v2_invs, v2_invs[1:]):
         assert timestamp(prev["finished_at"]) < timestamp(nxt["started_at"]), "Serial NDIF chronology violated"
     assert timestamp(v2_invs[-1]["finished_at"]) < timestamp(index["offline_replay_verification"]["started_at"])
     assert dry["exit_code"] == 0
+    assert sum(iv["jobs_received"] for iv in v1_invs) == 1
     assert all(iv["exit_code"] == 0 and iv["automatic_retries"] == 0 for iv in v2_invs)
     assert sum(iv["jobs_completed"] for iv in v2_invs) == 408
 
     expected_budget = scan.batch_budget(battery, index["options"]["batch_size"], stage1_only=False)
     assert dry["forward_batches_per_model"] == expected_budget["forward_batches_per_model"] == 204
-    checks.append("strictly serial v1->v2 chronology, 204-batch dry-run budget, and 408/408 live NDIF provenance")
+    checks.append("strictly serial v1 (3-attempt) -> v2 chronology, 204-batch dry-run budget, and 408/408 live NDIF provenance")
 
     for rel, expected_sha in index["pinned_sha256"].items():
         assert sha(ROOT / rel) == digest(expected_sha), f"Pinned file changed: {rel}"
@@ -381,6 +486,9 @@ def verify(cache: Path | None = None) -> list[str]:
         assert timestamp(entry["last_shard_mtime_utc"]) <= timestamp(entry["full_scan_finished_at_utc"])
         verify_model_result(model, bat_sha, index["preregistration_sha256"])
         checks.append(f"{model['model_id']}: SHA-256 pin, Stage 0/1/2A/2B & 2x2 verdict invariants ({model['verdict']['outcome_label']})")
+
+    verify_public_audit_diagnostics(index, models)
+    checks.append("public B1 window-coverage and B5 late-layer energy concentration invariants")
 
     assert {p.name for p in OUT.iterdir()} == expected_files
     assert not any(p.suffix == ".npz" for p in OUT.rglob("*")), "Private .npz found in public results!"
@@ -400,7 +508,7 @@ def verify(cache: Path | None = None) -> list[str]:
     checks.append("tasks.json manifest (M023-T3 pending Claude Opus 5.6 audit, exact SHA-256 pins)")
 
     if cache is not None:
-        checks.extend(verify_private_cache(cache, models))
+        checks.extend(verify_private_cache(cache, index, models))
 
     return checks
 

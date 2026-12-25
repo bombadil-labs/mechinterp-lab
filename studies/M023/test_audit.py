@@ -1,4 +1,4 @@
-"""Offline audit tests for M023 packaging, tamper detection, GFM tables, and governance."""
+"""Offline audit tests for M023 packaging, tamper detection, GFM tables, and B1-B8 / P1-P7 honesty."""
 from __future__ import annotations
 
 from copy import deepcopy
@@ -18,7 +18,7 @@ import verify
 
 def test_public_bundle_passes_full_audit():
     checks = verify.verify()
-    assert len(checks) >= 9
+    assert len(checks) >= 10
 
 
 def test_gfm_table_verifier_rejects_unescaped_pipe_in_cell():
@@ -81,7 +81,7 @@ def test_tamper_detection_stage0_stage1_stage2a_stage2b_and_verdict():
         verify.verify_model_result(bad_v, bat_sha, prereg_sha)
 
 
-def test_governance_pending_review_and_opus_epistemological_disclosures():
+def test_governance_pending_review_and_b1_b8_p1_p7_disclosures():
     manifest = json.loads((HERE / "tasks.json").read_text(encoding="utf-8"))
     assert manifest["verdict"] == "pending"
     assert manifest["status"] == "in_review"
@@ -95,17 +95,49 @@ def test_governance_pending_review_and_opus_epistemological_disclosures():
     readme = (HERE / "README.md").read_text(encoding="utf-8")
     report = (HERE / "report.md").read_text(encoding="utf-8")
     for text in (readme, report):
-        assert "distributed_non_sparse_s1_retrieval" in text
-        assert "order_sensitive_distributed_s1_span" in text
-        assert "unsigned pre-`o_proj`" in text
-        assert "not carried by the `<= 5%` heads selected by this pre-`o_proj` activation ranking" in text
+        # Prohibited Round-1 overclaims must be absent
+        assert "not captured by a rank-1 uniform linear direction" not in text
+        assert "ruling out a uniform 1-D linear direction" not in text
+        assert "unsigned pre-`o_proj` order-flipping" not in text
+        assert "crucially, `s1_full_swap` exceeds the sum of the two halves" not in text
+        assert "reverses the model's choice by `> 100%`" not in text
+
+        # B1: head-mask degeneracy & readout-window miss
+        assert "6/5120" in text and "0/1600" in text
+        assert "5/256" in text and "5/80" in text
+        assert "uninformative about sparse attention heads inside the `L30-L60` (72B) / `L10-L25` (14B) readout window" in text
+        assert "NOT evidence against sparse" in text.replace("**", "")
+        # B2: substantial order-insensitive (scrambled) component
+        assert "54.2%" in text and "28.5%" in text
+        assert "0.2744" in text
+        # B3: half-span asymmetry & exact super-additivity p-value
+        assert "second-half-weighted" in text
+        assert "0.0098" in text
+        assert "0.0581" in text
+        # B4: scoped Test A2 null
+        assert "upper edge of the dose grid" in text
+        assert "near miss" in text
+        # B5: squared-norm definition & late-layer concentration
+        assert "sum of per-layer output squared-norm differences at `stem_last` only" in text
+        assert "52.1%" in text and "40.2%" in text
+        assert "27.8%" in text and "29.4%" in text
+        # B8: late arm clearly marked diagnostic / post hoc
+        assert "post-hoc full vs late" in text
+        # Reachability & norm ratio & MDE
         assert "all_heads_s2_bland" in text
         assert "NOT independent proof" in text
         assert "z_bland_norm_ratio_vs_top_union" in text
-        assert "attn_vs_mlp_energy_share" in text
-        assert "s1_first_half_swap" in text and "s1_second_half_swap" in text
-        assert "92a5682ad0c24dafbd332276b6605c31" in text or "PR #126" in text
         assert "d_z = 0.887" in text
+        assert "0.000e+00" in text
+
+    # Report-specific B6, B7, P1, P3, P4, P5, P6, P7 checks
+    assert "two-step (two-ULP)" in report
+    assert "15:33:49.175Z" in report and "15:36:02.450Z" in report
     assert "92a5682ad0c24dafbd332276b6605c31" in report
-    assert "baseline activation scale across perspectives" in report
-    assert "0.000e+00" in readme and "0.000e+00" in report
+    assert "0.0776" in report and "0.0693" in report  # P1 14B discovery non-significance
+    assert "120.1%` (discovery) to `40.4%`" in report  # P3 bidirectional drop
+    assert "no random arm matches `top_zsep_k5pct`'s high baseline bland norm" in report  # P4
+    assert "0.1973" in report and "-0.573" in report  # P4 post-hoc Test B contrasts
+    assert "mathematically expected by construction" in report  # P5
+    assert "0.283" in report and "0.553" in report and "0.9779" in report  # P6 norm confound
+    assert "manually rounded `recorded_at_utc`" in report  # P7

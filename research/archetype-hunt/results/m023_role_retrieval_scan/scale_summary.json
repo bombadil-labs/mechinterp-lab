@@ -13,7 +13,7 @@
   "preregistration_pushed_at_utc": "2026-12-25T15:55:54.959107126Z",
   "authorization": "Director-initiated M023 live Free-NDIF launch (agent-relayed; $0 Free NDIF, 0.00 CU Colab, 0 local weight downloads)",
   "battery_sha256": "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927",
-  "preflight_v1_amendment_note": "Preregistration v1 (f19eafe8) executed 1 live Free-NDIF job (92a5682ad0c24dafbd332276b6605c31) on Qwen/Qwen3-14B --stage1-only, which aborted fail-closed on NDIF SandboxModelActor meta-weight isolation (NotImplementedError: Cannot copy out of meta tensor; no data!) with 0 .npz shards written and 0 results observed. Engine Revision 3 (PR #126, verified by Claude Opus 5.6, merged to main at 19a2fd9e94eab3fc863ea5b7d79322fc54abfce7) replaced .weight-dependent DLA with zero-.weight pure-activation attribution (CACHE_REVISION = 3). Preregistration v2 (19c98e38) was frozen and pushed BEFORE any Revision 3 --dry-run or live NDIF call.",
+  "preflight_v1_amendment_note": "Preregistration v1 (f19eafe8, committed 15:31:42Z, pushed 15:31:44.009Z) ran a clean offline --dry-run (15:31:53.073Z -> 15:31:56.565Z) followed by three v1 Stage 1 pre-flight attempts on Qwen/Qwen3-14B: (1) 15:32:07.045Z failed immediately locally with OfflineModeIsEnabled in nnsight to_model_key() (0 NDIF jobs, 0 cache files); (2) 15:33:43.761Z -> 15:33:53.762Z (killed 15:34:03Z) wrote the revision-2 manifest sec1_matched_positive-18.json and scan.lock at 15:33:49.175Z then failed immediately at NDIF auth with Missing or invalid API key in a non-interactive shell (0 NDIF jobs accepted/queued, 0 shards); (3) 15:34:32.073Z -> 15:36:02.450Z (exact task-77.log mtime; interactive shell with NDIF_API_KEY) updated revision-2 identity.json at 15:34:38.385Z and submitted 1 accepted NDIF job (92a5682ad0c24dafbd332276b6605c31) that aborted fail-closed after 1m 22s on NDIF SandboxModelActor meta-weight isolation (NotImplementedError: Cannot copy out of meta tensor; no data!) with 0 .npz shards written and 0 results observed. Engine Revision 3 (PR #126, verified by Claude Opus 5.6, merged to main at 19a2fd9e94eab3fc863ea5b7d79322fc54abfce7) replaced .weight-dependent DLA with zero-.weight pure-activation attribution (CACHE_REVISION = 3). Preregistration v2 (19c98e38, committed 15:55:53Z, pushed 15:55:54.959Z) was frozen BEFORE any Revision 3 --dry-run or live NDIF call.",
   "retry_policy_note": "All 4 strictly serial Revision 3 Free-NDIF invocations (Stage 1 pre-flight on Qwen3-14B and Qwen2.5-72B-Instruct, followed by full scans resuming 100% of Stage 1 shards on Qwen3-14B and Qwen2.5-72B-Instruct) completed with exit code 0: 408/408 RECEIVED == COMPLETED live NDIF jobs (14+190 = 204 per model, plus 1 aborted pre-data v1 pre-flight job = 409 total NDIF jobs), 0 automatic retries, 0 timeouts, and 0 model-level re-runs. HF_HOME cache hash remained byte-identical (be82518cfce4076b6a9f95eca7f69069446e2551fbd081a656d17a110ea1ab84) before and after all live runs (0 local weight downloads).",
   "options": {
     "preset": "m023_core",
@@ -64,17 +64,47 @@
   },
   "invocations": [
     {
-      "phase": "v1_aborted_preflight",
+      "phase": "v1_preflight_attempt1_offline_env",
+      "model_id": "Qwen/Qwen3-14B",
+      "mode": "--stage1-only",
+      "started_at": "2026-12-25T15:32:07.044630989Z",
+      "finished_at": "2026-12-25T15:32:09.000000000Z",
+      "finished_at_note": "Estimated (~2s local OfflineModeIsEnabled exit; exact start machine-logged).",
+      "exit_code": 1,
+      "jobs_received": 0,
+      "jobs_completed": 0,
+      "automatic_retries": 0,
+      "shards_written": 0,
+      "note": "Local OfflineModeIsEnabled in nnsight to_model_key() with HF_HUB_OFFLINE=1; 0 NDIF jobs, 0 cache files."
+    },
+    {
+      "phase": "v1_preflight_attempt2_missing_api_key",
+      "model_id": "Qwen/Qwen3-14B",
+      "mode": "--stage1-only",
+      "started_at": "2026-12-25T15:33:43.761338808Z",
+      "finished_at": "2026-12-25T15:33:53.761838000Z",
+      "finished_at_note": "Exact task-66.log mtime (task killed at 15:34:03Z during retry-1 15s backoff).",
+      "exit_code": 1,
+      "jobs_received": 0,
+      "jobs_completed": 0,
+      "automatic_retries": 0,
+      "shards_written": 0,
+      "note": "Wrote revision-2 sec1_matched_positive-18.json and scan.lock at 15:33:49.175Z; rejected immediately at NDIF auth (Missing or invalid API key in non-interactive shell; 0 NDIF jobs accepted/queued)."
+    },
+    {
+      "phase": "v1_preflight_attempt3_sandbox_meta_abort",
       "model_id": "Qwen/Qwen3-14B",
       "mode": "--stage1-only",
       "started_at": "2026-12-25T15:34:32.072778162Z",
-      "finished_at": "2026-12-25T15:36:02.000000000Z",
+      "finished_at": "2026-12-25T15:36:02.450322000Z",
+      "finished_at_note": "Exact task-77.log mtime (machine-logged).",
       "exit_code": 1,
       "jobs_received": 1,
       "jobs_completed": 0,
       "automatic_retries": 0,
       "shards_written": 0,
-      "note": "Aborted fail-closed on NDIF SandboxModelActor meta-weight isolation; fixed in PR #126 before any data observed."
+      "ndif_job_id": "92a5682ad0c24dafbd332276b6605c31",
+      "note": "Updated revision-2 identity.json at 15:34:38.385Z; 1 accepted NDIF job aborted fail-closed on SandboxModelActor meta-weight isolation (NotImplementedError); 0 shards written, 0 results observed; fixed in PR #126."
     },
     {
       "phase": "v2_stage1_preflight",
@@ -484,6 +514,143 @@
         "test_b_full_gate_power_at_25pct_floor": 0.4976806640625,
         "test_b_full_gate_mde_nats": 0.289785483752048,
         "summary_text": "MDE disclosure (n=12, sign-flip d_z_80=0.887): Test A At n=12 (two-sided exact sign-flip alpha=0.05, 80% power), sign-flip MDE is d_z=0.887 (0.774 nats, 79.1% of sealed ceiling); combined magnitude+significance full-gate power at the 25% floor is 13.4% (80%-power full-gate MDE: 0.775 nats, 79.1% of ceiling). | Test B At n=12 (two-sided exact sign-flip alpha=0.05, 80% power), sign-flip MDE is d_z=0.887 (0.162 nats, 16.6% of sealed ceiling); combined magnitude+significance full-gate power at the 25% floor is 49.8% (80%-power full-gate MDE: 0.290 nats, 29.6% of ceiling)."
+      }
+    }
+  },
+  "preregistration_v1_commit_at_utc": "2026-12-25T15:31:42Z",
+  "preregistration_commit_at_utc": "2026-12-25T15:55:53Z",
+  "preregistration_recorded_at_utc_note": "studies/M023/preregistration.json (frozen untouched at 19c98e38) carries a manually rounded recorded_at_utc of 2026-12-25T15:56:00Z, 7 seconds after its git commit (15:55:53Z) and 5 seconds after GitHub push (15:55:54.959Z).",
+  "audit_diagnostics": {
+    "Qwen/Qwen2.5-72B-Instruct": {
+      "head_mask_diagnostics": {
+        "n_positive_decision_heads": 6,
+        "total_heads": 5120,
+        "top_decision_k5pct_s2_energy_share": 0.004210293292999268,
+        "top_decision_k5pct_s2_energy_ratio_vs_mean": 0.08420586585998535,
+        "top_decision_k5pct_last_energy_ratio_vs_mean": 0.09365425258874893,
+        "top_zsep_k5pct_s2_energy_share": 0.3972005844116211,
+        "readout_window_blocks": [
+          30,
+          59
+        ],
+        "top_union_k5pct_count": 256,
+        "top_union_in_window_count": 5,
+        "top_union_in_window_from_dec_half": 2,
+        "top_union_in_window_from_zsep_half": 3,
+        "top_union_before_window_count": 120,
+        "top_union_after_window_count": 131,
+        "top_zsep_in_window_count": 12,
+        "top_zsep_after_window_count": 244,
+        "top_decision_in_window_count": 6
+      },
+      "post_hoc_test_a_contrasts": {
+        "scrambled_fraction_of_full": 0.5423728813559322,
+        "second_half_vs_scrambled_mean": 0.1484375,
+        "second_half_vs_scrambled_p": 0.2744140625,
+        "second_half_vs_first_half_mean": 0.5286458333333334,
+        "second_half_vs_first_half_p": 0.009765625,
+        "super_additivity_full_minus_halves_mean": 0.15364583333333334,
+        "super_additivity_full_minus_halves_p": 0.05810546875,
+        "post_hoc_full_vs_s2_name_late_mean": 0.9166666666666666,
+        "post_hoc_full_vs_s2_name_late_p": 0.00048828125,
+        "discovery_clean_gap_p": 0.025390625,
+        "discovery_lread_reversal_mean": 1.0885416666666667,
+        "discovery_lread_reversal_p": 0.00048828125
+      },
+      "layer_energy_concentration": {
+        "final_mlp_share_of_total": 0.5211331358737398,
+        "last5_total_share_of_total": 0.7941334814436698,
+        "last5_mlp_share_of_total": 0.7502094697352544,
+        "excl_last5_attention_share": 0.27792282575774463,
+        "excl_last5_mlp_share": 0.7220771742422553
+      },
+      "singleton_logit_values": {
+        "sec1_shortest_row_index": 12,
+        "sec1_logit_a": 27.25,
+        "sec1_logit_b": 29.0,
+        "sec2_shortest_row_index": 12,
+        "sec2_logit_a": 28.875,
+        "sec2_logit_b": 29.0,
+        "bf16_ulp_in_16_to_32": 0.125
+      },
+      "post_hoc_test_b_contrasts": {
+        "top_union_vs_rand_s0_mean": -0.21875,
+        "top_union_vs_rand_s0_p": 0.0078125,
+        "top_zsep_vs_pooled_random_mean": -0.5729166666666666,
+        "top_zsep_vs_pooled_random_p": 0.00048828125
+      },
+      "cross_perspective_norm_confound": {
+        "spearman_z_s2_raw_vs_bland_norm_sealed": 0.9779010939214646,
+        "spearman_z_s2_raw_vs_bland_norm_discovery": 0.9790857141305215,
+        "bland_norm_3p_vs_1p_sealed_rho": 0.8855568852675304,
+        "bland_norm_3p_vs_1p_sealed_jaccard": 0.2832080200501253,
+        "bland_norm_3p_vs_1p_sealed_overlap_count": 113
+      }
+    },
+    "Qwen/Qwen3-14B": {
+      "head_mask_diagnostics": {
+        "n_positive_decision_heads": 0,
+        "total_heads": 1600,
+        "top_decision_k5pct_s2_energy_share": 8.512599742971361e-05,
+        "top_decision_k5pct_s2_energy_ratio_vs_mean": 0.0017025199485942721,
+        "top_decision_k5pct_last_energy_ratio_vs_mean": 4.121164238313213e-05,
+        "top_zsep_k5pct_s2_energy_share": 0.4972580671310425,
+        "readout_window_blocks": [
+          10,
+          24
+        ],
+        "top_union_k5pct_count": 80,
+        "top_union_in_window_count": 5,
+        "top_union_in_window_from_dec_half": 5,
+        "top_union_in_window_from_zsep_half": 0,
+        "top_union_before_window_count": 35,
+        "top_union_after_window_count": 40,
+        "top_zsep_in_window_count": 0,
+        "top_zsep_after_window_count": 80,
+        "top_decision_in_window_count": 8
+      },
+      "post_hoc_test_a_contrasts": {
+        "scrambled_fraction_of_full": 0.2849740932642487,
+        "second_half_vs_scrambled_mean": 0.375,
+        "second_half_vs_scrambled_p": 0.046875,
+        "second_half_vs_first_half_mean": 0.3697916666666667,
+        "second_half_vs_first_half_p": 0.14794921875,
+        "super_additivity_full_minus_halves_mean": 0.052083333333333336,
+        "super_additivity_full_minus_halves_p": 0.71875,
+        "post_hoc_full_vs_s2_name_late_mean": 0.984375,
+        "post_hoc_full_vs_s2_name_late_p": 0.00146484375,
+        "discovery_clean_gap_p": 0.07763671875,
+        "discovery_lread_reversal_mean": 0.625,
+        "discovery_lread_reversal_p": 0.0693359375
+      },
+      "layer_energy_concentration": {
+        "final_mlp_share_of_total": 0.4017456277259832,
+        "last5_total_share_of_total": 0.7544088204430838,
+        "last5_mlp_share_of_total": 0.6606793623940364,
+        "excl_last5_attention_share": 0.29433093349091044,
+        "excl_last5_mlp_share": 0.7056690665090896
+      },
+      "singleton_logit_values": {
+        "sec1_shortest_row_index": 12,
+        "sec1_logit_a": 23.75,
+        "sec1_logit_b": 25.5,
+        "sec2_shortest_row_index": 12,
+        "sec2_logit_a": 24.25,
+        "sec2_logit_b": 25.75,
+        "bf16_ulp_in_16_to_32": 0.125
+      },
+      "post_hoc_test_b_contrasts": {
+        "top_union_vs_rand_s0_mean": -0.057291666666666664,
+        "top_union_vs_rand_s0_p": 0.197265625,
+        "top_zsep_vs_pooled_random_mean": -0.1423611111111111,
+        "top_zsep_vs_pooled_random_p": 0.0146484375
+      },
+      "cross_perspective_norm_confound": {
+        "spearman_z_s2_raw_vs_bland_norm_sealed": 0.9605650871347997,
+        "spearman_z_s2_raw_vs_bland_norm_discovery": 0.9615250171972725,
+        "bland_norm_3p_vs_1p_sealed_rho": 0.9526358320843094,
+        "bland_norm_3p_vs_1p_sealed_jaccard": 0.5533980582524272,
+        "bland_norm_3p_vs_1p_sealed_overlap_count": 57
       }
     }
   }
