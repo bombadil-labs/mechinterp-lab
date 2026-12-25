@@ -1,7 +1,7 @@
 # M023 — 72B Role Retrieval: Distributed s1_history Span Routing & Sparse Attention-Head Knockout Live Free-NDIF Study
 
 - **Program:** `archetype-hunt` (Phase 9 pause, Move 3 free NDIF distributed span routing and sparse attention-head knockout study)
-- **Status:** `in_review` (`M023-T3` independent cross-family audit by **Claude Opus 5.6** is `pending`; overall verdict `pending`)
+- **Status:** `completed` (`M023-T3` independent cross-family audit by **Claude Opus 5.6** `verified` across 3 rounds at exact commit `2f311a2a2558b857943826aa16b48c89e0723d53`, PR #127; overall verdict `verified`)
 - **Base commit (PR #126 zero-`.weight` Revision 3 engine on `main`):** `19a2fd9e94eab3fc863ea5b7d79322fc54abfce7`
 - **Preregistration v2 commit (pushed before Revision 3 `--dry-run` and live NDIF):** `19c98e38750a24247e13fd4e5e47d048c5a6cf2c` (`studies/M023/preregistration.json`, SHA-256 `dba7bfd3aad8d560501dd462ba2bc11468ee1000f769b9a90b6700fb704f48c9`; pre-data hardware amendment of v1 `f19eafe81ce3c7325890ae4db9509b0b8c6c802b` after 1 accepted `SandboxModelActor` meta-weight pre-flight job with `0` shards and `0` results observed)
 - **Pinned battery:** `research/archetype-hunt/prompts/role_transplant_v1.json` (SHA-256 `553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927`)
@@ -86,5 +86,5 @@ Both preregistered models (`Qwen2.5-72B-Instruct` primary and `Qwen3-14B` second
 
 - Complete Stage 0/1 guards, `stem_last` squared-norm concentration, 9-layer discovery curves, Test A specificity / half-span / scrambled analysis, Test A2 scoped linear clamp, Test B head-mask degeneracy & Walsh-Hadamard audit, 3P-vs-1P bland-normalized overlap confound, MDE/power tables, and full v1/v2 chronological provenance: [report.md](report.md)
 - Frozen pre-run Preregistration v2: [preregistration.json](preregistration.json)
-- Task graph & SHA-256 pins (`M023-T3` pending Claude Opus 5.6 audit): [tasks.json](tasks.json)
+- Task graph & SHA-256 pins (`M023-T3` verified by Claude Opus 5.6 on `2f311a2a`): [tasks.json](tasks.json)
 - Offline audit verifier: `python studies/M023/verify.py` (and `--cache /home/mykola/bombadil-labs/model-research/cache/archetype_hunt/m023` for exact `--analyze-only` shard replay and derived diagnostic verification)
