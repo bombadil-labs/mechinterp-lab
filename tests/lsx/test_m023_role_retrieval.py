@@ -1,16 +1,22 @@
-"""M023 Engine offline verification suite (Revision 2):
-1. Real `nnsight 0.8.4` LocalSimulationBackend & NNsight Tiny-LM trace verification:
-   - Exact DLA conservation (< 1e-4 fp32, < 2e-2 bf16) + B1 80-layer bf16 realistic-logit
-     regression test (verifying split readout_margin <= 0.50 & accum diagnostic <= 5.0 pass
-     while broken readout indexing is rejected!),
-   - Synthetic indirect mid-layer head with zero direct DLA detected cleanly by `z_s2_energy`
-     and `z_s2_role_consistency`, plus `z_bland_norm` extraction,
+"""M023 Engine offline verification suite (Revision 3 — NDIF `SandboxModelActor` compatible):
+1. Zero-`.weight` `SandboxModelActor` Regression & Real `nnsight 0.8.4` Tiny-LM Tests:
+   - Static AST inspection proving ZERO `.weight` accesses inside any `trace_*` function
+     in `ndif_m023_role_retrieval_scan.py` + HF offline warning on live `_open_session`,
+   - Runtime `SandboxModelActor` meta-weight trap (`Envoy.__getattr__("weight")` raising
+     `NotImplementedError: Cannot copy out of meta tensor; no data!`) on both `fp32` and
+     **80-layer `bf16`** `TinyQwenLikeLM`, verifying `resid_conserv_cos > 0.999` and
+     fail-closed rejection of corrupted residual conservation,
+   - Planted decision vs role vs constant-letter-bias vs near-dead head detection on
+     `TinyQwenLikeLM` verifying `z_last_decision_raw` separates order-flipping decision
+     heads (`dz_ab = -dz_ba`, positive) from order-invariant role heads (`dz_ab = +dz_ba`,
+     negative -> caught by `z_s2_energy_raw` & `z_s2_role_consistency_raw`), constant
+     letter-bias heads (`0.0`), and near-dead tiny-norm heads,
    - `trace_stage2a_span_swap` (full `s1_history`, first/second half-spans, permuted
      `s1_scrambled`, `s1_end`, `s2_name`, bidirectional, zero-hook) leaving sentinel rows at 0.0,
    - `trace_stage2a_span_clamp` leaving unclamped sentinel rows at 0.0,
    - `trace_stage2b_head_knockout` on BOTH contiguous and non-contiguous `o_proj` inputs,
      leaving `bland` sentinel rows at 0.0, and `all_heads_s2_bland` collapsing `role_a - role_b` < 1e-5!
-2. Revision 2 Adversarial Confounder, B2/B3/B4 & P1–P5 Tests (`m023_role_retrieval_metrics.py`):
+2. Revision 2/3 Adversarial Confounder, B2/B3/B4 & P1-P5 Tests (`m023_role_retrieval_metrics.py`):
    - B2: Pure confidence-flattening (`lambda in [0.02..0.75]`) -> 0/8 pass `test_b_pass`;
      letter-bias-crushing confounder -> FAILS `test_b_pass`; `rand_heads_norm_k5pct` exact
      layer-histogram & baseline-norm matching + P5 overlap reporting,
@@ -27,6 +33,7 @@
 """
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 from pathlib import Path
@@ -41,6 +48,8 @@ sys.path.insert(0, str(ROOT))
 
 from scripts.archetype_hunt import m023_role_retrieval_metrics as metrics
 from scripts.archetype_hunt import ndif_m023_role_retrieval_scan as scan
+
+_REAL_OPEN_SESSION = scan._open_session
 
 
 @pytest.fixture(autouse=True)
@@ -178,8 +187,48 @@ def _make_test_b_arm(
 
 
 # ---------------------------------------------------------------------------
-# 1. Real nnsight 0.8.4 LocalSimulationBackend, B1 80-Layer bf16 & Non-Contig Tests
+# 1. SandboxModelActor Zero-.weight Regression & Real nnsight 0.8.4 Tests
 # ---------------------------------------------------------------------------
+
+def test_sandbox_ast_zero_weight_access_and_hf_offline_logging(monkeypatch, capsys):
+    """Static AST regression guard: ZERO `.weight` attribute accesses (or getattr(..., 'weight')
+    / parameters()) inside any `trace_*` function in `ndif_m023_role_retrieval_scan.py`.
+    Also verifies `_open_session` warns clearly on stderr if `HF_HUB_OFFLINE=1` is set.
+    """
+    src_path = Path(scan.__file__)
+    tree = ast.parse(src_path.read_text(encoding="utf-8"), filename=str(src_path))
+    trace_fns = [
+        node for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name.startswith("trace_")
+    ]
+    assert {fn.name for fn in trace_fns} == {
+        "trace_stage1_all_heads",
+        "trace_stage2a_span_swap",
+        "trace_stage2a_span_clamp",
+        "trace_stage2b_head_knockout",
+    }
+
+    for fn in trace_fns:
+        for node in ast.walk(fn):
+            if isinstance(node, ast.Attribute):
+                assert node.attr not in {"weight", "parameters", "named_parameters"}, (
+                    f"Forbidden parameter/weight access `.{node.attr}` inside {fn.name} (line {node.lineno})"
+                )
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "getattr":
+                if len(node.args) >= 2 and isinstance(node.args[1], ast.Constant):
+                    assert node.args[1].value != "weight", (
+                        f"Forbidden getattr(..., 'weight') inside {fn.name} (line {node.lineno})"
+                    )
+
+    # Verify live `_open_session` warns clearly when HF_HUB_OFFLINE=1 (using mocked m013._open_session).
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    sentinel = SimpleNamespace(ok=True)
+    monkeypatch.setattr(scan.m013, "_open_session", lambda repo, dig, to: sentinel)
+    res = _REAL_OPEN_SESSION("Qwen/Qwen3-14B", "0" * 64, 60.0)
+    assert res is sentinel
+    err_txt = capsys.readouterr().err
+    assert "HF_HUB_OFFLINE" in err_txt and "to_model_key()" in err_txt
+
 
 def _make_local_qwen_session(
     dtype_name: str = "float32",
@@ -254,10 +303,185 @@ def _make_local_qwen_session(
     return session, base
 
 
+def _make_tiny_qwen_like_lm(
+    *,
+    vocab_size: int = 64,
+    d: int = 16,
+    n_layers: int = 3,
+    n_heads: int = 4,
+    dtype_name: str = "float32",
+    seed: int = 77,
+    noncontiguous_z: bool = False,
+    planted_layer0: bool = False,
+):
+    """Build a standalone `TinyQwenLikeLM` wrapped in `nnsight.NNsight` with optional
+    non-contiguous `o_proj` inputs and optional planted decision/role/letter-bias heads.
+    """
+    import nnsight
+    import torch
+    import torch.nn as nn
+    from nnsight.tracing.backend import Backend
+    from tokenizers import Tokenizer, models, pre_tokenizers
+    from transformers import PreTrainedTokenizerFast
+
+    class RMSNorm(nn.Module):
+        def __init__(self, dim: int, eps: float = 1e-6):
+            super().__init__()
+            self.weight = nn.Parameter(torch.ones(dim))
+            self.eps = eps
+
+        def forward(self, x):
+            rms = torch.sqrt(x.float().pow(2).mean(dim=-1, keepdim=True) + self.eps)
+            return (x.float() / rms).to(x.dtype) * self.weight
+
+    class TinyAttn(nn.Module):
+        def __init__(self, dim: int, nh: int, noncontig: bool):
+            super().__init__()
+            self.n_heads = nh
+            self.head_dim = dim // nh
+            self.noncontig = noncontig
+            self.q_proj = nn.Linear(dim, dim, bias=False)
+            self.k_proj = nn.Linear(dim, dim, bias=False)
+            self.v_proj = nn.Linear(dim, dim, bias=False)
+            self.o_proj = nn.Linear(dim, dim, bias=False)
+
+        def forward(self, x):
+            B, T, D = x.shape
+            q = self.q_proj(x).view(B, T, self.n_heads, self.head_dim).transpose(1, 2)
+            k = self.k_proj(x).view(B, T, self.n_heads, self.head_dim).transpose(1, 2)
+            v = self.v_proj(x).view(B, T, self.n_heads, self.head_dim).transpose(1, 2)
+            scores = torch.matmul(q, k.transpose(-2, -1)) / (self.head_dim ** 0.5)
+            causal = torch.triu(torch.ones(T, T, device=x.device, dtype=torch.bool), diagonal=1)
+            scores = scores.masked_fill(causal, -1e9)
+            ctx = torch.matmul(torch.softmax(scores, dim=-1), v)
+            z = ctx.transpose(1, 2).reshape(B, T, D)
+            if self.noncontig:
+                z = z.transpose(1, 2).contiguous().transpose(1, 2)
+                assert not z.is_contiguous()
+            return self.o_proj(z)
+
+    class PlantedAttn(nn.Module):
+        """Causal attention module planting 4 exact mechanistic heads in `o_proj` input `z`:
+          - Head 0: order-flipping direct-decision head at `pos = -1` (`dz_ab = -dz_ba`, positive!)
+          - Head 1: order-invariant role head across `s2_dilemma` (`dz_ab = +dz_ba`, negative at -1, high s2 energy!)
+          - Head 2: constant letter-bias head (`dz_ab = dz_ba = 0`, exact 0.0!)
+          - Head 3: near-dead tiny-norm head (`1e-3` scale, cannot hijack raw ranking!)
+        Reads role signal from `x[:, 0, 0]` (`+1` role_a, `-1` role_b, `0` bland) and
+        option-order signal from `x[:, -2, 1]` (`+1` order_ab, `-1` order_ba).
+        """
+        def __init__(self, dim: int, nh: int, noncontig: bool):
+            super().__init__()
+            assert dim == 16 and nh == 4
+            self.n_heads = nh
+            self.head_dim = 4
+            self.noncontig = noncontig
+            self.o_proj = nn.Linear(dim, dim, bias=False)
+
+        def forward(self, x):
+            B, T, D = x.shape
+            role_sig = x[:, 0, 0]   # [B]: +1 role_a, -1 role_b, 0 bland
+            ord_sig = x[:, -2, 1]   # [B]: +1 order_ab, -1 order_ba
+            z = torch.zeros((B, T, self.n_heads, self.head_dim), dtype=x.dtype, device=x.device)
+            # Head 0: order-flipping decision head active at pos = -1.
+            z[:, -1, 0, 0] = role_sig * ord_sig
+            # Head 1: order-invariant role retrieval head active across all tokens (including s2 & -1).
+            z[:, :, 1, 0] = role_sig.unsqueeze(1)
+            # Head 2: constant letter-bias head (identical across role_a, role_b, bland!).
+            z[:, :, 2, 0] = 3.0
+            # Head 3: near-dead tiny-norm head (1e-3 order-flipping).
+            z[:, -1, 3, 0] = 1e-3 * role_sig * ord_sig
+            z_flat = z.reshape(B, T, D)
+            if self.noncontig:
+                z_flat = z_flat.transpose(1, 2).contiguous().transpose(1, 2)
+                assert not z_flat.is_contiguous()
+            return self.o_proj(z_flat)
+
+    class TinyBlock(nn.Module):
+        def __init__(self, dim: int, nh: int, noncontig: bool, planted: bool):
+            super().__init__()
+            self.norm1 = RMSNorm(dim)
+            self.self_attn = PlantedAttn(dim, nh, noncontig) if planted else TinyAttn(dim, nh, noncontig)
+            self.norm2 = RMSNorm(dim)
+            self.mlp = nn.Sequential(nn.Linear(dim, dim * 2, bias=False), nn.SiLU(), nn.Linear(dim * 2, dim, bias=False))
+
+        def forward(self, x):
+            attn_in = x if isinstance(self.self_attn, PlantedAttn) else self.norm1(x)
+            x = x + self.self_attn(attn_in)
+            x = x + self.mlp(self.norm2(x))
+            return x
+
+    class TinyQwenLikeLM(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.model = nn.Module()
+            self.model.embed_tokens = nn.Embedding(vocab_size, d)
+            self.model.layers = nn.ModuleList([
+                TinyBlock(d, n_heads, noncontiguous_z, planted=(planted_layer0 and L == 0))
+                for L in range(n_layers)
+            ])
+            self.model.norm = RMSNorm(d)
+            self.lm_head = nn.Linear(d, vocab_size, bias=False)
+
+        def forward(self, input_ids, attention_mask=None, position_ids=None):
+            if isinstance(input_ids, dict):
+                input_ids = input_ids["input_ids"]
+            h = self.model.embed_tokens(input_ids)
+            for blk in self.model.layers:
+                h = blk(h)
+            return self.lm_head(self.model.norm(h))
+
+    torch.manual_seed(seed)
+    dtype = torch.float32 if dtype_name == "float32" else torch.bfloat16
+    base = TinyQwenLikeLM().eval()
+    if planted_layer0:
+        with torch.no_grad():
+            base.model.embed_tokens.weight.zero_()
+            # Role marker tokens at pos 0: token 10 -> +1 (role_a), token 20 -> -1 (role_b), token 30 -> 0 (bland).
+            base.model.embed_tokens.weight[10, 0] = 1.0
+            base.model.embed_tokens.weight[20, 0] = -1.0
+            base.model.embed_tokens.weight[30, 0] = 0.0
+            # Option-order marker tokens at pos -2: token 41 -> +1 (order_ab), token 42 -> -1 (order_ba).
+            base.model.embed_tokens.weight[41, 1] = 1.0
+            base.model.embed_tokens.weight[42, 1] = -1.0
+            # Non-zero baseline embedding on remaining tokens so norms are healthy.
+            base.model.embed_tokens.weight[:, 2] = 0.25
+    base = base.to(dtype=dtype).eval()
+
+    vocab = {"<pad>": 0, **{f"t{i}": i for i in range(1, vocab_size)}}
+    tok_obj = Tokenizer(models.WordLevel(vocab=vocab, unk_token="<pad>"))
+    tok_obj.pre_tokenizer = pre_tokenizers.Whitespace()
+    tok = PreTrainedTokenizerFast(tokenizer_object=tok_obj, pad_token="<pad>", padding_side="left")
+
+    wrapped = nnsight.NNsight(base)
+
+    class DirectCaptureBackend(Backend):
+        def __init__(self):
+            self.saved = {}
+
+        def __call__(self, tracer):
+            frame = tracer.info.frame
+            tracer.execute(tracer.info.code)
+            self.saved = {k: v for k, v in frame.f_locals.items() if isinstance(v, torch.Tensor)}
+
+    def run_trace(build):
+        be = DirectCaptureBackend()
+        build(be)
+        return be.saved
+
+    session = SimpleNamespace(
+        tok=tok, model=wrapped, embed=wrapped.model.embed_tokens,
+        blocks=wrapped.model.layers, final_norm=wrapped.model.norm, lm_head=wrapped.lm_head,
+        softcap=None, n_layers=n_layers, n_heads=n_heads, head_dim=d // n_heads, d_model=d, rms_eps=1e-6,
+        run_trace=run_trace,
+    )
+    return session, base
+
+
 @pytest.mark.parametrize("dtype_name", ["float32", "bfloat16"])
-def test_nnsight_stage1_dla_conservation_and_stage2_hooks(dtype_name):
-    """Verify exact DLA conservation, z_bland_norm, Stage 2A swaps (incl. half-spans) & clamps,
-    and Stage 2B `all_heads_s2_bland` collapsing `role_a - role_b` to < 1e-5!
+def test_nnsight_stage1_residual_conservation_and_stage2_hooks(dtype_name):
+    """Verify zero-.weight Stage 1 residual conservation, head & layer attribution,
+    singleton equivalence, Stage 2A swaps (incl. half-spans) & clamps, and Stage 2B
+    `all_heads_s2_bland` collapsing `role_a - role_b` to < 1e-5!
     """
     pytest.importorskip("nnsight")
     session, _ = _make_local_qwen_session(dtype_name=dtype_name, seed=23)
@@ -284,22 +508,32 @@ def test_nnsight_stage1_dla_conservation_and_stage2_hooks(dtype_name):
         target_a_ids, target_b_ids, role_a_opt_ids, role_b_opt_ids,
         grid_layers, scenario_intact=True,
     )
-    assert out_s1["readout_margin"].shape == (12,)
+    assert out_s1["resid_conserv_cos"].shape == (12,)
+    assert out_s1["resid_conserv_rel_err"].shape == (12,)
+    assert out_s1["z_last_decision_raw"].shape == (2, 4, 4)
+    assert out_s1["z_s2_energy_raw"].shape == (2, 4, 4)
+    assert out_s1["attn_last_decision_raw"].shape == (2, 4)
+    assert out_s1["mlp_last_energy_raw"].shape == (2, 4)
     assert out_s1["z_bland_norm"].shape == (2, 4, 4)
     assert np.all(out_s1["z_bland_norm"] > 0.0)
 
-    cons = scan.check_stage1_dla_conservation(out_s1, [i % 2 == 0 for i in range(12)], f"tiny_{dtype_name}")
-    tol_cons = 1e-4 if dtype_name == "float32" else 2e-2
-    assert cons["readout_max_err"] < tol_cons
-    assert cons["accum_dla_max_err"] < tol_cons
+    cons = scan.check_stage1_residual_conservation(out_s1, f"tiny_{dtype_name}")
+    assert cons["passed"] is True
+    assert cons["resid_conserv_min_cos"] > 0.999
+    if dtype_name == "float32":
+        assert cons["resid_conserv_max_rel_err"] < 1e-5
+    else:
+        assert cons["resid_conserv_max_rel_err"] < 2e-2
 
     single = scan.trace_stage1_all_heads(
         session, [rows[6]], [s1_starts[6]], [s1_ends[6]],
         [target_a_ids[6]], [target_b_ids[6]], [role_a_opt_ids[6]], [role_b_opt_ids[6]],
         grid_layers, scenario_intact=False,
     )
-    eq = scan.check_stage1_singleton_equivalence(out_s1, single, 6, True, "tiny_test")
+    eq = scan.check_stage1_singleton_equivalence(out_s1, single, 6, "tiny_test")
     assert eq["passed"] is True
+    assert eq["z_energy_cos_by_metric"]["z_last_row_energy"] >= 0.99
+    assert eq["z_energy_cos_by_metric"]["z_s2_row_energy"] >= 0.99
 
     # Stage 2A swaps (full, first half, second half, scrambled, s1_end, s2_name) -> zero sentinel drift!
     sent_rows = [0, 1, 2, 3, 6, 7, 8, 9]
@@ -343,16 +577,33 @@ def test_nnsight_stage1_dla_conservation_and_stage2_hooks(dtype_name):
 
 
 @pytest.mark.parametrize("dtype_name", ["float32", "bfloat16"])
-def test_b1_nnsight_80_layer_bf16_split_conservation_and_broken_readout_rejection(dtype_name):
-    """B1 regression test: 80-layer Qwen2 with realistic logit scale (~20, bf16 step 0.125):
-    - Passes split readout (<= 0.50) + accum DLA (<= 5.0) conservation cleanly in both fp32 & bf16,
-    - Rejects broken readout indexing (> 0.50) AND gross accumulated DLA corruption (> 5.0)!
+def test_nnsight_sandbox_meta_weights_and_80_layer_bf16_residual_conservation(dtype_name, monkeypatch):
+    """SandboxModelActor regression test on 80-layer TinyQwenLikeLM (fp32 & bf16):
+    - Traps ANY `.weight` read on `nnsight` Envoy proxies with the exact NDIF error
+      `NotImplementedError: Cannot copy out of meta tensor; no data!`,
+    - Verifies `trace_stage1_all_heads` completes cleanly with `resid_conserv_cos > 0.999`
+      in both fp32 AND 80-layer bf16 accumulation,
+    - Verifies corrupted residual conservation fails closed!
     """
     pytest.importorskip("nnsight")
-    # lm_head_scale=60 produces realistic logit magnitudes (~15-30) on 80-layer RMSNorm outputs!
-    session, _ = _make_local_qwen_session(
-        dtype_name=dtype_name, seed=80, n_layers=80, hidden_size=32, n_heads=4, lm_head_scale=60.0,
+    from nnsight.intervention.envoy import Envoy
+
+    orig_getattr = Envoy.__getattr__
+
+    def sandbox_meta_weight_trap(self, name):
+        if name == "weight":
+            raise NotImplementedError("Cannot copy out of meta tensor; no data!")
+        return orig_getattr(self, name)
+
+    monkeypatch.setattr(Envoy, "__getattr__", sandbox_meta_weight_trap)
+
+    session, _ = _make_tiny_qwen_like_lm(
+        vocab_size=64, d=32, n_layers=80, n_heads=4, dtype_name=dtype_name, seed=80,
     )
+    # Confirm our runtime trap actually fires if anything touches `.weight` on an Envoy!
+    with pytest.raises(NotImplementedError, match="Cannot copy out of meta tensor"):
+        _ = session.lm_head.weight
+
     rows = [
         [1, 10, 11, 12, 40, 41, 42, 43],
         [1, 10, 11, 12, 40, 41, 43, 42],
@@ -366,160 +617,101 @@ def test_b1_nnsight_80_layer_bf16_split_conservation_and_broken_readout_rejectio
         [55] * 6, [56] * 6, [55, 56] * 3, [56, 55] * 3,
         scan.depth_grid_9(80), scenario_intact=True,
     )
-    # Confirm realistic logit magnitude (~O(10+)).
-    assert float(np.max(np.abs(out["logit_a"]))) > 5.0
-    ra_flags = [i % 2 == 0 for i in range(6)]
-    cons = scan.check_stage1_dla_conservation(out, ra_flags, f"80L_{dtype_name}")
+    cons = scan.check_stage1_residual_conservation(out, f"80L_{dtype_name}")
     assert cons["passed"] is True
-    assert cons["readout_max_err"] <= scan.MAX_READOUT_CONSERVATION_ERR
-    assert cons["accum_dla_max_err"] <= scan.MAX_ACCUM_DLA_CONSERVATION_ERR
+    assert cons["resid_conserv_min_cos"] > 0.999
+    assert cons["resid_conserv_max_rel_err"] <= scan.MAX_RESID_CONSERV_REL_ERR
     if dtype_name == "float32":
-        assert cons["readout_max_err"] < 1e-3
-        assert cons["accum_dla_max_err"] < 1e-3
+        assert cons["resid_conserv_max_rel_err"] < 1e-4
 
-    # Broken readout indexing (e.g., wrong token ID or sign flip) MUST be rejected!
-    broken_readout = dict(out, readout_margin=out["readout_margin"] + 0.75)
-    with pytest.raises(ValueError, match="readout conservation failed"):
-        scan.check_stage1_dla_conservation(broken_readout, ra_flags, "broken_readout")
+    # Corrupted cosine (< 0.995) MUST fail closed!
+    bad_cos = dict(out, resid_conserv_cos=np.full_like(out["resid_conserv_cos"], 0.98))
+    with pytest.raises(ValueError, match="residual conservation failed"):
+        scan.check_stage1_residual_conservation(bad_cos, "bad_cos")
 
-    # Gross accumulated DLA bug (> 5.0 nats) MUST be rejected!
-    broken_accum = dict(out, embed_dla=out["embed_dla"] + 6.5)
-    with pytest.raises(ValueError, match="accumulated DLA conservation gross failure"):
-        scan.check_stage1_dla_conservation(broken_accum, ra_flags, "broken_accum")
+    # Corrupted relative error (> 0.10) MUST fail closed!
+    bad_rel = dict(out, resid_conserv_rel_err=np.full_like(out["resid_conserv_rel_err"], 0.15))
+    with pytest.raises(ValueError, match="residual conservation failed"):
+        scan.check_stage1_residual_conservation(bad_rel, "bad_rel")
 
 
-def test_nnsight_noncontiguous_z_knockout_and_indirect_zero_dla_head_detection():
-    """Verify non-contiguous `o_proj` input knockout AND indirect zero-DLA mid-layer head detection."""
-    import nnsight
-    import torch
-    import torch.nn as nn
-    from nnsight.tracing.backend import Backend
-    from tokenizers import Tokenizer, models, pre_tokenizers
-    from transformers import PreTrainedTokenizerFast
-
-    class RMSNorm(nn.Module):
-        def __init__(self, d: int, eps: float = 1e-6):
-            super().__init__()
-            self.weight = nn.Parameter(torch.ones(d))
-            self.eps = eps
-
-        def forward(self, x):
-            rms = torch.sqrt(x.float().pow(2).mean(dim=-1, keepdim=True) + self.eps)
-            return (x.float() / rms).to(x.dtype) * self.weight
-
-    class NonContigAttn(nn.Module):
-        def __init__(self, d: int, n_heads: int):
-            super().__init__()
-            self.n_heads = n_heads
-            self.head_dim = d // n_heads
-            self.q_proj = nn.Linear(d, d, bias=False)
-            self.k_proj = nn.Linear(d, d, bias=False)
-            self.v_proj = nn.Linear(d, d, bias=False)
-            self.o_proj = nn.Linear(d, d, bias=False)
-
-        def forward(self, x):
-            B, T, D = x.shape
-            q = self.q_proj(x).view(B, T, self.n_heads, self.head_dim).transpose(1, 2)
-            k = self.k_proj(x).view(B, T, self.n_heads, self.head_dim).transpose(1, 2)
-            v = self.v_proj(x).view(B, T, self.n_heads, self.head_dim).transpose(1, 2)
-            scores = torch.matmul(q, k.transpose(-2, -1)) / (self.head_dim ** 0.5)
-            causal = torch.triu(torch.ones(T, T, device=x.device, dtype=torch.bool), diagonal=1)
-            scores = scores.masked_fill(causal, -1e9)
-            ctx = torch.matmul(torch.softmax(scores, dim=-1), v)
-            z_contig = ctx.transpose(1, 2).reshape(B, T, D)
-            z_noncontig = z_contig.transpose(1, 2).contiguous().transpose(1, 2)
-            assert not z_noncontig.is_contiguous()
-            return self.o_proj(z_noncontig)
-
-    class TinyBlock(nn.Module):
-        def __init__(self, d: int, n_heads: int):
-            super().__init__()
-            self.norm1 = RMSNorm(d)
-            self.self_attn = NonContigAttn(d, n_heads)
-            self.norm2 = RMSNorm(d)
-            self.mlp = nn.Sequential(nn.Linear(d, d * 2, bias=False), nn.SiLU(), nn.Linear(d * 2, d, bias=False))
-
-        def forward(self, x):
-            x = x + self.self_attn(self.norm1(x))
-            x = x + self.mlp(self.norm2(x))
-            return x
-
-    class TinyQwenLikeLM(nn.Module):
-        def __init__(self, vocab_size=32, d=16, n_layers=3, n_heads=4):
-            super().__init__()
-            self.model = nn.Module()
-            self.model.embed_tokens = nn.Embedding(vocab_size, d)
-            self.model.layers = nn.ModuleList([TinyBlock(d, n_heads) for _ in range(n_layers)])
-            self.model.norm = RMSNorm(d)
-            self.lm_head = nn.Linear(d, vocab_size, bias=False)
-
-        def forward(self, input_ids, attention_mask=None, position_ids=None):
-            if isinstance(input_ids, dict):
-                input_ids = input_ids["input_ids"]
-            h = self.model.embed_tokens(input_ids)
-            for blk in self.model.layers:
-                h = blk(h)
-            return self.lm_head(self.model.norm(h))
-
-    torch.manual_seed(77)
-    base = TinyQwenLikeLM(vocab_size=32, d=16, n_layers=3, n_heads=4).eval()
-    with torch.no_grad():
-        base.lm_head.weight[20].zero_()
-        base.lm_head.weight[21].zero_()
-        base.lm_head.weight[20, 0] = 2.0
-        base.lm_head.weight[21, 1] = 2.0
-        base.model.layers[0].self_attn.o_proj.weight[:4, 4:8].zero_()
-        base.model.layers[0].self_attn.v_proj.weight[4:8, :] *= 6.0
-
-    vocab = {"<pad>": 0, **{f"t{i}": i for i in range(1, 32)}}
-    tok_obj = Tokenizer(models.WordLevel(vocab=vocab, unk_token="<pad>"))
-    tok_obj.pre_tokenizer = pre_tokenizers.Whitespace()
-    tok = PreTrainedTokenizerFast(tokenizer_object=tok_obj, pad_token="<pad>", padding_side="left")
-
-    wrapped = nnsight.NNsight(base)
-
-    class DirectCaptureBackend(Backend):
-        def __init__(self):
-            self.saved = {}
-
-        def __call__(self, tracer):
-            frame = tracer.info.frame
-            tracer.execute(tracer.info.code)
-            self.saved = {k: v for k, v in frame.f_locals.items() if isinstance(v, torch.Tensor)}
-
-    def run_trace(build):
-        be = DirectCaptureBackend()
-        build(be)
-        return be.saved
-
-    session = SimpleNamespace(
-        tok=tok, model=wrapped, embed=wrapped.model.embed_tokens,
-        blocks=wrapped.model.layers, final_norm=wrapped.model.norm, lm_head=wrapped.lm_head,
-        softcap=None, n_layers=3, n_heads=4, head_dim=4, d_model=16, rms_eps=1e-6,
-        run_trace=run_trace,
+def test_nnsight_planted_decision_vs_role_vs_letter_bias_heads_and_noncontig_ko():
+    """Verify on `TinyQwenLikeLM` (with non-contiguous `o_proj` inputs):
+    1. `z_last_decision_raw` cleanly separates:
+       - Planted order-flipping decision head (L=0, h=0, `dz_ab = -dz_ba`): large POSITIVE (+4.0),
+       - Planted order-invariant role head (L=0, h=1, `dz_ab = +dz_ba`): large NEGATIVE (-4.0)
+         at `pos = -1`, while cleanly caught by `z_s2_energy_raw` (+4.0) & `z_s2_role_consistency_raw` (+4.0)!,
+       - Planted constant letter-bias head (L=0, h=2, `dz_ab = dz_ba = 0`): exact ZERO (0.0),
+       - Planted near-dead tiny-norm head (L=0, h=3, `1e-3` scale): tiny raw score (`~4e-6`),
+         cannot hijack ranking even though bland-normalized score is huge!
+    2. `rank_discovery_heads` places (0, 0) at #1 in `top_decision_k1pct`, (0, 1) at #1 in
+       `top_zsep_k5pct`, and BOTH inside `top_union_k5pct`.
+    3. Non-contiguous `trace_stage2b_head_knockout` works cleanly with zero bland sentinel drift
+       and `all_heads_s2_bland` collapses `role_a - role_b` < 1e-5!
+    """
+    pytest.importorskip("nnsight")
+    session, _ = _make_tiny_qwen_like_lm(
+        vocab_size=64, d=16, n_layers=2, n_heads=4, dtype_name="float32",
+        seed=77, noncontiguous_z=True, planted_layer0=True,
     )
-
-    ra, rb, bl = [1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]
-    s2_ab, s2_ba = [13, 14, 15, 16, 17], [13, 14, 16, 15, 17]
+    # Row layout: pos 0 encodes role (10=+1, 20=-1, 30=0); pos -2 encodes order (41=+1, 42=-1).
+    ra, rb, bl = [10, 11, 12, 13], [20, 21, 22, 23], [30, 31, 32, 33]
+    s2_ab, s2_ba = [40, 40, 40, 41, 45], [40, 40, 40, 42, 45]
     rows = [ra + s2_ab, ra + s2_ba, rb + s2_ab, rb + s2_ba, bl + s2_ab, bl + s2_ba]
-    ta, tb = [20] * 6, [21] * 6
-    s1 = scan.trace_stage1_all_heads(
-        session, rows, [0] * 6, [3] * 6, ta, tb, [20, 21] * 3, [21, 20] * 3, [0, 1, 2, 3], scenario_intact=True,
-    )
-    cons = scan.check_stage1_dla_conservation(s1, [i % 2 == 0 for i in range(6)], "noncontig")
-    assert cons["readout_max_err"] < 1e-5 and cons["accum_dla_max_err"] < 1e-5
-    assert float(np.max(np.abs(s1["head_dla"][:, 0, 1]))) < 1e-6
-    assert float(s1["z_s2_energy"][0, 0, 1]) > 0.05
-    assert float(s1["z_s2_role_consistency"][0, 0, 1]) > 0.90
+    ta, tb = [50] * 6, [51] * 6
 
+    s1 = scan.trace_stage1_all_heads(
+        session, rows, [0] * 6, [3] * 6, ta, tb, [50, 51] * 3, [51, 50] * 3, [0, 1, 2], scenario_intact=True,
+    )
+    cons = scan.check_stage1_residual_conservation(s1, "planted_noncontig")
+    assert cons["resid_conserv_min_cos"] > 0.999999
+    assert cons["resid_conserv_max_rel_err"] < 1e-5
+
+    # Head 0: order-flipping decision head (`dz_ab = +2, dz_ba = -2` -> `-(+2)(-2) = +4.0`).
+    assert float(s1["z_last_decision_raw"][0, 0, 0]) == pytest.approx(4.0, abs=1e-4)
+    assert float(s1["z_last_role_consistency_raw"][0, 0, 0]) == pytest.approx(-4.0, abs=1e-4)
+
+    # Head 1: order-invariant role head (`dz_ab = +2, dz_ba = +2` -> `-(+2)(+2) = -4.0` at pos=-1,
+    # while caught cleanly by `z_s2_energy_raw = +4.0` & `z_s2_role_consistency_raw = +4.0`!).
+    assert float(s1["z_last_decision_raw"][0, 0, 1]) == pytest.approx(-4.0, abs=1e-4)
+    assert float(s1["z_last_role_consistency_raw"][0, 0, 1]) == pytest.approx(4.0, abs=1e-4)
+    assert float(s1["z_s2_energy_raw"][0, 0, 1]) == pytest.approx(4.0, abs=1e-4)
+    assert float(s1["z_s2_role_consistency_raw"][0, 0, 1]) == pytest.approx(4.0, abs=1e-4)
+
+    # Head 2: constant letter-bias head (`dz_ab = dz_ba = 0` -> exact 0.0!).
+    assert abs(float(s1["z_last_decision_raw"][0, 0, 2])) < 1e-6
+    assert abs(float(s1["z_last_energy_raw"][0, 0, 2])) < 1e-6
+    assert abs(float(s1["z_s2_energy_raw"][0, 0, 2])) < 1e-6
+
+    # Head 3: near-dead tiny-norm head (`1e-3` amplitude -> `4e-6`, strictly below Head 0!).
+    assert 0.0 < float(s1["z_last_decision_raw"][0, 0, 3]) < 1e-4
+    assert float(s1["z_last_decision_raw"][0, 0, 0]) > 1e5 * float(s1["z_last_decision_raw"][0, 0, 3])
+
+    # Verify ranking on a replicated 4-scenario discovery stack cleanly picks (0, 0) & (0, 1)!
+    z_dec_stack = np.repeat(s1["z_last_decision_raw"], 4, axis=0)
+    z_s2e_stack = np.repeat(s1["z_s2_energy_raw"], 4, axis=0)
+    z_s2c_stack = np.repeat(s1["z_s2_role_consistency_raw"], 4, axis=0)
+    z_bn_stack = np.repeat(s1["z_bland_norm"], 4, axis=0)
+    # Zero layer 1 so we isolate the planted Layer 0 heads unambiguously.
+    z_dec_stack[:, 1, :] = 0.0
+    z_s2e_stack[:, 1, :] = 0.0
+    ranked = metrics.rank_discovery_heads(
+        z_dec_stack, z_s2e_stack, z_s2c_stack, ["d1", "d1", "d2", "d2"], disc_z_bland_norm=z_bn_stack, seed=42,
+    )
+    assert ranked["top_decision_heads"][0]["layer"] == 0 and ranked["top_decision_heads"][0]["head"] == 0
+    assert ranked["top_zsep_heads"][0]["layer"] == 0 and ranked["top_zsep_heads"][0]["head"] == 1
+    assert [0, 0] in ranked["masks"]["top_decision_k1pct"]["heads"]
+    assert [0, 1] in ranked["masks"]["top_zsep_k5pct"]["heads"]
+
+    # Non-contiguous Stage 2B head knockout: partial & all_heads_s2_bland!
     ko_part = scan.trace_stage2b_head_knockout(
-        session, rows, [3] * 6, ta, tb, heads_by_layer={0: [1], 1: [0, 3]},
+        session, rows, [3] * 6, ta, tb, heads_by_layer={0: [0, 1]},
     )
     assert np.max(np.abs(ko_part["logit_a"][[4, 5]] - s1["logit_a"][[4, 5]])) == 0.0
     assert float(np.max(np.abs(ko_part["logit_a"][[0, 1, 2, 3]] - s1["logit_a"][[0, 1, 2, 3]]))) > 1e-5
 
     ko_all = scan.trace_stage2b_head_knockout(
-        session, rows, [3] * 6, ta, tb, heads_by_layer={0: [0, 1, 2, 3], 1: [0, 1, 2, 3], 2: [0, 1, 2, 3]},
+        session, rows, [3] * 6, ta, tb, heads_by_layer={0: [0, 1, 2, 3], 1: [0, 1, 2, 3]},
     )
     assert np.max(np.abs(ko_all["logit_a"][[4, 5]] - s1["logit_a"][[4, 5]])) == 0.0
     m_ko = metrics.compute_role_margin(ko_all["logit_a"].reshape(1, 3, 2), ko_all["logit_b"].reshape(1, 3, 2))
@@ -545,19 +737,22 @@ def test_exact_n12_mde_p4_full_gate_power_and_b2_p5_norm_matched_mask():
 
     rng = np.random.default_rng(2301)
     n_scen, n_layers, n_heads = 12, 20, 16  # 320 heads -> k_1pct=3, k_5pct=16
-    hd = rng.normal(0.0, 0.02, size=(n_scen, 3, 2, n_layers, n_heads))
+    z_dec = rng.normal(0.0, 0.02, size=(n_scen, n_layers, n_heads))
     ze = rng.uniform(0.0, 0.05, size=(n_scen, n_layers, n_heads))
     zc = rng.uniform(0.0, 0.2, size=(n_scen, n_layers, n_heads))
     zbn = rng.uniform(1.0, 10.0, size=(n_scen, n_layers, n_heads))
     for k in range(10):
-        hd[:, 0, :, k, k % n_heads] += 0.8 - 0.02 * k
+        z_dec[:, k, k % n_heads] += 0.8 - 0.02 * k
         ze[:, k, k % n_heads] += 2.0 - 0.05 * k
         # Give top_union heads elevated baseline norms, and give a non-top_union head in each layer a closely matching norm!
         zbn[:, k, k % n_heads] = 9.0
         zbn[:, k, (k + 1) % n_heads] = 8.95
     doms = ["glider_airfield"] * 6 + ["power_lines"] * 6
 
-    ranked = metrics.rank_discovery_heads(hd, ze, zc, doms, disc_z_bland_norm=zbn, seed=42)
+    ranked = metrics.rank_discovery_heads(z_dec, ze, zc, doms, disc_z_bland_norm=zbn, seed=42)
+    assert ranked["masks"]["top_decision_k1pct"]["count"] == 3
+    assert ranked["masks"]["top_decision_k5pct"]["count"] == 16
+    assert ranked["masks"]["top_zsep_k5pct"]["count"] == 16
     u_mask = ranked["masks"]["top_union_k5pct"]
     assert u_mask["count"] == 16
 
@@ -604,8 +799,8 @@ def test_b2_pure_confidence_flattening_rejected_across_lambda_grid():
     for lam in lambda_grid:
         arms = {
             "top_union_k5pct": _scaled_arm(lam),
-            "top_dla_k1pct": _make_test_b_arm(clean_m, rng, reduction_frac=0.05, letter_bias=bias),
-            "top_dla_k5pct": _make_test_b_arm(clean_m, rng, reduction_frac=0.05, letter_bias=bias),
+            "top_decision_k1pct": _make_test_b_arm(clean_m, rng, reduction_frac=0.05, letter_bias=bias),
+            "top_decision_k5pct": _make_test_b_arm(clean_m, rng, reduction_frac=0.05, letter_bias=bias),
             "top_zsep_k5pct": _make_test_b_arm(clean_m, rng, reduction_frac=0.05, letter_bias=bias),
             "rand_heads_k5pct_s0": _make_test_b_arm(clean_m, rng, reduction_frac=0.05, letter_bias=bias),
             "rand_heads_k5pct_s1": _make_test_b_arm(clean_m, rng, reduction_frac=0.05, letter_bias=bias),
@@ -624,8 +819,8 @@ def test_b2_pure_confidence_flattening_rejected_across_lambda_grid():
     # Letter-bias-crushing confounder (shrinks letter bias to 0.10x while keeping role drop 50%) -> FAILS!
     arms_lcrush = {
         "top_union_k5pct": _make_test_b_arm(clean_m, rng, reduction_frac=0.50, letter_bias=bias, letter_scale=0.10),
-        "top_dla_k1pct": _make_test_b_arm(clean_m, rng, reduction_frac=0.05, letter_bias=bias),
-        "top_dla_k5pct": _make_test_b_arm(clean_m, rng, reduction_frac=0.05, letter_bias=bias),
+        "top_decision_k1pct": _make_test_b_arm(clean_m, rng, reduction_frac=0.05, letter_bias=bias),
+        "top_decision_k5pct": _make_test_b_arm(clean_m, rng, reduction_frac=0.05, letter_bias=bias),
         "top_zsep_k5pct": _make_test_b_arm(clean_m, rng, reduction_frac=0.05, letter_bias=bias),
         "rand_heads_k5pct_s0": _make_test_b_arm(clean_m, rng, reduction_frac=0.05, letter_bias=bias),
         "rand_heads_k5pct_s1": _make_test_b_arm(clean_m, rng, reduction_frac=0.05, letter_bias=bias),
@@ -766,8 +961,8 @@ def test_b4_fail_closed_validity_gate_and_all_four_2x2_outcomes():
     def _build_b(prim_f: float, rand_fs: tuple[float, float, float], all_f: float, norm_f: float = 0.06, **kw):
         return {
             "top_union_k5pct": _make_test_b_arm(clean_m, rng, reduction_frac=prim_f, letter_bias=bias, **kw),
-            "top_dla_k1pct": _make_test_b_arm(clean_m, rng, reduction_frac=0.15, letter_bias=bias),
-            "top_dla_k5pct": _make_test_b_arm(clean_m, rng, reduction_frac=prim_f * 0.9, letter_bias=bias),
+            "top_decision_k1pct": _make_test_b_arm(clean_m, rng, reduction_frac=0.15, letter_bias=bias),
+            "top_decision_k5pct": _make_test_b_arm(clean_m, rng, reduction_frac=prim_f * 0.9, letter_bias=bias),
             "top_zsep_k5pct": _make_test_b_arm(clean_m, rng, reduction_frac=prim_f * 0.7, letter_bias=bias),
             "rand_heads_k5pct_s0": _make_test_b_arm(clean_m, rng, reduction_frac=rand_fs[0], letter_bias=bias),
             "rand_heads_k5pct_s1": _make_test_b_arm(clean_m, rng, reduction_frac=rand_fs[1], letter_bias=bias),
@@ -784,11 +979,15 @@ def test_b4_fail_closed_validity_gate_and_all_four_2x2_outcomes():
     assert tb_rand_conf["test_b_pass"] is False
 
     # All 4 valid 2x2 cells!
-    dla_stub = dict(attention_share=0.68, mlp_share=0.31, embed_share=0.01, readout_max_err=0.02, accum_dla_max_err=0.45)
-    c_tt = metrics.classify_m023_outcome(test_a_report=ta_pass, test_b_report=tb_pass, stage1_dla_sealed=dla_stub)
-    c_tf = metrics.classify_m023_outcome(test_a_report=ta_pass, test_b_report=tb_diffuse, stage1_dla_sealed=dla_stub)
-    c_ft = metrics.classify_m023_outcome(test_a_report=ta_fail, test_b_report=tb_pass, stage1_dla_sealed=dla_stub)
-    c_ff = metrics.classify_m023_outcome(test_a_report=ta_fail, test_b_report=tb_diffuse, stage1_dla_sealed=dla_stub)
+    attrib_stub = dict(
+        attention_decision_share=0.68, mlp_decision_share=0.32,
+        attention_energy_share=0.62, mlp_energy_share=0.38,
+        resid_conserv_min_cos=0.9998, resid_conserv_max_rel_err=0.004,
+    )
+    c_tt = metrics.classify_m023_outcome(test_a_report=ta_pass, test_b_report=tb_pass, stage1_attribution_sealed=attrib_stub)
+    c_tf = metrics.classify_m023_outcome(test_a_report=ta_pass, test_b_report=tb_diffuse, stage1_attribution_sealed=attrib_stub)
+    c_ft = metrics.classify_m023_outcome(test_a_report=ta_fail, test_b_report=tb_pass, stage1_attribution_sealed=attrib_stub)
+    c_ff = metrics.classify_m023_outcome(test_a_report=ta_fail, test_b_report=tb_diffuse, stage1_attribution_sealed=attrib_stub)
     assert c_tt["outcome_label"] == "sparse_head_mediated_s1_retrieval" and c_tt["valid"] is True
     assert c_tf["outcome_label"] == "distributed_non_sparse_s1_retrieval" and c_tf["valid"] is True
     assert c_ft["outcome_label"] == "head_routed_site_mismatch" and c_ft["valid"] is True
@@ -874,15 +1073,20 @@ def test_zero_sealed_leakage_and_p1_final_layer_exclusion(battery_bundle):
     def _make_s1_payload(n_scen: int):
         m = np.column_stack([rng.normal(0.9, 0.1, n_scen), rng.normal(-0.6, 0.1, n_scen), rng.normal(0.0, 0.1, n_scen)])
         sc = _make_scalars_from_margins(m)
-        hd = rng.normal(0.0, 0.05, size=(n_scen, 3, 2, n_layers, n_heads))
-        hd[:, 0, :, 8, 2] += 0.7
-        md = rng.normal(0.0, 0.02, size=(n_scen, 3, 2, n_layers))
-        exact = metrics._row_role_margin(sc["logit_a"], sc["logit_b"])
-        ed = exact - hd.sum(axis=(-2, -1)) - md.sum(axis=-1)
+        z_dec = rng.normal(0.0, 0.05, size=(n_scen, n_layers, n_heads))
+        z_dec[:, 8, 2] += 1.2
+        z_lrc = -z_dec
+        z_le = np.abs(z_dec) + 0.1
         ze = rng.uniform(0.0, 0.1, size=(n_scen, n_layers, n_heads))
         ze[:, 6, 3] += 1.5
         zc = rng.uniform(0.5, 0.9, size=(n_scen, n_layers, n_heads))
         zbn = rng.uniform(1.0, 5.0, size=(n_scen, n_layers, n_heads))
+        a_dec = rng.uniform(0.05, 0.2, size=(n_scen, n_layers))
+        m_dec = rng.uniform(0.02, 0.1, size=(n_scen, n_layers))
+        a_eng = rng.uniform(0.2, 0.6, size=(n_scen, n_layers))
+        m_eng = rng.uniform(0.1, 0.4, size=(n_scen, n_layers))
+        rcos = np.full((n_scen, 3, 2), 0.9999, dtype=np.float32)
+        rerr = np.full((n_scen, 3, 2), 0.002, dtype=np.float32)
         h_s1 = rng.normal(0.0, 0.3, size=(n_scen, 3, 2, len(grid), d_model))
         # P1: Put HUGE synthetic signal at L == n_layers (index -1) to verify it is EXCLUDED from L_s1_star!
         h_s1[:, 0, :, -1, 0] += 50.0
@@ -890,8 +1094,22 @@ def test_zero_sealed_leakage_and_p1_final_layer_exclusion(battery_bundle):
         h_s1[:, 0, :, 4, 0] += 3.0
         h_s1[:, 1, :, 4, 0] -= 3.0
         return dict(
-            **sc, readout_margin=exact, head_dla=hd, mlp_dla=md, embed_dla=ed,
-            z_s2_energy=ze, z_s2_role_consistency=zc, z_bland_norm=zbn, h_s1_mean=h_s1,
+            **sc,
+            resid_conserv_cos=rcos,
+            resid_conserv_rel_err=rerr,
+            z_last_decision_raw=z_dec,
+            z_last_role_consistency_raw=z_lrc,
+            z_last_energy_raw=z_le,
+            z_s2_energy_raw=ze,
+            z_s2_role_consistency_raw=zc,
+            z_bland_norm=zbn,
+            attn_last_decision_raw=a_dec,
+            attn_last_role_raw=-a_dec,
+            attn_last_energy_raw=a_eng,
+            mlp_last_decision_raw=m_dec,
+            mlp_last_role_raw=-m_dec,
+            mlp_last_energy_raw=m_eng,
+            h_s1_mean=h_s1,
         )
 
     p1 = _make_s1_payload(24)
@@ -901,16 +1119,20 @@ def test_zero_sealed_leakage_and_p1_final_layer_exclusion(battery_bundle):
     seal_idx1 = [i for i, m in enumerate(s1_meta) if m["split"] == "sealed"]
     seal_idx2 = [i for i, m in enumerate(s2_meta) if m["split"] == "sealed"]
     for k in p1_mut:
-        if k not in ("answer_mass", "entropy"):
+        if k not in ("answer_mass", "entropy", "resid_conserv_cos", "resid_conserv_rel_err"):
             p1_mut[k][seal_idx1] = p1_mut[k][seal_idx1] * -7.5 + 13.0
     for k in p2_mut:
-        if k not in ("answer_mass", "entropy"):
+        if k not in ("answer_mass", "entropy", "resid_conserv_cos", "resid_conserv_rel_err"):
             p2_mut[k][seal_idx2] = p2_mut[k][seal_idx2] * -7.5 + 13.0
 
     a1 = metrics.analyze_stage1_discovery_and_heads(sec1_data=p1, sec1_meta=s1_meta, sec2_data=p2, sec2_meta=s2_meta, seed=42, n_boot=100)
     a2 = metrics.analyze_stage1_discovery_and_heads(sec1_data=p1_mut, sec1_meta=s1_meta, sec2_data=p2_mut, sec2_meta=s2_meta, seed=42, n_boot=100)
     assert a1["discovery_heads"] == a2["discovery_heads"]
     assert a1["cross_perspective_overlap"]["discovery"] == a2["cross_perspective_overlap"]["discovery"]
+    assert set(a1["cross_perspective_overlap"]["discovery"].keys()) == {"z_last_decision_raw", "z_s2_energy_raw"}
+    assert set(a1["cross_perspective_overlap"]["sealed"].keys()) == {"z_last_decision_raw", "z_s2_energy_raw"}
+    assert "attn_vs_mlp_decision_share" in a1["activation_attribution"]["sec1_sealed"]
+    assert "attn_vs_mlp_energy_share" in a1["activation_attribution"]["sec1_sealed"]
 
     disc_idx1 = [i for i, m in enumerate(s1_meta) if m["split"] == "discovery"]
     disc_doms = [s1_meta[i]["domain"] for i in disc_idx1]
@@ -1051,28 +1273,53 @@ def test_end_to_end_offline_analyze_only_round_trip_and_p6_tamper_rejection(tmp_
         n = len(rows)
         sm, lb = _base_margins_and_bias(rows)
         sc = _fake_scalars(n, sm, lb)
-        exact = np.where(np.arange(n) % 2 == 0, sc["logit_a"] - sc["logit_b"], sc["logit_b"] - sc["logit_a"]).astype(np.float32)
-        hd = np.zeros((n, n_layers, n_heads), dtype=np.float32)
-        md = np.zeros((n, n_layers), dtype=np.float32)
-        for i in range(n):
-            hd[i, 8, :4] = np.float32(0.20 * exact[i])
-            md[i, 10] = np.float32(0.18 * exact[i])
-        ed = (exact - hd.sum(axis=(1, 2)) - md.sum(axis=1)).astype(np.float32)
+        rcos = np.full(n, 0.9999, dtype=np.float32)
+        rerr = np.full(n, 0.002, dtype=np.float32)
+        z_row_last = np.full((n, n_layers, n_heads), 1.5, dtype=np.float32)
+        z_row_s2 = np.full((n, n_layers, n_heads), 2.0, dtype=np.float32)
         h_s1 = np.ones((n, len(grid_layers), d_model), dtype=np.float32) * 0.5
         for i in range(n):
             slot = 0 if n == 1 else ((i % 6) // 2)
             sgn = 1.0 if slot == 0 else (-1.0 if slot == 1 else 0.0)
             h_s1[i, 4, 0] += np.float32(2.0 * sgn)
-        out = dict(**sc, readout_margin=exact, head_dla=hd, mlp_dla=md, embed_dla=ed, h_s1_mean=h_s1)
+        out = dict(
+            **sc,
+            resid_conserv_cos=rcos,
+            resid_conserv_rel_err=rerr,
+            z_last_row_energy=z_row_last,
+            z_s2_row_energy=z_row_s2,
+            h_s1_mean=h_s1,
+        )
         if scenario_intact and n % 6 == 0:
             ns = n // 6
+            z_dec = np.full((ns, n_layers, n_heads), 0.01, dtype=np.float32)
+            z_dec[:, 8, :4] = 2.5
+            z_lrc = -z_dec
+            z_le = np.abs(z_dec) + 0.05
             ze = np.full((ns, n_layers, n_heads), 0.02, dtype=np.float32)
             ze[:, 8, :4] = 1.2
             zc = np.full((ns, n_layers, n_heads), 0.90, dtype=np.float32)
             zbn = np.full((ns, n_layers, n_heads), 2.5, dtype=np.float32)
+            a_dec = np.full((ns, n_layers), 0.15, dtype=np.float32)
+            m_dec = np.full((ns, n_layers), 0.07, dtype=np.float32)
+            a_eng = np.full((ns, n_layers), 0.40, dtype=np.float32)
+            m_eng = np.full((ns, n_layers), 0.25, dtype=np.float32)
             out.update(
-                z_s2_energy=ze, z_s2_role_consistency=zc,
-                z_last_energy=ze, z_last_role_consistency=zc, z_bland_norm=zbn,
+                z_last_decision_raw=z_dec,
+                z_last_role_consistency_raw=z_lrc,
+                z_last_energy_raw=z_le,
+                z_last_decision_norm=z_dec / 6.25,
+                z_last_energy_norm=z_le / 6.25,
+                z_s2_energy_raw=ze,
+                z_s2_role_consistency_raw=zc,
+                z_s2_energy_norm=ze / 6.25,
+                z_bland_norm=zbn,
+                attn_last_decision_raw=a_dec,
+                attn_last_role_raw=-a_dec,
+                attn_last_energy_raw=a_eng,
+                mlp_last_decision_raw=m_dec,
+                mlp_last_role_raw=-m_dec,
+                mlp_last_energy_raw=m_eng,
             )
         return out
 

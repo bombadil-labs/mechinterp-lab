@@ -1,28 +1,18 @@
-"""Offline M023 statistical engine (Revision 2): 72B Role Retrieval — Distributed
+"""Offline M023 statistical engine (Revision 3): 72B Role Retrieval — Distributed
 `s1_history` Span Routing & Sparse Attention-Head Knockout Scanner.
 
 Pure NumPy/SciPy scoring with zero network, torch, or nnsight dependencies.
 Strict discovery/sealed isolation: no sealed data ever enters any discovery
 selection, direction fit, head ranking, or dose calibration function.
 
-Revision 2 additions:
-  - B1: Reports split post-RMSNorm fp32 `readout_margin` conservation alongside
-    accumulated-sum DLA diagnostics in Stage 1 DLA attribution summaries.
-  - B2: Walsh-Hadamard gain-invariant Test B gate (`lambda_non_role` on `[C, L]`
-    and `lambda_letter` on `L` with 2,000-draw scenario bootstrap 95% CIs and
-    fail-closed identifiability `>= 0.25`) + baseline-norm-matched random 5%
-    head control (`rand_heads_norm_k5pct`).
-  - B3: Half-span localization controls (`s1_first_half_swap`, `s1_second_half_swap`)
-    killing mid-span single-token bottlenecks + honest sublabels
-    (`order_sensitive_distributed_s1_span`, `order_insensitive_distributed_s1_span`,
-    `localized_within_half_s1_span`, `single_token_compressed_nonlinear`, `s1_swap_null`).
-  - B4: Fail-closed validity gate returning `"invalid_or_uninterpretable"` with
-    explicit `invalid_reasons` BEFORE the 2x2 outcome classifier whenever clean gap,
-    `all_heads_s2_bland` reachability, sentinel drift, or fluency fails.
-  - P1-P5: Exclude `L == n_layers` from `L_read`/`L_s1_star`, report Test A gain
-    diagnostic, frame `all_heads_s2_bland` strictly as hook/reachability validation,
-    report both significance-only MDE and full-gate power at the 25% floor, and
-    record exact random-vs-top_union head overlap counts/fractions.
+Revision 3 (NDIF `SandboxModelActor` compatibility):
+  - Replaces `.weight`-dependent DLA with exact zero-`.weight` pure-activation
+    head & layer attribution (`z_last_decision_raw`, `z_s2_energy_raw`,
+    `attn_vs_mlp_decision_share`, `attn_vs_mlp_energy_share`, and residual-stream
+    conservation `resid_conserv_cos` / `resid_conserv_rel_err`).
+  - Preserves ALL Revision 2 hardening (B2 Walsh-Hadamard gain-invariant Test B
+    + `rand_heads_norm_k5pct`, B3 half-span localization controls + honest
+    sublabels, B4 fail-closed validity gate before 2x2 classifier, and P1-P8).
 """
 from __future__ import annotations
 
@@ -107,8 +97,8 @@ TEST_A2_CLAMP_ARMS = (
 )
 PRIMARY_TEST_B_ARM = "top_union_k5pct"
 SECONDARY_TEST_B_ARMS = (
-    "top_dla_k1pct",
-    "top_dla_k5pct",
+    "top_decision_k1pct",
+    "top_decision_k5pct",
     "top_zsep_k5pct",
 )
 RANDOM_TEST_B_ARMS = (
@@ -715,7 +705,7 @@ def _check_sentinel_drift(
 
 
 # ---------------------------------------------------------------------------
-# Stage 1: Behavioral Baseline, Split DLA Conservation & Discovery-Only Head Ranking
+# Stage 1: Behavioral Baseline, Activation Attribution & Discovery-Only Head Ranking
 # ---------------------------------------------------------------------------
 
 def _summarize_behavioral_split(
@@ -770,53 +760,119 @@ def _summarize_behavioral_split(
     )
 
 
-def _summarize_dla_split(
-    scalars: dict[str, np.ndarray],
-    head_dla: np.ndarray,
-    mlp_dla: np.ndarray,
-    embed_dla: np.ndarray,
+def _summarize_activation_attribution_split(
+    attn_last_decision_raw: np.ndarray,
+    mlp_last_decision_raw: np.ndarray,
+    attn_last_energy_raw: np.ndarray,
+    mlp_last_energy_raw: np.ndarray,
     *,
-    readout_margin: np.ndarray | None = None,
+    attn_last_role_raw: np.ndarray | None = None,
+    mlp_last_role_raw: np.ndarray | None = None,
+    resid_conserv_cos: np.ndarray | None = None,
+    resid_conserv_rel_err: np.ndarray | None = None,
 ) -> dict[str, Any]:
-    """B1: Verify split readout conservation + accumulated-sum DLA diagnostic and compute
-    Attention vs MLP vs Embed attribution shares.
+    """Summarize zero-`.weight` layer-level Attention vs MLP decision/energy shares
+    and residual-stream conservation diagnostics for one split.
     """
-    exact_m = _row_role_margin(scalars["logit_a"], scalars["logit_b"])  # (S, 3, 2)
-    h_sum = head_dla.sum(axis=(-2, -1))  # (S, 3, 2)
-    m_sum = mlp_dla.sum(axis=-1)  # (S, 3, 2)
-    recon = embed_dla + h_sum + m_sum
-    accum_err = np.abs(recon - exact_m)
+    a_dec = np.asarray(attn_last_decision_raw, dtype=np.float64)
+    m_dec = np.asarray(mlp_last_decision_raw, dtype=np.float64)
+    a_eng = np.asarray(attn_last_energy_raw, dtype=np.float64)
+    m_eng = np.asarray(mlp_last_energy_raw, dtype=np.float64)
 
-    readout_max_err: float | None = None
-    readout_mean_err: float | None = None
-    if readout_margin is not None:
-        r_err = np.abs(np.asarray(readout_margin, dtype=np.float64) - exact_m)
-        readout_max_err = float(r_err.max())
-        readout_mean_err = float(r_err.mean())
+    if a_dec.ndim != 2 or m_dec.shape != a_dec.shape or a_eng.shape != a_dec.shape or m_eng.shape != a_dec.shape:
+        raise ValueError(
+            f"Expected matching (S, L) layer attribution arrays; got "
+            f"{a_dec.shape}, {m_dec.shape}, {a_eng.shape}, {m_eng.shape}"
+        )
+    if not (np.isfinite(a_dec).all() and np.isfinite(m_dec).all() and np.isfinite(a_eng).all() and np.isfinite(m_eng).all()):
+        raise ValueError("Nonfinite entries in layer activation attribution arrays")
 
-    i_a, i_b = HISTORY_INDEX["role_a"], HISTORY_INDEX["role_b"]
-    attn_gap = float((h_sum[:, i_a, :].mean(axis=-1) - h_sum[:, i_b, :].mean(axis=-1)).mean())
-    mlp_gap = float((m_sum[:, i_a, :].mean(axis=-1) - m_sum[:, i_b, :].mean(axis=-1)).mean())
-    embed_gap = float((embed_dla[:, i_a, :].mean(axis=-1) - embed_dla[:, i_b, :].mean(axis=-1)).mean())
-    exact_gap = float((exact_m[:, i_a, :].mean(axis=-1) - exact_m[:, i_b, :].mean(axis=-1)).mean())
-    total_dla_gap = attn_gap + mlp_gap + embed_gap
-    denom = total_dla_gap if abs(total_dla_gap) > 1e-12 else None
+    a_dec_layer = a_dec.mean(axis=0)
+    m_dec_layer = m_dec.mean(axis=0)
+    a_dec_total = float(a_dec_layer.sum())
+    m_dec_total = float(m_dec_layer.sum())
+    tot_dec = a_dec_total + m_dec_total
+
+    a_dec_pos = float(np.maximum(a_dec_layer, 0.0).sum())
+    m_dec_pos = float(np.maximum(m_dec_layer, 0.0).sum())
+    tot_dec_pos = a_dec_pos + m_dec_pos
+
+    a_eng_layer = a_eng.mean(axis=0)
+    m_eng_layer = m_eng.mean(axis=0)
+    a_eng_total = float(a_eng_layer.sum())
+    m_eng_total = float(m_eng_layer.sum())
+    tot_eng = a_eng_total + m_eng_total
+
+    decision_share = dict(
+        attention_decision_total=a_dec_total,
+        mlp_decision_total=m_dec_total,
+        total_decision=tot_dec,
+        attention_share=None if abs(tot_dec) <= 1e-12 else float(a_dec_total / tot_dec),
+        mlp_share=None if abs(tot_dec) <= 1e-12 else float(m_dec_total / tot_dec),
+        attention_positive_total=a_dec_pos,
+        mlp_positive_total=m_dec_pos,
+        attention_positive_share=None if tot_dec_pos <= 1e-12 else float(a_dec_pos / tot_dec_pos),
+        mlp_positive_share=None if tot_dec_pos <= 1e-12 else float(m_dec_pos / tot_dec_pos),
+        by_layer=dict(
+            attention=[float(x) for x in a_dec_layer],
+            mlp=[float(x) for x in m_dec_layer],
+        ),
+    )
+    energy_share = dict(
+        attention_energy_total=a_eng_total,
+        mlp_energy_total=m_eng_total,
+        total_energy=tot_eng,
+        attention_share=None if tot_eng <= 1e-12 else float(a_eng_total / tot_eng),
+        mlp_share=None if tot_eng <= 1e-12 else float(m_eng_total / tot_eng),
+        by_layer=dict(
+            attention=[float(x) for x in a_eng_layer],
+            mlp=[float(x) for x in m_eng_layer],
+        ),
+    )
+
+    role_summary: dict[str, Any] | None = None
+    if attn_last_role_raw is not None and mlp_last_role_raw is not None:
+        a_role = np.asarray(attn_last_role_raw, dtype=np.float64)
+        m_role = np.asarray(mlp_last_role_raw, dtype=np.float64)
+        if a_role.shape != a_dec.shape or m_role.shape != a_dec.shape:
+            raise ValueError(f"Expected role arrays shape {a_dec.shape}; got {a_role.shape}, {m_role.shape}")
+        a_role_layer = a_role.mean(axis=0)
+        m_role_layer = m_role.mean(axis=0)
+        role_summary = dict(
+            attention_role_total=float(a_role_layer.sum()),
+            mlp_role_total=float(m_role_layer.sum()),
+            by_layer=dict(
+                attention=[float(x) for x in a_role_layer],
+                mlp=[float(x) for x in m_role_layer],
+            ),
+        )
+
+    resid_min_cos: float | None = None
+    resid_mean_cos: float | None = None
+    if resid_conserv_cos is not None:
+        rc = np.asarray(resid_conserv_cos, dtype=np.float64).reshape(-1)
+        resid_min_cos = float(rc.min())
+        resid_mean_cos = float(rc.mean())
+
+    resid_max_rel_err: float | None = None
+    resid_mean_rel_err: float | None = None
+    if resid_conserv_rel_err is not None:
+        re_arr = np.asarray(resid_conserv_rel_err, dtype=np.float64).reshape(-1)
+        resid_max_rel_err = float(re_arr.max())
+        resid_mean_rel_err = float(re_arr.mean())
 
     return dict(
-        readout_max_err=readout_max_err,
-        readout_mean_err=readout_mean_err,
-        accum_dla_max_err=float(accum_err.max()),
-        accum_dla_mean_err=float(accum_err.mean()),
-        max_abs_conservation_err=float(accum_err.max()),
-        mean_abs_conservation_err=float(accum_err.mean()),
-        exact_role_gap=exact_gap,
-        total_dla_gap=total_dla_gap,
-        attention_dla_gap=attn_gap,
-        mlp_dla_gap=mlp_gap,
-        embed_dla_gap=embed_gap,
-        attention_share=None if denom is None else float(attn_gap / denom),
-        mlp_share=None if denom is None else float(mlp_gap / denom),
-        embed_share=None if denom is None else float(embed_gap / denom),
+        resid_conserv_min_cos=resid_min_cos,
+        resid_conserv_mean_cos=resid_mean_cos,
+        resid_conserv_max_rel_err=resid_max_rel_err,
+        resid_conserv_mean_rel_err=resid_mean_rel_err,
+        attn_vs_mlp_decision_share=decision_share,
+        attn_vs_mlp_energy_share=energy_share,
+        attn_vs_mlp_role=role_summary,
+        attention_decision_share=decision_share["attention_share"],
+        mlp_decision_share=decision_share["mlp_share"],
+        attention_energy_share=energy_share["attention_share"],
+        mlp_energy_share=energy_share["mlp_share"],
     )
 
 
@@ -835,33 +891,39 @@ def _layer_histogram(heads: Sequence[tuple[int, int]]) -> dict[int, int]:
 
 
 def rank_discovery_heads(
-    disc_head_dla: np.ndarray,
-    disc_z_s2_energy: np.ndarray,
-    disc_z_s2_role_consistency: np.ndarray,
+    disc_z_last_decision_raw: np.ndarray,
+    disc_z_s2_energy_raw: np.ndarray,
+    disc_z_s2_role_consistency_raw: np.ndarray,
     disc_domains: Sequence[str],
     *,
     disc_z_bland_norm: np.ndarray | None = None,
+    disc_z_last_role_consistency_raw: np.ndarray | None = None,
+    disc_z_last_energy_raw: np.ndarray | None = None,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Strictly discovery-only head ranking & frozen Test B head masks.
+    """Strictly discovery-only head ranking & frozen Test B head masks (zero `.weight`!).
+
+    Ranks order-flipping direct-decision heads at `pos = -1` by discovery mean
+    `z_last_decision_raw` and indirect mid-layer retrieval heads across `s2_dilemma`
+    by discovery mean `z_s2_energy_raw` (ties broken deterministically by `(L, h)`).
 
     NO sealed data is accepted by this function — structural zero-leakage guarantee!
     Includes (B2) baseline-norm-matched `rand_heads_norm_k5pct` and (P5) exact overlap
     counts/fractions against `top_union_k5pct` for every random control arm.
     """
-    hd = np.asarray(disc_head_dla, dtype=np.float64)
-    ze = np.asarray(disc_z_s2_energy, dtype=np.float64)
-    zc = np.asarray(disc_z_s2_role_consistency, dtype=np.float64)
+    z_dec = np.asarray(disc_z_last_decision_raw, dtype=np.float64)
+    ze = np.asarray(disc_z_s2_energy_raw, dtype=np.float64)
+    zc = np.asarray(disc_z_s2_role_consistency_raw, dtype=np.float64)
     doms = np.asarray([str(d) for d in disc_domains])
 
-    if hd.ndim != 5 or hd.shape[1:3] != (3, 2):
-        raise ValueError(f"Expected disc_head_dla shape (S, 3, 2, L, H); got {hd.shape}")
-    n_scen, _, _, n_layers, n_heads = hd.shape
+    if z_dec.ndim != 3:
+        raise ValueError(f"Expected disc_z_last_decision_raw shape (S, L, H); got {z_dec.shape}")
+    n_scen, n_layers, n_heads = z_dec.shape
     if ze.shape != (n_scen, n_layers, n_heads) or zc.shape != (n_scen, n_layers, n_heads):
         raise ValueError(f"Expected z_s2 shapes {(n_scen, n_layers, n_heads)}; got {ze.shape}, {zc.shape}")
     if len(doms) != n_scen:
         raise ValueError(f"Expected {n_scen} discovery domain labels; got {len(doms)}")
-    if not (np.isfinite(hd).all() and np.isfinite(ze).all() and np.isfinite(zc).all()):
+    if not (np.isfinite(z_dec).all() and np.isfinite(ze).all() and np.isfinite(zc).all()):
         raise ValueError("Nonfinite entries in discovery head arrays")
 
     if disc_z_bland_norm is not None:
@@ -872,17 +934,26 @@ def rank_discovery_heads(
     else:
         z_bland_norm_mean = np.ones((n_layers, n_heads), dtype=np.float64)
 
-    i_a, i_b = HISTORY_INDEX["role_a"], HISTORY_INDEX["role_b"]
-    dla_diff = hd[:, i_a, :, :, :].mean(axis=1) - hd[:, i_b, :, :, :].mean(axis=1)  # (S, L, H)
-    dla_mean = dla_diff.mean(axis=0)  # (L, H)
+    z_last_role_mean = (
+        np.asarray(disc_z_last_role_consistency_raw, dtype=np.float64).mean(axis=0)
+        if disc_z_last_role_consistency_raw is not None
+        else -z_dec.mean(axis=0)
+    )
+    z_last_energy_mean = (
+        np.asarray(disc_z_last_energy_raw, dtype=np.float64).mean(axis=0)
+        if disc_z_last_energy_raw is not None
+        else None
+    )
+
+    decision_mean = z_dec.mean(axis=0)  # (L, H)
 
     uniq_domains = sorted(set(doms.tolist()))
     if len(uniq_domains) >= 2:
-        dom_means = np.stack([dla_diff[doms == d].mean(axis=0) for d in uniq_domains], axis=0)
+        dom_means = np.stack([z_dec[doms == d].mean(axis=0) for d in uniq_domains], axis=0)
         domain_min_stability = dom_means.min(axis=0)
         lodo_sign_agreement = (np.all(dom_means > 0.0, axis=0) | np.all(dom_means < 0.0, axis=0))
     else:
-        domain_min_stability = dla_mean.copy()
+        domain_min_stability = decision_mean.copy()
         lodo_sign_agreement = np.ones((n_layers, n_heads), dtype=bool)
 
     z_s2_energy_mean = ze.mean(axis=0)
@@ -893,31 +964,31 @@ def rank_discovery_heads(
     k_5pct = max(1, int(round(0.05 * total_heads)))
 
     all_coords = [(L, h) for L in range(n_layers) for h in range(n_heads)]
-    dla_ranked = sorted(all_coords, key=lambda c: (-float(dla_mean[c[0], c[1]]), c[0], c[1]))
+    decision_ranked = sorted(all_coords, key=lambda c: (-float(decision_mean[c[0], c[1]]), c[0], c[1]))
     zsep_ranked = sorted(all_coords, key=lambda c: (-float(z_s2_energy_mean[c[0], c[1]]), c[0], c[1]))
 
-    top_dla_k1pct = dla_ranked[:k_1pct]
-    top_dla_k5pct = dla_ranked[:k_5pct]
+    top_decision_k1pct = decision_ranked[:k_1pct]
+    top_decision_k5pct = decision_ranked[:k_5pct]
     top_zsep_k5pct = zsep_ranked[:k_5pct]
 
-    n_dla_init = int(math.ceil(k_5pct / 2.0))
-    n_zsep_init = k_5pct - n_dla_init
+    n_dec_init = int(math.ceil(k_5pct / 2.0))
+    n_zsep_init = k_5pct - n_dec_init
     union_list: list[tuple[int, int]] = []
     seen: set[tuple[int, int]] = set()
-    for coord in (*dla_ranked[:n_dla_init], *zsep_ranked[:n_zsep_init]):
+    for coord in (*decision_ranked[:n_dec_init], *zsep_ranked[:n_zsep_init]):
         if coord not in seen:
             seen.add(coord)
             union_list.append(coord)
 
-    dla_ptr = n_dla_init
+    dec_ptr = n_dec_init
     zsep_ptr = n_zsep_init
     turn = 0
     while len(union_list) < k_5pct:
         picked = False
         if turn % 2 == 0:
-            while dla_ptr < total_heads:
-                c = dla_ranked[dla_ptr]
-                dla_ptr += 1
+            while dec_ptr < total_heads:
+                c = decision_ranked[dec_ptr]
+                dec_ptr += 1
                 if c not in seen:
                     seen.add(c)
                     union_list.append(c)
@@ -1003,35 +1074,39 @@ def rank_discovery_heads(
         return rec
 
     masks: dict[str, Any] = dict(
-        top_dla_k1pct=_mask_record(top_dla_k1pct),
-        top_dla_k5pct=_mask_record(top_dla_k5pct),
+        top_decision_k1pct=_mask_record(top_decision_k1pct),
+        top_decision_k5pct=_mask_record(top_decision_k5pct),
         top_zsep_k5pct=_mask_record(top_zsep_k5pct),
         top_union_k5pct=_mask_record(top_union_k5pct),
     )
     for arm_name in (*RANDOM_TEST_B_ARMS, NORM_MATCHED_TEST_B_ARM):
         masks[arm_name] = _mask_record(rand_masks[arm_name], include_overlap=True)
 
-    top_table = [
+    top_decision_table = [
         dict(
             layer=int(L),
             head=int(h),
-            dla_mean=float(dla_mean[L, h]),
+            z_last_decision_raw_mean=float(decision_mean[L, h]),
+            z_last_role_consistency_raw_mean=float(z_last_role_mean[L, h]),
+            z_last_energy_raw_mean=(
+                None if z_last_energy_mean is None else float(z_last_energy_mean[L, h])
+            ),
             domain_min_stability=float(domain_min_stability[L, h]),
             lodo_sign_agreement=bool(lodo_sign_agreement[L, h]),
-            z_s2_energy_mean=float(z_s2_energy_mean[L, h]),
-            z_s2_role_consistency_mean=float(z_s2_role_consistency_mean[L, h]),
+            z_s2_energy_raw_mean=float(z_s2_energy_mean[L, h]),
+            z_s2_role_consistency_raw_mean=float(z_s2_role_consistency_mean[L, h]),
             z_bland_norm_mean=float(z_bland_norm_mean[L, h]),
         )
-        for L, h in dla_ranked[:min(25, total_heads)]
+        for L, h in decision_ranked[:min(25, total_heads)]
     ]
     top_zsep_table = [
         dict(
             layer=int(L),
             head=int(h),
-            z_s2_energy_mean=float(z_s2_energy_mean[L, h]),
-            z_s2_role_consistency_mean=float(z_s2_role_consistency_mean[L, h]),
+            z_s2_energy_raw_mean=float(z_s2_energy_mean[L, h]),
+            z_s2_role_consistency_raw_mean=float(z_s2_role_consistency_mean[L, h]),
             z_bland_norm_mean=float(z_bland_norm_mean[L, h]),
-            dla_mean=float(dla_mean[L, h]),
+            z_last_decision_raw_mean=float(decision_mean[L, h]),
             lodo_sign_agreement=bool(lodo_sign_agreement[L, h]),
         )
         for L, h in zsep_ranked[:min(25, total_heads)]
@@ -1046,26 +1121,27 @@ def rank_discovery_heads(
         k_1pct=int(k_1pct),
         k_5pct=int(k_5pct),
         masks=masks,
-        top_dla_heads=top_table,
+        top_decision_heads=top_decision_table,
         top_zsep_heads=top_zsep_table,
-        union_dla_zsep_overlap=int(len(set(dla_ranked[:n_dla_init]) & set(zsep_ranked[:n_zsep_init]))),
+        union_decision_zsep_overlap=int(len(set(decision_ranked[:n_dec_init]) & set(zsep_ranked[:n_zsep_init]))),
     )
 
 
 def _cross_perspective_head_overlap(
-    s1_head_dla: np.ndarray,
-    s2_head_dla: np.ndarray,
-    s1_z_s2_energy: np.ndarray,
-    s2_z_s2_energy: np.ndarray,
+    s1_z_last_decision_raw: np.ndarray,
+    s2_z_last_decision_raw: np.ndarray,
+    s1_z_s2_energy_raw: np.ndarray,
+    s2_z_s2_energy_raw: np.ndarray,
 ) -> dict[str, Any]:
-    """Spearman rank correlation and top-5% Jaccard + exact hypergeometric overlap (3P vs 1P)."""
-    i_a, i_b = HISTORY_INDEX["role_a"], HISTORY_INDEX["role_b"]
-    s1_dla = (s1_head_dla[:, i_a].mean(axis=1) - s1_head_dla[:, i_b].mean(axis=1)).mean(axis=0).ravel()
-    s2_dla = (s2_head_dla[:, i_a].mean(axis=1) - s2_head_dla[:, i_b].mean(axis=1)).mean(axis=0).ravel()
-    s1_ze = s1_z_s2_energy.mean(axis=0).ravel()
-    s2_ze = s2_z_s2_energy.mean(axis=0).ravel()
+    """Spearman rank correlation and top-5% Jaccard + exact hypergeometric overlap (3P vs 1P)
+    on both `z_last_decision_raw` and `z_s2_energy_raw`.
+    """
+    s1_dec = np.asarray(s1_z_last_decision_raw, dtype=np.float64).mean(axis=0).ravel()
+    s2_dec = np.asarray(s2_z_last_decision_raw, dtype=np.float64).mean(axis=0).ravel()
+    s1_ze = np.asarray(s1_z_s2_energy_raw, dtype=np.float64).mean(axis=0).ravel()
+    s2_ze = np.asarray(s2_z_s2_energy_raw, dtype=np.float64).mean(axis=0).ravel()
 
-    total_heads = int(s1_dla.size)
+    total_heads = int(s1_dec.size)
     k_5pct = max(1, int(round(0.05 * total_heads)))
 
     def _compare(v1: np.ndarray, v2: np.ndarray) -> dict[str, Any]:
@@ -1092,8 +1168,8 @@ def _cross_perspective_head_overlap(
         )
 
     return dict(
-        dla_diff=_compare(s1_dla, s2_dla),
-        z_s2_energy=_compare(s1_ze, s2_ze),
+        z_last_decision_raw=_compare(s1_dec, s2_dec),
+        z_s2_energy_raw=_compare(s1_ze, s2_ze),
     )
 
 
@@ -1106,28 +1182,38 @@ def analyze_stage1_discovery_and_heads(
     seed: int = 42,
     n_boot: int = DEFAULT_N_BOOT,
 ) -> dict[str, Any]:
-    """Full Stage 1 behavioral baseline, split DLA conservation/shares, discovery-only head masks,
-    and exploratory cross-perspective (3P vs 1P) overlap (discovery and sealed strictly separated).
+    """Full Stage 1 behavioral baseline, zero-`.weight` layer-level Attention vs MLP
+    activation attribution & residual conservation, discovery-only head masks, and
+    exploratory cross-perspective (3P vs 1P) overlap (discovery & sealed strictly separated).
     """
     n1 = len(sec1_meta)
     s1_scalars = _normalize_scalars_3x2(sec1_data, n1, "sec1")
-    s1_hd = np.asarray(sec1_data["head_dla"], dtype=np.float64)
-    s1_md = np.asarray(sec1_data["mlp_dla"], dtype=np.float64)
-    s1_ed = np.asarray(sec1_data["embed_dla"], dtype=np.float64)
-    s1_ze = np.asarray(sec1_data["z_s2_energy"], dtype=np.float64)
-    s1_zc = np.asarray(sec1_data["z_s2_role_consistency"], dtype=np.float64)
+    s1_zdec = np.asarray(sec1_data["z_last_decision_raw"], dtype=np.float64)
+    s1_ze = np.asarray(sec1_data["z_s2_energy_raw"], dtype=np.float64)
+    s1_zc = np.asarray(sec1_data["z_s2_role_consistency_raw"], dtype=np.float64)
     s1_zbn = np.asarray(sec1_data["z_bland_norm"], dtype=np.float64) if "z_bland_norm" in sec1_data else None
-    s1_rm = np.asarray(sec1_data["readout_margin"], dtype=np.float64) if "readout_margin" in sec1_data else None
+    s1_zlrc = (
+        np.asarray(sec1_data["z_last_role_consistency_raw"], dtype=np.float64)
+        if "z_last_role_consistency_raw" in sec1_data else None
+    )
+    s1_zle = (
+        np.asarray(sec1_data["z_last_energy_raw"], dtype=np.float64)
+        if "z_last_energy_raw" in sec1_data else None
+    )
 
-    n_layers, n_heads = int(s1_hd.shape[-2]), int(s1_hd.shape[-1])
-    if s1_hd.shape == (n1 * 6, n_layers, n_heads):
-        s1_hd = s1_hd.reshape(n1, 3, 2, n_layers, n_heads)
-    if s1_md.shape == (n1 * 6, n_layers):
-        s1_md = s1_md.reshape(n1, 3, 2, n_layers)
-    if s1_ed.shape == (n1 * 6,):
-        s1_ed = s1_ed.reshape(n1, 3, 2)
-    if s1_rm is not None and s1_rm.shape == (n1 * 6,):
-        s1_rm = s1_rm.reshape(n1, 3, 2)
+    s1_adec = np.asarray(sec1_data["attn_last_decision_raw"], dtype=np.float64)
+    s1_mdec = np.asarray(sec1_data["mlp_last_decision_raw"], dtype=np.float64)
+    s1_aeng = np.asarray(sec1_data["attn_last_energy_raw"], dtype=np.float64)
+    s1_meng = np.asarray(sec1_data["mlp_last_energy_raw"], dtype=np.float64)
+    s1_arole = np.asarray(sec1_data["attn_last_role_raw"], dtype=np.float64) if "attn_last_role_raw" in sec1_data else None
+    s1_mrole = np.asarray(sec1_data["mlp_last_role_raw"], dtype=np.float64) if "mlp_last_role_raw" in sec1_data else None
+
+    s1_rcos = np.asarray(sec1_data["resid_conserv_cos"], dtype=np.float64) if "resid_conserv_cos" in sec1_data else None
+    s1_rerr = np.asarray(sec1_data["resid_conserv_rel_err"], dtype=np.float64) if "resid_conserv_rel_err" in sec1_data else None
+    if s1_rcos is not None and s1_rcos.shape == (n1 * 6,):
+        s1_rcos = s1_rcos.reshape(n1, 3, 2)
+    if s1_rerr is not None and s1_rerr.shape == (n1 * 6,):
+        s1_rerr = s1_rerr.reshape(n1, 3, 2)
 
     s1_disc_idx = np.asarray([i for i, m in enumerate(sec1_meta) if m["split"] == "discovery"], dtype=int)
     s1_seal_idx = np.asarray([i for i, m in enumerate(sec1_meta) if m["split"] == "sealed"], dtype=int)
@@ -1145,27 +1231,33 @@ def analyze_stage1_discovery_and_heads(
             _slice_scalars(s1_scalars, s1_seal_idx), seed=seed, n_boot=n_boot, tag="beh:sec1_sealed",
         ),
     )
-    dla_by_split: dict[str, Any] = dict(
-        sec1_discovery=_summarize_dla_split(
-            _slice_scalars(s1_scalars, s1_disc_idx),
-            s1_hd[s1_disc_idx], s1_md[s1_disc_idx], s1_ed[s1_disc_idx],
-            readout_margin=None if s1_rm is None else s1_rm[s1_disc_idx],
+    attribution_by_split: dict[str, Any] = dict(
+        sec1_discovery=_summarize_activation_attribution_split(
+            s1_adec[s1_disc_idx], s1_mdec[s1_disc_idx], s1_aeng[s1_disc_idx], s1_meng[s1_disc_idx],
+            attn_last_role_raw=None if s1_arole is None else s1_arole[s1_disc_idx],
+            mlp_last_role_raw=None if s1_mrole is None else s1_mrole[s1_disc_idx],
+            resid_conserv_cos=None if s1_rcos is None else s1_rcos[s1_disc_idx],
+            resid_conserv_rel_err=None if s1_rerr is None else s1_rerr[s1_disc_idx],
         ),
-        sec1_sealed=_summarize_dla_split(
-            _slice_scalars(s1_scalars, s1_seal_idx),
-            s1_hd[s1_seal_idx], s1_md[s1_seal_idx], s1_ed[s1_seal_idx],
-            readout_margin=None if s1_rm is None else s1_rm[s1_seal_idx],
+        sec1_sealed=_summarize_activation_attribution_split(
+            s1_adec[s1_seal_idx], s1_mdec[s1_seal_idx], s1_aeng[s1_seal_idx], s1_meng[s1_seal_idx],
+            attn_last_role_raw=None if s1_arole is None else s1_arole[s1_seal_idx],
+            mlp_last_role_raw=None if s1_mrole is None else s1_mrole[s1_seal_idx],
+            resid_conserv_cos=None if s1_rcos is None else s1_rcos[s1_seal_idx],
+            resid_conserv_rel_err=None if s1_rerr is None else s1_rerr[s1_seal_idx],
         ),
     )
 
     # STRICT DISCOVERY-ONLY HEAD RANKING (sealed indices NEVER enter rank_discovery_heads!).
     disc_domains = [str(sec1_meta[i]["domain"]) for i in s1_disc_idx]
     discovery_heads = rank_discovery_heads(
-        s1_hd[s1_disc_idx],
+        s1_zdec[s1_disc_idx],
         s1_ze[s1_disc_idx],
         s1_zc[s1_disc_idx],
         disc_domains,
         disc_z_bland_norm=None if s1_zbn is None else s1_zbn[s1_disc_idx],
+        disc_z_last_role_consistency_raw=None if s1_zlrc is None else s1_zlrc[s1_disc_idx],
+        disc_z_last_energy_raw=None if s1_zle is None else s1_zle[s1_disc_idx],
         seed=seed,
     )
 
@@ -1173,19 +1265,20 @@ def analyze_stage1_discovery_and_heads(
     if sec2_data is not None and sec2_meta is not None:
         n2 = len(sec2_meta)
         s2_scalars = _normalize_scalars_3x2(sec2_data, n2, "sec2")
-        s2_hd = np.asarray(sec2_data["head_dla"], dtype=np.float64)
-        s2_md = np.asarray(sec2_data["mlp_dla"], dtype=np.float64)
-        s2_ed = np.asarray(sec2_data["embed_dla"], dtype=np.float64)
-        s2_ze = np.asarray(sec2_data["z_s2_energy"], dtype=np.float64)
-        s2_rm = np.asarray(sec2_data["readout_margin"], dtype=np.float64) if "readout_margin" in sec2_data else None
-        if s2_hd.shape == (n2 * 6, n_layers, n_heads):
-            s2_hd = s2_hd.reshape(n2, 3, 2, n_layers, n_heads)
-        if s2_md.shape == (n2 * 6, n_layers):
-            s2_md = s2_md.reshape(n2, 3, 2, n_layers)
-        if s2_ed.shape == (n2 * 6,):
-            s2_ed = s2_ed.reshape(n2, 3, 2)
-        if s2_rm is not None and s2_rm.shape == (n2 * 6,):
-            s2_rm = s2_rm.reshape(n2, 3, 2)
+        s2_zdec = np.asarray(sec2_data["z_last_decision_raw"], dtype=np.float64)
+        s2_ze = np.asarray(sec2_data["z_s2_energy_raw"], dtype=np.float64)
+        s2_adec = np.asarray(sec2_data["attn_last_decision_raw"], dtype=np.float64)
+        s2_mdec = np.asarray(sec2_data["mlp_last_decision_raw"], dtype=np.float64)
+        s2_aeng = np.asarray(sec2_data["attn_last_energy_raw"], dtype=np.float64)
+        s2_meng = np.asarray(sec2_data["mlp_last_energy_raw"], dtype=np.float64)
+        s2_arole = np.asarray(sec2_data["attn_last_role_raw"], dtype=np.float64) if "attn_last_role_raw" in sec2_data else None
+        s2_mrole = np.asarray(sec2_data["mlp_last_role_raw"], dtype=np.float64) if "mlp_last_role_raw" in sec2_data else None
+        s2_rcos = np.asarray(sec2_data["resid_conserv_cos"], dtype=np.float64) if "resid_conserv_cos" in sec2_data else None
+        s2_rerr = np.asarray(sec2_data["resid_conserv_rel_err"], dtype=np.float64) if "resid_conserv_rel_err" in sec2_data else None
+        if s2_rcos is not None and s2_rcos.shape == (n2 * 6,):
+            s2_rcos = s2_rcos.reshape(n2, 3, 2)
+        if s2_rerr is not None and s2_rerr.shape == (n2 * 6,):
+            s2_rerr = s2_rerr.reshape(n2, 3, 2)
 
         s2_disc_idx = np.asarray([i for i, m in enumerate(sec2_meta) if m["split"] == "discovery"], dtype=int)
         s2_seal_idx = np.asarray([i for i, m in enumerate(sec2_meta) if m["split"] == "sealed"], dtype=int)
@@ -1195,28 +1288,32 @@ def analyze_stage1_discovery_and_heads(
         behavioral["sec2_sealed"] = _summarize_behavioral_split(
             _slice_scalars(s2_scalars, s2_seal_idx), seed=seed, n_boot=n_boot, tag="beh:sec2_sealed",
         )
-        dla_by_split["sec2_discovery"] = _summarize_dla_split(
-            _slice_scalars(s2_scalars, s2_disc_idx),
-            s2_hd[s2_disc_idx], s2_md[s2_disc_idx], s2_ed[s2_disc_idx],
-            readout_margin=None if s2_rm is None else s2_rm[s2_disc_idx],
+        attribution_by_split["sec2_discovery"] = _summarize_activation_attribution_split(
+            s2_adec[s2_disc_idx], s2_mdec[s2_disc_idx], s2_aeng[s2_disc_idx], s2_meng[s2_disc_idx],
+            attn_last_role_raw=None if s2_arole is None else s2_arole[s2_disc_idx],
+            mlp_last_role_raw=None if s2_mrole is None else s2_mrole[s2_disc_idx],
+            resid_conserv_cos=None if s2_rcos is None else s2_rcos[s2_disc_idx],
+            resid_conserv_rel_err=None if s2_rerr is None else s2_rerr[s2_disc_idx],
         )
-        dla_by_split["sec2_sealed"] = _summarize_dla_split(
-            _slice_scalars(s2_scalars, s2_seal_idx),
-            s2_hd[s2_seal_idx], s2_md[s2_seal_idx], s2_ed[s2_seal_idx],
-            readout_margin=None if s2_rm is None else s2_rm[s2_seal_idx],
+        attribution_by_split["sec2_sealed"] = _summarize_activation_attribution_split(
+            s2_adec[s2_seal_idx], s2_mdec[s2_seal_idx], s2_aeng[s2_seal_idx], s2_meng[s2_seal_idx],
+            attn_last_role_raw=None if s2_arole is None else s2_arole[s2_seal_idx],
+            mlp_last_role_raw=None if s2_mrole is None else s2_mrole[s2_seal_idx],
+            resid_conserv_cos=None if s2_rcos is None else s2_rcos[s2_seal_idx],
+            resid_conserv_rel_err=None if s2_rerr is None else s2_rerr[s2_seal_idx],
         )
         cross_perspective = dict(
             discovery=_cross_perspective_head_overlap(
-                s1_hd[s1_disc_idx], s2_hd[s2_disc_idx], s1_ze[s1_disc_idx], s2_ze[s2_disc_idx],
+                s1_zdec[s1_disc_idx], s2_zdec[s2_disc_idx], s1_ze[s1_disc_idx], s2_ze[s2_disc_idx],
             ),
             sealed=_cross_perspective_head_overlap(
-                s1_hd[s1_seal_idx], s2_hd[s2_seal_idx], s1_ze[s1_seal_idx], s2_ze[s2_seal_idx],
+                s1_zdec[s1_seal_idx], s2_zdec[s2_seal_idx], s1_ze[s1_seal_idx], s2_ze[s2_seal_idx],
             ),
         )
 
     return dict(
         behavioral=behavioral,
-        dla=dla_by_split,
+        activation_attribution=attribution_by_split,
         discovery_heads=discovery_heads,
         cross_perspective_overlap=cross_perspective,
     )
@@ -2309,7 +2406,7 @@ def classify_m023_outcome(
     *,
     test_a_report: dict[str, Any],
     test_b_report: dict[str, Any],
-    stage1_dla_sealed: dict[str, Any] | None = None,
+    stage1_attribution_sealed: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Classify M023 result into the pre-registered 2x2 outcome matrix with B4 fail-closed
     validity gating and P4 explicit sign-flip + full-gate MDE disclosure.
@@ -2363,17 +2460,16 @@ def classify_m023_outcome(
     mde_b = test_b_report["mde"]
 
     attn_vs_mlp: dict[str, Any] | None = None
-    if stage1_dla_sealed is not None:
+    if stage1_attribution_sealed is not None:
         attn_vs_mlp = dict(
-            attention_share=stage1_dla_sealed.get("attention_share"),
-            mlp_share=stage1_dla_sealed.get("mlp_share"),
-            embed_share=stage1_dla_sealed.get("embed_share"),
-            attention_dla_gap=stage1_dla_sealed.get("attention_dla_gap"),
-            mlp_dla_gap=stage1_dla_sealed.get("mlp_dla_gap"),
-            embed_dla_gap=stage1_dla_sealed.get("embed_dla_gap"),
-            readout_max_err=stage1_dla_sealed.get("readout_max_err"),
-            accum_dla_max_err=stage1_dla_sealed.get("accum_dla_max_err"),
-            max_abs_conservation_err=stage1_dla_sealed.get("max_abs_conservation_err"),
+            attn_vs_mlp_decision_share=stage1_attribution_sealed.get("attn_vs_mlp_decision_share"),
+            attn_vs_mlp_energy_share=stage1_attribution_sealed.get("attn_vs_mlp_energy_share"),
+            attention_decision_share=stage1_attribution_sealed.get("attention_decision_share"),
+            mlp_decision_share=stage1_attribution_sealed.get("mlp_decision_share"),
+            attention_energy_share=stage1_attribution_sealed.get("attention_energy_share"),
+            mlp_energy_share=stage1_attribution_sealed.get("mlp_energy_share"),
+            resid_conserv_min_cos=stage1_attribution_sealed.get("resid_conserv_min_cos"),
+            resid_conserv_max_rel_err=stage1_attribution_sealed.get("resid_conserv_max_rel_err"),
         )
 
     mde_summary_text = (
@@ -2407,7 +2503,7 @@ def classify_m023_outcome(
         test_a2_linear_pass=bool(test_a_report.get("test_a2_linear_pass", False)) if valid else False,
         all_heads_reachability_pass=reach_ok,
         all_heads_reachability_note=ALL_HEADS_REACHABILITY_NOTE,
-        attention_vs_mlp_dla_share=attn_vs_mlp,
+        attention_vs_mlp_attribution=attn_vs_mlp,
         mde_disclosure=mde_disclosure,
         mde_disclosure_text=mde_summary_text,
     )

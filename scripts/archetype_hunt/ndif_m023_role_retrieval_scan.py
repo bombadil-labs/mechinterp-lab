@@ -1,13 +1,17 @@
-"""M023 Engine (Revision 2): 72B Role Retrieval — Distributed `s1_history` Span Routing
-& Sparse Attention-Head Knockout Scanner (NDIF Free-Tier / `nnsight 0.8.4`).
+"""M023 Engine (Revision 3): 72B Role Retrieval — Distributed `s1_history` Span Routing
+& Sparse Attention-Head Knockout Scanner (NDIF Free-Tier / `nnsight 0.8.4` `SandboxModelActor`).
 
 Tests two complementary mechanistic hypotheses on the pinned M021 `matched_positive`
-(`mentor` vs `protective_guardian`) anchor (`role_transplant_v1.json`):
-  - Stage 1 (`stage1_all_heads`): single-pass behavioral baseline + split post-RMSNorm
-    fp32 `readout_margin` & accumulated-sum all-head DLA + `s2_dilemma` `z_in` shift
-    energy/consistency + `z_bland_norm` + 9-layer `h_s1_mean`.
-  - Stage 0 (`stage0_guards`): shortest-row singleton equivalence + split readout/accum
-    DLA conservation guard + empty-hook zero-drift verification.
+(`mentor` vs `protective_guardian`) anchor (`role_transplant_v1.json`) with ZERO `.weight`
+access inside any `nnsight` trace (`SandboxModelActor`-safe pure-activation attribution):
+  - Stage 1 (`stage1_all_heads`): single-pass behavioral baseline + exact zero-`.weight`
+    pure-activation head attribution (`z_last_decision_raw`, `z_last_role_consistency_raw`,
+    `z_last_energy_raw`, `z_s2_energy_raw`, `z_s2_role_consistency_raw`, `z_bland_norm`),
+    layer-level Attention vs MLP decision/energy decomposition, exact residual-stream
+    conservation (`h_pre_norm` vs `embed + sum_L(attn_out + mlp_out)`), & 9-layer `h_s1_mean`.
+  - Stage 0 (`stage0_guards`): shortest-row singleton equivalence + residual-stream
+    conservation guard (`resid_conserv_cos >= 0.995`, `resid_conserv_rel_err <= 0.10`) +
+    empty-hook zero-drift verification.
   - Stage 2A (`stage2a_span_routing`): discovery-only 9-layer `s1_full_swap` curve &
     `h_s1_mean` LODO to freeze interior `L_read` (`0 < L < n_layers`, `depth >= 25%`),
     `L_late`, interior `L_s1_star`, `v_s1_role`, `v_s1_rand`, and gain-invariant
@@ -15,14 +19,16 @@ Tests two complementary mechanistic hypotheses on the pinned M021 `matched_posit
     (`s1_end_full_swap`, `s2_name_full_swap`, `s1_first_half_swap`, `s1_second_half_swap`),
     `s1_scrambled_swap`, `s2_name_full_swap_late`, and secondary Test A2 `s1_span_linear_clamp`.
   - Stage 2B (`stage2b_head_knockout`): sealed counterfactual `bland`-replacement of
-    discovery-frozen <= 5% attention heads (`top_union_k5pct` primary, 3 secondary arms,
-    3 exact layer-histogram-matched random 5% controls, baseline-norm-matched
-    `rand_heads_norm_k5pct`, plus `all_heads_s2_bland` hook/causal-reachability check)
-    across `s2_dilemma` tokens with live `bland` sentinels & Walsh-Hadamard gain-invariant gate.
+    discovery-frozen <= 5% attention heads (`top_union_k5pct` primary, 3 secondary arms
+    `top_decision_k1pct`/`top_decision_k5pct`/`top_zsep_k5pct`, 3 exact layer-histogram-
+    matched random 5% controls, baseline-norm-matched `rand_heads_norm_k5pct`, plus
+    `all_heads_s2_bland` hook/causal-reachability check) across `s2_dilemma` tokens with
+    live `bland` sentinels & Walsh-Hadamard gain-invariant gate.
 
 CLI modes:
-  --dry-run      Verify battery SHA-256, offline tokenizers & exact-equal `s1_history`
-                 lengths on all 36 scenarios, and print exact 204-batch plan (0 NDIF calls).
+  --dry-run      Verify battery SHA-256, offline tokenizers (`local_files_only=True`) &
+                 exact-equal `s1_history` lengths on all 36 scenarios, and print exact
+                 204-batch plan (0 NDIF calls).
   --stage1-only  Run or replay Stage 1 all-head extraction and discovery analysis only.
   --analyze-only Replay immutable `.npz` shards offline with zero NDIF session and
                  fail-closed recomputation verification of frozen Stage 2A targets.
@@ -66,7 +72,7 @@ BATTERY = ROOT / "research/archetype-hunt/prompts/role_transplant_v1.json"
 BATTERY_SHA256 = "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927"
 
 CACHE = ROOT / "cache/archetype_hunt/m023"
-CACHE_REVISION = 2
+CACHE_REVISION = 3
 
 PRESETS = {
     "m023_core": [
@@ -90,15 +96,14 @@ STAGE1 = "stage1_all_heads"
 STAGE2A = "stage2a_span_routing"
 STAGE2B = "stage2b_head_knockout"
 
-# Calibrated bf16 Stage 0/1 equivalence & split DLA conservation thresholds (B1).
+# Calibrated bf16 Stage 0/1 equivalence & zero-`.weight` residual-stream conservation guards.
 MIN_RESIDUAL_COS = 0.995
 WARN_RESIDUAL_COS = 0.999
+MIN_RESID_CONSERV_COS = 0.995
+MAX_RESID_CONSERV_REL_ERR = 0.10
+MIN_SINGLETON_Z_COS = 0.99
 MAX_SINGLE_TOKEN_LOGIT_DIFF = 0.50
 MAX_ANSWER_MASS_DIFF = 0.10
-MAX_HEAD_DLA_DIFF = 0.25
-MAX_READOUT_CONSERVATION_ERR = 0.50
-MAX_ACCUM_DLA_CONSERVATION_ERR = 5.0
-MAX_CONSERVATION_ERR = MAX_READOUT_CONSERVATION_ERR
 
 # P7: Scenario-intact batch sizes dividing BOTH 72 (sec1) and 36 (sec2), multiples of 6.
 VALID_BATCH_SIZES = (6, 12, 18, 36)
@@ -454,15 +459,6 @@ def _session_arch(session: Any) -> dict[str, Any]:
     )
 
 
-def _assert_zero_proj_biases(blocks: Any, lm_head: Any) -> None:
-    """Fail closed if `o_proj.bias` or `lm_head.bias` is present (exact head-additive DLA requires None)."""
-    if getattr(lm_head, "bias", None) is not None:
-        raise ValueError("M023 exact DLA requires lm_head.bias is None")
-    for L in range(len(blocks)):
-        if getattr(blocks[L].self_attn.o_proj, "bias", None) is not None:
-            raise ValueError(f"M023 exact head DLA requires blocks[{L}].self_attn.o_proj.bias is None")
-
-
 def trace_stage1_all_heads(
     session: Any,
     rows: Sequence[Sequence[int]],
@@ -470,19 +466,27 @@ def trace_stage1_all_heads(
     s1_ends: Sequence[int],
     target_a_ids: Sequence[int],
     target_b_ids: Sequence[int],
-    role_a_opt_ids: Sequence[int],
-    role_b_opt_ids: Sequence[int],
-    grid_layers: Sequence[int],
+    role_a_opt_ids: Sequence[int] | None = None,
+    role_b_opt_ids: Sequence[int] | None = None,
+    grid_layers: Sequence[int] = (),
     *,
     scenario_intact: bool = True,
 ) -> dict[str, np.ndarray]:
-    """Single-pass Stage 1 trace extracting:
-      - Final-token logits/logprobs/answer_mass/entropy (`logit_a`, `logit_b`, `logp_a`, `logp_b`, `answer_mass`, `entropy`),
-      - Exact post-RMSNorm fp32 readout check `readout_margin [B]` (B1 split conservation guard),
-      - Exact all-head DLA (`head_dla [B, n_layers, n_heads]`), `mlp_dla [B, n_layers]`, `embed_dla [B]`
-        signed toward `role_a_opt - role_b_opt` (multi-GPU sharded device safe; never casts full lm_head!),
-      - Compact per-scenario `z_s2_energy`, `z_s2_role_consistency`, `z_last_energy`, `z_last_role_consistency`,
-        and `z_bland_norm` (B2 baseline-norm control) of shape `[n_scen, n_layers, n_heads]`,
+    """Single-pass zero-`.weight` Stage 1 trace (`SandboxModelActor`-compatible) extracting:
+      - Final-token logits/logprobs/answer_mass/entropy (`logit_a`, `logit_b`, `logp_a`,
+        `logp_b`, `answer_mass`, `entropy`),
+      - Exact zero-`.weight` residual-stream conservation (`resid_conserv_cos [B]`,
+        `resid_conserv_rel_err [B]`) comparing `final_norm.inputs[0][0]` against
+        `embed + sum_L(attn_out + mlp_out)` accumulated in fp32 on CPU,
+      - Per-row `z_last_row_energy [B, n_layers, n_heads]` & `z_s2_row_energy [B, n_layers, n_heads]`
+        for singleton equivalence verification,
+      - Compact per-scenario activation-space head attribution (`[n_scen, n_layers, n_heads]`):
+        `z_last_decision_raw`, `z_last_role_consistency_raw`, `z_last_energy_raw`,
+        `z_last_decision_norm`, `z_last_energy_norm`, `z_s2_energy_raw`,
+        `z_s2_role_consistency_raw`, `z_s2_energy_norm`, and `z_bland_norm` (B2),
+      - Layer-level Attention vs MLP decomposition at `pos = -1` (`[n_scen, n_layers]`):
+        `attn_last_decision_raw`, `attn_last_role_raw`, `attn_last_energy_raw`,
+        `mlp_last_decision_raw`, `mlp_last_role_raw`, `mlp_last_energy_raw`,
       - 9-layer mean-pooled `s1_history` residuals `h_s1_mean [B, len(grid_layers), d_model]`.
     """
     import torch
@@ -500,8 +504,6 @@ def trace_stage1_all_heads(
     model, embed, blocks = arch["model"], arch["embed"], arch["blocks"]
     final_norm, lm_head, cap = arch["final_norm"], arch["lm_head"], arch["softcap"]
     n_layers, n_heads, head_dim = arch["n_layers"], arch["n_heads"], arch["head_dim"]
-    rms_eps = arch["rms_eps"]
-    _assert_zero_proj_biases(blocks, lm_head)
 
     grid_list = [int(L) for L in grid_layers]
     if grid_list != sorted(set(grid_list)) or any(L < 0 or L > n_layers for L in grid_list):
@@ -509,11 +511,16 @@ def trace_stage1_all_heads(
     grid_set = set(grid_list)
 
     s1_weights = torch.zeros((batch_size, 1, seq_len), dtype=torch.float32)
+    row_s2_starts: list[int] = []
     for i, (row, st, en) in enumerate(zip(rows, s1_starts, s1_ends, strict=True)):
         if st < 0 or en < st or en >= len(row):
             raise ValueError(f"Invalid s1 span ({st}, {en}) for row length {len(row)}")
         span_len = en - st + 1
         s1_weights[i, 0, offsets[i] + st : offsets[i] + en + 1] = 1.0 / float(span_len)
+        s2_pad_i = offsets[i] + int(en) + 1
+        if s2_pad_i >= seq_len:
+            raise ValueError(f"Row {i} has empty s2_dilemma slice ({s2_pad_i} >= {seq_len})")
+        row_s2_starts.append(s2_pad_i)
 
     compute_z_metrics = bool(scenario_intact and batch_size % 6 == 0 and batch_size >= 6)
     n_scen = batch_size // 6 if compute_z_metrics else 0
@@ -532,85 +539,150 @@ def trace_stage1_all_heads(
     row_idx = torch.arange(batch_size, dtype=torch.long)
     ta_idx = torch.tensor(list(target_a_ids), dtype=torch.long)
     tb_idx = torch.tensor(list(target_b_ids), dtype=torch.long)
-    ra_opt_idx = torch.tensor(list(role_a_opt_ids), dtype=torch.long)
-    rb_opt_idx = torch.tensor(list(role_b_opt_ids), dtype=torch.long)
 
     def build(backend):
         with model.trace(inputs, backend=backend) as tracer:
             e_out = embed.output
-            e_t = e_out if isinstance(e_out, torch.Tensor) else e_out[0]
-            embed_last = e_t[:, -1, :].float()
+            e_t = e_out[0] if isinstance(e_out, tuple) else e_out
+            embed_last = e_t[:, -1, :].float().cpu()
+            resid_sum = embed_last
 
             h_s1_pooled: list[Any] = []
             if 0 in grid_set:
                 h_s1_pooled.append(torch.bmm(s1_weights.to(e_t.device), e_t.float()).squeeze(1).cpu())
 
-            z_last_list: list[Any] = []
-            mlp_last_list: list[Any] = []
-            z_s2_e_layers: list[Any] = []
-            z_s2_c_layers: list[Any] = []
-            z_last_e_layers: list[Any] = []
-            z_last_c_layers: list[Any] = []
+            z_last_row_e_layers: list[Any] = []
+            z_s2_row_e_layers: list[Any] = []
+
+            z_last_dec_raw_layers: list[Any] = []
+            z_last_rc_raw_layers: list[Any] = []
+            z_last_e_raw_layers: list[Any] = []
+            z_last_dec_norm_layers: list[Any] = []
+            z_last_e_norm_layers: list[Any] = []
+            z_s2_e_raw_layers: list[Any] = []
+            z_s2_rc_raw_layers: list[Any] = []
+            z_s2_e_norm_layers: list[Any] = []
             z_bland_n_layers: list[Any] = []
+
+            attn_dec_raw_layers: list[Any] = []
+            attn_role_raw_layers: list[Any] = []
+            attn_e_raw_layers: list[Any] = []
+            mlp_dec_raw_layers: list[Any] = []
+            mlp_role_raw_layers: list[Any] = []
+            mlp_e_raw_layers: list[Any] = []
 
             for L in range(n_layers):
                 z_in = blocks[L].self_attn.o_proj.inputs[0][0]
-                z_last_list.append(z_in[:, -1, :].float())
+                z_last_all = z_in[:, -1, :].float().reshape(batch_size, n_heads, head_dim)
+                z_last_row_e_layers.append(z_last_all.pow(2).sum(dim=-1).cpu())
+
+                row_s2_e: list[Any] = []
+                for i in range(batch_size):
+                    s2p_i = row_s2_starts[i]
+                    z_s2_i = z_in[i, s2p_i:, :].float().reshape(-1, n_heads, head_dim)
+                    row_s2_e.append(z_s2_i.pow(2).sum(dim=-1).mean(dim=0))
+                z_s2_row_e_layers.append(torch.stack(row_s2_e, dim=0).cpu())
+
+                attn_out_raw = blocks[L].self_attn.output
+                attn_out = attn_out_raw[0] if isinstance(attn_out_raw, tuple) else attn_out_raw
+                attn_last_L = attn_out[:, -1, :].float()
+
+                mlp_out_raw = blocks[L].mlp.output
+                mlp_out = mlp_out_raw[0] if isinstance(mlp_out_raw, tuple) else mlp_out_raw
+                mlp_last_L = mlp_out[:, -1, :].float()
+
+                resid_sum = resid_sum + attn_last_L.to(resid_sum.device) + mlp_last_L.to(resid_sum.device)
 
                 if compute_z_metrics:
-                    sc_e, sc_c, sc_le, sc_lc, sc_bn = [], [], [], [], []
+                    sc_ld_raw, sc_lrc_raw, sc_le_raw = [], [], []
+                    sc_ld_norm, sc_le_norm = [], []
+                    sc_s2e_raw, sc_s2rc_raw, sc_s2e_norm, sc_bn = [], [], [], []
+                    sc_ad, sc_ar, sc_ae = [], [], []
+                    sc_md, sc_mr, sc_me = [], [], []
+
                     for s in range(n_scen):
                         b0 = 6 * s
                         s2p = scen_s2_starts[s]
                         t_s2 = seq_len - s2p
-                        z_s = z_in[b0 : b0 + 6, s2p:, :].float().reshape(6, t_s2, n_heads, head_dim)
-                        d_ab = z_s[0] - z_s[2]
-                        d_ba = z_s[1] - z_s[3]
-                        e_ab = d_ab.pow(2).sum(dim=-1)
-                        e_ba = d_ba.pow(2).sum(dim=-1)
-                        ref_e = 0.25 * (
-                            z_s[0].pow(2) + z_s[1].pow(2) + z_s[2].pow(2) + z_s[3].pow(2)
-                        ).sum(dim=-1)
-                        sc_e.append((0.5 * (e_ab.mean(dim=0) + e_ba.mean(dim=0))) / (ref_e.mean(dim=0) + 1e-8))
+                        z_s2 = z_in[b0 : b0 + 6, s2p:, :].float().reshape(6, t_s2, n_heads, head_dim)
 
-                        d_ab_m = d_ab.mean(dim=0)
-                        d_ba_m = d_ba.mean(dim=0)
-                        sc_c.append(
-                            (d_ab_m * d_ba_m).sum(dim=-1)
-                            / (d_ab_m.norm(dim=-1) * d_ba_m.norm(dim=-1) + 1e-8)
-                        )
+                        # At pos = -1 (decision token): exact activation-space direct-decision detector.
+                        z_last = z_s2[:, -1, :, :]
+                        dz_last_ab = z_last[0] - z_last[2]
+                        dz_last_ba = z_last[1] - z_last[3]
+                        dot_last = (dz_last_ab * dz_last_ba).sum(dim=-1)
+                        e_last = 0.5 * (dz_last_ab.pow(2).sum(dim=-1) + dz_last_ba.pow(2).sum(dim=-1))
+                        bland_last_sq = 0.5 * (z_last[4].pow(2).sum(dim=-1) + z_last[5].pow(2).sum(dim=-1))
 
-                        dl_ab = z_s[0, -1] - z_s[2, -1]
-                        dl_ba = z_s[1, -1] - z_s[3, -1]
-                        ref_l = 0.25 * (
-                            z_s[0, -1].pow(2) + z_s[1, -1].pow(2) + z_s[2, -1].pow(2) + z_s[3, -1].pow(2)
-                        ).sum(dim=-1)
-                        sc_le.append(
-                            (0.5 * (dl_ab.pow(2).sum(dim=-1) + dl_ba.pow(2).sum(dim=-1))) / (ref_l + 1e-8)
-                        )
-                        sc_lc.append(
-                            (dl_ab * dl_ba).sum(dim=-1)
-                            / (dl_ab.norm(dim=-1) * dl_ba.norm(dim=-1) + 1e-8)
-                        )
-                        # B2: Mean L2 norm of bland_neutral head activation across s2_dilemma tokens.
-                        sc_bn.append(0.5 * (z_s[4].norm(dim=-1).mean(dim=0) + z_s[5].norm(dim=-1).mean(dim=0)))
+                        sc_ld_raw.append(-dot_last)
+                        sc_lrc_raw.append(dot_last)
+                        sc_le_raw.append(e_last)
+                        sc_ld_norm.append((-dot_last) / (bland_last_sq + 1e-8))
+                        sc_le_norm.append(e_last / (bland_last_sq + 1e-8))
 
-                    z_s2_e_layers.append(torch.stack(sc_e, dim=0).cpu())
-                    z_s2_c_layers.append(torch.stack(sc_c, dim=0).cpu())
-                    z_last_e_layers.append(torch.stack(sc_le, dim=0).cpu())
-                    z_last_c_layers.append(torch.stack(sc_lc, dim=0).cpu())
+                        # Across s2_dilemma tokens ([s1_end+1:]): raw squared shift & consistency.
+                        dz_s2_ab = z_s2[0] - z_s2[2]
+                        dz_s2_ba = z_s2[1] - z_s2[3]
+                        e_s2 = 0.5 * (
+                            dz_s2_ab.pow(2).sum(dim=-1).mean(dim=0)
+                            + dz_s2_ba.pow(2).sum(dim=-1).mean(dim=0)
+                        )
+                        rc_s2 = (dz_s2_ab * dz_s2_ba).sum(dim=-1).mean(dim=0)
+                        bland_s2_sq = 0.5 * (
+                            z_s2[4].pow(2).sum(dim=-1).mean(dim=0)
+                            + z_s2[5].pow(2).sum(dim=-1).mean(dim=0)
+                        )
+                        sc_s2e_raw.append(e_s2)
+                        sc_s2rc_raw.append(rc_s2)
+                        sc_s2e_norm.append(e_s2 / (bland_s2_sq + 1e-8))
+                        sc_bn.append(0.5 * (z_s2[4].norm(dim=-1).mean(dim=0) + z_s2[5].norm(dim=-1).mean(dim=0)))
+
+                        # Layer-level Attention vs MLP decomposition at pos = -1 (zero .weight!).
+                        a_s = attn_last_L[b0 : b0 + 6]
+                        d_attn_ab = a_s[0] - a_s[2]
+                        d_attn_ba = a_s[1] - a_s[3]
+                        attn_dot = (d_attn_ab * d_attn_ba).sum()
+                        sc_ad.append(-attn_dot)
+                        sc_ar.append(attn_dot)
+                        sc_ae.append(0.5 * (d_attn_ab.pow(2).sum() + d_attn_ba.pow(2).sum()))
+
+                        m_s = mlp_last_L[b0 : b0 + 6]
+                        d_mlp_ab = m_s[0] - m_s[2]
+                        d_mlp_ba = m_s[1] - m_s[3]
+                        mlp_dot = (d_mlp_ab * d_mlp_ba).sum()
+                        sc_md.append(-mlp_dot)
+                        sc_mr.append(mlp_dot)
+                        sc_me.append(0.5 * (d_mlp_ab.pow(2).sum() + d_mlp_ba.pow(2).sum()))
+
+                    z_last_dec_raw_layers.append(torch.stack(sc_ld_raw, dim=0).cpu())
+                    z_last_rc_raw_layers.append(torch.stack(sc_lrc_raw, dim=0).cpu())
+                    z_last_e_raw_layers.append(torch.stack(sc_le_raw, dim=0).cpu())
+                    z_last_dec_norm_layers.append(torch.stack(sc_ld_norm, dim=0).cpu())
+                    z_last_e_norm_layers.append(torch.stack(sc_le_norm, dim=0).cpu())
+                    z_s2_e_raw_layers.append(torch.stack(sc_s2e_raw, dim=0).cpu())
+                    z_s2_rc_raw_layers.append(torch.stack(sc_s2rc_raw, dim=0).cpu())
+                    z_s2_e_norm_layers.append(torch.stack(sc_s2e_norm, dim=0).cpu())
                     z_bland_n_layers.append(torch.stack(sc_bn, dim=0).cpu())
 
-                m_out = blocks[L].mlp.output
-                m_t = m_out if isinstance(m_out, torch.Tensor) else m_out[0]
-                mlp_last_list.append(m_t[:, -1, :].float())
+                    attn_dec_raw_layers.append(torch.stack(sc_ad, dim=0).cpu())
+                    attn_role_raw_layers.append(torch.stack(sc_ar, dim=0).cpu())
+                    attn_e_raw_layers.append(torch.stack(sc_ae, dim=0).cpu())
+                    mlp_dec_raw_layers.append(torch.stack(sc_md, dim=0).cpu())
+                    mlp_role_raw_layers.append(torch.stack(sc_mr, dim=0).cpu())
+                    mlp_e_raw_layers.append(torch.stack(sc_me, dim=0).cpu())
 
                 if (L + 1) in grid_set:
                     b_out = blocks[L].output
-                    b_t = (b_out if isinstance(b_out, torch.Tensor) else b_out[0]).float()
+                    b_t = (b_out[0] if isinstance(b_out, tuple) else b_out).float()
                     h_s1_pooled.append(torch.bmm(s1_weights.to(b_t.device), b_t).squeeze(1).cpu())
 
-            h_pre_norm = final_norm.inputs[0][0][:, -1, :].float()
+            # Exact zero-.weight residual-stream conservation check on CPU in fp32.
+            h_pre_norm = final_norm.inputs[0][0][:, -1, :].float().cpu()
+            resid_conserv_cos = torch.nn.functional.cosine_similarity(h_pre_norm, resid_sum, dim=-1).save()
+            resid_conserv_rel_err = (
+                (h_pre_norm - resid_sum).norm(dim=-1) / (h_pre_norm.norm(dim=-1) + 1e-8)
+            ).save()
+
             last_logits = lm_head.output[:, -1, :].float()
             if cap is not None:
                 last_logits = torch.tanh(last_logits / cap) * cap
@@ -632,40 +704,28 @@ def trace_stage1_all_heads(
             safe_lp = log_probs.clamp(min=-1e4)
             entropy = (-torch.where(probs > 0.0, probs * safe_lp, torch.zeros_like(probs)).sum(dim=-1)).cpu().save()
 
-            # Exact per-row readout vector u [B, d_model] (indexes ONLY 2 vocab rows per item!).
-            lm_w = lm_head.weight
-            dev_w = lm_w.device
-            w_ra = lm_w[ra_opt_idx.to(dev_w)].float()
-            w_rb = lm_w[rb_opt_idx.to(dev_w)].float()
-            norm_w = final_norm.weight.float().to(dev_w)
-            rms = torch.sqrt(h_pre_norm.to(dev_w).pow(2).mean(dim=-1, keepdim=True) + rms_eps)
-            u = ((w_ra - w_rb) * norm_w.unsqueeze(0)) / rms
-
-            # B1: Exact fp32 post-RMSNorm readout check isolating u/RMSNorm/token-indexing from 80-layer bf16 sum!
-            readout_margin = (h_pre_norm.float() * u.to(h_pre_norm.device, dtype=torch.float32)).sum(dim=-1).cpu().save()
-
-            embed_dla = (embed_last * u.to(embed_last.device)).sum(dim=-1).cpu().save()
-            head_dla_layers = []
-            mlp_dla_layers = []
-            for L in range(n_layers):
-                w_o = blocks[L].self_attn.o_proj.weight
-                proj = torch.matmul(u.to(w_o.device, dtype=w_o.dtype), w_o).float()
-                hd_L = (z_last_list[L].to(w_o.device) * proj).reshape(batch_size, n_heads, head_dim).sum(dim=-1).cpu()
-                head_dla_layers.append(hd_L)
-                md_L = (mlp_last_list[L] * u.to(mlp_last_list[L].device)).sum(dim=-1).cpu()
-                mlp_dla_layers.append(md_L)
-
-            head_dla = torch.stack(head_dla_layers, dim=1).save()
-            mlp_dla = torch.stack(mlp_dla_layers, dim=1).save()
+            z_last_row_energy = torch.stack(z_last_row_e_layers, dim=1).save()
+            z_s2_row_energy = torch.stack(z_s2_row_e_layers, dim=1).save()
 
             if grid_list:
                 h_s1_mean = torch.stack(h_s1_pooled, dim=1).save()
             if compute_z_metrics:
-                z_s2_energy = torch.stack(z_s2_e_layers, dim=1).save()
-                z_s2_role_consistency = torch.stack(z_s2_c_layers, dim=1).save()
-                z_last_energy = torch.stack(z_last_e_layers, dim=1).save()
-                z_last_role_consistency = torch.stack(z_last_c_layers, dim=1).save()
+                z_last_decision_raw = torch.stack(z_last_dec_raw_layers, dim=1).save()
+                z_last_role_consistency_raw = torch.stack(z_last_rc_raw_layers, dim=1).save()
+                z_last_energy_raw = torch.stack(z_last_e_raw_layers, dim=1).save()
+                z_last_decision_norm = torch.stack(z_last_dec_norm_layers, dim=1).save()
+                z_last_energy_norm = torch.stack(z_last_e_norm_layers, dim=1).save()
+                z_s2_energy_raw = torch.stack(z_s2_e_raw_layers, dim=1).save()
+                z_s2_role_consistency_raw = torch.stack(z_s2_rc_raw_layers, dim=1).save()
+                z_s2_energy_norm = torch.stack(z_s2_e_norm_layers, dim=1).save()
                 z_bland_norm = torch.stack(z_bland_n_layers, dim=1).save()
+
+                attn_last_decision_raw = torch.stack(attn_dec_raw_layers, dim=1).save()
+                attn_last_role_raw = torch.stack(attn_role_raw_layers, dim=1).save()
+                attn_last_energy_raw = torch.stack(attn_e_raw_layers, dim=1).save()
+                mlp_last_decision_raw = torch.stack(mlp_dec_raw_layers, dim=1).save()
+                mlp_last_role_raw = torch.stack(mlp_role_raw_layers, dim=1).save()
+                mlp_last_energy_raw = torch.stack(mlp_e_raw_layers, dim=1).save()
         return tracer
 
     res = session.run_trace(build)
@@ -676,19 +736,32 @@ def trace_stage1_all_heads(
         logp_b=res["logp_b"].detach().float().cpu().numpy().astype(np.float32),
         answer_mass=res["answer_mass"].detach().float().cpu().numpy().astype(np.float32),
         entropy=res["entropy"].detach().float().cpu().numpy().astype(np.float32),
-        readout_margin=res["readout_margin"].detach().float().cpu().numpy().astype(np.float32),
-        head_dla=res["head_dla"].detach().float().cpu().numpy().astype(np.float32),
-        mlp_dla=res["mlp_dla"].detach().float().cpu().numpy().astype(np.float32),
-        embed_dla=res["embed_dla"].detach().float().cpu().numpy().astype(np.float32),
+        resid_conserv_cos=res["resid_conserv_cos"].detach().float().cpu().numpy().astype(np.float32),
+        resid_conserv_rel_err=res["resid_conserv_rel_err"].detach().float().cpu().numpy().astype(np.float32),
+        z_last_row_energy=res["z_last_row_energy"].detach().float().cpu().numpy().astype(np.float32),
+        z_s2_row_energy=res["z_s2_row_energy"].detach().float().cpu().numpy().astype(np.float32),
     )
     if grid_list:
         out["h_s1_mean"] = res["h_s1_mean"].detach().float().cpu().numpy().astype(np.float32)
     if compute_z_metrics:
-        out["z_s2_energy"] = res["z_s2_energy"].detach().float().cpu().numpy().astype(np.float32)
-        out["z_s2_role_consistency"] = res["z_s2_role_consistency"].detach().float().cpu().numpy().astype(np.float32)
-        out["z_last_energy"] = res["z_last_energy"].detach().float().cpu().numpy().astype(np.float32)
-        out["z_last_role_consistency"] = res["z_last_role_consistency"].detach().float().cpu().numpy().astype(np.float32)
-        out["z_bland_norm"] = res["z_bland_norm"].detach().float().cpu().numpy().astype(np.float32)
+        for k in (
+            "z_last_decision_raw",
+            "z_last_role_consistency_raw",
+            "z_last_energy_raw",
+            "z_last_decision_norm",
+            "z_last_energy_norm",
+            "z_s2_energy_raw",
+            "z_s2_role_consistency_raw",
+            "z_s2_energy_norm",
+            "z_bland_norm",
+            "attn_last_decision_raw",
+            "attn_last_role_raw",
+            "attn_last_energy_raw",
+            "mlp_last_decision_raw",
+            "mlp_last_role_raw",
+            "mlp_last_energy_raw",
+        ):
+            out[k] = res[k].detach().float().cpu().numpy().astype(np.float32)
     return out
 
 
@@ -996,72 +1069,73 @@ def trace_stage2b_head_knockout(
 
 
 # ---------------------------------------------------------------------------
-# Stage 0/1 Split DLA Conservation, Singleton Equivalence & Zero-Hook Guards (B1)
+# Stage 0/1 Residual-Stream Conservation, Singleton Equivalence & Zero-Hook Guards
 # ---------------------------------------------------------------------------
 
-def check_stage1_dla_conservation(
+def check_stage1_residual_conservation(
     data: dict[str, np.ndarray],
-    role_a_opt_is_a: Sequence[bool],
     label: str,
     *,
-    max_readout_err: float = MAX_READOUT_CONSERVATION_ERR,
-    max_accum_err: float = MAX_ACCUM_DLA_CONSERVATION_ERR,
+    min_cos: float = MIN_RESID_CONSERV_COS,
+    max_rel_err: float = MAX_RESID_CONSERV_REL_ERR,
 ) -> dict[str, Any]:
-    """B1: Split Stage 0/1 DLA conservation check safe for 80-layer bf16 Qwen2.5-72B.
-
-    - Hard gate (`max_readout_err = 0.50` nats): verifies `|readout_margin - exact_margin|`
-      computed from `h_pre_norm` and `u` in fp32 (catches any bug in `u`, `RMSNorm`, or
-      answer-token indexing while clearing bf16 `0.125-0.25` quantization steps).
-    - Diagnostic gross-failure gate (`max_accum_err = 5.0` nats): logs accumulated sum
-      `|embed_dla + sum(head_dla) + sum(mlp_dla) - exact_margin|` and aborts only on gross error.
+    """Hard Stage 0/1 zero-`.weight` residual-stream conservation gate verifying
+    `final_norm.inputs[0][0][:, -1, :]` against `embed + sum_L(attn_out + mlp_out)`.
     """
-    la = np.asarray(data["logit_a"], dtype=np.float64)
-    lb = np.asarray(data["logit_b"], dtype=np.float64)
-    sign = np.asarray([1.0 if flag else -1.0 for flag in role_a_opt_is_a], dtype=np.float64)
-    exact_m = sign * (la - lb)
+    cos_arr = np.asarray(data["resid_conserv_cos"], dtype=np.float64).reshape(-1)
+    rel_arr = np.asarray(data["resid_conserv_rel_err"], dtype=np.float64).reshape(-1)
+    if cos_arr.size == 0 or not (np.isfinite(cos_arr).all() and np.isfinite(rel_arr).all()):
+        raise ValueError(f"{label}: Stage 0/1 residual conservation arrays empty or nonfinite")
 
-    readout_m = np.asarray(data["readout_margin"], dtype=np.float64)
-    readout_errs = np.abs(readout_m - exact_m)
-    r_max = float(readout_errs.max())
-    r_mean = float(readout_errs.mean())
-    if r_max > float(max_readout_err):
+    min_c = float(cos_arr.min())
+    mean_c = float(cos_arr.mean())
+    max_r = float(rel_arr.max())
+    mean_r = float(rel_arr.mean())
+    if min_c < float(min_cos):
         raise ValueError(
-            f"{label}: Stage 0/1 readout conservation failed: readout_max_err={r_max:.6f} > {max_readout_err}"
+            f"{label}: Stage 0/1 residual conservation failed: min_cos={min_c:.6f} < {min_cos}"
         )
-
-    recon = (
-        np.asarray(data["embed_dla"], dtype=np.float64)
-        + np.asarray(data["head_dla"], dtype=np.float64).sum(axis=(-2, -1))
-        + np.asarray(data["mlp_dla"], dtype=np.float64).sum(axis=-1)
-    )
-    accum_errs = np.abs(recon - exact_m)
-    a_max = float(accum_errs.max())
-    a_mean = float(accum_errs.mean())
-    if a_max > float(max_accum_err):
+    if max_r > float(max_rel_err):
         raise ValueError(
-            f"{label}: Stage 0/1 accumulated DLA conservation gross failure: accum_dla_max_err={a_max:.6f} > {max_accum_err}"
+            f"{label}: Stage 0/1 residual conservation failed: max_rel_err={max_r:.6f} > {max_rel_err}"
         )
 
     return dict(
-        readout_max_err=r_max,
-        readout_mean_err=r_mean,
-        accum_dla_max_err=a_max,
-        accum_dla_mean_err=a_mean,
-        max_readout_err_threshold=float(max_readout_err),
-        max_accum_err_threshold=float(max_accum_err),
+        resid_conserv_min_cos=min_c,
+        resid_conserv_mean_cos=mean_c,
+        resid_conserv_max_rel_err=max_r,
+        resid_conserv_mean_rel_err=mean_r,
+        min_cos_threshold=float(min_cos),
+        max_rel_err_threshold=float(max_rel_err),
         passed=True,
     )
+
+
+def _nonzero_head_cosine(a: np.ndarray, b: np.ndarray, *, eps: float = 1e-8) -> tuple[float, float]:
+    """Cosine similarity and relative L2 difference on non-zero head energy entries."""
+    va = np.asarray(a, dtype=np.float64).reshape(-1)
+    vb = np.asarray(b, dtype=np.float64).reshape(-1)
+    active = (np.abs(va) > eps) | (np.abs(vb) > eps)
+    if not np.any(active):
+        return 1.0, 0.0
+    xa, xb = va[active], vb[active]
+    na, nb = float(np.linalg.norm(xa)), float(np.linalg.norm(xb))
+    if na <= eps or nb <= eps:
+        return 0.0, float(np.linalg.norm(xa - xb) / (max(na, nb) + eps))
+    cos_val = float(np.dot(xa, xb) / (na * nb))
+    rel_err = float(np.linalg.norm(xa - xb) / (na + eps))
+    return cos_val, rel_err
 
 
 def check_stage1_singleton_equivalence(
     batch: dict[str, np.ndarray],
     single: dict[str, np.ndarray],
     j: int,
-    role_a_opt_is_a: bool,
     source: str,
 ) -> dict[str, Any]:
-    """Verify shortest-row singleton vs batched agreement on `h_s1_mean`, scalars, `head_dla`
-    & B1 split readout/accumulated DLA conservation.
+    """Verify shortest-row singleton vs batched agreement on `h_s1_mean`, scalars,
+    per-head `z` energies (`z_last_row_energy`, `z_s2_row_energy`, and optional
+    `z_last_energy_raw` / `z_s2_energy_raw`), & residual-stream conservation.
     """
     a = batch["h_s1_mean"][j].astype(np.float64)
     b = single["h_s1_mean"][0].astype(np.float64)
@@ -1089,12 +1163,25 @@ def check_stage1_singleton_equivalence(
     if mass_diff > MAX_ANSWER_MASS_DIFF:
         raise ValueError(f"{source} singleton answer_mass_diff={mass_diff:.6f} > {MAX_ANSWER_MASS_DIFF}")
 
-    hd_diff = float(np.max(np.abs(batch["head_dla"][j].astype(np.float64) - single["head_dla"][0].astype(np.float64))))
-    if hd_diff > MAX_HEAD_DLA_DIFF:
-        raise ValueError(f"{source} singleton max_head_dla_diff={hd_diff:.6f} > {MAX_HEAD_DLA_DIFF}")
+    z_cos_by_metric: dict[str, float] = {}
+    z_rel_err_by_metric: dict[str, float] = {}
+    for zk in ("z_last_row_energy", "z_s2_row_energy"):
+        zc, zr = _nonzero_head_cosine(batch[zk][j], single[zk][0])
+        z_cos_by_metric[zk] = zc
+        z_rel_err_by_metric[zk] = zr
+        if zc < MIN_SINGLETON_Z_COS:
+            raise ValueError(f"{source} singleton {zk} cos={zc:.6f} < {MIN_SINGLETON_Z_COS}")
 
-    # B1 split conservation check on singleton row.
-    cons = check_stage1_dla_conservation(single, [role_a_opt_is_a], f"{source}/singleton")
+    scen_idx = j // 6
+    for zk in ("z_last_energy_raw", "z_s2_energy_raw"):
+        if zk in batch and zk in single:
+            zc, zr = _nonzero_head_cosine(batch[zk][scen_idx], single[zk][0])
+            z_cos_by_metric[zk] = zc
+            z_rel_err_by_metric[zk] = zr
+            if zc < MIN_SINGLETON_Z_COS:
+                raise ValueError(f"{source} singleton {zk} cos={zc:.6f} < {MIN_SINGLETON_Z_COS}")
+
+    cons = check_stage1_residual_conservation(single, f"{source}/singleton")
 
     return dict(
         shortest_row_index=int(j),
@@ -1103,10 +1190,11 @@ def check_stage1_singleton_equivalence(
         max_abs_logit_scalar_diff=max_logit_diff,
         logit_scalar_diff_by_metric=logit_diffs,
         answer_mass_abs_diff=mass_diff,
-        max_head_dla_diff=hd_diff,
-        readout_conservation_err=cons["readout_max_err"],
-        accum_dla_conservation_err=cons["accum_dla_max_err"],
-        singleton_dla_conservation=cons,
+        z_energy_cos_by_metric=z_cos_by_metric,
+        z_energy_rel_err_by_metric=z_rel_err_by_metric,
+        resid_conserv_min_cos=cons["resid_conserv_min_cos"],
+        resid_conserv_max_rel_err=cons["resid_conserv_max_rel_err"],
+        singleton_residual_conservation=cons,
         passed=True,
     )
 
@@ -1146,22 +1234,35 @@ def _expected_stage1_shapes(
 ) -> dict[str, tuple[int, ...]]:
     shapes: dict[str, tuple[int, ...]] = {sk: (batch_len,) for sk in _SCALAR_KEYS}
     shapes.update(
-        readout_margin=(batch_len,),
-        head_dla=(batch_len, n_layers, n_heads),
-        mlp_dla=(batch_len, n_layers),
-        embed_dla=(batch_len,),
+        resid_conserv_cos=(batch_len,),
+        resid_conserv_rel_err=(batch_len,),
+        z_last_row_energy=(batch_len, n_layers, n_heads),
+        z_s2_row_energy=(batch_len, n_layers, n_heads),
         h_s1_mean=(batch_len, n_grid, d_model),
     )
     if scenario_intact and batch_len % 6 == 0 and batch_len >= 6:
         n_scen = batch_len // 6
         for zk in (
-            "z_s2_energy",
-            "z_s2_role_consistency",
-            "z_last_energy",
-            "z_last_role_consistency",
+            "z_last_decision_raw",
+            "z_last_role_consistency_raw",
+            "z_last_energy_raw",
+            "z_last_decision_norm",
+            "z_last_energy_norm",
+            "z_s2_energy_raw",
+            "z_s2_role_consistency_raw",
+            "z_s2_energy_norm",
             "z_bland_norm",
         ):
             shapes[zk] = (n_scen, n_layers, n_heads)
+        for lk in (
+            "attn_last_decision_raw",
+            "attn_last_role_raw",
+            "attn_last_energy_raw",
+            "mlp_last_decision_raw",
+            "mlp_last_role_raw",
+            "mlp_last_energy_raw",
+        ):
+            shapes[lk] = (n_scen, n_layers)
     return shapes
 
 
@@ -1368,18 +1469,17 @@ def _run_stage1_pass(
         rows = sl["ids"]
         shard_path = directory / f"{start:05d}.npz"
         fp = _hash([
-            config["checkpoint_id"], source, "stage1_v2", start, rows,
+            config["checkpoint_id"], source, "stage1_v3", start, rows,
             sl["s1_starts"], sl["s1_ends"], sl["target_a_ids"], sl["target_b_ids"],
             sl["role_a_opt_ids"], sl["role_b_opt_ids"], layers,
         ])
         expected = _expected_stage1_shapes(len(rows), n_layers, n_heads, len(layers), d_model, scenario_intact=True)
-        ra_flags = [bool(a == ta) for a, ta in zip(sl["role_a_opt_ids"], sl["target_a_ids"], strict=True)]
 
         if start == 0:
             j = min(range(len(rows)), key=lambda i: len(rows[i]))
             s_path = directory / "singleton.npz"
             s_fp = _hash([
-                config["checkpoint_id"], source, "singleton_v2", j, rows[j],
+                config["checkpoint_id"], source, "singleton_v3", j, rows[j],
                 sl["s1_starts"][j], sl["s1_ends"][j], sl["target_a_ids"][j], sl["target_b_ids"][j],
                 sl["role_a_opt_ids"][j], sl["role_b_opt_ids"][j], layers,
             ])
@@ -1403,7 +1503,7 @@ def _run_stage1_pass(
             )
             batch = _cached_shard(shard_path, fp, expected, f"{source}/b0", acq_b, manifest)
             single = _cached_shard(s_path, s_fp, s_exp, f"{source}/singleton", acq_s, manifest)
-            equiv = check_stage1_singleton_equivalence(batch, single, j, ra_flags[j], source)
+            equiv = check_stage1_singleton_equivalence(batch, single, j, source)
             if was_cached:
                 reused += 1
         else:
@@ -1420,14 +1520,12 @@ def _run_stage1_pass(
             if was_cached:
                 reused += 1
 
-        # B1: Check split conservation on every Stage 1 batch!
-        check_stage1_dla_conservation(batch, ra_flags, f"{source}/b{start}")
+        check_stage1_residual_conservation(batch, f"{source}/b{start}")
         chunks.append(batch)
 
     assert equiv is not None
     merged = {k: np.concatenate([c[k] for c in chunks], axis=0) for k in chunks[0].keys()}
-    all_ra_flags = [bool(a == ta) for a, ta in zip(plan["role_a_opt_ids"], plan["target_a_ids"], strict=True)]
-    pass_conservation = check_stage1_dla_conservation(merged, all_ra_flags, f"{source}/full")
+    pass_conservation = check_stage1_residual_conservation(merged, f"{source}/full")
     return merged, equiv, pass_conservation, reused
 
 
@@ -1553,6 +1651,15 @@ def _open_session(repo: str, digest: str, timeout: float) -> Any:
     hf_cache = ROOT / "cache/hf"
     if hf_cache.is_dir():
         os.environ.setdefault("HF_HOME", str(hf_cache))
+    if (os.environ.get("HF_HUB_OFFLINE", "").strip().lower() in {"1", "true", "yes"}
+            or os.environ.get("TRANSFORMERS_OFFLINE", "").strip().lower() in {"1", "true", "yes"}):
+        print(
+            f"[m023] WARNING: HF_HUB_OFFLINE/TRANSFORMERS_OFFLINE is set while opening live NDIF session "
+            f"for {repo}. nnsight 0.8.4's to_model_key() queries HuggingFace metadata JSON (zero weight "
+            f"downloads) and may fail offline; unset HF_HUB_OFFLINE for live NDIF runs.",
+            file=sys.stderr,
+            flush=True,
+        )
     return m013._open_session(repo, digest, timeout)
 
 
@@ -1679,6 +1786,9 @@ def verify_offline_tokenizers_dry_run(
     battery: dict[str, Any],
 ) -> dict[str, Any]:
     """Verify exact-equal `s1_history` lengths & spans across all 36 matched_positive scenarios offline."""
+    hf_cache = ROOT / "cache/hf"
+    if hf_cache.is_dir():
+        os.environ.setdefault("HF_HOME", str(hf_cache))
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     from transformers import AutoTokenizer
@@ -1721,6 +1831,8 @@ def scan_model(
     prereg_info = _verify_prereg(args.prereg_path, args.prereg_sha256)
 
     if args.analyze_only:
+        os.environ.setdefault("HF_HUB_OFFLINE", "1")
+        os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
         checkpoint = args.checkpoint_id or _read_json(root / "current.json")["checkpoint_id"]
         if not re.fullmatch(r"[a-f0-9]{64}", checkpoint):
             raise ValueError("Invalid cached checkpoint ID")
@@ -1784,7 +1896,7 @@ def scan_model(
     ckpt_dir = root / checkpoint
     plans = prompt_plans(battery)
 
-    # -------------------- Stage 1: Behavioral Baseline + All-Head DLA & z_sep --------------------
+    # -------------------- Stage 1: Behavioral Baseline + Zero-.weight Head & Layer Attribution --------------------
     s1_raw: dict[str, dict[str, np.ndarray]] = {}
     s1_meta_info: dict[str, Any] = {}
     s1_configs: dict[str, dict[str, Any]] = {}
@@ -1805,7 +1917,7 @@ def scan_model(
             prompts=len(plans[source]),
             batch_size=batch_size,
             equivalence=equiv,
-            dla_conservation=pass_cons,
+            residual_conservation=pass_cons,
             reused_batches=reused,
         )
         snapshot()
@@ -2064,10 +2176,11 @@ def scan_model(
     )
 
     # -------------------- Final B4 Validity-Gated 2x2 Outcome Classification --------------------
+    sealed_attrib = stage1_analysis["activation_attribution"]["sec1_sealed"]
     outcome = metrics.classify_m023_outcome(
         test_a_report=test_a_report,
         test_b_report=test_b_report,
-        stage1_dla_sealed=stage1_analysis["dla"]["sec1_sealed"],
+        stage1_attribution_sealed=sealed_attrib,
     )
     report["verdict"] = outcome
     report["summary"] = dict(
@@ -2085,8 +2198,12 @@ def scan_model(
         L_s1_star=L_s1_star,
         alpha_star=alpha_star,
         sealed_clean_gap=float(stage1_analysis["behavioral"]["sec1_sealed"]["role_gap"]["mean"]),
-        attention_dla_share=stage1_analysis["dla"]["sec1_sealed"]["attention_share"],
-        mlp_dla_share=stage1_analysis["dla"]["sec1_sealed"]["mlp_share"],
+        attention_decision_share=sealed_attrib["attention_decision_share"],
+        mlp_decision_share=sealed_attrib["mlp_decision_share"],
+        attention_energy_share=sealed_attrib["attention_energy_share"],
+        mlp_energy_share=sealed_attrib["mlp_energy_share"],
+        resid_conserv_min_cos=sealed_attrib["resid_conserv_min_cos"],
+        resid_conserv_max_rel_err=sealed_attrib["resid_conserv_max_rel_err"],
         mde_disclosure_text=outcome["mde_disclosure_text"],
     )
     report["status"] = "complete"
