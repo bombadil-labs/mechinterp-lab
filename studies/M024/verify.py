@@ -1,4 +1,23 @@
-"""Verify M024 preregistration, chronology, guards, invariants, GFM tables, and offline replay."""
+"""Verify M024 preregistration, chronology, guards, invariants, scale_summary, GFM tables, and offline replay.
+
+Verification scope:
+  - Public mode (`python studies/M024/verify.py`, no private shards required):
+    Verifies preregistration SHA-256/timestamp-ordering/git-commit byte-identity, strictly
+    serial 6-invocation chronology & dry-run batch budgets, all 11 pinned SHA-256 digests,
+    per-model JSON Stage 0/1/2/3 & 3-way verdict invariants, EXACT recursive field-by-field
+    equality of EVERY leaf in `scale_summary.json["model_summaries"]` against the per-model
+    JSONs, all public-JSON-derivable leaves of `scale_summary.json["audit_diagnostics"]`,
+    public results directory hygiene (exact 3-file set, zero `.npz`), byte-identical
+    `README.md`/`report.md` regeneration & GFM pipe integrity, and `tasks.json` SHA-256 pins.
+  - Private-shard mode (`--cache <dir>`):
+    Additionally runs offline `--analyze-only` replay on both models against immutable `.npz`
+    shards (`tol = 1e-10`), and rebuilds + recursively compares EVERY leaf of
+    `scale_summary.json["audit_diagnostics"]` (batched vs singleton logits, pooled-ratio
+    numerator concentration, layer energy concentration, B1 individual random-arm contrasts,
+    B2 random-arm pairwise spreads, B3/B4 discovery chunk sums & per-chunk discovery p-values,
+    B4 secondary-arm composition, and N6 per-scenario/domain/LOO/margin/letter-bias/sealed-disp
+    consistency) directly from the raw immutable shards (`tol = 1e-9`).
+"""
 from __future__ import annotations
 
 import argparse
@@ -21,6 +40,13 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(HERE)]
 
 from scripts.archetype_hunt import m024_windowed_head_metrics as metrics
 from scripts.archetype_hunt import ndif_m024_windowed_head_scan as scan
+from scripts.archetype_hunt.m022_role_transplant_metrics import compute_role_margin
+from scripts.archetype_hunt.m023_role_retrieval_metrics import (
+    MIN_LAMBDA_GAIN,
+    _normalize_scalars_3x2,
+    estimate_walsh_hadamard_gain,
+    paired_contrast_summary,
+)
 import tables
 
 OUT = ROOT / "research/archetype-hunt/results/m024_windowed_head_scan"
@@ -86,9 +112,9 @@ def same(actual: Any, expected: Any, key: str = "value", tol: float = 1e-10) -> 
         for i, (a, b) in enumerate(zip(actual, expected)):
             same(a, b, f"{key}[{i}]", tol=tol)
     elif isinstance(expected, float):
-        assert isinstance(actual, (float, int)) and isclose(actual, expected, rel_tol=tol, abs_tol=tol), (
-            key, actual, expected,
-        )
+        assert isinstance(actual, (float, int)) and not isinstance(actual, bool) and isclose(
+            actual, expected, rel_tol=tol, abs_tol=tol,
+        ), (key, actual, expected)
     else:
         assert type(actual) is type(expected) and actual == expected, (key, actual, expected)
 
@@ -121,6 +147,220 @@ def verify_gfm_tables(text: str, label: str) -> int:
             i += 1
     assert n_tables >= 1, f"{label}: expected at least one GFM table"
     return n_tables
+
+
+def rebuild_model_summary(m: dict[str, Any]) -> dict[str, Any]:
+    """Reconstruct the complete `scale_summary.json['model_summaries'][repo]` dict from one model JSON."""
+    s1_ana = m["stage1_all_heads"]["analysis"]
+    s1_passes = m["stage1_all_heads"]["passes"]
+    s2 = m["stage2_discovery_tournament"]
+    s3 = m["stage3_sealed_confirmatory"]["sealed_results"]
+    masks = m["stage3_sealed_confirmatory"]["frozen_masks"]
+    v = m["verdict"]
+    plan = m["tournament_plan"]
+
+    r21_curve = [
+        dict(
+            band_idx=int(b["band_idx"]),
+            layers=b["layers"],
+            delta_gap_disc=float(b["delta_gap_disc"]),
+            gain_adj_delta_gap_disc=float(b["gain_adj_delta_gap_disc"]),
+            selection_score=float(b["selection_score"]),
+            lambda_non_role=float(b["walsh_hadamard_gain"]["lambda_non_role"]),
+            fluency_pass=bool(b["fluency_pass"]),
+            sentinel_pass=bool(b["sentinel_pass"]),
+            selected=bool(int(b["band_idx"]) in s2["round21_band_screen"]["selected_band_indices"]),
+        )
+        for b in s2["round21_band_screen"]["bands"]
+    ]
+    r22_curve = [
+        dict(
+            layer=int(l["layer"]),
+            delta_gap_disc=float(l["delta_gap_disc"]),
+            gain_adj_delta_gap_disc=float(l["gain_adj_delta_gap_disc"]),
+            selection_score=float(l["selection_score"]),
+            lambda_non_role=float(l["walsh_hadamard_gain"]["lambda_non_role"]),
+            fluency_pass=bool(l["fluency_pass"]),
+            sentinel_pass=bool(l["sentinel_pass"]),
+            selected=bool(int(l["layer"]) in s2["round22_layer_screen"]["selected_layers"]),
+        )
+        for l in s2["round22_layer_screen"]["layers"]
+    ]
+    sel_chunks = set(s2["round23_chunk_screen"]["selected_chunk_keys"])
+    r23_curve = [
+        dict(
+            chunk_key=str(c["chunk_key"]),
+            layer=int(c["layer"]),
+            chunk_idx=int(c["chunk_idx"]),
+            heads=c["heads"],
+            mean_pooled_z_s2_role_consistency=float(c["mean_pooled_z_s2_role_consistency"]),
+            delta_gap_disc=float(c["delta_gap_disc"]),
+            gain_adj_delta_gap_disc=float(c["gain_adj_delta_gap_disc"]),
+            selection_score=float(c["selection_score"]),
+            lambda_non_role=float(c["walsh_hadamard_gain"]["lambda_non_role"]),
+            fluency_pass=bool(c["fluency_pass"]),
+            sentinel_pass=bool(c["sentinel_pass"]),
+            selected=bool(str(c["chunk_key"]) in sel_chunks),
+        )
+        for c in s2["round23_chunk_screen"]["screened_chunks"]
+    ]
+    arms_summary = {}
+    for arm_name, a in s3["arms"].items():
+        wh = a["walsh_hadamard_gain"]
+        arms_summary[arm_name] = dict(
+            head_count=int(masks[arm_name]["count"]),
+            window_fraction=float(masks[arm_name]["window_fraction"]),
+            total_fraction=float(masks[arm_name]["total_fraction"]),
+            delta_gap_mean=float(a["delta_gap"]["mean"]),
+            delta_gap_ci_low=float(a["delta_gap"]["ci_low"]),
+            delta_gap_ci_high=float(a["delta_gap"]["ci_high"]),
+            delta_gap_p=float(a["delta_gap"]["p_two_sided"]),
+            gap_reduction_fraction=float(a["gap_reduction_fraction"]),
+            gain_adj_delta_gap_mean=float(a["gain_adj_delta_gap"]["mean"]),
+            gain_adj_delta_gap_ci_low=float(a["gain_adj_delta_gap"]["ci_low"]),
+            gain_adj_delta_gap_ci_high=float(a["gain_adj_delta_gap"]["ci_high"]),
+            gain_adj_delta_gap_p=float(a["gain_adj_delta_gap"]["p_two_sided"]),
+            gain_adj_reduction_fraction=float(a["gain_adj_reduction_fraction"]),
+            order_ab_delta_gap=float(a["delta_gap_ab"]["mean"]),
+            order_ba_delta_gap=float(a["delta_gap_ba"]["mean"]),
+            both_orders_positive=bool(a["both_orders_positive"]),
+            lambda_non_role=float(wh["lambda_non_role"]),
+            lambda_non_role_ci_low=float(wh["lambda_non_role_ci_low"]),
+            lambda_non_role_ci_high=float(wh["lambda_non_role_ci_high"]),
+            lambda_letter=float(wh["lambda_letter"]),
+            lambda_letter_ci_low=float(wh["lambda_letter_ci_low"]),
+            lambda_letter_ci_high=float(wh["lambda_letter_ci_high"]),
+            non_role_identifiable=bool(wh["non_role_identifiable"]),
+            letter_gain_pass=bool(a["letter_gain_pass"]),
+            fluency_pass=bool(a["fluency_pass"]),
+            sentinel_pass=bool(a["sentinel_pass"]),
+        )
+    norm_mask = masks["rand_win_norm_exact"]
+    max_disp_dev = float(norm_mask["max_per_layer_z_disp_norm_abs_ratio_dev"])
+    return dict(
+        role="primary_confirmatory" if m["model_id"] == "Qwen/Qwen2.5-72B-Instruct" else "secondary_exploratory",
+        architecture=m["architecture"],
+        readout_window=dict(
+            blocks=[int(plan["window_blocks"][0]), int(plan["window_blocks"][-1])],
+            n_window_layers=int(plan["n_window_layers"]),
+            total_window_heads=int(plan["total_window_heads"]),
+            n_bands=int(plan["n_bands"]),
+            k_5pct_window=int(plan["k_5pct_window"]),
+            window_head_fraction=float(plan["window_head_fraction"]),
+            total_head_fraction=float(plan["total_head_fraction"]),
+            max_chunks_per_layer=int(plan["max_chunks_per_layer"]),
+        ),
+        outcome_label=v["outcome_label"],
+        valid=bool(v["valid"]),
+        invalid_reasons=v["invalid_reasons"],
+        sparse_window_head_pass=bool(v["sparse_window_head_pass"]),
+        window_reachability_pass=bool(v["window_reachability_pass"]),
+        window_bypass_confirmed=bool(v["window_bypass_confirmed"]),
+        outside_window_all_hygiene_pass=bool(v["outside_window_all_hygiene_pass"]),
+        all_heads_hook_valid=bool(v["all_heads_hook_valid"]),
+        discovery_gap_significant=bool(s1_ana["discovery_gap_significant"]),
+        bypass_diagnostic=v["bypass_diagnostic"],
+        stage0_zero_hook_max_drift=float(m["stage0_guards"]["zero_hook_knockout"]["max_abs_drift"]),
+        stage1_guards={
+            pname: dict(
+                singleton_min_cos=float(p["equivalence"]["min_residual_cos"]),
+                max_abs_logit_scalar_diff=float(p["equivalence"]["max_abs_logit_scalar_diff"]),
+                answer_mass_abs_diff=float(p["equivalence"]["answer_mass_abs_diff"]),
+                z_last_energy_cos=float(p["equivalence"]["z_energy_cos_by_metric"]["z_last_row_energy"]),
+                z_s2_energy_cos=float(p["equivalence"]["z_energy_cos_by_metric"]["z_s2_row_energy"]),
+                resid_conserv_min_cos=float(p["residual_conservation"]["resid_conserv_min_cos"]),
+                resid_conserv_max_rel_err=float(p["residual_conservation"]["resid_conserv_max_rel_err"]),
+                passed=bool(p["equivalence"]["passed"] and p["residual_conservation"]["passed"]),
+            )
+            for pname, p in s1_passes.items()
+        },
+        behavioral={
+            sp_key: dict(
+                role_gap_mean=float(sp["role_gap"]["mean"]),
+                role_gap_ci_low=float(sp["role_gap"]["ci_low"]),
+                role_gap_ci_high=float(sp["role_gap"]["ci_high"]),
+                role_gap_p=float(sp["role_gap"]["p_two_sided"]),
+                both_orders_positive=bool(sp["both_orders_positive"]),
+                mean_answer_mass=float(sp["answer_mass"]["mean"]),
+                non_role_rms=float(sp["non_role_rms"]),
+                letter_rms=float(sp["letter_rms"]),
+            )
+            for sp_key in ("sec1_discovery", "sec1_sealed")
+            for sp in [s1_ana["behavioral"][sp_key]]
+        },
+        stage2_tournament=dict(
+            round21_band_curve=r21_curve,
+            selected_band_indices=s2["round21_band_screen"]["selected_band_indices"],
+            round22_layer_curve=r22_curve,
+            selected_layers=s2["round22_layer_screen"]["selected_layers"],
+            round23_chunk_curve=r23_curve,
+            selected_chunk_keys=s2["round23_chunk_screen"]["selected_chunk_keys"],
+            selected_chunks_per_layer=s2["round23_chunk_screen"]["selected_chunks_per_layer"],
+            n_positive_selected_chunks=int(s2["round23_chunk_screen"]["n_positive_selected_chunks"]),
+            n_positive_raw_selected_chunks=int(s2["round23_chunk_screen"]["n_positive_raw_selected_chunks"]),
+            n_screened_chunks=len(r23_curve),
+        ),
+        frozen_mask_diagnostics=dict(
+            rand_win_norm_exact=dict(
+                z_disp_norm_ratio_vs_primary=float(norm_mask["z_disp_norm_ratio_vs_primary"]),
+                max_per_layer_z_disp_norm_abs_ratio_dev=max_disp_dev,
+                per_layer_z_disp_norm_ratio_vs_primary=norm_mask["per_layer_z_disp_norm_ratio_vs_primary"],
+                per_layer_disp_dev_flag_threshold=0.25,
+                per_layer_disp_dev_flag_triggered=bool(max_disp_dev > 0.25),
+                z_bland_norm_ratio_vs_primary=float(norm_mask["z_bland_norm_ratio_vs_primary"]),
+                per_layer_z_bland_norm_ratio_vs_primary=norm_mask["per_layer_z_bland_norm_ratio_vs_primary"],
+                max_per_layer_z_bland_norm_ratio_vs_primary=float(norm_mask["max_per_layer_z_bland_norm_ratio_vs_primary"]),
+                overlap_with_primary_count=int(norm_mask["overlap_with_primary_count"]),
+                overlap_with_primary_fraction=float(norm_mask["overlap_with_primary_fraction"]),
+            ),
+            rand_win_layer_controls={
+                arm: dict(
+                    overlap_with_primary_count=int(masks[arm]["overlap_with_primary_count"]),
+                    overlap_with_primary_fraction=float(masks[arm]["overlap_with_primary_fraction"]),
+                    z_disp_norm_ratio_vs_primary=float(masks[arm]["z_disp_norm_ratio_vs_primary"]),
+                    z_bland_norm_ratio_vs_primary=float(masks[arm]["z_bland_norm_ratio_vs_primary"]),
+                )
+                for arm in metrics.RANDOM_LAYER_ARMS
+            },
+            win_role_consist_k5pct=dict(
+                overlap_with_primary_count=int(masks["win_role_consist_k5pct"]["overlap_with_primary_count"]),
+                overlap_with_primary_fraction=float(masks["win_role_consist_k5pct"]["overlap_with_primary_fraction"]),
+                z_disp_norm_ratio_vs_primary=float(masks["win_role_consist_k5pct"]["z_disp_norm_ratio_vs_primary"]),
+                z_bland_norm_ratio_vs_primary=float(masks["win_role_consist_k5pct"]["z_bland_norm_ratio_vs_primary"]),
+                candidate_layers=masks["win_role_consist_k5pct"]["candidate_layers"],
+                used_full_window_fallback=bool(masks["win_role_consist_k5pct"]["used_full_window_fallback"]),
+            ),
+        ),
+        stage3_sealed_arms=arms_summary,
+        primary_contrasts=dict(
+            primary_vs_random_mean=float(s3["primary_vs_random"]["mean"]),
+            primary_vs_random_p=float(s3["primary_vs_random"]["p_two_sided"]),
+            primary_vs_random_gain_adj_mean=float(s3["primary_vs_random_gain_adj"]["mean"]),
+            primary_vs_random_gain_adj_p=float(s3["primary_vs_random_gain_adj"]["p_two_sided"]),
+            primary_vs_norm_exact_mean=float(s3["primary_vs_norm_exact"]["mean"]),
+            primary_vs_norm_exact_p=float(s3["primary_vs_norm_exact"]["p_two_sided"]),
+            primary_vs_norm_exact_gain_adj_mean=float(s3["primary_vs_norm_exact_gain_adj"]["mean"]),
+            primary_vs_norm_exact_gain_adj_p=float(s3["primary_vs_norm_exact_gain_adj"]["p_two_sided"]),
+            max_random_raw_mean=float(s3["random_controls"]["max_random_mean"]),
+            max_random_gain_adj_mean=float(s3["random_controls"]["gain_adj_max_random_mean"]),
+            gate_criteria=s3["gate_criteria"],
+        ),
+        secondary_diagnostic=dict(
+            arm="win_role_consist_k5pct",
+            scope_note="Strictly descriptive/exploratory on Qwen/Qwen2.5-72B-Instruct per preregistration Clause 2 (single-scenario numerator concentration in pooled ratio).",
+            delta_gap_mean=float(s3["secondary_diagnostic"]["delta_gap_mean"]),
+            gap_reduction_fraction=float(s3["secondary_diagnostic"]["gap_reduction_fraction"]),
+            gain_adj_reduction_fraction=float(s3["secondary_diagnostic"]["gain_adj_reduction_fraction"]),
+            p_raw=float(s3["secondary_diagnostic"]["p_raw"]),
+            p_gain_adj=float(s3["secondary_diagnostic"]["p_gain_adj"]),
+            vs_rand_mean=float(s3["secondary_diagnostic"]["vs_rand_mean"]["mean"]),
+            vs_rand_p=float(s3["secondary_diagnostic"]["vs_rand_mean"]["p_two_sided"]),
+            vs_norm_exact_mean=float(s3["secondary_diagnostic"]["vs_norm_exact"]["mean"]),
+            vs_norm_exact_p=float(s3["secondary_diagnostic"]["vs_norm_exact"]["p_two_sided"]),
+            diagnostic_pass=bool(s3["secondary_diagnostic"]["diagnostic_pass"]),
+        ),
+        mde_disclosure=v["mde_disclosure"],
+    )
 
 
 def verify_preregistration(prereg: dict[str, Any], index: dict[str, Any]) -> None:
@@ -236,75 +476,90 @@ def verify_model_result(model: dict[str, Any], bat_sha: str, prereg_sha: str) ->
 
 
 def verify_public_diagnostics(index: dict[str, Any], models: list[dict[str, Any]]) -> None:
-    """Verify ALL public-JSON-derivable fields of model_summaries & audit_diagnostics."""
+    """Verify EVERY field of `model_summaries` recursively against per-model JSONs, plus
+    all public-JSON-derivable leaves of `audit_diagnostics`.
+    """
+    assert set(index["model_summaries"].keys()) == {m["model_id"] for m in models}
+    assert set(index["audit_diagnostics"].keys()) == {m["model_id"] for m in models}
+
     for m in models:
         repo = m["model_id"]
-        ms = index["model_summaries"][repo]
+        # 1. Exact recursive field-by-field verification of ALL leaves in model_summaries[repo]!
+        expected_ms = rebuild_model_summary(m)
+        same(index["model_summaries"][repo], expected_ms, key=f"model_summaries:{repo}", tol=1e-10)
+
+        # 2. Verify ALL public-JSON-derivable leaves of audit_diagnostics[repo]!
         ad = index["audit_diagnostics"][repo]
-        s2 = m["stage2_discovery_tournament"]
-        s3 = m["stage3_sealed_confirmatory"]["sealed_results"]
-        masks = m["stage3_sealed_confirmatory"]["frozen_masks"]
-
-        assert ms["outcome_label"] == m["verdict"]["outcome_label"]
-        assert ms["sparse_window_head_pass"] is m["verdict"]["sparse_window_head_pass"]
-        assert ms["window_reachability_pass"] is m["verdict"]["window_reachability_pass"]
-        assert ms["discovery_gap_significant"] is bool(m["stage1_all_heads"]["analysis"]["discovery_gap_significant"])
-
-        # Verify Stage 2 summary fields
-        t2 = ms["stage2_tournament"]
-        assert t2["selected_band_indices"] == s2["round21_band_screen"]["selected_band_indices"]
-        assert t2["selected_layers"] == s2["round22_layer_screen"]["selected_layers"]
-        assert t2["selected_chunk_keys"] == s2["round23_chunk_screen"]["selected_chunk_keys"]
-        assert t2["n_positive_selected_chunks"] == s2["round23_chunk_screen"]["n_positive_selected_chunks"]
-        assert len(t2["round21_band_curve"]) == len(s2["round21_band_screen"]["bands"])
-        assert len(t2["round22_layer_curve"]) == len(s2["round22_layer_screen"]["layers"])
-        assert len(t2["round23_chunk_curve"]) == len(s2["round23_chunk_screen"]["screened_chunks"])
-
-        # Verify ALL 9 Stage 3 arms in model_summaries match per-model JSON exactly
-        assert set(ms["stage3_sealed_arms"].keys()) == set(metrics.ALL_STAGE3_ARMS)
-        for arm_name in metrics.ALL_STAGE3_ARMS:
-            sa = ms["stage3_sealed_arms"][arm_name]
-            ra = s3["arms"][arm_name]
-            assert sa["head_count"] == masks[arm_name]["count"]
-            assert isclose(sa["delta_gap_mean"], ra["delta_gap"]["mean"], rel_tol=1e-10, abs_tol=1e-10)
-            assert isclose(sa["gap_reduction_fraction"], ra["gap_reduction_fraction"], rel_tol=1e-10, abs_tol=1e-10)
-            assert isclose(sa["gain_adj_reduction_fraction"], ra["gain_adj_reduction_fraction"], rel_tol=1e-10, abs_tol=1e-10)
-            assert isclose(sa["delta_gap_p"], ra["delta_gap"]["p_two_sided"], rel_tol=1e-10, abs_tol=1e-10)
-            assert isclose(sa["gain_adj_delta_gap_p"], ra["gain_adj_delta_gap"]["p_two_sided"], rel_tol=1e-10, abs_tol=1e-10)
-            assert isclose(sa["lambda_non_role"], ra["walsh_hadamard_gain"]["lambda_non_role"], rel_tol=1e-10, abs_tol=1e-10)
-            assert isclose(sa["lambda_letter"], ra["walsh_hadamard_gain"]["lambda_letter"], rel_tol=1e-10, abs_tol=1e-10)
-            assert sa["fluency_pass"] is ra["fluency_pass"]
-            assert sa["sentinel_pass"] is ra["sentinel_pass"]
-
-        # Verify primary contrasts & random control overlaps
-        pc = ms["primary_contrasts"]
-        assert isclose(pc["primary_vs_random_mean"], s3["primary_vs_random"]["mean"], rel_tol=1e-10, abs_tol=1e-10)
-        assert isclose(pc["primary_vs_random_p"], s3["primary_vs_random"]["p_two_sided"], rel_tol=1e-10, abs_tol=1e-10)
-        assert isclose(pc["primary_vs_norm_exact_mean"], s3["primary_vs_norm_exact"]["mean"], rel_tol=1e-10, abs_tol=1e-10)
-        assert isclose(pc["primary_vs_norm_exact_p"], s3["primary_vs_norm_exact"]["p_two_sided"], rel_tol=1e-10, abs_tol=1e-10)
-        assert pc["gate_criteria"] == s3["gate_criteria"]
-        for r_arm in metrics.RANDOM_LAYER_ARMS:
-            rc = ms["frozen_mask_diagnostics"]["rand_win_layer_controls"][r_arm]
-            assert rc["overlap_with_primary_count"] == masks[r_arm]["overlap_with_primary_count"]
-            assert isclose(rc["overlap_with_primary_fraction"], masks[r_arm]["overlap_with_primary_fraction"], rel_tol=1e-10, abs_tol=1e-10)
-
-        norm_m = masks["rand_win_norm_exact"]
-        fn = ms["frozen_mask_diagnostics"]["rand_win_norm_exact"]
-        assert isclose(fn["z_disp_norm_ratio_vs_primary"], norm_m["z_disp_norm_ratio_vs_primary"], rel_tol=1e-10, abs_tol=1e-10)
-        assert isclose(fn["max_per_layer_z_disp_norm_abs_ratio_dev"], norm_m["max_per_layer_z_disp_norm_abs_ratio_dev"], rel_tol=1e-10, abs_tol=1e-10)
-        assert isclose(fn["z_bland_norm_ratio_vs_primary"], norm_m["z_bland_norm_ratio_vs_primary"], rel_tol=1e-10, abs_tol=1e-10)
-        assert fn["overlap_with_primary_count"] == norm_m["overlap_with_primary_count"] == 0
-        assert fn["per_layer_disp_dev_flag_threshold"] == 0.25
-        assert fn["per_layer_disp_dev_flag_triggered"] is bool(norm_m["max_per_layer_z_disp_norm_abs_ratio_dev"] > 0.25)
+        sv = ad["singleton_logit_values"]
+        assert sv["bf16_ulp_in_16_32"] == 0.125
+        for pname, pshort in (("sec1_discovery", "disc"), ("sec1_sealed", "seal")):
+            eq = m["stage1_all_heads"]["passes"][pname]["equivalence"]
+            assert sv[f"{pshort}_shortest_row_index"] == int(eq["shortest_row_index"])
+            assert isclose(sv[f"{pshort}_max_abs_logit_scalar_diff"], float(eq["max_abs_logit_scalar_diff"]), rel_tol=1e-10, abs_tol=1e-10)
 
         es = m["stage1_all_heads"]["analysis"]["activation_attribution"]["sec1_sealed"]["attn_vs_mlp_energy_share"]
         e_attn = np.array(es["by_layer"]["attention"], dtype=np.float64)
         e_mlp = np.array(es["by_layer"]["mlp"], dtype=np.float64)
         tot = float(e_attn.sum() + e_mlp.sum())
-        lc = ad["layer_energy_concentration"]
-        assert isclose(lc["final_mlp_share_of_total"], float(e_mlp[-1] / tot), rel_tol=1e-10, abs_tol=1e-10)
-        assert isclose(lc["last5_total_share_of_total"], float((e_attn[-5:].sum() + e_mlp[-5:].sum()) / tot), rel_tol=1e-10, abs_tol=1e-10)
-        assert isclose(lc["excl_last5_attention_share"], float(e_attn[:-5].sum() / (e_attn[:-5].sum() + e_mlp[:-5].sum())), rel_tol=1e-10, abs_tol=1e-10)
+        expected_lc = dict(
+            final_mlp_share_of_total=float(e_mlp[-1] / tot),
+            last5_total_share_of_total=float((e_attn[-5:].sum() + e_mlp[-5:].sum()) / tot),
+            last5_mlp_share_of_total=float(e_mlp[-5:].sum() / tot),
+            excl_last5_attention_share=float(e_attn[:-5].sum() / (e_attn[:-5].sum() + e_mlp[:-5].sum())),
+            excl_last5_mlp_share=float(e_mlp[:-5].sum() / (e_attn[:-5].sum() + e_mlp[:-5].sum())),
+        )
+        same(ad["layer_energy_concentration"], expected_lc, key=f"layer_energy_concentration:{repo}", tol=1e-10)
+
+        # B3/B4 public-derivable leaves
+        r23 = m["stage2_discovery_tournament"]["round23_chunk_screen"]
+        sel_set = set(r23["selected_chunk_keys"])
+        dc = ad["discovery_chunk_screen_diagnostics"]
+        assert isclose(
+            dc["selected_chunks_sum_delta_gap_disc"],
+            float(sum(c["delta_gap_disc"] for c in r23["screened_chunks"] if c["chunk_key"] in sel_set)),
+            rel_tol=1e-10, abs_tol=1e-10,
+        )
+        assert isclose(
+            dc["unselected_chunks_sum_delta_gap_disc"],
+            float(sum(c["delta_gap_disc"] for c in r23["screened_chunks"] if c["chunk_key"] not in sel_set)),
+            rel_tol=1e-10, abs_tol=1e-10,
+        )
+        assert dc["n_selected_chunks_total"] == len(sel_set)
+        assert set(dc["selected_chunk_discovery_pvalues"].keys()) == sel_set
+        disc_clean_gap = float(m["stage1_all_heads"]["analysis"]["behavioral"]["sec1_discovery"]["role_gap"]["mean"])
+        for c in r23["screened_chunks"]:
+            if c["chunk_key"] in sel_set:
+                p_rec = dc["selected_chunk_discovery_pvalues"][c["chunk_key"]]
+                assert isclose(p_rec["delta_gap_disc"], float(c["delta_gap_disc"]), rel_tol=1e-9, abs_tol=1e-9)
+                assert isclose(p_rec["disc_reduction_fraction"], float(c["delta_gap_disc"] / disc_clean_gap), rel_tol=1e-9, abs_tol=1e-9)
+
+        # B4 secondary_arm_composition (100% public-JSON-derivable!)
+        masks = m["stage3_sealed_confirmatory"]["frozen_masks"]
+        sec_m = masks["win_role_consist_k5pct"]
+        sel_layers = set(m["stage2_discovery_tournament"]["round22_layer_screen"]["selected_layers"])
+        expected_sec_comp = dict(
+            n_layers_spanned=int(len(sec_m["layer_histogram"])),
+            heads_in_primary_layers_count=int(sum(1 for L, _ in sec_m["heads"] if L in sel_layers)),
+            heads_in_l30_l39_count=int(sum(1 for L, _ in sec_m["heads"] if 30 <= L <= 39)),
+            z_disp_norm_ratio_vs_primary=float(sec_m["z_disp_norm_ratio_vs_primary"]),
+        )
+        same(ad["secondary_arm_composition"], expected_sec_comp, key=f"secondary_arm_composition:{repo}", tol=1e-10)
+
+        # N6 public-JSON-derivable leaves
+        cs = ad["sealed_consistency_diagnostics"]
+        s3 = m["stage3_sealed_confirmatory"]["sealed_results"]
+        sr_arm = s3["arms"]["win_causal_k5pct"]
+        beh_s = m["stage1_all_heads"]["analysis"]["behavioral"]["sec1_sealed"]
+        assert isclose(cs["order_ab_mean"], float(sr_arm["delta_gap_ab"]["mean"]), rel_tol=1e-10, abs_tol=1e-10)
+        assert isclose(cs["order_ab_p"], float(sr_arm["delta_gap_ab"]["p_two_sided"]), rel_tol=1e-10, abs_tol=1e-10)
+        assert isclose(cs["order_ba_mean"], float(sr_arm["delta_gap_ba"]["mean"]), rel_tol=1e-10, abs_tol=1e-10)
+        assert isclose(cs["order_ba_p"], float(sr_arm["delta_gap_ba"]["p_two_sided"]), rel_tol=1e-10, abs_tol=1e-10)
+        assert isclose(cs["clean_role_a_margin"], float(beh_s["role_a_margin"]["mean"]), rel_tol=1e-10, abs_tol=1e-10)
+        assert isclose(cs["clean_role_b_margin"], float(beh_s["role_b_margin"]["mean"]), rel_tol=1e-10, abs_tol=1e-10)
+        assert isclose(cs["bland_margin"], float(beh_s["bland_margin"]["mean"]), rel_tol=1e-10, abs_tol=1e-10)
+        assert isclose(cs["pooled_random_mean"], float(s3["random_controls"]["pooled_random_mean"]), rel_tol=1e-10, abs_tol=1e-10)
+        assert isclose(cs["pooled_random_reduction_fraction"], float(s3["random_controls"]["pooled_random_mean"] / s3["sealed_clean_gap"]), rel_tol=1e-10, abs_tol=1e-10)
+        assert isclose(cs["excess_over_pooled_random_fraction_of_gap"], float(s3["primary_vs_random"]["mean"] / s3["sealed_clean_gap"]), rel_tol=1e-10, abs_tol=1e-10)
 
 
 def verify_manifest(index: dict[str, Any]) -> None:
@@ -342,6 +597,15 @@ def verify_manifest(index: dict[str, Any]) -> None:
             assert sha(ROOT / rel) == digest(expected_sha), f"SHA-256 mismatch on {rel}"
 
 
+def _load_dir_shards(pdir: Path) -> dict[str, np.ndarray]:
+    files = sorted(f for f in pdir.glob("*.npz") if f.name != "singleton.npz")
+    chunks = []
+    for f in files:
+        with np.load(f, allow_pickle=False) as z:
+            chunks.append({k: z[k] for k in z.files if k not in ("fingerprint", "output_sha256")})
+    return {k: np.concatenate([c[k] for c in chunks], axis=0) for k in chunks[0]}
+
+
 def verify_private_cache(cache: Path, index: dict[str, Any], models: list[dict[str, Any]]) -> list[str]:
     checks = []
     repos = [m["model_id"] for m in models]
@@ -370,37 +634,39 @@ def verify_private_cache(cache: Path, index: dict[str, Any], models: list[dict[s
             )
             checks.append(f"{repo}: private-shard --analyze-only exact replay (1e-10)")
 
-    # Directly verify ALL diagnostic summary fields against immutable private shards!
+    # Rebuild and recursively verify EVERY leaf of audit_diagnostics[repo] directly from raw shards!
+    battery, _ = scan.load_battery()
+    plans = scan.prompt_plans(battery)
+    seal_meta = scan.scenario_meta_from_specs(plans[scan.SEC1_SEAL_PASS])
+    seal_domains = [mm["domain"] for mm in seal_meta]
+
     for m in models:
         repo = m["model_id"]
         slug = repo.replace("/", "__")
-        ad = index["audit_diagnostics"][repo]
-        sv = ad["singleton_logit_values"]
-        assert sv["bf16_ulp_in_16_32"] == 0.125
+        ckpt = m["checkpoint_id"]
+        s1_fps = [m["stage1_all_heads"]["passes"][p]["fingerprint"] for p in scan.STAGE1_PASSES]
+        run_root = cache / slug / ckpt / "tournament" / scan._hash([scan._hash(s1_fps), 42, 18])
 
-        # 1. Verify BOTH batched_row_logits (00000.npz) AND singleton_logits (singleton.npz)
+        # 1. Batched vs singleton logits
+        sv: dict[str, Any] = dict(bf16_ulp_in_16_32=0.125)
         for pname, pshort in (("sec1_discovery", "disc"), ("sec1_sealed", "seal")):
             fp = m["stage1_all_heads"]["passes"][pname]["fingerprint"]
+            eq = m["stage1_all_heads"]["passes"][pname]["equivalence"]
+            idx = int(eq["shortest_row_index"])
             pdir = cache / slug / "passes" / fp
-            idx = int(m["stage1_all_heads"]["passes"][pname]["equivalence"]["shortest_row_index"])
-            assert sv[f"{pshort}_shortest_row_index"] == idx
-            with np.load(pdir / "00000.npz", allow_pickle=False) as zb:
-                assert isclose(sv[f"{pshort}_batched_row_logits"]["logit_a"], float(zb["logit_a"][idx]), rel_tol=1e-9, abs_tol=1e-9)
-                assert isclose(sv[f"{pshort}_batched_row_logits"]["logit_b"], float(zb["logit_b"][idx]), rel_tol=1e-9, abs_tol=1e-9)
-            with np.load(pdir / "singleton.npz", allow_pickle=False) as zs:
-                assert isclose(sv[f"{pshort}_singleton_logits"]["logit_a"], float(zs["logit_a"][0]), rel_tol=1e-9, abs_tol=1e-9)
-                assert isclose(sv[f"{pshort}_singleton_logits"]["logit_b"], float(zs["logit_b"][0]), rel_tol=1e-9, abs_tol=1e-9)
+            with np.load(pdir / "00000.npz", allow_pickle=False) as zb, np.load(pdir / "singleton.npz", allow_pickle=False) as zs:
+                sv[f"{pshort}_shortest_row_index"] = idx
+                sv[f"{pshort}_batched_row_logits"] = dict(logit_a=float(zb["logit_a"][idx]), logit_b=float(zb["logit_b"][idx]))
+                sv[f"{pshort}_singleton_logits"] = dict(logit_a=float(zs["logit_a"][0]), logit_b=float(zs["logit_b"][0]))
+                sv[f"{pshort}_max_abs_logit_scalar_diff"] = float(eq["max_abs_logit_scalar_diff"])
 
-        # 2. Verify pooled-ratio single-scenario numerator concentration directly from discovery shards
-        fp_disc = m["stage1_all_heads"]["passes"]["sec1_discovery"]["fingerprint"]
-        pdir_disc = cache / slug / "passes" / fp_disc
-        files = sorted(f for f in pdir_disc.glob("*.npz") if f.name != "singleton.npz")
-        rc_chunks = []
-        for f in files:
-            with np.load(f, allow_pickle=False) as z:
-                rc_chunks.append(z["z_s2_role_consistency_raw"])
-        rc_arr = np.concatenate(rc_chunks, axis=0).astype(np.float64)
-        sec_heads = m["stage3_sealed_confirmatory"]["frozen_masks"]["win_role_consist_k5pct"]["heads"]
+        # 2. Load Stage 1 discovery & sealed shards
+        disc_s1 = _load_dir_shards(cache / slug / "passes" / m["stage1_all_heads"]["passes"]["sec1_discovery"]["fingerprint"])
+        seal_s1 = _load_dir_shards(cache / slug / "passes" / m["stage1_all_heads"]["passes"]["sec1_sealed"]["fingerprint"])
+
+        rc_arr = disc_s1["z_s2_role_consistency_raw"].astype(np.float64)
+        masks = m["stage3_sealed_confirmatory"]["frozen_masks"]
+        sec_heads = masks["win_role_consist_k5pct"]["heads"]
         sec_top1 = []
         for L, h in sec_heads:
             vals = rc_arr[:, L, h]
@@ -412,14 +678,166 @@ def verify_private_cache(cache: Path, index: dict[str, Any], models: list[dict[s
         win_max = np.max(win_rc, axis=0)
         pos_mask = win_rc.sum(axis=0) > 0.0
         win_top1 = win_max[pos_mask] / np.maximum(win_pos_sum[pos_mask], 1e-12)
+        pooled_conc = dict(
+            secondary_arm_mean_top1_scenario_pos_share=float(np.mean(sec_top1)),
+            secondary_arm_median_top1_scenario_pos_share=float(np.median(sec_top1)),
+            secondary_arm_frac_heads_top1_gt_50pct=float(np.mean([x > 0.50 for x in sec_top1])),
+            window_positive_heads_mean_top1_scenario_pos_share=float(np.mean(win_top1)),
+        )
 
-        pr = ad["pooled_ratio_numerator_concentration"]
-        assert isclose(pr["secondary_arm_mean_top1_scenario_pos_share"], float(np.mean(sec_top1)), rel_tol=1e-9, abs_tol=1e-9)
-        assert isclose(pr["secondary_arm_median_top1_scenario_pos_share"], float(np.median(sec_top1)), rel_tol=1e-9, abs_tol=1e-9)
-        assert isclose(pr["secondary_arm_frac_heads_top1_gt_50pct"], float(np.mean([x > 0.50 for x in sec_top1])), rel_tol=1e-9, abs_tol=1e-9)
-        assert isclose(pr["window_positive_heads_mean_top1_scenario_pos_share"], float(np.mean(win_top1)), rel_tol=1e-9, abs_tol=1e-9)
+        # 3. Layer energy concentration
+        es = m["stage1_all_heads"]["analysis"]["activation_attribution"]["sec1_sealed"]["attn_vs_mlp_energy_share"]
+        e_attn = np.asarray(es["by_layer"]["attention"], dtype=np.float64)
+        e_mlp = np.asarray(es["by_layer"]["mlp"], dtype=np.float64)
+        tot = float(e_attn.sum() + e_mlp.sum())
+        layer_conc = dict(
+            final_mlp_share_of_total=float(e_mlp[-1] / tot),
+            last5_total_share_of_total=float((e_attn[-5:].sum() + e_mlp[-5:].sum()) / tot),
+            last5_mlp_share_of_total=float(e_mlp[-5:].sum() / tot),
+            excl_last5_attention_share=float(e_attn[:-5].sum() / (e_attn[:-5].sum() + e_mlp[:-5].sum())),
+            excl_last5_mlp_share=float(e_mlp[:-5].sum() / (e_attn[:-5].sum() + e_mlp[:-5].sum())),
+        )
 
-        checks.append(f"{repo}: private-shard batched/singleton logits & pooled-ratio numerator concentration verified")
+        # 4. B1/B2/N6 from Stage 3 raw shards
+        seal_clean = _normalize_scalars_3x2({k: seal_s1[k] for k in metrics.SCALAR_KEYS}, 12, "seal_clean")
+        disc_clean = _normalize_scalars_3x2({k: disc_s1[k] for k in metrics.SCALAR_KEYS}, 12, "disc_clean")
+        cm = compute_role_margin(seal_clean["logit_a"], seal_clean["logit_b"])
+        clean_gap = cm[:, 0] - cm[:, 1]
+        dcm = compute_role_margin(disc_clean["logit_a"], disc_clean["logit_b"])
+        disc_gap = dcm[:, 0] - dcm[:, 1]
+
+        d_gaps: dict[str, np.ndarray] = {}
+        ga_gaps: dict[str, np.ndarray] = {}
+        arm_norms: dict[str, dict[str, np.ndarray]] = {}
+        for arm in metrics.ALL_STAGE3_ARMS:
+            raw = _load_dir_shards(run_root / scan.STAGE3 / arm)
+            norm = _normalize_scalars_3x2(raw, 12, arm)
+            arm_norms[arm] = norm
+            am = compute_role_margin(norm["logit_a"], norm["logit_b"])
+            abl_gap = am[:, 0] - am[:, 1]
+            d_gaps[arm] = clean_gap - abl_gap
+            wh = estimate_walsh_hadamard_gain(seal_clean, norm, seed=metrics._derived_seed(42, f"s3_wh:{arm}"))
+            ga_gaps[arm] = clean_gap - abl_gap / max(float(wh["lambda_non_role"]), MIN_LAMBDA_GAIN)
+
+        indiv_rand = {}
+        for r_arm in metrics.RANDOM_LAYER_ARMS:
+            dr = d_gaps["win_causal_k5pct"] - d_gaps[r_arm]
+            dga = ga_gaps["win_causal_k5pct"] - ga_gaps[r_arm]
+            sr = paired_contrast_summary(dr, seed=42)
+            sga = paired_contrast_summary(dga, seed=42)
+            indiv_rand[r_arm] = dict(
+                raw_diff_mean=float(sr["mean"]),
+                raw_diff_p=float(sr["p_two_sided"]),
+                raw_n_favoring_primary=int(np.sum(dr > 0.0)),
+                gain_adj_diff_mean=float(sga["mean"]),
+                gain_adj_diff_p=float(sga["p_two_sided"]),
+                gain_adj_n_favoring_primary=int(np.sum(dga > 0.0)),
+            )
+
+        pair_spreads = {}
+        for key, a, b in (
+            ("s2_minus_s0", "rand_win_layer_s2", "rand_win_layer_s0"),
+            ("s1_minus_s0", "rand_win_layer_s1", "rand_win_layer_s0"),
+            ("s1_minus_s2", "rand_win_layer_s1", "rand_win_layer_s2"),
+        ):
+            st = paired_contrast_summary(d_gaps[a] - d_gaps[b], seed=42)
+            pair_spreads[key] = dict(mean=float(st["mean"]), p_two_sided=float(st["p_two_sided"]))
+
+        # 5. B3/B4 discovery chunk screen diagnostics & per-chunk p-values
+        r23 = m["stage2_discovery_tournament"]["round23_chunk_screen"]
+        sel_set = set(r23["selected_chunk_keys"])
+        sel_chunk_p = {}
+        n_sig = 0
+        for c in r23["screened_chunks"]:
+            if c["chunk_key"] in sel_set:
+                ch_raw = _load_dir_shards(run_root / scan.STAGE2 / "round23_chunks" / c["chunk_key"])
+                ch_norm = _normalize_scalars_3x2(ch_raw, 12, c["chunk_key"])
+                ch_m = compute_role_margin(ch_norm["logit_a"], ch_norm["logit_b"])
+                ch_dg = disc_gap - (ch_m[:, 0] - ch_m[:, 1])
+                st = paired_contrast_summary(ch_dg, seed=42)
+                p_val = float(st["p_two_sided"])
+                if p_val <= 0.05:
+                    n_sig += 1
+                sel_chunk_p[c["chunk_key"]] = dict(
+                    delta_gap_disc=float(st["mean"]),
+                    disc_reduction_fraction=float(st["mean"] / disc_gap.mean()),
+                    p_two_sided=p_val,
+                )
+        chunk_diag = dict(
+            selected_chunks_sum_delta_gap_disc=float(sum(c["delta_gap_disc"] for c in r23["screened_chunks"] if c["chunk_key"] in sel_set)),
+            unselected_chunks_sum_delta_gap_disc=float(sum(c["delta_gap_disc"] for c in r23["screened_chunks"] if c["chunk_key"] not in sel_set)),
+            n_selected_chunks_uncorrected_p_le_005=n_sig,
+            n_selected_chunks_total=len(sel_set),
+            selected_chunk_discovery_pvalues=sel_chunk_p,
+        )
+
+        # 6. B4 secondary arm composition
+        sec_m = masks["win_role_consist_k5pct"]
+        sel_layers = set(m["stage2_discovery_tournament"]["round22_layer_screen"]["selected_layers"])
+        sec_comp = dict(
+            n_layers_spanned=int(len(sec_m["layer_histogram"])),
+            heads_in_primary_layers_count=int(sum(1 for L, _ in sec_m["heads"] if L in sel_layers)),
+            heads_in_l30_l39_count=int(sum(1 for L, _ in sec_m["heads"] if 30 <= L <= 39)),
+            z_disp_norm_ratio_vs_primary=float(sec_m["z_disp_norm_ratio_vs_primary"]),
+        )
+
+        # 7. N6 sealed consistency diagnostics
+        p_dg = d_gaps["win_causal_k5pct"]
+        p_ga = ga_gaps["win_causal_k5pct"]
+        p_norm = arm_norms["win_causal_k5pct"]
+        pm = compute_role_margin(p_norm["logit_a"], p_norm["logit_b"])
+        dom_means = {
+            dom: float(np.mean([p_dg[i] for i, d in enumerate(seal_domains) if d == dom]))
+            for dom in sorted(set(seal_domains))
+        }
+        loo = [float(np.mean(np.delete(p_dg, i))) for i in range(12)]
+        clean_L = (seal_clean["logit_a"][:, [0, 1], :] - seal_clean["logit_b"][:, [0, 1], :]).mean(axis=(1, 2))
+        abl_L = (p_norm["logit_a"][:, [0, 1], :] - p_norm["logit_b"][:, [0, 1], :]).mean(axis=(1, 2))
+        seal_zdisp_mean = seal_s1["z_disp_norm"].mean(axis=0)
+        p_coords = masks["win_causal_k5pct"]["heads"]
+        n_coords = masks["rand_win_norm_exact"]["heads"]
+        seal_disp_ratio = float(
+            np.mean([seal_zdisp_mean[L, h] for L, h in n_coords])
+            / np.mean([seal_zdisp_mean[L, h] for L, h in p_coords])
+        )
+        s3 = m["stage3_sealed_confirmatory"]["sealed_results"]
+        sr_arm = s3["arms"]["win_causal_k5pct"]
+        consist = dict(
+            raw_positive_scenarios=int(np.sum(p_dg > 0.0)),
+            gain_adj_positive_scenarios=int(np.sum(p_ga > 0.0)),
+            n_scenarios=12,
+            domain_means=dom_means,
+            leave_one_out_min=float(min(loo)),
+            leave_one_out_max=float(max(loo)),
+            drop_top_two_mean=float(np.mean(np.sort(p_dg)[:-2])),
+            order_ab_mean=float(sr_arm["delta_gap_ab"]["mean"]),
+            order_ab_p=float(sr_arm["delta_gap_ab"]["p_two_sided"]),
+            order_ba_mean=float(sr_arm["delta_gap_ba"]["mean"]),
+            order_ba_p=float(sr_arm["delta_gap_ba"]["p_two_sided"]),
+            clean_role_a_margin=float(cm[:, 0].mean()),
+            ablated_role_a_margin=float(pm[:, 0].mean()),
+            clean_role_b_margin=float(cm[:, 1].mean()),
+            ablated_role_b_margin=float(pm[:, 1].mean()),
+            bland_margin=float(cm[:, 2].mean()),
+            letter_bias_shift=float((abl_L - clean_L).mean()),
+            sealed_z_disp_norm_ratio_norm_exact_vs_primary=seal_disp_ratio,
+            pooled_random_mean=float(s3["random_controls"]["pooled_random_mean"]),
+            pooled_random_reduction_fraction=float(s3["random_controls"]["pooled_random_mean"] / s3["sealed_clean_gap"]),
+            excess_over_pooled_random_fraction_of_gap=float(s3["primary_vs_random"]["mean"] / s3["sealed_clean_gap"]),
+        )
+
+        expected_ad = dict(
+            singleton_logit_values=sv,
+            pooled_ratio_numerator_concentration=pooled_conc,
+            layer_energy_concentration=layer_conc,
+            individual_random_contrasts=indiv_rand,
+            random_arm_pairwise_spreads=pair_spreads,
+            discovery_chunk_screen_diagnostics=chunk_diag,
+            secondary_arm_composition=sec_comp,
+            sealed_consistency_diagnostics=consist,
+        )
+        same(index["audit_diagnostics"][repo], expected_ad, key=f"audit_diagnostics:{repo}", tol=1e-9)
+        checks.append(f"{repo}: complete private-shard recursive audit_diagnostics verification (1e-9)")
     return checks
 
 
@@ -475,7 +893,7 @@ def verify(cache: Path | None = None) -> list[str]:
         checks.append(f"{model['model_id']}: SHA-256 pin, Stage 0/1/2/3 & 3-way verdict invariants ({model['verdict']['outcome_label']})")
 
     verify_public_diagnostics(index, models)
-    checks.append("public Hungarian z_disp_norm <= 25% flag and layer energy concentration invariants")
+    checks.append("exact recursive field-by-field verification of scale_summary.json model_summaries and public audit_diagnostics")
 
     assert {p.name for p in OUT.iterdir()} == expected_files
     assert not any(p.suffix == ".npz" for p in OUT.rglob("*")), "Private .npz found in public results!"

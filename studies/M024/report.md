@@ -8,7 +8,7 @@
 - **Pinned inputs (0 edits to `scripts/` or `prompts/`):** `role_transplant_v1.json` (`553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927`), `m024_windowed_head_metrics.py` (`2b3b8c5f5f1acb53ea5a66fca87c50947450402d0ef3f6596bf7ac89cec49664`), `ndif_m024_windowed_head_scan.py` (`dbd6c57ea0c3892c4401fef3fc07f78e0916c405b70cd9d9f7a934e2bf14eb11`), plus all 8 shared upstream modules.
 - **Target model roles:** **`Qwen/Qwen2.5-72B-Instruct`** is the **primary confirmatory model** (`blocks 30..59`, `6` bands, `k = 96` heads = `5.0%` of window / `1.875%` of model, `239` planned batches; strong discovery baseline `+0.906` nats, `p = 0.0254`). **`Qwen/Qwen3-14B`** is explicitly the **secondary / exploratory model** (`blocks 10..24`, `5` bands, `k = 30` heads = `5.0%` of window / `1.875%` of model, `187` planned batches; weak non-significant discovery baseline `+0.438` nats, `p = 0.0776`).
 - **Execution & budget:** `preset = m024_core`, `batch_size = 18` (scenario-intact), `seed = 42`, `max_concurrent_ndif_clients = 1`. Offline `--dry-run` (`HF_HUB_OFFLINE=1`) verified exact `239` batches on 72B and `187` on 14B (`426` total) with `all_s1_lengths_equal = True`.
-- **Live Free-NDIF execution & offline replay:** `426/426` unique shards completed across 6 strictly serial invocations (`440` total received jobs including `12` automatic transient queue/HTTP retries and `2` in-flight jobs interrupted at 3600s deadlines on 72B), `$0` NDIF, `0.00 CU` Colab, `0` local weight downloads (`cache/hf` SHA-256 `e188684a302d2891bdc89071f7b79e3ba33b05e075bf1130223b0119a4f120ac` byte-identical before and after). Offline `--analyze-only` replay (`HF_HUB_OFFLINE=1`) reproduced both model JSONs from `/home/mykola/bombadil-labs/model-research/cache/archetype_hunt/m024` with `max_abs_diff = 0.000e+00` (72B) and `0.000e+00` (14B).
+- **Live Free-NDIF execution, procedural timeout deviation & offline replay:** `426/426` unique shards completed across 6 strictly serial invocations (`440` total received jobs including `12` automatic transient queue/HTTP retries and `2` in-flight jobs interrupted at 3600s deadlines on 72B), `$0` NDIF, `0.00 CU` Colab, `0` local weight downloads (`cache/hf` SHA-256 `e188684a302d2891bdc89071f7b79e3ba33b05e075bf1130223b0119a4f120ac` byte-identical before and after). **Procedural deviation note (N1):** 72B Attempt 3 passed `--timeout 7200`, deviating from preregistered `timeout_seconds: 3600` to let remaining Stage 2/3 batches complete without interrupting an in-flight job; `--timeout` controls only the local worker wall-clock deadline and has zero effect on results or shard contents. Offline `--analyze-only` replay (`HF_HUB_OFFLINE=1`) reproduced both model JSONs from `/home/mykola/bombadil-labs/model-research/cache/archetype_hunt/m024` with `max_abs_diff = 0.000e+00` (72B) and `0.000e+00` (14B).
 - **Independent review status:** `M024-T3` and overall verdict remain **`pending`** for independent cross-family audit by **Claude Opus 5.6** on this unmerged PR.
 
 | Model | Preregistered Role | Arch | Readout Window (5% k) | Live Shards | Sealed Gap | win_causal Raw / GA Red. | win_band_all Raw / GA Red. | Outcome Label | Sparse Gate | Win Reach |
@@ -20,9 +20,9 @@
 
 ### 2.1 Stage 0 Zero-Hook & Stage 1 Singleton / Residual-Stream Conservation Guards
 
-For logits in `[16, 32)`, the bf16 ULP is exact `0.125`. Every single Stage 1 pass on both models stays within **at most one bf16 ULP (`<= 0.125`)** between batched (`00000.npz`) and singleton (`singleton.npz`) rows: 72B `sec1_discovery` row `12` batched `27.250/29.000` vs singleton `27.375/29.000` (`max_diff = 0.125`); 72B `sec1_sealed` row `6` batched `31.500/29.750` vs singleton `31.500/29.875` (`max_diff = 0.125`); 14B `sec1_discovery` row `12` batched `23.750/25.500` vs singleton `23.625/25.375` (`max_diff = 0.125`); and 14B `sec1_sealed` row `6` batched `26.000/25.125` vs singleton `26.000/25.125` (`max_diff = 0.000776`). All residual-stream conservation cosines exceed `0.99995` (`max_rel_err <= 0.00983`) and Stage 0 zero-hook knockout drift is exact `0.000` on both models.
+For logits in `[16, 32)`, the bf16 ULP is exact `0.125`. The Stage 1 singleton equivalence guard compared **one shortest row per pass** (not every row) between batched (`00000.npz`) and singleton (`singleton.npz`) traces; every checked shortest row stays within **at most one bf16 ULP (`<= 0.125`)**: 72B `sec1_discovery` row `12` batched `27.250/29.000` vs singleton `27.375/29.000` (`max_diff = 0.125`); 72B `sec1_sealed` row `6` batched `31.500/29.750` vs singleton `31.500/29.875` (`max_diff = 0.125`); 14B `sec1_discovery` row `12` batched `23.750/25.500` vs singleton `23.625/25.375` (`max_diff = 0.125`); and 14B `sec1_sealed` row `6` batched `26.000/25.125` vs singleton `26.000/25.125` (`max_diff = 0.000776`). All residual-stream conservation cosines exceed `0.99995` (`max_rel_err <= 0.00983`) and Stage 0 zero-hook knockout drift is exact `0.000` on both models.
 
-| Model | Stage 1 Pass | Singleton Min Cos | Max Singleton Logit Diff (batched vs singleton) | Mass Diff | z_last / z_s2 Cos | Conserv Min Cos | Conserv Max RelErr | Stage 0 Zero-Hook | Guard |
+| Model | Stage 1 Pass | Singleton Min Cos | Max Singleton Logit Diff (1 shortest row/pass) | Mass Diff | z_last / z_s2 Cos | Conserv Min Cos | Conserv Max RelErr | Stage 0 Zero-Hook | Guard |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Qwen2.5-72B-Instruct | sec1_discovery | 0.999813 | 0.125 (batched 27.250/29.000 vs singleton 27.375/29.000) | 0.0001 | 0.99984 / 0.99989 | 0.999954 | 0.00983 | 0.000 | PASS |
 | Qwen2.5-72B-Instruct | sec1_sealed | 0.999785 | 0.125 (batched 31.500/29.750 vs singleton 31.500/29.875) | 0.0000 | 0.99980 / 0.99996 | 0.999962 | 0.00901 | 0.000 | PASS |
@@ -92,70 +92,70 @@ No sealed prompt ever entered Round 2.1, Round 2.2, Round 2.3, or head-mask free
 
 ### 3.3 Round 2.3 — All-Chunk Causal Screen (`8/8` Chunks/Layer) & Pooled-Ratio Disclosure
 
-Inside each selected layer, heads were partitioned into 8 equal chunks ordered by the **pooled ratio** `sum_s(z_s2_role_consistency_raw) / (sum_s(z_bland_sq) + 1e-8)` (not claimed to be outlier-proof), and **ALL `8/8` chunks per selected layer** (`32` on 72B; `24` on 14B) were tested causally on `sec1_discovery` before freezing the top `k_chunks` (`12` on 72B; `6` on 14B) subject to `max_chunks_per_layer = 3` (`<= 37.5%` per layer). On both models, **100% of selected chunks were strictly positive** both raw and gain-adjusted (`12/12` on 72B, distributed `3/3/3/3` across `L50/L51/L53/L56`; `6/6` on 14B, distributed `3/1/2` across `L17/L18/L24`). Crucially, testing all `8/8` chunks causally protected `win_causal_k5pct` on 72B (where chunks ranked 6th–8th by pooled ratio, such as `L50_c6`, `L50_c7`, `L51_c5`, `L53_c6`, `L56_c5`, carried strong causal signal), whereas the unscreened pooled-ratio arm `win_role_consist_k5pct` exhibited heavy single-scenario numerator concentration on 72B (mean top-1 scenario positive numerator share `37.2%`, median `30.0%`, with `29.2%` of selected heads having `> 50%` from a single discovery scenario, vs `14.7%` mean and `0.0%` `> 50%` on 14B).
+Inside each selected layer, heads were partitioned into 8 equal chunks ordered by the **pooled ratio** `sum_s(z_s2_role_consistency_raw) / (sum_s(z_bland_sq) + 1e-8)` (not claimed to be outlier-proof), and **ALL `8/8` chunks per selected layer** (`32` on 72B; `24` on 14B) were tested causally on `sec1_discovery` before freezing the top `k_chunks` (`12` on 72B; `6` on 14B) subject to `max_chunks_per_layer = 3` (`<= 37.5%` per layer). On both models, `12/12` (72B, `3/3/3/3` across `L50/L51/L53/L56`) and `6/6` (14B, `3/1/2` across `L17/L18/L24`) selected chunks had positive discovery scores — describing the top-ranked selection on discovery, not independent evidence. **Per-chunk significance honesty (B4):** individually on `sec1_discovery`, only **`5/12`** selected chunks on 72B (`2/6` on 14B) reach uncorrected exact two-sided sign-flip `p <= 0.05` (e.g., `L50_c6` moved discovery by `+0.117` nats / `12.9%`, `p = 0.0557`; `L53_c6` by `+0.026` / `2.9%`, `p = 0.5430`; and `L56_c5` by `+0.026` / `2.9%`, `p = 0.7812`). Testing all `8/8` chunks causally allowed `win_causal_k5pct` to select lower-pooled-ratio chunks (such as `L50_c7`, `p = 0.0195`, and `L51_c5`, `p = 0.0312`). Meanwhile, the unscreened pooled-ratio arm `win_role_consist_k5pct` exhibited single-scenario numerator concentration on 72B (mean top-1 scenario positive share `37.2%`, median `30.0%`, `29.2%` of selected heads `> 50%` from 1 scenario, vs `14.7%` mean and `0.0%` `> 50%` on 14B) AND differed from `win_causal_k5pct` in two additional ways: spanning `24` layers mostly in `L30–L39` (`69/96` heads; only `2/96` in `L50/51/53/56`) with `0.300x` primary displacement norm.
 
-| Model | Chunk | Layer | Heads | Mean Pooled Ratio | Disc Delta Gap | Disc Gain-Adj | Selection Score | lam_nr | Round 2.3 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Qwen2.5-72B-Instruct | L50_c0 | L50 | 8 | +0.485 | +0.083 | +0.057 | +0.057 | 0.969 | SELECTED |
-| Qwen2.5-72B-Instruct | L50_c1 | L50 | 8 | +0.414 | -0.005 | -0.012 | -0.012 | 0.993 | — |
-| Qwen2.5-72B-Instruct | L50_c2 | L50 | 8 | +0.359 | +0.021 | +0.008 | +0.008 | 0.986 | — |
-| Qwen2.5-72B-Instruct | L50_c3 | L50 | 8 | +0.327 | -0.052 | -0.047 | -0.052 | 1.006 | — |
-| Qwen2.5-72B-Instruct | L50_c4 | L50 | 8 | +0.291 | +0.000 | +0.005 | +0.000 | 1.006 | — |
-| Qwen2.5-72B-Instruct | L50_c5 | L50 | 8 | +0.259 | +0.026 | -0.008 | -0.008 | 0.963 | — |
-| Qwen2.5-72B-Instruct | L50_c6 | L50 | 8 | +0.235 | +0.117 | +0.089 | +0.089 | 0.966 | SELECTED |
-| Qwen2.5-72B-Instruct | L50_c7 | L50 | 8 | +0.187 | +0.073 | +0.066 | +0.066 | 0.992 | SELECTED |
-| Qwen2.5-72B-Instruct | L51_c0 | L51 | 8 | +0.485 | +0.125 | +0.127 | +0.125 | 1.003 | SELECTED |
-| Qwen2.5-72B-Instruct | L51_c1 | L51 | 8 | +0.412 | -0.078 | -0.081 | -0.081 | 0.997 | — |
-| Qwen2.5-72B-Instruct | L51_c2 | L51 | 8 | +0.371 | +0.016 | +0.013 | +0.013 | 0.997 | — |
-| Qwen2.5-72B-Instruct | L51_c3 | L51 | 8 | +0.343 | +0.005 | -0.009 | -0.009 | 0.985 | — |
-| Qwen2.5-72B-Instruct | L51_c4 | L51 | 8 | +0.297 | +0.070 | +0.058 | +0.058 | 0.986 | SELECTED |
-| Qwen2.5-72B-Instruct | L51_c5 | L51 | 8 | +0.255 | +0.068 | +0.040 | +0.040 | 0.968 | SELECTED |
-| Qwen2.5-72B-Instruct | L51_c6 | L51 | 8 | +0.224 | -0.026 | -0.044 | -0.044 | 0.981 | — |
-| Qwen2.5-72B-Instruct | L51_c7 | L51 | 8 | +0.172 | -0.029 | -0.034 | -0.034 | 0.994 | — |
-| Qwen2.5-72B-Instruct | L53_c0 | L53 | 8 | +0.545 | +0.062 | +0.034 | +0.034 | 0.967 | SELECTED |
-| Qwen2.5-72B-Instruct | L53_c1 | L53 | 8 | +0.453 | +0.036 | +0.013 | +0.013 | 0.973 | — |
-| Qwen2.5-72B-Instruct | L53_c2 | L53 | 8 | +0.414 | +0.042 | +0.025 | +0.025 | 0.981 | — |
-| Qwen2.5-72B-Instruct | L53_c3 | L53 | 8 | +0.382 | +0.078 | +0.027 | +0.027 | 0.942 | SELECTED |
-| Qwen2.5-72B-Instruct | L53_c4 | L53 | 8 | +0.362 | -0.026 | -0.017 | -0.026 | 1.009 | — |
-| Qwen2.5-72B-Instruct | L53_c5 | L53 | 8 | +0.339 | -0.039 | -0.033 | -0.039 | 1.006 | — |
-| Qwen2.5-72B-Instruct | L53_c6 | L53 | 8 | +0.302 | +0.026 | +0.026 | +0.026 | 1.000 | SELECTED |
-| Qwen2.5-72B-Instruct | L53_c7 | L53 | 8 | +0.211 | +0.026 | +0.019 | +0.019 | 0.992 | — |
-| Qwen2.5-72B-Instruct | L56_c0 | L56 | 8 | +0.550 | -0.062 | -0.058 | -0.062 | 1.005 | — |
-| Qwen2.5-72B-Instruct | L56_c1 | L56 | 8 | +0.459 | +0.078 | +0.039 | +0.039 | 0.955 | SELECTED |
-| Qwen2.5-72B-Instruct | L56_c2 | L56 | 8 | +0.428 | +0.013 | -0.035 | -0.035 | 0.949 | — |
-| Qwen2.5-72B-Instruct | L56_c3 | L56 | 8 | +0.401 | +0.029 | +0.026 | +0.026 | 0.997 | SELECTED |
-| Qwen2.5-72B-Instruct | L56_c4 | L56 | 8 | +0.372 | +0.047 | +0.010 | +0.010 | 0.959 | — |
-| Qwen2.5-72B-Instruct | L56_c5 | L56 | 8 | +0.334 | +0.026 | +0.054 | +0.026 | 1.033 | SELECTED |
-| Qwen2.5-72B-Instruct | L56_c6 | L56 | 8 | +0.270 | -0.016 | -0.015 | -0.016 | 1.000 | — |
-| Qwen2.5-72B-Instruct | L56_c7 | L56 | 8 | +0.195 | +0.018 | +0.010 | +0.010 | 0.991 | — |
-| Qwen3-14B | L17_c0 | L17 | 5 | +0.310 | +0.026 | +0.017 | +0.017 | 0.978 | — |
-| Qwen3-14B | L17_c1 | L17 | 5 | +0.259 | +0.031 | +0.025 | +0.025 | 0.984 | SELECTED |
-| Qwen3-14B | L17_c2 | L17 | 5 | +0.241 | +0.047 | +0.058 | +0.047 | 1.028 | SELECTED |
-| Qwen3-14B | L17_c3 | L17 | 5 | +0.224 | +0.016 | +0.013 | +0.013 | 0.993 | — |
-| Qwen3-14B | L17_c4 | L17 | 5 | +0.193 | -0.052 | -0.052 | -0.052 | 1.000 | — |
-| Qwen3-14B | L17_c5 | L17 | 5 | +0.173 | -0.078 | -0.067 | -0.078 | 1.023 | — |
-| Qwen3-14B | L17_c6 | L17 | 5 | +0.150 | +0.047 | +0.043 | +0.043 | 0.991 | SELECTED |
-| Qwen3-14B | L17_c7 | L17 | 5 | +0.095 | -0.031 | -0.029 | -0.031 | 1.005 | — |
-| Qwen3-14B | L18_c0 | L18 | 5 | +0.375 | +0.005 | +0.011 | +0.005 | 1.013 | — |
-| Qwen3-14B | L18_c1 | L18 | 5 | +0.288 | +0.000 | +0.001 | +0.000 | 1.003 | — |
-| Qwen3-14B | L18_c2 | L18 | 5 | +0.258 | +0.073 | +0.060 | +0.060 | 0.965 | SELECTED |
-| Qwen3-14B | L18_c3 | L18 | 5 | +0.237 | +0.005 | +0.014 | +0.005 | 1.021 | — |
-| Qwen3-14B | L18_c4 | L18 | 5 | +0.209 | -0.016 | -0.019 | -0.019 | 0.992 | — |
-| Qwen3-14B | L18_c5 | L18 | 5 | +0.175 | +0.000 | +0.001 | +0.000 | 1.002 | — |
-| Qwen3-14B | L18_c6 | L18 | 5 | +0.153 | +0.016 | +0.006 | +0.006 | 0.977 | — |
-| Qwen3-14B | L18_c7 | L18 | 5 | +0.095 | +0.005 | +0.012 | +0.005 | 1.016 | — |
-| Qwen3-14B | L24_c0 | L24 | 5 | +0.382 | -0.005 | -0.011 | -0.011 | 0.987 | — |
-| Qwen3-14B | L24_c1 | L24 | 5 | +0.272 | -0.016 | -0.011 | -0.016 | 1.010 | — |
-| Qwen3-14B | L24_c2 | L24 | 5 | +0.250 | +0.104 | +0.092 | +0.092 | 0.965 | SELECTED |
-| Qwen3-14B | L24_c3 | L24 | 5 | +0.236 | -0.016 | -0.012 | -0.016 | 1.009 | — |
-| Qwen3-14B | L24_c4 | L24 | 5 | +0.215 | +0.026 | +0.021 | +0.021 | 0.989 | SELECTED |
-| Qwen3-14B | L24_c5 | L24 | 5 | +0.188 | -0.021 | -0.020 | -0.021 | 1.001 | — |
-| Qwen3-14B | L24_c6 | L24 | 5 | +0.172 | -0.026 | -0.024 | -0.026 | 1.005 | — |
-| Qwen3-14B | L24_c7 | L24 | 5 | +0.148 | +0.005 | +0.005 | +0.005 | 1.000 | — |
+| Model | Chunk | Layer | Heads | Mean Pooled Ratio | Disc Delta Gap | Disc Gain-Adj | Selection Score | Disc Raw p (Sel.) | lam_nr | Round 2.3 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen2.5-72B-Instruct | L50_c0 | L50 | 8 | +0.485 | +0.083 | +0.057 | +0.057 | 0.0234 | 0.969 | SELECTED |
+| Qwen2.5-72B-Instruct | L50_c1 | L50 | 8 | +0.414 | -0.005 | -0.012 | -0.012 | — | 0.993 | — |
+| Qwen2.5-72B-Instruct | L50_c2 | L50 | 8 | +0.359 | +0.021 | +0.008 | +0.008 | — | 0.986 | — |
+| Qwen2.5-72B-Instruct | L50_c3 | L50 | 8 | +0.327 | -0.052 | -0.047 | -0.052 | — | 1.006 | — |
+| Qwen2.5-72B-Instruct | L50_c4 | L50 | 8 | +0.291 | +0.000 | +0.005 | +0.000 | — | 1.006 | — |
+| Qwen2.5-72B-Instruct | L50_c5 | L50 | 8 | +0.259 | +0.026 | -0.008 | -0.008 | — | 0.963 | — |
+| Qwen2.5-72B-Instruct | L50_c6 | L50 | 8 | +0.235 | +0.117 | +0.089 | +0.089 | 0.0557 | 0.966 | SELECTED |
+| Qwen2.5-72B-Instruct | L50_c7 | L50 | 8 | +0.187 | +0.073 | +0.066 | +0.066 | 0.0195 | 0.992 | SELECTED |
+| Qwen2.5-72B-Instruct | L51_c0 | L51 | 8 | +0.485 | +0.125 | +0.127 | +0.125 | 0.0381 | 1.003 | SELECTED |
+| Qwen2.5-72B-Instruct | L51_c1 | L51 | 8 | +0.412 | -0.078 | -0.081 | -0.081 | — | 0.997 | — |
+| Qwen2.5-72B-Instruct | L51_c2 | L51 | 8 | +0.371 | +0.016 | +0.013 | +0.013 | — | 0.997 | — |
+| Qwen2.5-72B-Instruct | L51_c3 | L51 | 8 | +0.343 | +0.005 | -0.009 | -0.009 | — | 0.985 | — |
+| Qwen2.5-72B-Instruct | L51_c4 | L51 | 8 | +0.297 | +0.070 | +0.058 | +0.058 | 0.1250 | 0.986 | SELECTED |
+| Qwen2.5-72B-Instruct | L51_c5 | L51 | 8 | +0.255 | +0.068 | +0.040 | +0.040 | 0.0312 | 0.968 | SELECTED |
+| Qwen2.5-72B-Instruct | L51_c6 | L51 | 8 | +0.224 | -0.026 | -0.044 | -0.044 | — | 0.981 | — |
+| Qwen2.5-72B-Instruct | L51_c7 | L51 | 8 | +0.172 | -0.029 | -0.034 | -0.034 | — | 0.994 | — |
+| Qwen2.5-72B-Instruct | L53_c0 | L53 | 8 | +0.545 | +0.062 | +0.034 | +0.034 | 0.0977 | 0.967 | SELECTED |
+| Qwen2.5-72B-Instruct | L53_c1 | L53 | 8 | +0.453 | +0.036 | +0.013 | +0.013 | — | 0.973 | — |
+| Qwen2.5-72B-Instruct | L53_c2 | L53 | 8 | +0.414 | +0.042 | +0.025 | +0.025 | — | 0.981 | — |
+| Qwen2.5-72B-Instruct | L53_c3 | L53 | 8 | +0.382 | +0.078 | +0.027 | +0.027 | 0.2959 | 0.942 | SELECTED |
+| Qwen2.5-72B-Instruct | L53_c4 | L53 | 8 | +0.362 | -0.026 | -0.017 | -0.026 | — | 1.009 | — |
+| Qwen2.5-72B-Instruct | L53_c5 | L53 | 8 | +0.339 | -0.039 | -0.033 | -0.039 | — | 1.006 | — |
+| Qwen2.5-72B-Instruct | L53_c6 | L53 | 8 | +0.302 | +0.026 | +0.026 | +0.026 | 0.5430 | 1.000 | SELECTED |
+| Qwen2.5-72B-Instruct | L53_c7 | L53 | 8 | +0.211 | +0.026 | +0.019 | +0.019 | — | 0.992 | — |
+| Qwen2.5-72B-Instruct | L56_c0 | L56 | 8 | +0.550 | -0.062 | -0.058 | -0.062 | — | 1.005 | — |
+| Qwen2.5-72B-Instruct | L56_c1 | L56 | 8 | +0.459 | +0.078 | +0.039 | +0.039 | 0.0449 | 0.955 | SELECTED |
+| Qwen2.5-72B-Instruct | L56_c2 | L56 | 8 | +0.428 | +0.013 | -0.035 | -0.035 | — | 0.949 | — |
+| Qwen2.5-72B-Instruct | L56_c3 | L56 | 8 | +0.401 | +0.029 | +0.026 | +0.026 | 0.5254 | 0.997 | SELECTED |
+| Qwen2.5-72B-Instruct | L56_c4 | L56 | 8 | +0.372 | +0.047 | +0.010 | +0.010 | — | 0.959 | — |
+| Qwen2.5-72B-Instruct | L56_c5 | L56 | 8 | +0.334 | +0.026 | +0.054 | +0.026 | 0.7812 | 1.033 | SELECTED |
+| Qwen2.5-72B-Instruct | L56_c6 | L56 | 8 | +0.270 | -0.016 | -0.015 | -0.016 | — | 1.000 | — |
+| Qwen2.5-72B-Instruct | L56_c7 | L56 | 8 | +0.195 | +0.018 | +0.010 | +0.010 | — | 0.991 | — |
+| Qwen3-14B | L17_c0 | L17 | 5 | +0.310 | +0.026 | +0.017 | +0.017 | — | 0.978 | — |
+| Qwen3-14B | L17_c1 | L17 | 5 | +0.259 | +0.031 | +0.025 | +0.025 | 0.4336 | 0.984 | SELECTED |
+| Qwen3-14B | L17_c2 | L17 | 5 | +0.241 | +0.047 | +0.058 | +0.047 | 0.2109 | 1.028 | SELECTED |
+| Qwen3-14B | L17_c3 | L17 | 5 | +0.224 | +0.016 | +0.013 | +0.013 | — | 0.993 | — |
+| Qwen3-14B | L17_c4 | L17 | 5 | +0.193 | -0.052 | -0.052 | -0.052 | — | 1.000 | — |
+| Qwen3-14B | L17_c5 | L17 | 5 | +0.173 | -0.078 | -0.067 | -0.078 | — | 1.023 | — |
+| Qwen3-14B | L17_c6 | L17 | 5 | +0.150 | +0.047 | +0.043 | +0.043 | 0.0312 | 0.991 | SELECTED |
+| Qwen3-14B | L17_c7 | L17 | 5 | +0.095 | -0.031 | -0.029 | -0.031 | — | 1.005 | — |
+| Qwen3-14B | L18_c0 | L18 | 5 | +0.375 | +0.005 | +0.011 | +0.005 | — | 1.013 | — |
+| Qwen3-14B | L18_c1 | L18 | 5 | +0.288 | +0.000 | +0.001 | +0.000 | — | 1.003 | — |
+| Qwen3-14B | L18_c2 | L18 | 5 | +0.258 | +0.073 | +0.060 | +0.060 | 0.2109 | 0.965 | SELECTED |
+| Qwen3-14B | L18_c3 | L18 | 5 | +0.237 | +0.005 | +0.014 | +0.005 | — | 1.021 | — |
+| Qwen3-14B | L18_c4 | L18 | 5 | +0.209 | -0.016 | -0.019 | -0.019 | — | 0.992 | — |
+| Qwen3-14B | L18_c5 | L18 | 5 | +0.175 | +0.000 | +0.001 | +0.000 | — | 1.002 | — |
+| Qwen3-14B | L18_c6 | L18 | 5 | +0.153 | +0.016 | +0.006 | +0.006 | — | 0.977 | — |
+| Qwen3-14B | L18_c7 | L18 | 5 | +0.095 | +0.005 | +0.012 | +0.005 | — | 1.016 | — |
+| Qwen3-14B | L24_c0 | L24 | 5 | +0.382 | -0.005 | -0.011 | -0.011 | — | 0.987 | — |
+| Qwen3-14B | L24_c1 | L24 | 5 | +0.272 | -0.016 | -0.011 | -0.016 | — | 1.010 | — |
+| Qwen3-14B | L24_c2 | L24 | 5 | +0.250 | +0.104 | +0.092 | +0.092 | 0.0293 | 0.965 | SELECTED |
+| Qwen3-14B | L24_c3 | L24 | 5 | +0.236 | -0.016 | -0.012 | -0.016 | — | 1.009 | — |
+| Qwen3-14B | L24_c4 | L24 | 5 | +0.215 | +0.026 | +0.021 | +0.021 | 0.6172 | 0.989 | SELECTED |
+| Qwen3-14B | L24_c5 | L24 | 5 | +0.188 | -0.021 | -0.020 | -0.021 | — | 1.001 | — |
+| Qwen3-14B | L24_c6 | L24 | 5 | +0.172 | -0.026 | -0.024 | -0.026 | — | 1.005 | — |
+| Qwen3-14B | L24_c7 | L24 | 5 | +0.148 | +0.005 | +0.005 | +0.005 | — | 1.000 | — |
 
 ### 3.4 Frozen Mask Diagnostics (Hungarian `z_disp_norm` Flag <= 25% & Random-Control Overlaps)
 
-Per preregistration Clause 3, `rand_win_norm_exact` matches non-treatment heads 1-to-1 inside each exact layer via Hungarian assignment on discovery mean `z_disp_norm = ||z_role - z_bland||`, with an explicit **per-layer `z_disp_norm` deviation flag threshold of `> 25%`**. On both models the flag was **NOT triggered**: on 72B overall `z_disp_norm_ratio_vs_primary = 0.979`, max per-layer abs deviation = **`8.2%` (`<= 25%`)**, overall `z_bland_norm_ratio_vs_primary = 1.033`, and overlap with primary = **`0/96`**; on 14B overall `z_disp_norm_ratio_vs_primary = 0.955`, max per-layer abs deviation = **`6.0%` (`<= 25%`)**, overall `z_bland_norm_ratio_vs_primary = 1.015`, and overlap with primary = **`0/30`**. By contrast, unrestricted layer-histogram-matched random draws (`rand_win_layer_s0/1/2`) overlap `36-38/96` (`37.5%-39.6%`) on 72B and `8-11/30` (`26.7%-36.7%`) on 14B, matching the expected hypergeometric overlap when `<= 37.5%` of each layer is selected.
+Per preregistration Clause 3, `rand_win_norm_exact` matches non-treatment heads 1-to-1 inside each exact layer via Hungarian assignment on discovery mean `z_disp_norm = ||z_role - z_bland||`, with an explicit **per-layer `z_disp_norm` deviation flag threshold of `> 25%`**. On both models the flag was **NOT triggered**: on 72B overall discovery `z_disp_norm_ratio_vs_primary = 0.979` (sealed ratio `0.980`), max per-layer abs deviation = **`8.2%` (`<= 25%`)**, overall `z_bland_norm_ratio_vs_primary = 1.033`, and overlap with primary = **`0/96`**; on 14B overall discovery `z_disp_norm_ratio_vs_primary = 0.955` (sealed ratio `0.950`), max per-layer abs deviation = **`6.0%` (`<= 25%`)**, overall `z_bland_norm_ratio_vs_primary = 1.015`, and overlap with primary = **`0/30`**. Unrestricted layer-histogram-matched random draws (`rand_win_layer_s0/1/2`) overlap `36-38/96` (`37.5%-39.6%`) on 72B and `8-11/30` (`26.7%-36.7%`) on 14B, matching the expected hypergeometric overlap when `<= 37.5%` of each layer is selected. Note that **every size-matched control (`rand_win_layer_s0/1/2` and `rand_win_norm_exact`) uses the exact same selected layers (`L50, L51, L53, L56` on 72B; `L17, L18, L24` on 14B)**, so sealed layer specificity was not tested.
 
 | Model | Frozen Mask | Heads | Overlap w/ Primary | z_disp_norm Ratio | Max Per-Layer Disp Dev | z_bland_norm Ratio | 25% Dev Flag |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -199,10 +199,12 @@ Per preregistration Clause 3, `rand_win_norm_exact` matches non-treatment heads 
 | Qwen3-14B | outside_window_all | 1000 (62.50%) | +0.885 [+0.510, +1.276] | 0.0029 | 90.4% | 0.682 / 0.855 | 86.0% (p=0.0029) | PASS / PASS | complementary |
 | Qwen3-14B | all_heads_s2_bland | 1600 (100.00%) | +0.979 [+0.531, +1.422] | 0.0029 | 100.0% | 0.615 / 0.793 | 100.0% (p=0.0029) | PASS / PASS | hook check (PASS) |
 
-### 4.2 Primary Specificity Contrasts & Scientific Interpretation
+### 4.2 Primary Specificity Contrasts, Individual Random Arms, Screen-Loser Scope & Sealed Consistency
 
-- **`Qwen/Qwen2.5-72B-Instruct` (Primary Confirmatory -> `sparse_readout_head_circuit`):** `win_causal_k5pct` (`96` heads = `5.0%` of readout window = `1.875%` of model, `24` heads each in `L50, L51, L53, L56`) cuts `51.3%` raw (`47.8%` gain-adjusted) of the sealed role gap (`p = 0.0005` raw, `0.0010` gain-adj; `order_ab = +0.667`, `order_ba = +0.812`), leaving `48.7%` raw (`52.2%` gain-adjusted) carried by remaining heads and multi-layer redundancy. Meanwhile, the zero-overlap exact-displacement-norm-matched non-treatment control in the **exact same 4 layers** (`rand_win_norm_exact`) produces only `1.8%` raw (`p = 0.8115`) / `3.7%` gain-adjusted (`p = 0.5420`). Notably, the layer-histogram-matched random arms (`rand_win_layer_s0/1/2`) that overlap `37.5%-39.6%` with `win_causal_k5pct` show a `9.0%-40.1%` reduction (`mean = 25.5%`), whereas zero-overlap `rand_win_norm_exact` sits near zero (`1.8%`), indicating that the random-control reduction largely reflects accidental overlap with the `win_causal_k5pct` heads. Meanwhile, `win_band_all` (`1,920` heads in `blocks 30..59`) accounts for `99.6%` raw / `99.5%` gain-adjusted, and `outside_window_all` (`3,200` heads outside `30..59`) accounts for `83.8%` raw / `80.2%` gain-adjusted — reflecting **serial pipeline dependence** (upstream encoding in `L0..29` and downstream relay in `L60..79`), NOT isolation of `blocks 30..59` from earlier or later layers. Secondary descriptive arm `win_role_consist_k5pct` (`13.0%` raw / `11.1%` gain-adj) failed to clear controls (`diagnostic_pass = False`).
-- **`Qwen/Qwen3-14B` (Secondary / Exploratory -> `distributed_within_readout_window_at_mde`):** Inside `blocks 10..24`, `win_band_all` (`600` heads) carries `96.3%` raw / `94.1%` gain-adjusted (`window_reachability_pass = True`). `win_causal_k5pct` (`30` heads = `1.875%` of model in `L17, L18, L24`) clears raw magnitude/significance (`37.8%`, `p = 0.0059`), gain-invariance (`26.0%`, `p = 0.0088`), both orders (`order_ab = +0.365`, `order_ba = +0.375`), max individual random arm, and hygiene, and exceeds `rand_win_norm_exact` (`10.6%` raw / `15.8%` gain-adj) in point estimate, but fails specifically on the four paired control-specificity sub-gates (`cond_vs_random_raw = False`, `cond_vs_random_gain_adj = False`, `cond_vs_norm_exact_raw = False`, `cond_vs_norm_exact_gain_adj = False`) at `n = 12` (`vs_random` `p = 0.0713` raw / `0.1792` gain-adj; `vs_norm_exact` `p = 0.0625` raw / `0.3506` gain-adj). Per preregistration, this exploratory null rules out large sparse excess (`>= d_z = 0.887`) at `n = 12` under a weak discovery baseline (`p = 0.0776`) rather than proving zero sparse structure on 14B.
+- **`Qwen/Qwen2.5-72B-Instruct` (Primary Confirmatory -> `sparse_readout_head_circuit`; all preregistered gate conditions and composite checks in the engine's 14-key gate dict passed):** `win_causal_k5pct` (`96` heads = `5.0%` of readout window = `1.875%` of model, `24` heads each in `L50, L51, L53, L56`) cuts `51.3%` raw (`47.8%` gain-adjusted) of the sealed role gap (`p = 0.0005` raw, `0.0010` gain-adj), leaving `48.7%` raw (`52.2%` gain-adjusted) not removed by this 96-head knockout (note knockouts are non-additive: `win_band_all` `99.6%` + `outside_window_all` `83.8%`).
+  - **Individual random arms & non-uniqueness (B1 & B2):** Compared against the **unscreened random mean (`25.5%`, `+0.368` nats)**, primary's excess is **`+0.372` nats (`25.8%` of the gap, `p = 0.0010` raw; `+0.313` nats, `p = 0.0034` gain-adj)**, and primary exceeds every individual random arm in mean. Individually, primary beats `rand_win_layer_s0` (`+0.609`, `p = 0.0005`, `12/12`) and `rand_win_layer_s2` (`+0.344`, `p = 0.0054`, `10/12`), whereas **`rand_win_layer_s1` (`40.1%`, `78.2%` of primary's effect) is exceeded in mean only (paired `p = 0.0859` raw / `0.0889` gain-adj, `7/12` scenarios)** — valid under the preregistered gate, while showing that **the selected 96 heads are NOT shown to be a unique minimal set**. Accidental overlap (`36/96`, `38/96`, `36/96`) is a plausible contributor, but overlap count alone does NOT explain the random-arm spread (`s2 - s0 = +0.266`, `p = 0.0156` despite identical `36/96` overlap; `s1 - s0 = +0.448`, `p = 0.0024`; `s1 - s2 = +0.182`, `p = 0.0156`), and which specific overlapping heads or head interactions drive that spread was not tested.
+  - **Screen-loser scope for `rand_win_norm_exact` & layer-specificity scope (B3):** Alongside the unscreened random mean (`25.5%`, excess `+0.372` = `25.8%` of the gap), zero-overlap `rand_win_norm_exact` (`0/96` overlap, sealed `z_disp_norm` ratio `0.980`) produces only `1.8%` raw (`p = 0.8115`) / `3.7%` gain-adj (`p = 0.5420`). Because zero overlap forces every `rand_win_norm_exact` head to come from discovery-unselected chunks (summed single-chunk discovery effects: `+0.836` nats across 12 selected chunks vs `-0.083` nats across 20 unselected chunks), `win_causal_k5pct` vs `rand_win_norm_exact` compares **discovery screen winners against discovery screen losers** (valid held-out evidence of head specificity, NOT what an unscreened norm-matched random sample scores). Because every size-matched control uses the exact same four layers (`L50, L51, L53, L56`), **sealed layer specificity was not tested**. Meanwhile, `win_band_all` (`1,920` heads in `blocks 30..59`) accounts for `99.6%` raw / `99.5%` gain-adj, and `outside_window_all` (`3,200` heads outside `30..59`) accounts for `83.8%` raw / `80.2%` gain-adj — reflecting **serial pipeline dependence** (upstream encoding in `L0..29` and downstream relay in `L60..79`), NOT isolation from earlier/later layers. Secondary descriptive arm `win_role_consist_k5pct` (`13.0%` raw / `11.1%` gain-adj; `24` layers mostly in `L30–L39`, only `2/96` in `L50/51/53/56`, `0.300x` displacement norm) failed to clear controls (`diagnostic_pass = False`).
+- **`Qwen/Qwen3-14B` (Secondary / Exploratory -> `distributed_within_readout_window_at_mde`):** Inside `blocks 10..24`, `win_band_all` (`600` heads) carries `96.3%` raw / `94.1%` gain-adjusted (`window_reachability_pass = True`). `win_causal_k5pct` (`30` heads = `1.875%` of model in `L17, L18, L24`) clears raw magnitude/significance (`37.8%`, `p = 0.0059`), gain-invariance (`26.0%`, `p = 0.0088`), both orders (`order_ab = +0.365` `p = 0.0146`, `order_ba = +0.375` `p = 0.0205`), max individual random arm, and hygiene, and exceeds screen-loser `rand_win_norm_exact` (`10.6%` raw / `15.8%` gain-adj; discovery chunk sums `+0.328` selected vs `-0.182` unselected) and unscreened random mean (`21.1%`, excess `+0.163` = `16.7%` of gap) in point estimate, but fails specifically on the four paired control-specificity sub-gates (`cond_vs_random_raw = False`, `cond_vs_random_gain_adj = False`, `cond_vs_norm_exact_raw = False`, `cond_vs_norm_exact_gain_adj = False`) at `n = 12` (`vs_random` `p = 0.0713` raw / `0.1792` gain-adj; `vs_norm_exact` `p = 0.0625` raw / `0.3506` gain-adj). Per preregistration, this exploratory null rules out large sparse excess (`>= d_z = 0.887`) at `n = 12` under a weak discovery baseline (`p = 0.0776`) rather than proving zero sparse structure on 14B; sealed layer specificity was likewise not tested.
 
 | Model | Primary Specificity Contrast | Delta [95% CI] | Paired d | Exact p | Gate |
 | --- | --- | --- | --- | --- | --- |
@@ -215,9 +217,27 @@ Per preregistration Clause 3, `rand_win_norm_exact` matches non-treatment heads 
 | Qwen3-14B | win_causal_k5pct vs rand_win_norm_exact (raw) | +0.266 [+0.052, +0.516] | 0.61 | 0.0625 | FAIL |
 | Qwen3-14B | win_causal_k5pct vs rand_win_norm_exact (gain-adj) | +0.099 [-0.083, +0.302] | 0.28 | 0.3506 | FAIL |
 
+| Model | Individual Random Contrast | Overlap w/ Primary | Random Arm Raw Red. | Raw Diff (Exact p) | Raw Favor Primary | Gain-Adj Diff (Exact p) | GA Favor Primary |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen2.5-72B-Instruct | win_causal_k5pct - rand_win_layer_s0 | 36/96 (37.5%) | 9.0% | +0.609 (p=0.0005) | 12/12 | +0.480 (p=0.0005) | 12/12 |
+| Qwen2.5-72B-Instruct | win_causal_k5pct - rand_win_layer_s1 | 38/96 (39.6%) | 40.1% | +0.161 (p=0.0859) | 7/12 | +0.161 (p=0.0889) | 7/12 |
+| Qwen2.5-72B-Instruct | win_causal_k5pct - rand_win_layer_s2 | 36/96 (37.5%) | 27.4% | +0.344 (p=0.0054) | 10/12 | +0.299 (p=0.0103) | 10/12 |
+| Qwen3-14B | win_causal_k5pct - rand_win_layer_s0 | 8/30 (26.7%) | 26.6% | +0.109 (p=0.3008) | 6/12 | +0.076 (p=0.4683) | 7/12 |
+| Qwen3-14B | win_causal_k5pct - rand_win_layer_s1 | 11/30 (36.7%) | 13.8% | +0.234 (p=0.0181) | 9/12 | +0.157 (p=0.0522) | 7/12 |
+| Qwen3-14B | win_causal_k5pct - rand_win_layer_s2 | 10/30 (33.3%) | 22.9% | +0.146 (p=0.1396) | 8/12 | +0.094 (p=0.2905) | 8/12 |
+
+### 4.3 Per-Scenario, Per-Domain & Margin-Shift Consistency (`win_causal_k5pct`, `sec1_sealed`)
+
+On primary confirmatory 72B, `win_causal_k5pct` reduces the role gap on **`12/12` raw / `11/12` gain-adjusted scenarios**, equally across both held-out domains (`tree_surgery +0.760`, `foundry_floor +0.719`), remains strongly positive under leave-one-out (`[+0.670, +0.801]`) and even after dropping the top two scenarios (`+0.600`), shifts both role margins symmetrically toward `bland` (`role_a +1.141 -> +0.781`, `role_b -0.302 -> +0.078`, `bland = +0.245`) with minimal letter-bias shift (`+0.010`), and maintains near-exact displacement-norm parity on sealed data (`sealed z_disp_norm ratio = 0.980`).
+
+| Model | Scenarios > 0 | Sealed Domains | Leave-One-Out Range (Drop Top-2) | Option Orders (Exact p) | Role Margins Toward Bland | Letter-Bias Shift | Sealed z_disp Ratio |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen2.5-72B-Instruct | 12/12 raw / 11/12 GA | tree +0.760 / foundry +0.719 | [+0.670, +0.801] (drop-2: +0.600) | ab +0.667 (p=0.0010) / ba +0.812 (p=0.0005) | a: +1.141->+0.781; b: -0.302->+0.078 (bland +0.245) | +0.010 | 0.980 |
+| Qwen3-14B | 10/12 raw / 9/12 GA | tree +0.281 / foundry +0.458 | [+0.307, +0.420] (drop-2: +0.275) | ab +0.365 (p=0.0146) / ba +0.375 (p=0.0205) | a: +1.161->+0.776; b: +0.182->+0.167 (bland +0.188) | +0.091 | 0.950 |
+
 ## 5. Statistical Power, `n = 12` MDE & Full-Gate Power at the 25% Floor
 
-On `n = 12` sealed scenarios (`4,096` exact two-sided sign-flip permutations, `alpha = 0.05`), the 80%-power sign-flip MDE is **`d_z_80 = 0.887`**. Combined magnitude-plus-significance full-gate power right at the `25%` reduction floor is **`46.1%`** on 72B (`80%` full-gate MDE `0.506` nats / `35.1%` of ceiling) and **`46.6%`** on 14B (`80%` full-gate MDE `0.340` nats / `34.7%` of ceiling).
+On `n = 12` sealed scenarios (`4,096` exact two-sided sign-flip permutations, `alpha = 0.05`), the 80%-power sign-flip MDE is **`d_z_80 = 0.887`**. Realized combined magnitude-plus-significance full-gate power right at the `25%` reduction floor is **`46.1%`** on 72B (`80%` full-gate MDE `0.506` nats / `35.1%` of ceiling) and **`46.6%`** on 14B (`80%` full-gate MDE `0.340` nats / `34.7%` of ceiling). Note (N7): realized 72B full-gate power (`46.1%`, using realized paired `SD = 0.528`) is higher than the preregistered `~32%` estimate, which used M022's clean-gap `SD = 0.744` as a pre-run stand-in.
 
 | Model | Primary Arm | n | Sign-Flip d_z_80 | Paired SD | 80% Sign-Flip MDE (% Ceil) | Full-Gate Power @ 25% Floor | 80% Full-Gate MDE (% Ceil) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -226,7 +246,7 @@ On `n = 12` sealed scenarios (`4,096` exact two-sided sign-flip permutations, `a
 
 ## 6. Chronological Execution Provenance & Verification
 
-All 6 strictly serial Free-NDIF invocations ran with max_concurrent_ndif_clients = 1 (Stage 1 pre-flight on Qwen3-14B and Qwen2.5-72B-Instruct, full scan on Qwen3-14B, and 3 strictly serial resumed attempts on Qwen2.5-72B-Instruct under shared Free NDIF queue congestion). Qwen3-14B completed 187/187 unique shards in 2 invocations (11 + 176) with 0 automatic retries and 0 timeouts. Qwen2.5-72B-Instruct completed 239/239 unique shards across 4 invocations (11 Stage 1 + 31 Attempt 1 [3600s deadline] + 57 Attempt 2 [3600s deadline] + 140 Attempt 3 [--timeout 7200, exit 0]), with 12 automatic transient NDIF queue/HTTP retries and 2 in-flight jobs interrupted at the 3600s worker deadlines (253 received / 239 completed on 72B; 440 total received / 426 unique completed shards across both models). HF_HOME cache hash remained byte-identical (e188684a302d2891bdc89071f7b79e3ba33b05e075bf1130223b0119a4f120ac) before and after all live runs (0 local weight downloads).
+All 6 strictly serial Free-NDIF invocations ran with max_concurrent_ndif_clients = 1 (Stage 1 pre-flight on Qwen3-14B and Qwen2.5-72B-Instruct, full scan on Qwen3-14B, and 3 strictly serial resumed attempts on Qwen2.5-72B-Instruct under shared Free NDIF queue congestion). Qwen3-14B completed 187/187 unique shards in 2 invocations (11 + 176) with 0 automatic retries and 0 timeouts. Qwen2.5-72B-Instruct completed 239/239 unique shards across 4 invocations (11 Stage 1 + 31 Attempt 1 [3600s deadline] + 57 Attempt 2 [3600s deadline] + 140 Attempt 3 [--timeout 7200, procedural deviation from preregistered timeout_seconds=3600 with zero effect on results or shard contents, exit 0]), with 12 automatic transient NDIF queue/HTTP retries and 2 in-flight jobs interrupted at the 3600s worker deadlines (253 received / 239 completed on 72B; 440 total received / 426 unique completed shards across both models). HF_HOME cache hash remained byte-identical (e188684a302d2891bdc89071f7b79e3ba33b05e075bf1130223b0119a4f120ac) before and after all live runs (0 local weight downloads).
 
 | Milestone | UTC Timestamp | Details / Pin |
 | --- | --- | --- |
@@ -238,17 +258,17 @@ All 6 strictly serial Free-NDIF invocations ran with max_concurrent_ndif_clients
 | full_scan_resumed (Qwen3-14B, timeout=3600s) | 2026-12-25T17:50:57.875950178Z -> 2026-12-25T17:58:22.625080216Z | exit=0, completed=176/176 recv, retries=0, cum_shards=187 |
 | full_scan_resumed_attempt1 (Qwen2.5-72B-Instruct, timeout=3600s) | 2026-12-25T17:58:32.139526425Z -> 2026-12-25T18:58:33.692183000Z | exit=1, completed=31/33 recv, retries=1, cum_shards=42; Exceeded 3600s per-attempt worker deadline under Free NDIF queue congestion; 31 new immutable shards preserved. |
 | full_scan_resumed_attempt2 (Qwen2.5-72B-Instruct, timeout=3600s) | 2026-12-25T18:59:05.049569412Z -> 2026-12-25T19:59:08.041562000Z | exit=1, completed=57/63 recv, retries=5, cum_shards=99; Exceeded 3600s per-attempt worker deadline under Free NDIF queue congestion (4 queue-timeout retries + 1 HTTP retry); 57 new immutable shards preserved. |
-| full_scan_resumed_attempt3 (Qwen2.5-72B-Instruct, timeout=7200s) | 2026-12-25T19:59:22.026992723Z -> 2026-12-25T21:38:18.363891969Z | exit=0, completed=140/146 recv, retries=6, cum_shards=239; Completed all remaining 140 shards (239/239 total) with --timeout 7200; 6 automatic 300s queue-timeout retries. |
+| full_scan_resumed_attempt3 (Qwen2.5-72B-Instruct, timeout=7200s) | 2026-12-25T19:59:22.026992723Z -> 2026-12-25T21:38:18.363891969Z | exit=0, completed=140/146 recv, retries=6, cum_shards=239; Completed all remaining 140 shards (239/239 total) with --timeout 7200 (procedural deviation from preregistered timeout_seconds=3600, zero effect on results/shards); 6 automatic 300s queue-timeout retries. |
 | Offline --analyze-only replay (HF_HUB_OFFLINE=1) | 2026-12-25T21:38:31.294036757Z -> 2026-12-25T21:38:39.080099154Z | 72B max_abs_diff=0.000e+00, 14B max_abs_diff=0.000e+00 |
 
 ### Reproduction & Audit Commands
 
 ```bash
-# Public bundle audit (zero cache or network required)
+# Public bundle audit (recursive field-by-field scale_summary verification vs per-model JSONs)
 HF_HUB_OFFLINE=1 HF_HOME=/home/mykola/bombadil-labs/model-research/cache/hf PYTHONPATH=src \
   /home/mykola/bombadil-labs/model-research/.venv312/bin/python studies/M024/verify.py
 
-# Full private-shard --analyze-only replay & shard-derived diagnostic verification
+# Full private-shard --analyze-only replay & complete recursive audit_diagnostics verification
 HF_HUB_OFFLINE=1 HF_HOME=/home/mykola/bombadil-labs/model-research/cache/hf PYTHONPATH=src \
   /home/mykola/bombadil-labs/model-research/.venv312/bin/python studies/M024/verify.py \
   --cache /home/mykola/bombadil-labs/model-research/cache/archetype_hunt/m024

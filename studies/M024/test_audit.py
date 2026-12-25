@@ -1,4 +1,4 @@
-"""Offline audit tests for M024 packaging, tamper detection, GFM tables, and Opus 5.6 clauses."""
+"""Offline audit tests for M024 packaging, tamper detection (B5), GFM tables, and B1-B5/N1-N7 honesty."""
 from __future__ import annotations
 
 from copy import deepcopy
@@ -82,7 +82,30 @@ def test_tamper_detection_stage0_stage1_stage2_stage3_and_verdict():
         verify.verify_model_result(bad_v, bat_sha, prereg_sha)
 
 
-def test_governance_pending_review_and_opus_56_clauses():
+def test_b5_scale_summary_leaf_tamper_detection():
+    """B5: Verify that mutating ANY numeric leaf in scale_summary.json is caught."""
+    _, index, models = tables.load()
+    repo = "Qwen/Qwen2.5-72B-Instruct"
+
+    mutations = [
+        ("gain-adj contrast p", lambda d: d["model_summaries"][repo]["primary_contrasts"].__setitem__("primary_vs_random_gain_adj_p", 0.0001)),
+        ("max random gain-adj mean", lambda d: d["model_summaries"][repo]["primary_contrasts"].__setitem__("max_random_gain_adj_mean", 0.1234)),
+        ("MDE full-gate power", lambda d: d["model_summaries"][repo]["mde_disclosure"].__setitem__("full_gate_power_at_25pct_floor", 0.99)),
+        ("Round 2.1 band score", lambda d: d["model_summaries"][repo]["stage2_tournament"]["round21_band_curve"][0].__setitem__("selection_score", 0.5)),
+        ("Round 2.3 chunk delta", lambda d: d["model_summaries"][repo]["stage2_tournament"]["round23_chunk_curve"][0].__setitem__("delta_gap_disc", 0.9)),
+        ("Stage 3 arm CI low", lambda d: d["model_summaries"][repo]["stage3_sealed_arms"]["win_causal_k5pct"].__setitem__("delta_gap_ci_low", 0.01)),
+        ("B3 unselected chunk sum", lambda d: d["audit_diagnostics"][repo]["discovery_chunk_screen_diagnostics"].__setitem__("unselected_chunks_sum_delta_gap_disc", 0.0)),
+        ("B4 secondary disp ratio", lambda d: d["audit_diagnostics"][repo]["secondary_arm_composition"].__setitem__("z_disp_norm_ratio_vs_primary", 0.99)),
+        ("N6 pooled random red frac", lambda d: d["audit_diagnostics"][repo]["sealed_consistency_diagnostics"].__setitem__("pooled_random_reduction_fraction", 0.05)),
+    ]
+    for label, mutate in mutations:
+        bad = deepcopy(index)
+        mutate(bad)
+        with pytest.raises(AssertionError):
+            verify.verify_public_diagnostics(bad, models)
+
+
+def test_governance_pending_review_and_b1_b5_n1_n7_disclosures():
     manifest = json.loads((HERE / "tasks.json").read_text(encoding="utf-8"))
     assert manifest["verdict"] == "pending"
     assert manifest["status"] == "in_progress"
@@ -96,27 +119,54 @@ def test_governance_pending_review_and_opus_56_clauses():
     readme = (HERE / "README.md").read_text(encoding="utf-8")
     report = (HERE / "report.md").read_text(encoding="utf-8")
     for text in (readme, report):
-        # Clause 1: exact frozen-before-M024-sealed phrasing
+        # Prohibited Round-1 overclaims must be absent (B2, B4, N2, N4)
+        assert "largely reflects accidental overlap" not in text
+        assert "partially sample the causal circuit" not in text
+        assert "carried strong causal signal" not in text
+        assert "validating why testing all `8/8` chunks causally was essential" not in text
+        assert "14/14 preregistered gate criteria" not in text
+        assert "14/14 independent preregistered gate criteria" not in text
+        assert "carried by remaining heads" not in text
+
+        # Clause 1-4 & hook framing
         assert "before any M024 sealed arm" in text
         assert "M023 already evaluated" in text
-        # Clause 2: pooled ratio (NOT claimed outlier-proof), win_role_consist_k5pct descriptive on 72B
         assert "outlier-proof" not in text.lower() or "not claimed to be outlier-proof" in text.lower()
-        assert "win_role_consist_k5pct" in text
         assert "single-scenario numerator concentration" in text
-        # Clause 3: 25% per-layer z_disp_norm deviation flag + overlaps
-        assert "25%" in text
-        assert "rand_win_norm_exact" in text
-        assert "rand_win_layer_s0" in text
-        # Clause 4: discovery flattening + MDE + 25% floor full-gate power
-        assert "0.887" in text
-        assert "0.000e+00" in text
-        # Hook validation framing + secondary/exploratory 14B
         assert "all_heads_s2_bland" in text
         assert "mathematically expected by construction" in text
         assert "NOT independent proof" in text
-        assert "secondary" in text.lower() and "exploratory" in text.lower()
+        assert "0.887" in text
+        assert "0.000e+00" in text
 
-    # Report-specific exact batched vs singleton logits & 6-invocation chronology
+        # B1: Individual random contrasts & non-uniqueness
+        assert "0.0859" in text and "0.0889" in text
+        assert "NOT shown to be a unique minimal set" in text
+        # B2: Overlap count alone does not explain spread
+        assert "plausible contributor" in text
+        assert "overlap count alone does NOT explain" in text
+        assert "0.0156" in text and "0.0024" in text
+        # B3: Screen winners vs screen losers & layer-specificity scope
+        assert "discovery screen winners against discovery screen losers" in text
+        assert "sealed layer specificity was not tested" in text
+        assert "+0.836" in text and "-0.083" in text
+        assert "25.5%" in text and "25.8%" in text
+        # B4: Secondary arm 24 layers & 0.300x displacement norm
+        assert "0.300x" in text
+        assert "2/96" in text
+        # N1, N3, N4, N6, N7
+        assert "procedural" in text.lower() and "7200" in text
+        assert "not independent evidence" in text
+        assert "not removed by this 96-head knockout" in text
+        assert "12/12" in text and "11/12" in text
+        assert "+0.760" in text and "+0.719" in text
+        assert "+0.670" in text and "+0.801" in text and "+0.600" in text
+        assert "0.980" in text
+        assert "0.744" in text
+
+    # Report-specific exact batched vs singleton logits, N5, B4 chunk p-values, and chronology
+    assert "one shortest row per pass" in report
+    assert "5/12" in report and "0.0557" in report and "0.5430" in report and "0.7812" in report
     assert "batched 27.250/29.000 vs singleton 27.375/29.000" in report
     assert "batched 31.500/29.750 vs singleton 31.500/29.875" in report
     assert "batched 23.750/25.500 vs singleton 23.625/25.375" in report

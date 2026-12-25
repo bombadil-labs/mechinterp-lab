@@ -11,7 +11,7 @@
   "preregistration_pushed_at_utc": "2026-12-25T17:32:59.165037340Z",
   "authorization": "Director-initiated M024 live Free-NDIF launch (agent-relayed; $0 Free NDIF, 0.00 CU Colab, 0 local weight downloads)",
   "battery_sha256": "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927",
-  "retry_policy_note": "All 6 strictly serial Free-NDIF invocations ran with max_concurrent_ndif_clients = 1 (Stage 1 pre-flight on Qwen3-14B and Qwen2.5-72B-Instruct, full scan on Qwen3-14B, and 3 strictly serial resumed attempts on Qwen2.5-72B-Instruct under shared Free NDIF queue congestion). Qwen3-14B completed 187/187 unique shards in 2 invocations (11 + 176) with 0 automatic retries and 0 timeouts. Qwen2.5-72B-Instruct completed 239/239 unique shards across 4 invocations (11 Stage 1 + 31 Attempt 1 [3600s deadline] + 57 Attempt 2 [3600s deadline] + 140 Attempt 3 [--timeout 7200, exit 0]), with 12 automatic transient NDIF queue/HTTP retries and 2 in-flight jobs interrupted at the 3600s worker deadlines (253 received / 239 completed on 72B; 440 total received / 426 unique completed shards across both models). HF_HOME cache hash remained byte-identical (e188684a302d2891bdc89071f7b79e3ba33b05e075bf1130223b0119a4f120ac) before and after all live runs (0 local weight downloads).",
+  "retry_policy_note": "All 6 strictly serial Free-NDIF invocations ran with max_concurrent_ndif_clients = 1 (Stage 1 pre-flight on Qwen3-14B and Qwen2.5-72B-Instruct, full scan on Qwen3-14B, and 3 strictly serial resumed attempts on Qwen2.5-72B-Instruct under shared Free NDIF queue congestion). Qwen3-14B completed 187/187 unique shards in 2 invocations (11 + 176) with 0 automatic retries and 0 timeouts. Qwen2.5-72B-Instruct completed 239/239 unique shards across 4 invocations (11 Stage 1 + 31 Attempt 1 [3600s deadline] + 57 Attempt 2 [3600s deadline] + 140 Attempt 3 [--timeout 7200, procedural deviation from preregistered timeout_seconds=3600 with zero effect on results or shard contents, exit 0]), with 12 automatic transient NDIF queue/HTTP retries and 2 in-flight jobs interrupted at the 3600s worker deadlines (253 received / 239 completed on 72B; 440 total received / 426 unique completed shards across both models). HF_HOME cache hash remained byte-identical (e188684a302d2891bdc89071f7b79e3ba33b05e075bf1130223b0119a4f120ac) before and after all live runs (0 local weight downloads).",
   "options": {
     "preset": "m024_core",
     "models": [
@@ -151,7 +151,7 @@
       "deadline_interrupted_jobs": 0,
       "shards_written": 140,
       "cumulative_model_shards": 239,
-      "note": "Completed all remaining 140 shards (239/239 total) with --timeout 7200; 6 automatic 300s queue-timeout retries."
+      "note": "Completed all remaining 140 shards (239/239 total) with --timeout 7200 (procedural deviation from preregistered timeout_seconds=3600, zero effect on results/shards); 6 automatic 300s queue-timeout retries."
     }
   ],
   "offline_replay_verification": {
@@ -2797,6 +2797,146 @@
         "last5_mlp_share_of_total": 0.7502094697352544,
         "excl_last5_attention_share": 0.27792282575774463,
         "excl_last5_mlp_share": 0.7220771742422553
+      },
+      "individual_random_contrasts": {
+        "rand_win_layer_s0": {
+          "raw_diff_mean": 0.609375,
+          "raw_diff_p": 0.00048828125,
+          "raw_n_favoring_primary": 12,
+          "gain_adj_diff_mean": 0.47962662193278804,
+          "gain_adj_diff_p": 0.00048828125,
+          "gain_adj_n_favoring_primary": 12
+        },
+        "rand_win_layer_s1": {
+          "raw_diff_mean": 0.16145833333333334,
+          "raw_diff_p": 0.0859375,
+          "raw_n_favoring_primary": 7,
+          "gain_adj_diff_mean": 0.16062564474226068,
+          "gain_adj_diff_p": 0.0888671875,
+          "gain_adj_n_favoring_primary": 7
+        },
+        "rand_win_layer_s2": {
+          "raw_diff_mean": 0.34375,
+          "raw_diff_p": 0.00537109375,
+          "raw_n_favoring_primary": 10,
+          "gain_adj_diff_mean": 0.29891543564861983,
+          "gain_adj_diff_p": 0.01025390625,
+          "gain_adj_n_favoring_primary": 10
+        }
+      },
+      "random_arm_pairwise_spreads": {
+        "s2_minus_s0": {
+          "mean": 0.265625,
+          "p_two_sided": 0.015625
+        },
+        "s1_minus_s0": {
+          "mean": 0.4479166666666667,
+          "p_two_sided": 0.00244140625
+        },
+        "s1_minus_s2": {
+          "mean": 0.18229166666666666,
+          "p_two_sided": 0.015625
+        }
+      },
+      "discovery_chunk_screen_diagnostics": {
+        "selected_chunks_sum_delta_gap_disc": 0.8359375,
+        "unselected_chunks_sum_delta_gap_disc": -0.08333333333333333,
+        "n_selected_chunks_uncorrected_p_le_005": 5,
+        "n_selected_chunks_total": 12,
+        "selected_chunk_discovery_pvalues": {
+          "L50_c0": {
+            "delta_gap_disc": 0.08333333333333333,
+            "disc_reduction_fraction": 0.09195402298850575,
+            "p_two_sided": 0.0234375
+          },
+          "L50_c6": {
+            "delta_gap_disc": 0.1171875,
+            "disc_reduction_fraction": 0.12931034482758622,
+            "p_two_sided": 0.0556640625
+          },
+          "L50_c7": {
+            "delta_gap_disc": 0.07291666666666667,
+            "disc_reduction_fraction": 0.08045977011494253,
+            "p_two_sided": 0.01953125
+          },
+          "L51_c0": {
+            "delta_gap_disc": 0.125,
+            "disc_reduction_fraction": 0.13793103448275862,
+            "p_two_sided": 0.0380859375
+          },
+          "L51_c4": {
+            "delta_gap_disc": 0.0703125,
+            "disc_reduction_fraction": 0.07758620689655173,
+            "p_two_sided": 0.125
+          },
+          "L51_c5": {
+            "delta_gap_disc": 0.06770833333333333,
+            "disc_reduction_fraction": 0.07471264367816091,
+            "p_two_sided": 0.03125
+          },
+          "L53_c0": {
+            "delta_gap_disc": 0.0625,
+            "disc_reduction_fraction": 0.06896551724137931,
+            "p_two_sided": 0.09765625
+          },
+          "L53_c3": {
+            "delta_gap_disc": 0.078125,
+            "disc_reduction_fraction": 0.08620689655172414,
+            "p_two_sided": 0.2958984375
+          },
+          "L53_c6": {
+            "delta_gap_disc": 0.026041666666666668,
+            "disc_reduction_fraction": 0.028735632183908046,
+            "p_two_sided": 0.54296875
+          },
+          "L56_c1": {
+            "delta_gap_disc": 0.078125,
+            "disc_reduction_fraction": 0.08620689655172414,
+            "p_two_sided": 0.044921875
+          },
+          "L56_c3": {
+            "delta_gap_disc": 0.028645833333333332,
+            "disc_reduction_fraction": 0.03160919540229885,
+            "p_two_sided": 0.525390625
+          },
+          "L56_c5": {
+            "delta_gap_disc": 0.026041666666666668,
+            "disc_reduction_fraction": 0.028735632183908046,
+            "p_two_sided": 0.78125
+          }
+        }
+      },
+      "secondary_arm_composition": {
+        "n_layers_spanned": 24,
+        "heads_in_primary_layers_count": 2,
+        "heads_in_l30_l39_count": 69,
+        "z_disp_norm_ratio_vs_primary": 0.2997892880991014
+      },
+      "sealed_consistency_diagnostics": {
+        "raw_positive_scenarios": 12,
+        "gain_adj_positive_scenarios": 11,
+        "n_scenarios": 12,
+        "domain_means": {
+          "foundry_floor": 0.71875,
+          "tree_surgery": 0.7604166666666666
+        },
+        "leave_one_out_min": 0.6704545454545454,
+        "leave_one_out_max": 0.8011363636363636,
+        "drop_top_two_mean": 0.6,
+        "order_ab_mean": 0.6666666666666666,
+        "order_ab_p": 0.0009765625,
+        "order_ba_mean": 0.8125,
+        "order_ba_p": 0.00048828125,
+        "clean_role_a_margin": 1.140625,
+        "ablated_role_a_margin": 0.78125,
+        "clean_role_b_margin": -0.3020833333333333,
+        "ablated_role_b_margin": 0.078125,
+        "bland_margin": 0.24479166666666666,
+        "letter_bias_shift": 0.010416666666666666,
+        "sealed_z_disp_norm_ratio_norm_exact_vs_primary": 0.9798537492752075,
+        "pooled_random_mean": 0.3680555555555556,
+        "pooled_random_reduction_fraction": 0.2551143200962696,
+        "excess_over_pooled_random_fraction_of_gap": 0.25752105896510225
       }
     },
     "Qwen/Qwen3-14B": {
@@ -2835,6 +2975,116 @@
         "last5_mlp_share_of_total": 0.6606793623940364,
         "excl_last5_attention_share": 0.29433093349091044,
         "excl_last5_mlp_share": 0.7056690665090896
+      },
+      "individual_random_contrasts": {
+        "rand_win_layer_s0": {
+          "raw_diff_mean": 0.109375,
+          "raw_diff_p": 0.30078125,
+          "raw_n_favoring_primary": 6,
+          "gain_adj_diff_mean": 0.07552641805354675,
+          "gain_adj_diff_p": 0.46826171875,
+          "gain_adj_n_favoring_primary": 7
+        },
+        "rand_win_layer_s1": {
+          "raw_diff_mean": 0.234375,
+          "raw_diff_p": 0.01806640625,
+          "raw_n_favoring_primary": 9,
+          "gain_adj_diff_mean": 0.15737489281745823,
+          "gain_adj_diff_p": 0.05224609375,
+          "gain_adj_n_favoring_primary": 7
+        },
+        "rand_win_layer_s2": {
+          "raw_diff_mean": 0.14583333333333334,
+          "raw_diff_p": 0.1396484375,
+          "raw_n_favoring_primary": 8,
+          "gain_adj_diff_mean": 0.09355323223294286,
+          "gain_adj_diff_p": 0.29052734375,
+          "gain_adj_n_favoring_primary": 8
+        }
+      },
+      "random_arm_pairwise_spreads": {
+        "s2_minus_s0": {
+          "mean": -0.036458333333333336,
+          "p_two_sided": 0.638671875
+        },
+        "s1_minus_s0": {
+          "mean": -0.125,
+          "p_two_sided": 0.1005859375
+        },
+        "s1_minus_s2": {
+          "mean": -0.08854166666666667,
+          "p_two_sided": 0.1748046875
+        }
+      },
+      "discovery_chunk_screen_diagnostics": {
+        "selected_chunks_sum_delta_gap_disc": 0.328125,
+        "unselected_chunks_sum_delta_gap_disc": -0.18229166666666666,
+        "n_selected_chunks_uncorrected_p_le_005": 2,
+        "n_selected_chunks_total": 6,
+        "selected_chunk_discovery_pvalues": {
+          "L17_c1": {
+            "delta_gap_disc": 0.03125,
+            "disc_reduction_fraction": 0.07142857142857142,
+            "p_two_sided": 0.43359375
+          },
+          "L17_c2": {
+            "delta_gap_disc": 0.046875,
+            "disc_reduction_fraction": 0.10714285714285714,
+            "p_two_sided": 0.2109375
+          },
+          "L17_c6": {
+            "delta_gap_disc": 0.046875,
+            "disc_reduction_fraction": 0.10714285714285714,
+            "p_two_sided": 0.03125
+          },
+          "L18_c2": {
+            "delta_gap_disc": 0.07291666666666667,
+            "disc_reduction_fraction": 0.16666666666666669,
+            "p_two_sided": 0.2109375
+          },
+          "L24_c2": {
+            "delta_gap_disc": 0.10416666666666667,
+            "disc_reduction_fraction": 0.2380952380952381,
+            "p_two_sided": 0.029296875
+          },
+          "L24_c4": {
+            "delta_gap_disc": 0.026041666666666668,
+            "disc_reduction_fraction": 0.05952380952380953,
+            "p_two_sided": 0.6171875
+          }
+        }
+      },
+      "secondary_arm_composition": {
+        "n_layers_spanned": 11,
+        "heads_in_primary_layers_count": 6,
+        "heads_in_l30_l39_count": 0,
+        "z_disp_norm_ratio_vs_primary": 0.8191130845337193
+      },
+      "sealed_consistency_diagnostics": {
+        "raw_positive_scenarios": 10,
+        "gain_adj_positive_scenarios": 9,
+        "n_scenarios": 12,
+        "domain_means": {
+          "foundry_floor": 0.4583333333333333,
+          "tree_surgery": 0.28125
+        },
+        "leave_one_out_min": 0.3068181818181818,
+        "leave_one_out_max": 0.42045454545454547,
+        "drop_top_two_mean": 0.275,
+        "order_ab_mean": 0.3645833333333333,
+        "order_ab_p": 0.0146484375,
+        "order_ba_mean": 0.375,
+        "order_ba_p": 0.0205078125,
+        "clean_role_a_margin": 1.1614583333333333,
+        "ablated_role_a_margin": 0.7760416666666666,
+        "clean_role_b_margin": 0.18229166666666666,
+        "ablated_role_b_margin": 0.16666666666666666,
+        "bland_margin": 0.1875,
+        "letter_bias_shift": 0.09114583333333333,
+        "sealed_z_disp_norm_ratio_norm_exact_vs_primary": 0.9495722651481628,
+        "pooled_random_mean": 0.20659722222222224,
+        "pooled_random_reduction_fraction": 0.21099290780141847,
+        "excess_over_pooled_random_fraction_of_gap": 0.16666666666666669
       }
     }
   }
