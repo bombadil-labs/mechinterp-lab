@@ -22,7 +22,7 @@ Standalone investigations ask unrelated questions. They share the parts that are
 
 - **The toolkit.** `lsx.core` — residual capture with asserted spans, the NDIF remote path, `Grid` /
   `Stack` / `Direction` / `Floor` / `Arm` / `Claim`, the instrument registry, the ledger.
-- **The method.** The non-negotiables in `CLAUDE.md` and the five broken instruments in
+- **The method.** The non-negotiables in `CLAUDE.md` and the eight broken instruments in
   `docs/INSTRUMENTS.md` were bought by real failures, mostly in our earliest studies, and they keep
   earning their place across every new investigation. Splitting the repo would mean either duplicating
   measurement code — and silent drift in measurement code is the exact failure class these rules exist
