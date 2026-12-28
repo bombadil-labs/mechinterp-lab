@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "study_id": "M025",
+  "title": "Sparse Readout-Head Forward Sufficiency, Off-Layer Specificity, Non-Role S1 Fact-Retrieval Control & Cross-Family Frontier Screen",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause, Move 5 free NDIF sufficiency & specificity discriminator",
+  "status": "completed",
+  "verdict": "pending",
+  "base_commit": "834bc6909814ccef0417906a24dc0e6efc690e7c",
+  "preregistration_commit": "b5cf2c2626f511675d62d7d87cc5a7a067b3be14",
+  "preregistration_sha256": "807271f0ba3e9d2975c5e609eff03b289bb2b6bdd0fd2c1d87a9842c5c63c1ad",
+  "discriminator": "Using M024's exact frozen 96 readout-window heads (L50/51/53/56, 1.875% of Qwen/Qwen2.5-72B-Instruct) with zero new discovery fitting, test (Part A) forward sufficiency by transplanting those 96 heads from mentor/protective_guardian into bland_neutral against same-layer random, zero-overlap norm-matched, and off-layer window random controls, (Part B) role-specificity vs generic long-range s1->s2 context retrieval on 12 matched-structure zero-role physical fact-retrieval scenarios (knockout + sufficiency), and (Part C) cross-family Stage-1 behavioral screening on Llama-3.1-70B-Instruct and Gemma-4-31B-it.",
+  "execution_channel": "t3_only",
+  "constraints": {
+    "no_chat_workers": true,
+    "no_model_downloads": true,
+    "max_concurrent_ndif_clients": 1,
+    "max_colab_cu": 0,
+    "ndif_usd": 0,
+    "no_claim_changes": true,
+    "no_outreach": true
+  },
+  "tasks": [
+    {
+      "id": "M025-T1",
+      "title": "Freeze preregistration, build non-role s1 fact control battery and engine, and run live Free-NDIF M025 Parts A/B/C",
+      "status": "completed",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "free_ndif_and_local_shards",
+      "depends_on": [],
+      "stop_test": "Commit and push frozen studies/M025/preregistration.json before any live NDIF call, pass offline pytest & --dry-run, complete Part A (71 batches) and Part B (61 batches) on Qwen/Qwen2.5-72B-Instruct plus Part C cross-family screen with zero local weight downloads and exact offline --analyze-only replay.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 152,
+        "notes": "152 completed unique Free-NDIF shards (71 Part A + 61 Part B on Qwen2.5-72B-Instruct + 20 Part C on Gemma-4-31B-it; Llama-3.1-70B-Instruct hit CANT_ACCOMMODATE on 8 retries). $0 NDIF, 0.00 CU Colab, 0 local weight downloads."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "Myk explicit chat authorization (2026-12-28) for M025 $0 Free-NDIF scan"
+      },
+      "evidence_pin": {
+        "base_commit": "834bc6909814ccef0417906a24dc0e6efc690e7c",
+        "artifacts": [
+          "research/archetype-hunt/prompts/role_transplant_v1.json",
+          "research/archetype-hunt/prompts/s1_fact_retrieval_control_v1.json",
+          "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen2.5-72B-Instruct.json",
+          "scripts/archetype_hunt/m025_head_sufficiency_metrics.py",
+          "scripts/archetype_hunt/ndif_m025_head_sufficiency_scan.py",
+          "studies/M025/preregistration.json",
+          "tests/lsx/test_m025_head_sufficiency.py"
+        ]
+      },
+      "independent_review": {
+        "required": false,
+        "verdict": "not_applicable",
+        "author_family": "gemini",
+        "reviewer_family": "openai"
+      }
+    },
+    {
+      "id": "M025-T2",
+      "title": "Package M025 results, technical report, and offline verifier",
+      "status": "completed",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "author",
+      "access": "local_repo_only",
+      "depends_on": [
+        "M025-T1"
+      ],
+      "stop_test": "Commit partA/partB/partC/verdict JSONs, studies/M025/README.md, report.md, verify.py, and tasks.json; pass verify.py, test_m025_head_sufficiency.py, and test_studies_schema.py offline.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Offline packaging and replay verification only."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "Myk explicit chat authorization (2026-12-28)"
+      },
+      "evidence_pin": {
+        "base_commit": "834bc6909814ccef0417906a24dc0e6efc690e7c",
+        "artifacts": [
+          "research/archetype-hunt/results/m025_head_sufficiency/partA_qwen72b_sufficiency.json",
+          "research/archetype-hunt/results/m025_head_sufficiency/partB_qwen72b_fact_control.json",
+          "research/archetype-hunt/results/m025_head_sufficiency/partC_cross_family_screen.json",
+          "research/archetype-hunt/results/m025_head_sufficiency/qwen72b_verdict.json",
+          "research/archetype-hunt/results/m025_head_sufficiency/m025_summary.json",
+          "studies/M025/README.md",
+          "studies/M025/report.md",
+          "studies/M025/verify.py"
+        ]
+      },
+      "independent_review": {
+        "required": false,
+        "verdict": "not_applicable",
+        "author_family": "gemini",
+        "reviewer_family": "openai"
+      }
+    },
+    {
+      "id": "M025-T3",
+      "title": "Independent cross-family audit of M025 engine, batteries, numbers, and verdict",
+      "status": "in_progress",
+      "priority": "P0",
+      "execution_channel": "t3_only",
+      "role": "reviewer",
+      "access": "local_repo_only",
+      "depends_on": [
+        "M025-T2"
+      ],
+      "stop_test": "Different-family reviewer (Codex / gpt-6.3-astra) audits exact committed M025 results, code, batteries, replay, and caveats, issuing verified or revise verdict before any claims update or PR merge.",
+      "cost_estimate": {
+        "colab_cu": 0,
+        "ndif_usd": 0,
+        "inference_calls": 0,
+        "notes": "Offline cross-family audit only."
+      },
+      "authorization": {
+        "status": "authorized",
+        "max_colab_cu": 0,
+        "authorized_by": "Standing MechInterp author != reviewer governance"
+      },
+      "evidence_pin": {
+        "base_commit": "834bc6909814ccef0417906a24dc0e6efc690e7c",
+        "artifacts": [
+          "studies/M025/preregistration.json",
+          "studies/M025/README.md",
+          "studies/M025/report.md",
+          "studies/M025/verify.py",
+          "research/archetype-hunt/results/m025_head_sufficiency/qwen72b_verdict.json"
+        ]
+      },
+      "independent_review": {
+        "required": true,
+        "verdict": "pending",
+        "author_family": "gemini",
+        "reviewer_family": "openai",
+        "reviewer_model": "gpt-6.3-astra",
+        "reviewed_commit": null
+      }
+    }
+  ]
+}

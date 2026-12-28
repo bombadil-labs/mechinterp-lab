@@ -322,8 +322,9 @@ def trace_clean_logits(
     batch_size = ids.shape[0]
     inputs = dict(input_ids=ids, attention_mask=mask, position_ids=make_position_ids(mask))
 
-    arch = m024._session_arch(session)
-    model, lm_head, cap = arch["model"], arch["lm_head"], arch["softcap"]
+    model = session.model
+    lm_head = session.lm_head
+    cap = getattr(session, "softcap", None)
     row_idx = torch.arange(batch_size, dtype=torch.long)
     ta_idx = torch.tensor(list(target_a_ids), dtype=torch.long)
     tb_idx = torch.tensor(list(target_b_ids), dtype=torch.long)
@@ -633,6 +634,7 @@ def _checkpoint_id_from_cache(repo: str, analyze_only: bool, session_meta: dict[
 def run_m025(
     *,
     part: str = "all",
+    part_c_models: Sequence[str] | None = None,
     dry_run: bool = False,
     analyze_only: bool = False,
     timeout: float = 3600.0,
@@ -802,8 +804,10 @@ def run_m025(
 
     if run_c:
         print("[M025] Running Part C: Cross-family Stage-1 behavioral screen...", flush=True)
-        part_c_out: dict[str, Any] = {}
-        for repo in CROSS_FAMILY_MODELS:
+        pc_path = out_dir / "partC_cross_family_screen.json"
+        part_c_out: dict[str, Any] = json.loads(pc_path.read_text(encoding="utf-8")) if pc_path.is_file() else {}
+        selected_c = list(CROSS_FAMILY_MODELS) if part_c_models is None else list(part_c_models)
+        for repo in selected_c:
             print(f"  [Part C] model={repo}", flush=True)
             m_cache = cache_dir / repo.replace("/", "__")
             m_cache.mkdir(parents=True, exist_ok=True)
@@ -868,6 +872,7 @@ def run_m025(
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="M025 Sparse Readout-Head Sufficiency & Specificity Scan")
     ap.add_argument("--part", choices=("partA", "partB", "partC", "all"), default="all")
+    ap.add_argument("--part-c-models", nargs="*", default=None)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--analyze-only", action="store_true")
     ap.add_argument("--timeout", type=float, default=3600.0)
@@ -875,6 +880,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = ap.parse_args(argv)
     run_m025(
         part=args.part,
+        part_c_models=args.part_c_models,
         dry_run=args.dry_run,
         analyze_only=args.analyze_only,
         timeout=args.timeout,
