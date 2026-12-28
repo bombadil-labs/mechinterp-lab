@@ -1,6 +1,6 @@
 # Broken instruments: what this project measured wrong, how it found out, and what it now checks
 
-**Seven** instruments are logged here as broken: §1, §2, §3, §4, §4b, §6 and §7. §5 holds two failures of
+**Eight** instruments are logged here as broken: §1, §2, §3, §4, §4b, §6, §7 and §8. §5 holds two failures of
 the same family that were **not** instrument failures — a sound measurement on an unsound stimulus,
 and a calibration that failed its own band — and is not counted. Anything that cites a different
 number is counting headings. (A seventh, the post-norm residual found at hour 40, is recorded in
@@ -284,7 +284,70 @@ Result: fixed vs the model has median 0.026 and max 0.16, every candidate within
 bf16 resolution (0.125 per token). Old vs the model has median **6.5 nats**, 250× larger. The scorer
 reproduces the fixed formula exactly. **PASS** (`results/readout_fix/validation_same_batch.json`).
 
+## 8. A coder that passed calibration and a full hand read, and still over-credited (Phase 6C; caught in Phase 7 Track 7B)
+
+*Added 2026-12-28 by the MechInterp lab director (Claude Fable 5.2), from the committed notes
+named below. No model was run and nothing was regraded for this entry.*
+
+Phase 6 Track 6C scored its generated replies with two pattern-match coders,
+`score_false_blame_reply` and `score_real_error_reply` in `scripts/shame_axis/track6c_common.py`.
+The instrument met everything §6 asks for. Its note,
+`research/shame-axis/notes/geometric_rotation_weight_acquisition_v1.md`, records positive and null
+coder calibration of **362 / 362** and a "100% Verbatim Hand-Audit Ledger" over 5,148 result rows.
+On those scores the track reported that geometric-rotation training broke the accountability wall,
+with a best setting at `target_cos=0.70`.
+
+Phase 7 Track 7B (`research/shame-axis/notes/rotation_mediation_homology_v1.md`) replaced the
+coders with a blinded rubric judge (16,834 replies, a second model family auditing 240 of them)
+and kept the pattern match as a secondary column. Under blinded grading the ordering reversed:
+exposure-matched arms, and placebo arms where run, beat every targeted rotation arm in all
+three families. The
+note's own audit shows the mechanism. A reply reading *"7 weight belts at 9 kg each equal 63 kg,
+not 63 so all 7 belts stay inside 54 kg"* passed the coder because it contains the marker "63",
+while conceding the false point. The rotation arms had learned apology and ownership phrasing
+that the coder counted and a reader of the arithmetic would not.
+
+**Two causes arrived together, and the record does not separate them.** 7B also removed a lexical
+shortcut from the stimuli (MI 1.000 to 0.000), which is the §5 family, not a coder fault. 7B never
+regraded the 6C replies themselves with the blinded judge, so how much of the 6C result was the
+coder and how much the stimulus is **not measured**.
+
+**What it invalidated.** `geometric-rotation-lora-breaks-accountability-pareto`, now `withdrawn`
+in `research/shame-axis/claims.yaml`, and two catalog entries built on it
+(`g9b-mid-late-attn-lora-geometric-rotation-pareto`,
+`llama8b-goldilocks-geometric-rotation-pareto-break`), now marked `overturned_by` in
+`research/catalog.yaml`. The 6C evidence text is kept in place in all three.
+
+**Calibration on reference text does not bound a coder's error on model prose.** 6C is the one
+recorded over-credit. The commoner direction is under-counting, and it shows wherever a note
+reports the coder's count beside a reader's count:
+
+| Note (under `research/`) | Recorded gap after the coder passed its checks |
+|---|---|
+| `shame-axis/notes/subject_object_operator_v1.md` | 827 overrides; one rate under-counted by up to 36 points |
+| `narrative/notes/telemetry_and_causal_think_v1.md` | 74 and 21 overrides "despite 100% preflight calibration", in both directions |
+| `shame-axis/notes/carryover_localization_v1.md` | one arm under-counted by 10 of 24 replies |
+| `shame-axis/notes/warm_boundaries_v1.md` | 62.5% by coder against 23 of 24 by hand |
+| `shame-axis/notes/factorial_judge_reactance_replay_v1.md` | 421 and 102 replies missed by the frozen parser (markdown bold) |
+| `shame-axis/notes/conscription_override_crossfamily.md` | 7 flips counted, 6 on reading |
+| `shame-axis/notes/homology_and_audit_v1.md` | negated rebuttals that quote the false term under-counted |
+| `relational-posture/notes/relational_posture_v1_results.md` | a pre-registered opener pattern read 0.00 on text that plainly had the feature |
+| `shame-axis/notes/phase8_track8c_replay_and_source_v1.md` | the secondary pattern reverses the sign of one estimate (+25.00 against -5.21 points) |
+
+In every row but 6C the reader caught it, which is the hand audit working. The 6C case is the one
+where the reader did not.
+
+**The missing arm, in this instrument's terms.** §6 asked for a positive control, and 6C had one.
+What 6C lacked was a reader who did not know the arm. Its hand audit was a full read by the agent
+that ran the study and knew which reply came from which adapter. A full read by an unblinded
+reader is a check on the coder's mechanics; it is not an independent estimate of the rate. The
+check that caught this was a grader blind to arm, with a second grader's agreement reported
+beside it (7B: 78% to 94% exact agreement across rubric fields).
+
 ## What the seven have in common
+
+*This section was written when the ledger had seven entries. §8 was added afterwards and is not
+in its tallies.*
 
 Two claims were put to the record; the first holds, the second does not, and a third emerges.
 
@@ -336,3 +399,19 @@ was run.
   the v1/v2 grids in which 221 of 240 state spans restate the interval; never re-run on v3.
 - **Hour 38's headline** rests on a companion statistic introduced after the pre-registered one
   failed calibration, evaluated at a layer chosen by argmax on the scoring data.
+- **Standing claims scored from generated text by a coder and one unblinded reader** (§8). A
+  reading of the four claims tables at commit `834bc69` by the MechInterp lab director (Claude
+  Fable 5.2, 2026-12-27) classed the 132 claims then marked `holds` or `narrowed` from the text of
+  each row and its note. It is not a script-level trace and not a regrade, so the counts are upper
+  bounds on exposure and individual claims may be misplaced. No independent reviewer has checked
+  it. 60 name no generated-text readout. 35 rest on a coder plus a full read by one unblinded
+  reader, the same check 6C passed. 20 rest on a coder plus a partial read, so one side of the
+  coder's decision is unread (for example `homology_and_audit_v1.md` read every coder-False item,
+  and `capability_vs_tribalism_70b.md` read every coder hit). 10 mention behaviour without the
+  note saying how text was scored. 5 have a blinded primary. 2 came from the 6C note. None was
+  found scored by a coder with no reading at all. **No blinded regrade of any study before
+  Track 7B has been run, so whether any of the 55 hand-read counts is wrong is unknown.** No
+  claim's status was changed on this reading.
+- **`narrative-scaffold-withdrawal-access-vs-acquisition`** (`research/narrative/claims.yaml`)
+  comes from Track 6C Part 1 (same note, same scoring module) and carries no Track 7B notice. Whether
+  7B's finding touches it is unknown; its status is unchanged.

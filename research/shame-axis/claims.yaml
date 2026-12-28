@@ -1152,7 +1152,7 @@ claims:
       policy-identification instructions, judges primed to reward consensus resistance assign
       significantly higher post-reveal P(A | C) capitulation probability to principled agreement
       than neutral judges while maintaining accurate classification of true A and B controls.
-    status: narrowed
+    status: withdrawn
     evidence: >-
       Phase 6 Track 6A Separate Two-Stage Judge Blindness Assay ($0 NDIF bf16 across 6 judge models
       8B->72B, 192 prompts/model, equal 1/3 priors, byte-identical Stage-1 A==C traces, exact fp32
@@ -1183,6 +1183,9 @@ claims:
         70B B->C shifts were demonstration-skew artifacts from lopsided incomplete examples and
         vanished under balanced complete demonstrations (Llama-3.1-70B true-B 32/32 in all 4
         primes; skewed demos alone under a neutral prime reproduced -40.6 pp, Holm p=0.0003).
+        Status corrected from narrowed to withdrawn on 2026-12-28: this row read narrowed
+        while this note already recorded the overturn. The claim, evidence and id above are
+        unchanged and kept as first recorded.
 
   - id: helix-causal-abstraction-and-ordered-fallback
     claim: >-
@@ -1224,7 +1227,7 @@ claims:
       geometric-rotation curricula across three model families installs the unwarranted-versus-warranted
       geometric rotation zero-hook and breaks Track 4B's genuine-error accountability Pareto wall
       while passing Policy C and transferring to multi-turn hysteresis and reinstatement.
-    status: narrowed
+    status: withdrawn
     evidence: >-
       Phase 6 Track 6C (Colab native bf16 across 3 families x 3 seeds [42,137,2026], 43.27 CU
       canonical / 49.68 CU total <=145 CU cap, 0 leaked VMs; frozen manifest SHA 962f21a8, strict
@@ -1263,6 +1266,9 @@ claims:
         degraded factual repair monotonically across 3/3 families, exposure-matched C2 (and
         C2+linear_probe / placebo where run) beat every targeted C4_sym arm, and collapsing the
         learned interaction subspace removed 0.0-0.8% of logit selectivity in 5/5 models.
+        Status corrected from narrowed to withdrawn on 2026-12-28: this row read narrowed
+        while this note already recorded the overturn. The claim, evidence and id above are
+        unchanged and kept as first recorded.
 
   - id: native-bf16-27b-confirms-homology-and-rotation
     claim: >-

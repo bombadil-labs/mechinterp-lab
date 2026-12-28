@@ -123,6 +123,24 @@ def test_catalog_exists_and_validates():
             url = str(entry["external_url"]).strip()
             assert url.startswith("https://"), f"{eid}: external_url must start with https:// ({url!r})"
 
+    # Optional overturned_by: every listed id is another, later-listed catalog entry, and the
+    # entry says so in its own summary so a reader of the text alone is not misled.
+    order = {e["id"]: i for i, e in enumerate(entries)}
+    for entry in entries:
+        if "overturned_by" not in entry:
+            continue
+        eid = entry["id"]
+        refs = entry["overturned_by"]
+        assert isinstance(refs, list) and refs, f"{eid}: `overturned_by` must be a non-empty list"
+        assert len(set(refs)) == len(refs), f"{eid}: duplicate id in `overturned_by`"
+        for ref in refs:
+            assert ref in order, f"{eid}: `overturned_by` names unknown entry {ref!r}"
+            assert ref != eid, f"{eid}: `overturned_by` cannot name itself"
+            assert order[ref] > order[eid], f"{eid}: `overturned_by` entry {ref!r} must come later"
+        assert entry["summary"].startswith("[Overturned"), (
+            f"{eid}: an entry with `overturned_by` must open its summary with an [Overturned ...] notice"
+        )
+
     # Every declared model should have at least one entry, and all 3 evidence statuses should be represented
     assert models_with_entries == model_ids, f"Declared models missing entries: {model_ids - models_with_entries}"
     statuses_present = {e["evidence_status"] for e in entries}
