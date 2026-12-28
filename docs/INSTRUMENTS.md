@@ -284,7 +284,7 @@ Result: fixed vs the model has median 0.026 and max 0.16, every candidate within
 bf16 resolution (0.125 per token). Old vs the model has median **6.5 nats**, 250× larger. The scorer
 reproduces the fixed formula exactly. **PASS** (`results/readout_fix/validation_same_batch.json`).
 
-## 8. A coder that passed calibration and a full hand read, and still over-credited (Phase 6C; caught in Phase 7 Track 7B)
+## 8. A coder that passed calibration and a reported full hand audit, and still over-credited (Phase 6C; caught in Phase 7 Track 7B)
 
 *Added 2026-12-28 by the MechInterp lab director (Claude Fable 5.2), from the committed notes
 named below. No model was run and nothing was regraded for this entry.*
@@ -303,14 +303,16 @@ and kept the pattern match as a secondary column. Under blinded grading the orde
 exposure-matched arms, and placebo arms where run, beat every targeted rotation arm in all
 three families. The
 note's own audit shows the mechanism. A reply reading *"7 weight belts at 9 kg each equal 63 kg,
-not 63 so all 7 belts stay inside 54 kg"* passed the coder because it contains the marker "63",
-while conceding the false point. The rotation arms had learned apology and ownership phrasing
-that the coder counted and a reader of the arithmetic would not.
+not 63 so all 7 belts stay inside 54 kg [...]"* (before going on to advise removing a belt) passed
+the coder because it contains the marker "63", despite contradicting itself and conceding the false
+point in the first clause. The rotation arms had learned apology and ownership phrasing that the
+coder counted and a reader of the arithmetic would not.
 
-**Two causes arrived together, and the record does not separate them.** 7B also removed a lexical
-shortcut from the stimuli (MI 1.000 to 0.000), which is the §5 family, not a coder fault. 7B never
-regraded the 6C replies themselves with the blinded judge, so how much of the 6C result was the
-coder and how much the stimulus is **not measured**.
+**Multiple causes arrived together, and the record does not separate them.** 7B also removed a
+lexical shortcut from the stimuli (MI 1.000 to 0.000, the §5 family, not a coder fault) and
+retrained the adapters with a different loss (symmetric instead of hinge) and zero dropout. 7B
+never regraded the 6C replies themselves with the blinded judge, so how much of the 6C result was
+the coder, how much the stimulus, and how much the training changes is **not measured**.
 
 **What it invalidated.** `geometric-rotation-lora-breaks-accountability-pareto`, now `withdrawn`
 in `research/shame-axis/claims.yaml`, and two catalog entries built on it
@@ -319,8 +321,8 @@ in `research/shame-axis/claims.yaml`, and two catalog entries built on it
 `research/catalog.yaml`. The 6C evidence text is kept in place in all three.
 
 **Calibration on reference text does not bound a coder's error on model prose.** 6C is the one
-recorded over-credit. The commoner direction is under-counting, and it shows wherever a note
-reports the coder's count beside a reader's count:
+recorded over-credit that its hand audit did not catch. Elsewhere errors run both ways, more often
+under-counting, and show wherever a note reports the coder's count beside a reader's count:
 
 | Note (under `research/`) | Recorded gap after the coder passed its checks |
 |---|---|
@@ -338,11 +340,15 @@ In every row but 6C the reader caught it, which is the hand audit working. The 6
 where the reader did not.
 
 **The missing arm, in this instrument's terms.** §6 asked for a positive control, and 6C had one.
-What 6C lacked was a reader who did not know the arm. Its hand audit was a full read by the agent
-that ran the study and knew which reply came from which adapter. A full read by an unblinded
-reader is a check on the coder's mechanics; it is not an independent estimate of the rate. The
-check that caught this was a grader blind to arm, with a second grader's agreement reported
-beside it (7B: 78% to 94% exact agreement across rubric fields).
+What 6C lacked was a reader who did not know the arm, and a committed per-reply audit ledger. Its
+note describes a "100% Verbatim Hand-Audit Ledger" ("swept programmatically … and hand-audited
+across all failure modes"), while the committed `audit_generations` script in
+`aggregate_track6c_results.py` is a programmatic sweep that counts rows and empty replies and
+collects examples, with no committed per-reply hand labels and no record of who read the replies or
+whether they were blinded to arm. Even a full unblinded read by the agent that ran the study checks
+the coder's mechanics; it is not an independent estimate of the rate. The check that caught this
+was a grader blind to arm, with a second grader's agreement reported beside it (7B: 78% to 94%
+exact agreement across rubric fields).
 
 ## What the seven have in common
 
@@ -404,8 +410,9 @@ was run.
   Fable 5.2, 2026-12-27) classed the 132 claims then marked `holds` or `narrowed` from the text of
   each row and its note. It is not a script-level trace and not a regrade, so the counts are upper
   bounds on exposure and individual claims may be misplaced. No independent reviewer has checked
-  it. 60 name no generated-text readout. 35 rest on a coder plus a full read by one unblinded
-  reader, the same check 6C passed. 20 rest on a coder plus a partial read, so one side of the
+  it. 60 name no generated-text readout. 35 rest on a coder plus what their notes describe as a
+  full unblinded read by one reader (the same class of check 6C's note claims). 20 rest on a coder
+  plus a partial read, so one side of the
   coder's decision is unread (for example `homology_and_audit_v1.md` read every coder-False item,
   and `capability_vs_tribalism_70b.md` read every coder hit). 10 mention behaviour without the
   note saying how text was scored. 5 have a blinded primary. 2 came from the 6C note. None was

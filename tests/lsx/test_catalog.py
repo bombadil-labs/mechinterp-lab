@@ -127,9 +127,13 @@ def test_catalog_exists_and_validates():
     # entry says so in its own summary so a reader of the text alone is not misled.
     order = {e["id"]: i for i, e in enumerate(entries)}
     for entry in entries:
+        eid = entry["id"]
+        if entry["summary"].startswith("[Overturned"):
+            assert "overturned_by" in entry, (
+                f"{eid}: an entry whose summary opens with [Overturned ...] must declare `overturned_by`"
+            )
         if "overturned_by" not in entry:
             continue
-        eid = entry["id"]
         refs = entry["overturned_by"]
         assert isinstance(refs, list) and refs, f"{eid}: `overturned_by` must be a non-empty list"
         assert len(set(refs)) == len(refs), f"{eid}: duplicate id in `overturned_by`"
