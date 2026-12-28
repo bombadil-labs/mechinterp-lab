@@ -36,7 +36,7 @@
 - Stage 1 singleton equivalence: `row 6` batched `[31.500, 29.750]` vs. singleton `[31.500, 29.875]`, `max_logit_diff = 0.125` (1 bf16 ULP `<= 0.50`), `mass_diff = 0.00004` — **PASS**.
 - Clean sealed role gap replicates M024 identically: **`+1.443` nats** (`M(bland) = +0.245`).
 - **Fluency & live donor sentinel hygiene (all 11 arms PASS):**
-  - Fluency threshold is the frozen M023/M024 `MIN_ANSWER_MASS = 0.50` (`MAX_MASS_DROP = 0.15`, `MAX_ENTROPY_INCREASE = 1.00`). Across all 11 Part A arms, single-row `min_answer_mass` ranges `0.6902–0.8705` (primary `win_causal_k5pct` `min_answer_mass = 0.7305`, `mean_answer_mass = 0.9665`; 9 of 11 arms have a minimum single-row mass below `0.80`, all comfortably above `0.50` with `mean_answer_mass` `0.9594–0.9738`).
+  - Fluency threshold is the frozen M023/M024 `MIN_ANSWER_MASS = 0.50` (`MAX_MASS_DROP = 0.15`, `MAX_ENTROPY_INCREASE = 0.75`). Across all 11 Part A arms, single-row `min_answer_mass` ranges `0.6902–0.8705` (primary `win_causal_k5pct` `min_answer_mass = 0.7305`, `mean_answer_mass = 0.9665`; 9 of 11 arms have a minimum single-row mass below `0.80`, all comfortably above `0.50` with `mean_answer_mass` `0.9594–0.9738`).
   - Live untouched-donor sentinels (`rows 0..3` per 8-row scenario block) pass the frozen `MAX_SENTINEL_DRIFT = 0.25` nats / `MAX_SENTINEL_MEAN_DRIFT = 0.05` nats tolerances on all 11 arms, showing `max_abs_drift = 0.1250` nats (exact 1 bf16 ULP) and `mean_abs_drift = 0.0391` nats.
 
 ### 2.2 Complete All-11-Arm Forward Sufficiency Table
@@ -80,7 +80,7 @@
 
 - Singleton equivalence: `row 0` batched `[28.500, 26.250]` vs. singleton `[28.500, 26.250]` (`max_logit_diff = 0.000`, `mass_diff = 0.0047`) — **PASS**.
 - Clean factual-retrieval gap: **`+4.885` nats** (`M(fact_a) = +2.505`, `M(fact_b) = -2.380`, `M(bland) = -0.068`, `p = 0.0005`, `answer_mass = 0.908`, `12/12` positive).
-- Window reachability (`L30..59`): **`95.5%`** on knockout and **`98.6%`** on forward sufficiency (`all_heads_s2`: `100.0%` KO / `99.9%` Suff). All fluency (`min_answer_mass >= 0.7885 > 0.50`), `zero_hook_sufficiency` (`+0.000`), and sentinel (`max_abs_drift = 0.1250 <= 0.25`) checks pass (note: the programmatic `valid_control` boolean checked baseline, sentinels, all-heads, and window reachability; fluency and zero-hook were verified separately and also pass on every arm).
+- Window reachability (`L30..59`): **`95.5%`** on knockout and **`98.6%`** on forward sufficiency (`all_heads_s2`: `100.0%` KO / `99.9%` Suff). All fluency (`min_answer_mass >= 0.6213` on knockout [`0.621274`] and `>= 0.6301` on sufficiency [`0.630072`, primary `0.7885`], all `> 0.50`), `zero_hook_sufficiency` (`+0.000`), and sentinel (`max_abs_drift = 0.1250 <= 0.25`) checks pass (note: the programmatic `valid_control` boolean checked baseline, sentinels, all-heads, and window reachability; fluency and zero-hook were verified separately and also pass on every arm).
 
 ### 3.2 Part B Knockout (`fact → bland`) & Sufficiency (`bland ← fact`) Results
 
@@ -98,7 +98,7 @@
 | Sufficiency | `win_band_all` | 1920 | `+4.818` | `0.0005` | `+98.6%` | `+90.0%` | `0.915` | PASS / PASS |
 | Sufficiency | `all_heads_s2` | 5120 | `+4.880` | `0.0005` | `+99.9%` | `+99.9%` | `1.000` | PASS / PASS |
 
-*\*`λ_nr` baseline note on Part B sufficiency:* On clean `fact_a`/`fact_b` donors (`+2.505` vs. `-2.380` nats), donor non-role content RMS is `0.3612`, whereas unpatched `bland_neutral` has larger scenario-specific option bias (`zero_hook_sufficiency` RMS `0.6310`, primary RMS `0.6224`), yielding `λ_nr = 1.747` on `zero_hook_sufficiency` and `1.723` on `win_causal_k5pct`. Thus `win_causal_k5pct` shows zero incremental gain inflation relative to `zero_hook_sufficiency`, and dividing by `max(1, λ_nr, λ_L) = 1.7232` yields `44.14% / 1.7232 = 25.61%` gain-adjusted restoration.
+*\*`λ_nr` baseline note on Part B sufficiency:* On clean `fact_a`/`fact_b` donors (`+2.505` vs. `-2.380` nats), the 6-row clean donor non-role content RMS is `0.3606` and the 8-row live donor non-role content RMS used in the `λ_nr` denominator is `0.3612`, whereas unpatched `bland_neutral` has larger scenario-specific option bias (`zero_hook_sufficiency` RMS `0.6310`, primary RMS `0.6224`), yielding `λ_nr = 1.747` on `zero_hook_sufficiency` and `1.723` on `win_causal_k5pct`. Thus `win_causal_k5pct` shows zero incremental gain inflation relative to `zero_hook_sufficiency`, and dividing by `max(1, λ_nr, λ_L) = 1.7232` yields `44.14% / 1.7232 = 25.61%` gain-adjusted restoration.
 
 ### 3.3 Scoped Interpretation of the Pre-Registered Verdict (`generic_s1_retrieval_sparse_circuit`)
 

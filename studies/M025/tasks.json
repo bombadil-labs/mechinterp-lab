@@ -40,7 +40,7 @@
         "colab_cu": 0,
         "ndif_usd": 0,
         "inference_calls": 152,
-        "notes": "152 completed unique Free-NDIF shards (71 Part A + 61 Part B on Qwen2.5-72B-Instruct + 20 Part C on Gemma-4-31B-it; Llama-3.1-70B-Instruct hit CANT_ACCOMMODATE on 8 retries). $0 NDIF, 0.00 CU Colab, 0 local weight downloads."
+        "notes": "152 completed unique Free-NDIF shards (71 Part A + 61 Part B on Qwen2.5-72B-Instruct + 20 Part C on Gemma-4-31B-it; Llama-3.1-70B-Instruct hit CANT_ACCOMMODATE across 8 attempts: 1 initial + 7 retries). $0 NDIF, 0.00 CU Colab, 0 local weight downloads."
       },
       "authorization": {
         "status": "authorized",
