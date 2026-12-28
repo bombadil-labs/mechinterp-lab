@@ -80,7 +80,7 @@
 
 - Singleton equivalence: `row 0` batched `[28.500, 26.250]` vs. singleton `[28.500, 26.250]` (`max_logit_diff = 0.000`, `mass_diff = 0.0047`) — **PASS**.
 - Clean factual-retrieval gap: **`+4.885` nats** (`M(fact_a) = +2.505`, `M(fact_b) = -2.380`, `M(bland) = -0.068`, `p = 0.0005`, `answer_mass = 0.908`, `12/12` positive).
-- Window reachability (`L30..59`): **`95.5%`** on knockout and **`98.6%`** on forward sufficiency (`all_heads_s2`: `100.0%` KO / `99.9%` Suff). All fluency (`min_answer_mass >= 0.6213` on knockout [`0.621274`] and `>= 0.6301` on sufficiency [`0.630072`, primary `0.7885`], all `> 0.50`), `zero_hook_sufficiency` (`+0.000`), and sentinel (`max_abs_drift = 0.1250 <= 0.25`) checks pass (note: the programmatic `valid_control` boolean checked baseline, sentinels, all-heads, and window reachability; fluency and zero-hook were verified separately and also pass on every arm).
+- Window reachability (`L30..59`): **`95.5%`** on knockout and **`98.6%`** on forward sufficiency (`all_heads_s2`: `100.0%` KO / `99.9%` Suff). All fluency (`min_answer_mass ≈ 0.6213` on knockout [`0.621274`] and `≈ 0.6301` on sufficiency [`0.630072`, primary `0.7885`], all `> 0.50`), `zero_hook_sufficiency` (`+0.000`), and sentinel (`max_abs_drift = 0.1250 <= 0.25`) checks pass (note: the programmatic `valid_control` boolean checked baseline, sentinels, all-heads, and window reachability; fluency and zero-hook were verified separately and also pass on every arm).
 
 ### 3.2 Part B Knockout (`fact → bland`) & Sufficiency (`bland ← fact`) Results
 

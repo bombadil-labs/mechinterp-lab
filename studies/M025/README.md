@@ -1,7 +1,7 @@
 # M025 — Sparse Readout-Head Forward Sufficiency, Off-Layer Specificity, Non-Role S1 Fact-Retrieval Control & Cross-Family Frontier Screen
 
 - **Program:** `archetype-hunt` (Phase 9 pause, Move 5 free NDIF sufficiency & specificity discriminator)
-- **Status:** `completed` (independent cross-family review `M025-T3` by `codex` / `gpt-6.3-astra`: Round 1 `revise` at `da44b860`, Round 2 re-check pending)
+- **Status:** `completed` (`M025-T3` independent cross-family audit by **Codex / `gpt-6.3-astra`** `verified` across 3 rounds at exact commit `87dea770587fc1f7892a0efe25db1a740b16100c`; overall verdict `verified`)
 - **Base commit (`main`):** `834bc6909814ccef0417906a24dc0e6efc690e7c`
 - **Frozen preregistration commit (pushed on `study/m025-head-sufficiency` before all live NDIF calls — procedural deviation from `CONTRIBUTING.md` `main`-merge requirement, documented in [report.md](report.md)):** `b5cf2c2626f511675d62d7d87cc5a7a067b3be14` (`studies/M025/preregistration.json`, SHA-256 `807271f0ba3e9d2975c5e609eff03b289bb2b6bdd0fd2c1d87a9842c5c63c1ad`)
 - **Pinned model checkpoints:**

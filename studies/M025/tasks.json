@@ -5,7 +5,7 @@
   "program": "archetype-hunt",
   "phase_window": "Phase 9 pause, Move 5 free NDIF sufficiency & specificity discriminator",
   "status": "completed",
-  "verdict": "pending",
+  "verdict": "verified",
   "base_commit": "834bc6909814ccef0417906a24dc0e6efc690e7c",
   "preregistration_commit": "b5cf2c2626f511675d62d7d87cc5a7a067b3be14",
   "preregistration_sha256": "807271f0ba3e9d2975c5e609eff03b289bb2b6bdd0fd2c1d87a9842c5c63c1ad",
@@ -112,7 +112,7 @@
     {
       "id": "M025-T3",
       "title": "Independent cross-family audit of M025 engine, batteries, numbers, and verdict",
-      "status": "in_progress",
+      "status": "completed",
       "priority": "P0",
       "execution_channel": "t3_only",
       "role": "reviewer",
@@ -144,11 +144,11 @@
       },
       "independent_review": {
         "required": true,
-        "verdict": "pending",
+        "verdict": "verified",
         "author_family": "gemini",
         "reviewer_family": "openai",
         "reviewer_model": "gpt-6.3-astra",
-        "reviewed_commit": null
+        "reviewed_commit": "87dea770587fc1f7892a0efe25db1a740b16100c"
       }
     }
   ]
