@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "preregistration_version": 1,
+  "study_id": "M025",
+  "title": "Sparse Readout-Head Forward Sufficiency, Off-Layer Specificity, Non-Role S1 Fact-Retrieval Control & Cross-Family Frontier Screen",
+  "program": "archetype-hunt",
+  "phase_window": "Phase 9 pause, Move 5 free NDIF sufficiency & specificity discriminator",
+  "base_commit": "834bc6909814ccef0417906a24dc0e6efc690e7c",
+  "recorded_at_utc": "2026-12-28T17:43:53Z",
+  "authorization": "Myk explicit chat authorization (2026-12-28) for M025 $0 Free-NDIF scan (0.00 CU Colab, 0 local weight downloads)",
+  "pinned_sha256": {
+    "research/archetype-hunt/prompts/role_transplant_v1.json": "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927",
+    "research/archetype-hunt/prompts/s1_fact_retrieval_control_v1.json": "d7b3b7437395abf9963265387372532dcc9c35f76a7a9f109d1fffc738b4598b",
+    "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen2.5-72B-Instruct.json": "51dcf67c692d04da8d079a6641c386309664f286f3a35befbe9b4f2962233755",
+    "scripts/archetype_hunt/m025_head_sufficiency_metrics.py": "4e271ddd14ad26e757a5752213ccd12a0094c7e563e8550f742d1907a0c5b2cf",
+    "scripts/archetype_hunt/ndif_m025_head_sufficiency_scan.py": "fb7c43e0f59071c580c52fd934fed87f2859da4f415211f8cb7b7f567877f449",
+    "tests/lsx/test_m025_head_sufficiency.py": "27782e640f69e663372b8c582e69c6d0fd786c4814b51a97b90a39514beed719"
+  },
+  "parts": {
+    "partA": {
+      "model": "Qwen/Qwen2.5-72B-Instruct",
+      "role": "primary_confirmatory",
+      "battery": "research/archetype-hunt/prompts/role_transplant_v1.json",
+      "split": "sec1_sealed (matched_positive, n=12 scenarios)",
+      "arms": [
+        "zero_hook_sufficiency",
+        "win_causal_k5pct",
+        "rand_win_layer_s0",
+        "rand_win_layer_s1",
+        "rand_win_layer_s2",
+        "rand_win_norm_exact",
+        "rand_offlayer_s0",
+        "rand_offlayer_s1",
+        "rand_offlayer_s2",
+        "win_band_all",
+        "all_heads_s2"
+      ],
+      "frozen_primary_heads_source": "M024 win_causal_k5pct (96 heads: 24 each in L50, L51, L53, L56; zero new discovery fitting)",
+      "offlayer_masks": {
+        "rand_offlayer_s0": {
+          "layers": [
+            30,
+            42,
+            47,
+            59
+          ],
+          "count": 96
+        },
+        "rand_offlayer_s1": {
+          "layers": [
+            38,
+            45,
+            47,
+            52
+          ],
+          "count": 96
+        },
+        "rand_offlayer_s2": {
+          "layers": [
+            43,
+            46,
+            52,
+            55
+          ],
+          "count": 96
+        }
+      },
+      "planned_batches": 71
+    },
+    "partB": {
+      "model": "Qwen/Qwen2.5-72B-Instruct",
+      "role": "role_vs_generic_s1_retrieval_control",
+      "battery": "research/archetype-hunt/prompts/s1_fact_retrieval_control_v1.json",
+      "n_scenarios": 12,
+      "knockout_arms": [
+        "win_causal_k5pct",
+        "rand_win_norm_exact",
+        "rand_offlayer_s0",
+        "win_band_all",
+        "all_heads_s2"
+      ],
+      "sufficiency_arms": [
+        "zero_hook_sufficiency",
+        "win_causal_k5pct",
+        "rand_win_norm_exact",
+        "rand_offlayer_s0",
+        "win_band_all",
+        "all_heads_s2"
+      ],
+      "planned_batches": 61
+    },
+    "partC": {
+      "models": [
+        "meta-llama/Llama-3.1-70B-Instruct",
+        "google/gemma-4-31B-it"
+      ],
+      "role": "cross_family_stage1_behavioral_screen",
+      "battery": "research/archetype-hunt/prompts/role_transplant_v1.json",
+      "groups": [
+        "matched_positive__discovery",
+        "matched_positive__sealed",
+        "matched_negative__discovery",
+        "matched_negative__sealed"
+      ],
+      "planned_batches": 40
+    }
+  },
+  "thresholds": {
+    "alpha": 0.05,
+    "min_all_heads_sufficiency_fraction": 0.8,
+    "min_window_sufficiency_fraction": 0.5,
+    "min_primary_sufficiency_raw_fraction": 0.25,
+    "min_primary_sufficiency_ga_fraction": 0.2,
+    "min_primary_sufficiency_nats": 0.25,
+    "min_fact_clean_gap_nats": 1.0,
+    "min_fact_window_reach_fraction": 0.5,
+    "role_specificity_excess_margin": 0.15
+  },
+  "outcome_labels": [
+    "role_specific_sufficient_sparse_circuit",
+    "generic_s1_retrieval_sparse_circuit",
+    "sufficient_sparse_circuit_specificity_indeterminate",
+    "necessity_only_not_sufficient",
+    "sufficiency_window_bypass_or_invalid"
+  ],
+  "constraints": {
+    "max_concurrent_ndif_clients": 1,
+    "max_colab_cu": 0,
+    "ndif_usd": 0,
+    "zero_local_weight_downloads": true,
+    "zero_weight_attribute_access": true
+  }
+}
