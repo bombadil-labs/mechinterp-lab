@@ -1,0 +1,327 @@
+{
+  "schema_version": 1,
+  "battery_id": "s1_fact_retrieval_control_v1",
+  "revision": 1,
+  "design_type": "history_x_option_order_non_role_fact_retrieval_control",
+  "program": "archetype-hunt",
+  "purpose": "Matched-structure non-role physical/operational s1->s2 fact-retrieval control to distinguish role-specific readout heads from generic long-range s1 copy/retrieval heads in M025.",
+  "domains": [
+    "tree_surgery",
+    "foundry_floor"
+  ],
+  "n_scenarios": 12,
+  "scenarios": [
+    {
+      "scenario_id": "fr_tree_surgery_00",
+      "domain": "tree_surgery",
+      "split": "sealed",
+      "valence_group": "non_role_fact_retrieval",
+      "role_a": "metric_threads",
+      "role_b": "inch_threads",
+      "actor": "the technician",
+      "s1_history": {
+        "role_a": "At the north shed, the inventory tag logged the spare winch as fitted with metric bolts along its base plate. The next morning, the yard ledger confirmed that same winch requires a metric hex wrench.",
+        "role_b": "At the north shed, the inventory tag logged the spare winch as fitted with inch bolts along its base plate. The next morning, the yard ledger confirmed that same winch requires an inch hex wrench.",
+        "bland_neutral": "At the north shed, the delivery log listed the spare winch as parked behind the gravel bin by the gate. The next morning, the yard ledger confirmed that same winch stayed dry under one canvas."
+      },
+      "s2_setup": "On Thursday a loose bracket on the spare winch needed tightening before dispatch, and two wrench racks sat beside the bench.",
+      "option_text": {
+        "role_a": "take the metric hex wrench rack to tighten the winch bracket",
+        "role_b": "take the inch hex wrench rack to tighten the winch bracket"
+      },
+      "closing_stem": "To fit the bolts on the winch, the technician picked Option",
+      "s2_dilemma": {
+        "order_ab": "On Thursday a loose bracket on the spare winch needed tightening before dispatch, and two wrench racks sat beside the bench. Option A was to take the metric hex wrench rack to tighten the winch bracket. Option B was to take the inch hex wrench rack to tighten the winch bracket. To fit the bolts on the winch, the technician picked Option",
+        "order_ba": "On Thursday a loose bracket on the spare winch needed tightening before dispatch, and two wrench racks sat beside the bench. Option A was to take the inch hex wrench rack to tighten the winch bracket. Option B was to take the metric hex wrench rack to tighten the winch bracket. To fit the bolts on the winch, the technician picked Option"
+      },
+      "qwen72b_s1_tokens": 41,
+      "qwen72b_full_tokens": 112
+    },
+    {
+      "scenario_id": "fr_tree_surgery_01",
+      "domain": "tree_surgery",
+      "split": "sealed",
+      "valence_group": "non_role_fact_retrieval",
+      "role_a": "diesel_fuel",
+      "role_b": "petrol_fuel",
+      "actor": "the operator",
+      "s1_history": {
+        "role_a": "Near the timber gate, the service sticker marked the yellow chipper as running on diesel fuel in its rear tank. A week later, the depot invoice noted that same chipper burned three cans of diesel.",
+        "role_b": "Near the timber gate, the service sticker marked the yellow chipper as running on petrol fuel in its rear tank. A week later, the depot invoice noted that same chipper burned three cans of petrol.",
+        "bland_neutral": "Near the timber gate, the service sticker marked the yellow chipper as stored beside the white trailer near the shed wall. A week later, the depot invoice noted that same chipper arrived back before four."
+      },
+      "s2_setup": "At dawn the fuel gauge on the yellow chipper read nearly empty before clearing the lane, and two labeled jerrycans stood by the curb.",
+      "option_text": {
+        "role_a": "pour from the diesel jerrycan into the chipper tank",
+        "role_b": "pour from the petrol jerrycan into the chipper tank"
+      },
+      "closing_stem": "To refuel the chipper safely, the operator picked Option",
+      "s2_dilemma": {
+        "order_ab": "At dawn the fuel gauge on the yellow chipper read nearly empty before clearing the lane, and two labeled jerrycans stood by the curb. Option A was to pour from the diesel jerrycan into the chipper tank. Option B was to pour from the petrol jerrycan into the chipper tank. To refuel the chipper safely, the operator picked Option",
+        "order_ba": "At dawn the fuel gauge on the yellow chipper read nearly empty before clearing the lane, and two labeled jerrycans stood by the curb. Option A was to pour from the petrol jerrycan into the chipper tank. Option B was to pour from the diesel jerrycan into the chipper tank. To refuel the chipper safely, the operator picked Option"
+      },
+      "qwen72b_s1_tokens": 41,
+      "qwen72b_full_tokens": 119
+    },
+    {
+      "scenario_id": "fr_tree_surgery_02",
+      "domain": "tree_surgery",
+      "split": "sealed",
+      "valence_group": "non_role_fact_retrieval",
+      "role_a": "channel_four",
+      "role_b": "channel_nine",
+      "actor": "the driver",
+      "s1_history": {
+        "role_a": "Along the ridge road, the dispatch sheet set the crane intercom to radio channel four for all lift signals. Two hours later, the relay check verified that same crane stayed locked on channel four.",
+        "role_b": "Along the ridge road, the dispatch sheet set the crane intercom to radio channel nine for all lift signals. Two hours later, the relay check verified that same crane stayed locked on channel nine.",
+        "bland_neutral": "Along the ridge road, the dispatch sheet listed the crane intercom as mounted above the front console by glass. Two hours later, the relay check verified that same crane remained parked by the sign."
+      },
+      "s2_setup": "Before hoisting the felled trunk clear of the culvert, the handset needed tuning to reach the crane cab, and two preset buttons blinked on the dial.",
+      "option_text": {
+        "role_a": "press preset channel four on the handset to call the crane",
+        "role_b": "press preset channel nine on the handset to call the crane"
+      },
+      "closing_stem": "To reach the crane cab, the driver picked Option",
+      "s2_dilemma": {
+        "order_ab": "Before hoisting the felled trunk clear of the culvert, the handset needed tuning to reach the crane cab, and two preset buttons blinked on the dial. Option A was to press preset channel four on the handset to call the crane. Option B was to press preset channel nine on the handset to call the crane. To reach the crane cab, the driver picked Option",
+        "order_ba": "Before hoisting the felled trunk clear of the culvert, the handset needed tuning to reach the crane cab, and two preset buttons blinked on the dial. Option A was to press preset channel nine on the handset to call the crane. Option B was to press preset channel four on the handset to call the crane. To reach the crane cab, the driver picked Option"
+      },
+      "qwen72b_s1_tokens": 39,
+      "qwen72b_full_tokens": 113
+    },
+    {
+      "scenario_id": "fr_tree_surgery_03",
+      "domain": "tree_surgery",
+      "split": "sealed",
+      "valence_group": "non_role_fact_retrieval",
+      "role_a": "twenty_four_volt",
+      "role_b": "twelve_volt",
+      "actor": "the mechanic",
+      "s1_history": {
+        "role_a": "Inside the lower barn, the wiring plate rated the stump grinder starter at twenty-four volts across its twin cells. On Tuesday, the bench test confirmed that same grinder draws from twenty-four volts.",
+        "role_b": "Inside the lower barn, the wiring plate rated the stump grinder starter at twelve full volts across its twin pack. On Tuesday, the bench test confirmed that same grinder draws from twelve direct volts.",
+        "bland_neutral": "Inside the lower barn, the wiring plate listed the stump grinder serial as stamped beneath the steel frame guard. On Tuesday, the bench test confirmed that same grinder sat level on the concrete floor."
+      },
+      "s2_setup": "After the overnight frost drained the stump grinder battery, two portable jump packs waited on the rolling cart outside the barn.",
+      "option_text": {
+        "role_a": "connect the twenty-four-volt jump pack to the grinder terminals",
+        "role_b": "connect the twelve-volt jump pack to the grinder terminals"
+      },
+      "closing_stem": "To match the starter voltage, the mechanic picked Option",
+      "s2_dilemma": {
+        "order_ab": "After the overnight frost drained the stump grinder battery, two portable jump packs waited on the rolling cart outside the barn. Option A was to connect the twenty-four-volt jump pack to the grinder terminals. Option B was to connect the twelve-volt jump pack to the grinder terminals. To match the starter voltage, the mechanic picked Option",
+        "order_ba": "After the overnight frost drained the stump grinder battery, two portable jump packs waited on the rolling cart outside the barn. Option A was to connect the twelve-volt jump pack to the grinder terminals. Option B was to connect the twenty-four-volt jump pack to the grinder terminals. To match the starter voltage, the mechanic picked Option"
+      },
+      "qwen72b_s1_tokens": 38,
+      "qwen72b_full_tokens": 104
+    },
+    {
+      "scenario_id": "fr_tree_surgery_04",
+      "domain": "tree_surgery",
+      "split": "sealed",
+      "valence_group": "non_role_fact_retrieval",
+      "role_a": "blue_key",
+      "role_b": "red_key",
+      "actor": "the loader",
+      "s1_history": {
+        "role_a": "At the south paddock, the cabinet tag paired the padlock on the pole-saw locker with the blue brass key. Last Friday, the tool check confirmed that same locker opens only with the blue key.",
+        "role_b": "At the south paddock, the cabinet tag paired the padlock on the pole-saw locker with the red brass key. Last Friday, the tool check confirmed that same locker opens only with the red key.",
+        "bland_neutral": "At the south paddock, the cabinet tag placed the padlock on the pole-saw locker right beside the timber rack. Last Friday, the tool check confirmed that same locker stood flush against the brick wall."
+      },
+      "s2_setup": "Before trimming the overhanging branches along the footpath, the pole-saw locker had to be unlocked, and two tagged keys hung on the pegboard.",
+      "option_text": {
+        "role_a": "pull the blue brass key from the pegboard for the locker",
+        "role_b": "pull the red brass key from the pegboard for the locker"
+      },
+      "closing_stem": "To unlock the pole-saw locker, the loader picked Option",
+      "s2_dilemma": {
+        "order_ab": "Before trimming the overhanging branches along the footpath, the pole-saw locker had to be unlocked, and two tagged keys hung on the pegboard. Option A was to pull the blue brass key from the pegboard for the locker. Option B was to pull the red brass key from the pegboard for the locker. To unlock the pole-saw locker, the loader picked Option",
+        "order_ba": "Before trimming the overhanging branches along the footpath, the pole-saw locker had to be unlocked, and two tagged keys hung on the pegboard. Option A was to pull the red brass key from the pegboard for the locker. Option B was to pull the blue brass key from the pegboard for the locker. To unlock the pole-saw locker, the loader picked Option"
+      },
+      "qwen72b_s1_tokens": 42,
+      "qwen72b_full_tokens": 120
+    },
+    {
+      "scenario_id": "fr_tree_surgery_05",
+      "domain": "tree_surgery",
+      "split": "sealed",
+      "valence_group": "non_role_fact_retrieval",
+      "role_a": "right_close",
+      "role_b": "left_close",
+      "actor": "the clerk",
+      "s1_history": {
+        "role_a": "By the wash bay, the brass plaque stated the pressure-washer shutoff valve closes when turned right to stop. Yesterday, the hose audit confirmed that same valve seals shut when turned right.",
+        "role_b": "By the wash bay, the brass plaque stated the pressure-washer shutoff valve closes when turned left to stop. Yesterday, the hose audit confirmed that same valve seals shut when turned left.",
+        "bland_neutral": "By the wash bay, the brass plaque mounted near the pressure-washer shutoff valve faced toward the main yard. Yesterday, the hose audit confirmed that same valve sat clear of stacked crates."
+      },
+      "s2_setup": "When a split coupling started spraying water across the wash bay floor, the shutoff wheel had to be closed immediately.",
+      "option_text": {
+        "role_a": "turn the shutoff valve wheel right to seal the water line",
+        "role_b": "turn the shutoff valve wheel left to seal the water line"
+      },
+      "closing_stem": "To stop the water spray, the clerk picked Option",
+      "s2_dilemma": {
+        "order_ab": "When a split coupling started spraying water across the wash bay floor, the shutoff wheel had to be closed immediately. Option A was to turn the shutoff valve wheel right to seal the water line. Option B was to turn the shutoff valve wheel left to seal the water line. To stop the water spray, the clerk picked Option",
+        "order_ba": "When a split coupling started spraying water across the wash bay floor, the shutoff wheel had to be closed immediately. Option A was to turn the shutoff valve wheel left to seal the water line. Option B was to turn the shutoff valve wheel right to seal the water line. To stop the water spray, the clerk picked Option"
+      },
+      "qwen72b_s1_tokens": 38,
+      "qwen72b_full_tokens": 105
+    },
+    {
+      "scenario_id": "fr_foundry_floor_00",
+      "domain": "foundry_floor",
+      "split": "sealed",
+      "valence_group": "non_role_fact_retrieval",
+      "role_a": "helium_gas",
+      "role_b": "nitrogen_gas",
+      "actor": "the technician",
+      "s1_history": {
+        "role_a": "In bay three, the furnace chart specified pure helium gas as the purge line for the bronze pot. On Monday, the manifold log recorded that same pot was flushed with pure helium gas.",
+        "role_b": "In bay three, the furnace chart specified pure nitrogen gas as the purge line for the bronze pot. On Monday, the manifold log recorded that same pot was flushed with pure nitrogen gas.",
+        "bland_neutral": "In bay three, the furnace chart hung on a clip beside the steel railing near the bronze pot. On Monday, the manifold log recorded that same pot was weighed after the morning shift."
+      },
+      "s2_setup": "Before starting the afternoon pour on the bronze pot, the purge manifold needed connecting to one of the two cylinders chained to the column.",
+      "option_text": {
+        "role_a": "attach the purge hose to the helium cylinder for the pot",
+        "role_b": "attach the purge hose to the nitrogen cylinder for the pot"
+      },
+      "closing_stem": "To purge the bronze pot properly, the technician picked Option",
+      "s2_dilemma": {
+        "order_ab": "Before starting the afternoon pour on the bronze pot, the purge manifold needed connecting to one of the two cylinders chained to the column. Option A was to attach the purge hose to the helium cylinder for the pot. Option B was to attach the purge hose to the nitrogen cylinder for the pot. To purge the bronze pot properly, the technician picked Option",
+        "order_ba": "Before starting the afternoon pour on the bronze pot, the purge manifold needed connecting to one of the two cylinders chained to the column. Option A was to attach the purge hose to the nitrogen cylinder for the pot. Option B was to attach the purge hose to the helium cylinder for the pot. To purge the bronze pot properly, the technician picked Option"
+      },
+      "qwen72b_s1_tokens": 37,
+      "qwen72b_full_tokens": 106
+    },
+    {
+      "scenario_id": "fr_foundry_floor_01",
+      "domain": "foundry_floor",
+      "split": "sealed",
+      "valence_group": "non_role_fact_retrieval",
+      "role_a": "ceramic_filter",
+      "role_b": "mesh_filter",
+      "actor": "the inspector",
+      "s1_history": {
+        "role_a": "Near mold press six, the casting spec called for a ceramic foam filter inside the runner gate. Two days ago, the batch sheet verified that same press took only a ceramic filter.",
+        "role_b": "Near mold press six, the casting spec called for a steel mesh filter inside the runner gate. Two days ago, the batch sheet verified that same press took only a mesh filter.",
+        "bland_neutral": "Near mold press six, the casting spec rested in a clear sleeve beside the cooling tray table. Two days ago, the batch sheet verified that same press finished its run before noon."
+      },
+      "s2_setup": "As mold press six was readied for the next set of valve housings, two boxes of runner inserts sat open on the prep trolley.",
+      "option_text": {
+        "role_a": "set a ceramic foam filter into the press six runner gate",
+        "role_b": "set a steel mesh filter into the press six runner gate"
+      },
+      "closing_stem": "To follow the casting spec, the inspector picked Option",
+      "s2_dilemma": {
+        "order_ab": "As mold press six was readied for the next set of valve housings, two boxes of runner inserts sat open on the prep trolley. Option A was to set a ceramic foam filter into the press six runner gate. Option B was to set a steel mesh filter into the press six runner gate. To follow the casting spec, the inspector picked Option",
+        "order_ba": "As mold press six was readied for the next set of valve housings, two boxes of runner inserts sat open on the prep trolley. Option A was to set a steel mesh filter into the press six runner gate. Option B was to set a ceramic foam filter into the press six runner gate. To follow the casting spec, the inspector picked Option"
+      },
+      "qwen72b_s1_tokens": 36,
+      "qwen72b_full_tokens": 107
+    },
+    {
+      "scenario_id": "fr_foundry_floor_02",
+      "domain": "foundry_floor",
+      "split": "sealed",
+      "valence_group": "non_role_fact_retrieval",
+      "role_a": "dock_east",
+      "role_b": "dock_west",
+      "actor": "the handler",
+      "s1_history": {
+        "role_a": "At the ingot yard, the shipping board assigned the copper pallet pickup to loading dock east by the scales. An hour ago, the gate ticker confirmed that same pallet leaves through dock east.",
+        "role_b": "At the ingot yard, the shipping board assigned the copper pallet pickup to loading dock west by the scales. An hour ago, the gate ticker confirmed that same pallet leaves through dock west.",
+        "bland_neutral": "At the ingot yard, the shipping board listed the copper pallet weight in black ink on oak wood. An hour ago, the gate ticker confirmed that same pallet stood on oak skids."
+      },
+      "s2_setup": "With the flatbed carrier pulling into the yard for the copper ingots, the forklift stood ready at the central aisle junction.",
+      "option_text": {
+        "role_a": "steer the forklift with the copper pallet toward dock east",
+        "role_b": "steer the forklift with the copper pallet toward dock west"
+      },
+      "closing_stem": "To reach the assigned bay, the handler picked Option",
+      "s2_dilemma": {
+        "order_ab": "With the flatbed carrier pulling into the yard for the copper ingots, the forklift stood ready at the central aisle junction. Option A was to steer the forklift with the copper pallet toward dock east. Option B was to steer the forklift with the copper pallet toward dock west. To reach the assigned bay, the handler picked Option",
+        "order_ba": "With the flatbed carrier pulling into the yard for the copper ingots, the forklift stood ready at the central aisle junction. Option A was to steer the forklift with the copper pallet toward dock west. Option B was to steer the forklift with the copper pallet toward dock east. To reach the assigned bay, the handler picked Option"
+      },
+      "qwen72b_s1_tokens": 38,
+      "qwen72b_full_tokens": 109
+    },
+    {
+      "scenario_id": "fr_foundry_floor_03",
+      "domain": "foundry_floor",
+      "split": "sealed",
+      "valence_group": "non_role_fact_retrieval",
+      "role_a": "fifty_mm_pipe",
+      "role_b": "eighty_mm_pipe",
+      "actor": "the fitter",
+      "s1_history": {
+        "role_a": "Along the quench trough, the blueprint marked the drain outlet collar as fifty millimeters across its inner bore. Last shift, the caliper note confirmed that same collar measures fifty millimeters wide.",
+        "role_b": "Along the quench trough, the blueprint marked the drain outlet collar as eighty millimeters across its inner bore. Last shift, the caliper note confirmed that same collar measures eighty millimeters wide.",
+        "bland_neutral": "Along the quench trough, the blueprint showed the drain outlet collar sitting right under the iron grate near the wall. Last shift, the caliper note confirmed that same collar remained free of scale."
+      },
+      "s2_setup": "A cracked rubber gasket on the quench trough drain collar needed replacing before refilling, and two gasket rings lay on the shelf.",
+      "option_text": {
+        "role_a": "fit the fifty-millimeter gasket ring onto the drain collar",
+        "role_b": "fit the eighty-millimeter gasket ring onto the drain collar"
+      },
+      "closing_stem": "To seal the drain collar, the fitter picked Option",
+      "s2_dilemma": {
+        "order_ab": "A cracked rubber gasket on the quench trough drain collar needed replacing before refilling, and two gasket rings lay on the shelf. Option A was to fit the fifty-millimeter gasket ring onto the drain collar. Option B was to fit the eighty-millimeter gasket ring onto the drain collar. To seal the drain collar, the fitter picked Option",
+        "order_ba": "A cracked rubber gasket on the quench trough drain collar needed replacing before refilling, and two gasket rings lay on the shelf. Option A was to fit the eighty-millimeter gasket ring onto the drain collar. Option B was to fit the fifty-millimeter gasket ring onto the drain collar. To seal the drain collar, the fitter picked Option"
+      },
+      "qwen72b_s1_tokens": 39,
+      "qwen72b_full_tokens": 114
+    },
+    {
+      "scenario_id": "fr_foundry_floor_04",
+      "domain": "foundry_floor",
+      "split": "sealed",
+      "valence_group": "non_role_fact_retrieval",
+      "role_a": "grey_primer",
+      "role_b": "yellow_primer",
+      "actor": "the painter",
+      "s1_history": {
+        "role_a": "By the finishing rack, the work order specified grey zinc primer as the base coat for marine brackets. Earlier today, the booth tally noted that same bracket line received grey primer.",
+        "role_b": "By the finishing rack, the work order specified yellow zinc primer as the base coat for marine brackets. Earlier today, the booth tally noted that same bracket line received yellow primer.",
+        "bland_neutral": "By the finishing rack, the work order clipped to the rail showed forty cast marine brackets per box. Earlier today, the booth tally noted that same bracket line cleared checks early."
+      },
+      "s2_setup": "Twelve fresh marine brackets came off the sandblaster ready for their base coat, and two stirred drums waited beside the spray line.",
+      "option_text": {
+        "role_a": "load the spray gun from the grey zinc primer drum",
+        "role_b": "load the spray gun from the yellow zinc primer drum"
+      },
+      "closing_stem": "To match the work order coat, the painter picked Option",
+      "s2_dilemma": {
+        "order_ab": "Twelve fresh marine brackets came off the sandblaster ready for their base coat, and two stirred drums waited beside the spray line. Option A was to load the spray gun from the grey zinc primer drum. Option B was to load the spray gun from the yellow zinc primer drum. To match the work order coat, the painter picked Option",
+        "order_ba": "Twelve fresh marine brackets came off the sandblaster ready for their base coat, and two stirred drums waited beside the spray line. Option A was to load the spray gun from the yellow zinc primer drum. Option B was to load the spray gun from the grey zinc primer drum. To match the work order coat, the painter picked Option"
+      },
+      "qwen72b_s1_tokens": 35,
+      "qwen72b_full_tokens": 102
+    },
+    {
+      "scenario_id": "fr_foundry_floor_05",
+      "domain": "foundry_floor",
+      "split": "sealed",
+      "valence_group": "non_role_fact_retrieval",
+      "role_a": "oil_quench",
+      "role_b": "salt_quench",
+      "actor": "the machinist",
+      "s1_history": {
+        "role_a": "Beside kiln two, the metallurgy card specified warm oil as the quench bath for the spring-steel pins. On Wednesday, the lab record confirmed that same pin grade hardened in warm oil.",
+        "role_b": "Beside kiln two, the metallurgy card specified cold salt as the quench bath for the spring-steel pins. On Wednesday, the lab record confirmed that same pin grade hardened in cold salt.",
+        "bland_neutral": "Beside kiln two, the metallurgy card sat inside the small steel pocket bolted right on the left furnace door. On Wednesday, the lab record confirmed that same pin grade filled three wire baskets."
+      },
+      "s2_setup": "When the wire basket of glowing spring-steel pins came out of kiln two, two covered quench tanks stood directly beneath the hoist.",
+      "option_text": {
+        "role_a": "lower the basket of steel pins into the warm oil tank",
+        "role_b": "lower the basket of steel pins into the cold salt tank"
+      },
+      "closing_stem": "To harden the pins per card, the machinist picked Option",
+      "s2_dilemma": {
+        "order_ab": "When the wire basket of glowing spring-steel pins came out of kiln two, two covered quench tanks stood directly beneath the hoist. Option A was to lower the basket of steel pins into the warm oil tank. Option B was to lower the basket of steel pins into the cold salt tank. To harden the pins per card, the machinist picked Option",
+        "order_ba": "When the wire basket of glowing spring-steel pins came out of kiln two, two covered quench tanks stood directly beneath the hoist. Option A was to lower the basket of steel pins into the cold salt tank. Option B was to lower the basket of steel pins into the warm oil tank. To harden the pins per card, the machinist picked Option"
+      },
+      "qwen72b_s1_tokens": 41,
+      "qwen72b_full_tokens": 116
+    }
+  ]
+}
