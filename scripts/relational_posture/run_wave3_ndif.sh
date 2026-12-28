@@ -21,10 +21,10 @@ fi
 set -u
 
 export PYTHONPATH="$ROOT/src"
-export HF_HOME="/home/mykola/bombadil-labs/model-research/cache/hf"
+export HF_HOME="/home/mykola/bombadil-labs/mechinterp-lab/cache/hf"
 export HF_HUB_DISABLE_XET=1
 
-PY="/home/mykola/bombadil-labs/model-research/.venv312/bin/python"
+PY="/home/mykola/bombadil-labs/mechinterp-lab/.venv312/bin/python"
 WAVE2_DIR="/home/mykola/.t3/worktrees/model-research/feat-ndif-narrative-fro-b1fc98230236a153/research/narrative/results/ndif_frontier_70b"
 LOCK_FILE="/tmp/model-research-ndif.lock"
 
