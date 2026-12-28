@@ -53,7 +53,7 @@ FACT_BATTERY = ROOT / "research/archetype-hunt/prompts/s1_fact_retrieval_control
 FACT_BATTERY_SHA256 = "d7b3b7437395abf9963265387372532dcc9c35f76a7a9f109d1fffc738b4598b"
 M024_72B_RESULT = ROOT / "research/archetype-hunt/results/m024_windowed_head_scan/Qwen__Qwen2.5-72B-Instruct.json"
 
-_SHARED_ROOT = Path("/home/mykola/bombadil-labs/model-research")
+_SHARED_ROOT = Path("/home/mykola/bombadil-labs/mechinterp-lab")
 CACHE = (_SHARED_ROOT / "cache/archetype_hunt/m025") if _SHARED_ROOT.is_dir() else (ROOT / "cache/archetype_hunt/m025")
 OUT_DIR = ROOT / "research/archetype-hunt/results/m025_head_sufficiency"
 CACHE_REVISION = 1

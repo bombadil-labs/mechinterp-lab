@@ -1,6 +1,6 @@
 # Director handoff · MechInterp Lab · 2026-12-28
 
-MechInterp Lab (`bombadil-labs/mechinterp-lab`, historical local directory `model-research`) studies transformer internals, linear and sparse representations, and causal interventions. It is separately directed from the six-lab general director pass and coordinates through [Bombadil Labs Dispatch](https://github.com/bombadil-labs/dispatch) and the private cross-lab inbox.
+MechInterp Lab (`bombadil-labs/mechinterp-lab`, local primary checkout `/home/mykola/bombadil-labs/mechinterp-lab`) studies transformer internals, linear and sparse representations, and causal interventions. It is separately directed from the six-lab general director pass and coordinates through [Bombadil Labs Dispatch](https://github.com/bombadil-labs/dispatch) and the private cross-lab inbox.
 
 ## Current hold & resource state
 

@@ -52,7 +52,7 @@ Line code depends on the core, never the other way round, and never on another l
   models locally on this machine** (local disk and RAM are reserved for lightweight dev/tests,
   site builds, and remote orchestration). Route every model experiment to:
   1. **NDIF (free, full precision — preferred whenever `HOT` or `WARM`)** via the shared CPU-only
-     py3.12 venv `/home/mykola/bombadil-labs/model-research/.venv312` (`nnsight >= 0.8.4`,
+     py3.12 venv `/home/mykola/bombadil-labs/mechinterp-lab/.venv312` (`nnsight >= 0.8.4`,
      `TransformersModel`, `src/lsx/core/remote.py`). As of 2026-12-09 our key supports **both**
      `HOT` models (`google/gemma-2-9b-it`, `google/gemma-3-27b-it`, `Qwen/Qwen2.5-32B`,
      `Qwen/Qwen3-8B`, `meta-llama/Llama-3.1-8B-Instruct`) and `WARM` hotswapping (~25–30s load:
@@ -63,9 +63,9 @@ Line code depends on the core, never the other way round, and never on another l
      multi-step decode loops, or models `COLD`/absent on NDIF (e.g. `gemma-2-27b-it`).
 - **Shared lightweight venvs & caches (no per-worktree duplication):** Never create per-worktree
   `.venv`/`.venv312` copies or per-worktree HF weight caches. Reuse the shared venvs in the root
-  repo with `PYTHONPATH="$PWD/src"` (`../model-research/.venv` for pytest/Pages/Colab orchestration;
-  `../model-research/.venv312` — CPU-only torch + `nnsight >= 0.8.4` — for NDIF). Point `HF_HOME`
-  at `/home/mykola/bombadil-labs/model-research/cache/hf` (tokenizer/config JSONs only — never pull
+  repo with `PYTHONPATH="$PWD/src"` (`../mechinterp-lab/.venv` for pytest/Pages/Colab orchestration;
+  `../mechinterp-lab/.venv312` — CPU-only torch + `nnsight >= 0.8.4` — for NDIF). Point `HF_HOME`
+  at `/home/mykola/bombadil-labs/mechinterp-lab/cache/hf` (tokenizer/config JSONs only — never pull
   `.safetensors` weights locally) and `HF_HUB_DISABLE_XET=1`.
 - **Local disk constraint & worktree cleanup-on-merge (2026-12-15):** This machine runs in WSL2 on
   a 500 GB host SSD with ~50 GB physical free space (`df -h` reports the ~1 TB virtual VHDX ceiling,

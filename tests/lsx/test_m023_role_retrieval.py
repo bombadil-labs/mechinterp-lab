@@ -56,7 +56,7 @@ _REAL_OPEN_SESSION = scan._open_session
 def offline_guard(monkeypatch):
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
     monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
-    hf_cache = Path("/home/mykola/bombadil-labs/model-research/cache/hf")
+    hf_cache = Path("/home/mykola/bombadil-labs/mechinterp-lab/cache/hf")
     if hf_cache.is_dir():
         monkeypatch.setenv("HF_HOME", str(hf_cache))
 
