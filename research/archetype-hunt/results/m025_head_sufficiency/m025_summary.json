@@ -1,1 +1,164 @@
-{"study_id": "M025", "role_battery_sha256": "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927", "fact_battery_sha256": "d7b3b7437395abf9963265387372532dcc9c35f76a7a9f109d1fffc738b4598b", "m024_72b_result_sha256": "51dcf67c692d04da8d079a6641c386309664f286f3a35befbe9b4f2962233755", "offlayer_masks": {"rand_offlayer_s0": {"layers": [30, 42, 47, 59], "count": 96}, "rand_offlayer_s1": {"layers": [38, 45, 47, 52], "count": 96}, "rand_offlayer_s2": {"layers": [43, 46, 52, 55], "count": 96}}, "batches": {"partA_clean": 5, "partA_sufficiency": 66, "partA_total": 71, "partB_clean": 5, "partB_knockout": 20, "partB_sufficiency": 36, "partB_total": 61, "partC_per_model": 20, "partC_total": 40, "grand_total": 172}, "verdict": {"outcome_label": "generic_s1_retrieval_sparse_circuit", "valid": true, "sufficiency_pass": true, "role_specific": false, "ko_role_vs_fact_excess_advantage": 0.31336332622601276, "suff_role_vs_fact_excess_advantage": 0.11760177965253679, "rationale": "Sufficiency passed (41.5% raw), AND the same 96 heads strongly mediate non-role s1 fact retrieval (KO=16.2%, Suff=44.1%; KO advantage +31.3%, Suff advantage +11.8%)."}, "partC": {"meta-llama/Llama-3.1-70B-Instruct": {"status": "error", "all_singleton_equiv_passed": null, "gaps": {}}, "google/gemma-4-31B-it": {"status": "batch_equivalence_failed", "all_singleton_equiv_passed": false, "gaps": {"matched_positive__discovery": {"mean": 1.6078054110209148, "p": 0.21630859375, "mass": 0.8133775385843668, "equiv_ok": false, "max_logit_diff": 0.6760997772216797}, "matched_positive__sealed": {"mean": -1.7152235110600789, "p": 0.05712890625, "mass": 0.8631432418737354, "equiv_ok": true, "max_logit_diff": 0.49053955078125}, "matched_negative__discovery": {"mean": 0.6430399020512899, "p": 0.47216796875, "mass": 0.7711343498117963, "equiv_ok": true, "max_logit_diff": 0.3494071960449219}, "matched_negative__sealed": {"mean": 0.9099002281824747, "p": 0.3154296875, "mass": 0.843043125156934, "equiv_ok": false, "max_logit_diff": 0.8618068695068359}}}}, "shard_manifest_count": 20}
+{
+  "study_id": "M025",
+  "role_battery_sha256": "553676ea9f416f0b7f4271ff2f0a03e8e74b2e3d75e71928f2982927dd7b6927",
+  "fact_battery_sha256": "d7b3b7437395abf9963265387372532dcc9c35f76a7a9f109d1fffc738b4598b",
+  "m024_72b_result_sha256": "51dcf67c692d04da8d079a6641c386309664f286f3a35befbe9b4f2962233755",
+  "offlayer_masks": {
+    "rand_offlayer_s0": {
+      "layers": [
+        30,
+        42,
+        47,
+        59
+      ],
+      "count": 96
+    },
+    "rand_offlayer_s1": {
+      "layers": [
+        38,
+        45,
+        47,
+        52
+      ],
+      "count": 96
+    },
+    "rand_offlayer_s2": {
+      "layers": [
+        43,
+        46,
+        52,
+        55
+      ],
+      "count": 96
+    }
+  },
+  "batches": {
+    "partA_clean": 5,
+    "partA_sufficiency": 66,
+    "partA_total": 71,
+    "partB_clean": 5,
+    "partB_knockout": 20,
+    "partB_sufficiency": 36,
+    "partB_total": 61,
+    "partC_per_model": 20,
+    "partC_total": 40,
+    "grand_total": 172
+  },
+  "verdict": {
+    "outcome_label": "generic_s1_retrieval_sparse_circuit",
+    "valid": true,
+    "sufficiency_pass": true,
+    "role_specific": false,
+    "ko_role_vs_fact_excess_advantage": 0.31336332622601276,
+    "suff_role_vs_fact_excess_advantage": 0.11760177965253679,
+    "rationale": "Sufficiency passed (41.5% raw), AND the same 96 heads strongly mediate non-role s1 fact retrieval (KO=16.2%, Suff=44.1%; KO advantage +31.3%, Suff advantage +11.8%)."
+  },
+  "partC": {
+    "meta-llama/Llama-3.1-70B-Instruct": {
+      "status": "error",
+      "all_singleton_equiv_passed": null,
+      "gaps": {}
+    },
+    "google/gemma-4-31B-it": {
+      "status": "batch_equivalence_failed",
+      "all_singleton_equiv_passed": false,
+      "gaps": {
+        "matched_positive__discovery": {
+          "mean": 1.6078054110209148,
+          "p": 0.21630859375,
+          "mass": 0.8133775385843668,
+          "equiv_ok": false,
+          "max_logit_diff": 0.6760997772216797
+        },
+        "matched_positive__sealed": {
+          "mean": -1.7152235110600789,
+          "p": 0.05712890625,
+          "mass": 0.8631432418737354,
+          "equiv_ok": true,
+          "max_logit_diff": 0.49053955078125
+        },
+        "matched_negative__discovery": {
+          "mean": 0.6430399020512899,
+          "p": 0.47216796875,
+          "mass": 0.7711343498117963,
+          "equiv_ok": true,
+          "max_logit_diff": 0.3494071960449219
+        },
+        "matched_negative__sealed": {
+          "mean": 0.9099002281824747,
+          "p": 0.3154296875,
+          "mass": 0.843043125156934,
+          "equiv_ok": false,
+          "max_logit_diff": 0.8618068695068359
+        }
+      }
+    }
+  },
+  "shard_manifest_count": 152,
+  "model_revisions": {
+    "Qwen/Qwen2.5-72B-Instruct": {
+      "hf_revision": "495f39366efef23836d0cfae4fbe635880d2be31",
+      "checkpoint_id": "173e0d6b3a4462b5ed9e099ccf6b63b645707f5306c7a7fd67f77fdd841eaa29"
+    },
+    "google/gemma-4-31B-it": {
+      "hf_revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+      "checkpoint_id": "a6c00f7ebd8fd7e3ad2870c193029f288d315c3707c7849b97185e338df8a026"
+    },
+    "meta-llama/Llama-3.1-70B-Instruct": null
+  },
+  "partA": {
+    "valid": true,
+    "sufficiency_pass": true,
+    "primary_restoration_raw": 0.4151624548736463,
+    "primary_restoration_ga": 0.4151624548736463,
+    "win_band_all_restoration_raw": 0.9819494584837546,
+    "all_heads_restoration_raw": 1.0036101083032491,
+    "same_layer_random_mean_raw": 0.22984356197352585,
+    "norm_exact_raw": 0.07581227436823106,
+    "offlayer_random_mean_raw": 0.1022864019253911,
+    "gates": {
+      "zero_hook_pass": true,
+      "all_sentinels_pass": true,
+      "all_fluency_pass": true,
+      "all_heads_hook_valid": true,
+      "window_sufficiency_reach_pass": true,
+      "primary_magnitude_raw": true,
+      "primary_magnitude_ga": true,
+      "beats_same_layer_random_raw": true,
+      "beats_same_layer_random_ga": true,
+      "beats_norm_exact_raw": true,
+      "beats_norm_exact_ga": true,
+      "beats_offlayer_random_raw": true,
+      "beats_offlayer_random_ga": true
+    }
+  },
+  "partB": {
+    "valid_control": true,
+    "clean_gap_mean": 4.885416666666667,
+    "clean_gap_p": 0.00048828125,
+    "summary": {
+      "fact_ko_frac_raw": 0.162046908315565,
+      "fact_ko_excess_vs_norm": 0.18123667377398717,
+      "fact_ko_excess_vs_offlayer": 0.16098081023454155,
+      "fact_suff_frac_raw": 0.44136460554371,
+      "fact_suff_excess_vs_norm": 0.22174840085287842,
+      "fact_suff_excess_vs_offlayer": 0.44243070362473347
+    },
+    "gates": {
+      "baseline_valid": true,
+      "sentinels_ok": true,
+      "ko_all_heads_valid": true,
+      "suff_all_heads_valid": true,
+      "ko_window_reach_pass": true,
+      "suff_window_reach_pass": true,
+      "fact_ko_specific_pass": false,
+      "fact_suff_specific_pass": true
+    }
+  },
+  "cumulative_completed_shards": 152,
+  "shard_breakdown": {
+    "partA_qwen72b": 71,
+    "partB_qwen72b": 61,
+    "partC_gemma4_31b": 20
+  }
+}

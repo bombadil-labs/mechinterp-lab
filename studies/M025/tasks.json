@@ -9,6 +9,11 @@
   "base_commit": "834bc6909814ccef0417906a24dc0e6efc690e7c",
   "preregistration_commit": "b5cf2c2626f511675d62d7d87cc5a7a067b3be14",
   "preregistration_sha256": "807271f0ba3e9d2975c5e609eff03b289bb2b6bdd0fd2c1d87a9842c5c63c1ad",
+  "model_revisions": {
+    "Qwen/Qwen2.5-72B-Instruct": "495f39366efef23836d0cfae4fbe635880d2be31",
+    "google/gemma-4-31B-it": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+    "meta-llama/Llama-3.1-70B-Instruct": null
+  },
   "discriminator": "Using M024's exact frozen 96 readout-window heads (L50/51/53/56, 1.875% of Qwen/Qwen2.5-72B-Instruct) with zero new discovery fitting, test (Part A) forward sufficiency by transplanting those 96 heads from mentor/protective_guardian into bland_neutral against same-layer random, zero-overlap norm-matched, and off-layer window random controls, (Part B) role-specificity vs generic long-range s1->s2 context retrieval on 12 matched-structure zero-role physical fact-retrieval scenarios (knockout + sufficiency), and (Part C) cross-family Stage-1 behavioral screening on Llama-3.1-70B-Instruct and Gemma-4-31B-it.",
   "execution_channel": "t3_only",
   "constraints": {
