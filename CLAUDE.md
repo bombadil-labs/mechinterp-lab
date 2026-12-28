@@ -8,7 +8,7 @@ measurement toolkit (`src/lsx`), one set of rules (below), and one retraction le
 
 ## Read these before touching measurement code
 
-- **`docs/INSTRUMENTS.md`** — the five instruments this project found broken and what each invalidated.
+- **`docs/INSTRUMENTS.md`** — the eight instruments this project found broken and what each invalidated.
   Shared across lines: an instrument found broken invalidates results everywhere at once.
 - **`docs/DELEGATION.md`** — the plan → review → execute → screen → integrate flow, and the rules
   each retraction bought.
